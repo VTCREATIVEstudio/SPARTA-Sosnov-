@@ -1,0 +1,18 @@
+.section {
+  padding-block: clamp(3rem, 9vw, 6rem);
+}
+
+.eyebrow {
+  margin: 0 0 0.75rem;
+  color: var(--color-silver);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(2.4rem, 9vw, 5rem);
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
