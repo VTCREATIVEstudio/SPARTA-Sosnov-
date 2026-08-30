@@ -66,7 +66,8 @@ Potvrzené kontroly:
 - secret scan: **PASS**
 - E2E smoke: **PASS**
 
-Aktuální CI blocker je Vitest alias `@/...`, řízený samostatným ticketem.
+Známé blockery T003 (TypeScript), T004 (Prettier) a T005 (Vitest alias)
+jsou odstraněny. Dalším řízeným cílem je T008 — kompletní F1 Quality Gate.
 
 F2 nesmí začít před dokončením F1 Quality Gate a výslovným přijetím F1.
 
@@ -94,5 +95,5 @@ tento stav vyřešen nebo výslovně zdokumentován v navazujícím rozhodnutí.
 
 ## 8. Další řízený cíl
 
-Dokončit T005, následně ověřit T007 a uzavřít F1 Quality Gate
-v T008. F2 — Databáze a backend — zůstává mimo současný rozsah.
+T008 — kompletní F1 Quality Gate. F2 — Databáze a backend — zůstává mimo
+současný rozsah.

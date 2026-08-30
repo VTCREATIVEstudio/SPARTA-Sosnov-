@@ -29,7 +29,7 @@ Každý ticket musí mít:
 | T002 | Git | Ověřený GitHub baseline | REVIEW |
 | T003 | F1 | Vyřešit F1-OQ-01 kompatibilitu TypeScriptu | DONE |
 | T004 | F1 | Vyřešit problémy formátování F1 | DONE |
-| T005 | F1 | Ověřit konfiguraci aliasů testů | READY |
+| T005 | F1 | Ověřit konfiguraci aliasů testů | DONE |
 | T006 | F1 | Spustit a ověřit E2E smoke test | DONE |
 | T007 | F1 | Ověřit produkční build | READY |
 | T008 | F1 | Dokončit F1 Quality Gate | BLOCKED |
