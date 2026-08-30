@@ -24,11 +24,10 @@ Významnou novou dependency lze přidat až s aktualizací této tabulky a konkr
 
 **Dopad:** Stack Next.js + React + TypeScript se nemění, ale konkrétní verzi TypeScriptu je nutné zarovnat s deklarovaně podporovaným rozsahem linteru před uzavřením F1.
 
-**Varianty:**
+**Stav:** APPROVED / RESOLVED
 
-1. Připnout TypeScript na aktuálně dostupnou kompatibilní řadu `6.0.3`.
-2. Ponechat TypeScript 7 a čekat na verzi `eslint-config-next` / `typescript-eslint` s deklarovanou podporou TypeScriptu 7.
+**Schválená varianta:** TypeScript `6.0.3`.
 
-**Doporučené řešení:** Varianta 1. Zachová schválenou architekturu a odstraňuje neověřenou peer kompatibilitu bez přidání nové technologie.
+**Důvod:** Kompatibilita s `typescript-eslint` / `eslint-config-next` a odstranění současných F1 Quality Gate blockerů.
 
-**Rozhodnutí:** ČEKÁ NA SCHVÁLENÍ. Verze TypeScriptu se automaticky nemění.
+**Implementace:** Změna dependency zatím nebyla implementována. Provede ji samostatný ticket T003; tento dokument mění pouze evidenci rozhodnutí.

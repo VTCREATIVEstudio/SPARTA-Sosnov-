@@ -1,29 +1,24 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.
-**Stav:** AKTIVNÍ
-**Poslední kontrola:** 30. 8. 2026
+**Stav:** AKTIVNÍ — handover před navazujícími F1 tickety
+**Poslední kontrola:** 31. 8. 2026
 
 ## 1. Aktuální fáze
 
-**F1 — Základ projektu**
-
-F0 — Audit a architektura je podle současného předání projektu
-a schválené architektury dokončena.
-
-Základ F1 je lokálně implementován. F1 Quality Gate zatím není uzavřen.
+- F0: **COMPLETE**
+- F1: **IN PROGRESS** — foundation je implementována, Quality Gate pokračuje.
+- F2: **NOT STARTED**
 
 ## 2. Stav repozitáře
 
-Lokální repozitář:
-- Git repozitář existuje.
-- Aktuální lokální větev: `master`.
-- GitHub remote zatím není nastaven.
-- Běžná Git historie zatím nemá vytvořený commit.
-- Projektové soubory jsou lokálně zatím nesledované.
-
-Před vytvořením GitHub baseline je nutné stav lokálního repozitáře
-zkontrolovat a vědomě sjednotit s cílovým GitHub repozitářem.
+- Aktivní větev: `codex/baseline-2026-08-30`
+- Aktuální HEAD: `90322751cf5e3de61dd79b27f44210d267f919a9`
+- Pracovní strom: čistý.
+- Remote `origin` je nastaven na cílový GitHub repozitář.
+- GitHub baseline je vytvořen a publikován v Pull Requestu #2.
+- PR #2 je otevřený a není mergnutý.
+- `main` zůstává na `160af6d26f8d540a1a618ee1cbac7fa107650dbc`.
 
 ## 3. Implementovaný základ
 
@@ -66,19 +61,19 @@ Zatím nejsou implementovány:
 
 ## 5. F1 Quality Gate
 
-Podle předání projektu je třeba dokončit zejména:
-- opravy/verifikaci formátování
-- kompatibilitu TypeScript/ESLint
-- ověření aliasů testů
-- E2E smoke test
-- produkční build
-- bezpečnostní kontroly
+Potvrzené kontroly:
+- `npm ci`: **PASS**
+- security dependency audit: **PASS**
+- secret scan: **PASS**
+- E2E smoke: **PASS**
 
-### Známý problém
-docs/DEPENDENCY_DECISIONS.md eviduje F1-OQ-01:
-TypeScript `7.0.2` je mimo deklarovaný peer rozsah současného ESLint
-toolingu. Dokumentace uvádí schválené řešení, které musí být provedeno
-řízeným ticketem.
+Aktuální CI blocker je **Prettier** (`format:check`). Následující známé
+blockery jsou řízené samostatnými tickety:
+- TypeScript 7 / `typescript-eslint`
+- `baseUrl` / TypeScript 7
+- Vitest alias `@/...`
+
+F2 nesmí začít před dokončením F1 Quality Gate a výslovným přijetím F1.
 
 ## 6. Dokumentace
 
@@ -97,25 +92,12 @@ Tento workflow přidává:
 `PROJECT_HANDOVER.md` zůstává předávacím/historickým dokumentem a není
 nahrazen dokumentem CURRENT_STATE.md.
 
-## 7. Zjištěný rozpor v dokumentaci
+## 7. GitHub governance
 
-`IMPLEMENTATION_PLAN.md` obsahuje hlavičku uvádějící, že plán
-„čeká na společné schválení“, zatímco `PROJECT_HANDOVER.md` a
-architektura s ním pracují jako se schváleným plánem.
-
-Tento rozpor nesmí Codex vyřešit potichu.
-
-Před úkolem, který závisí na statusu schválení implementačního plánu,
-musí být rozpor explicitně vyřešen.
+`main` aktuálně nemá aktivní branch protection. Před uzavřením F1 musí být
+tento stav vyřešen nebo výslovně zdokumentován v navazujícím rozhodnutí.
 
 ## 8. Další řízený cíl
 
-1. Zavést a schválit Codex workflow.
-2. Vytvořit ověřený GitHub baseline.
-3. Dokončit F1 Quality Gate.
-4. Teprve po přijetí F1 začít F2 — Databáze a backend.
-
-## 9. Pravidlo
-
-F2 nesmí začít před úspěšným dokončením F1 Quality Gate
-a výslovným přijetím milníku F1.
+Dokončit T003, T004 a T005, následně ověřit T007 a uzavřít F1 Quality Gate
+v T008. F2 — Databáze a backend — zůstává mimo současný rozsah.

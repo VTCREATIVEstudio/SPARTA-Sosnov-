@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — IMPLEMENTATION PLAN
 
-**Verze:** 1.0 — návrh k odsouhlasení  
-**Fáze:** Plánování implementace po dokončení F0  
-**Stav:** ČEKÁ NA SPOLEČNÉ SCHVÁLENÍ — implementace nebyla zahájena  
+**Verze:** 1.0 — aktivní implementační plán
+**Fáze:** Implementace po dokončení F0
+**Stav:** APPROVED — aktivní implementační plán
 **Datum:** 24. 8. 2026
 
 ---
@@ -1090,24 +1090,23 @@ Bez rozhodnutí se neimplementuje varianta, která by měnila schválenou archit
 
 ## 24. Final Recommended Execution Order
 
-1. Společně schválit tento `IMPLEMENTATION_PLAN.md`.
-2. F1: založit foundation, CI, environment schema, test baseline a dokumentaci.
-3. Projít Foundation Gate.
-4. F2: zavést identity/role, databázové entity v pořadí §6, RLS, Storage a `MatchPresentation`.
-5. Projít Data & Security Gate.
-6. F3: dodat/ověřit brand assets, vytvořit tokeny, primitives, public layout a admin shell.
-7. Projít Design Gate.
-8. F4: implementovat public routy v pořadí §8 včetně SEO/a11y/performance základů.
-9. Projít Public Gate.
-10. F5: implementovat CMS základ a moduly v pořadí §9, vynutit role/RLS/audit/media workflow.
-11. Projít CMS Gate.
-12. F6: vložit jen skutečná schválená data a média, propojit obsah a provést content QA.
-13. Projít Content Gate.
-14. F7: provést quality hardening, security/performance/SEO/a11y audity, backup/restore a monitoring kontrolu.
-15. Projít Quality Gate.
-16. F8: provést úplné acceptance a regresní testy včetně role matrix a release checklistu.
-17. Projít Release Gate a získat explicitní release approval.
-18. F9: založit/ověřit production, doménu, deploy, zálohy, monitoring, smoke test a handover.
-19. Po launchi nepřeskakovat Quality Gate pro další změny; post-MVP požadavky plánovat samostatně.
+1. F1: dokončit Quality Gate pro implementovanou foundation, CI, environment schema, test baseline a dokumentaci.
+2. Projít Foundation Gate.
+3. F2: zavést identity/role, databázové entity v pořadí §6, RLS, Storage a `MatchPresentation`.
+4. Projít Data & Security Gate.
+5. F3: dodat/ověřit brand assets, vytvořit tokeny, primitives, public layout a admin shell.
+6. Projít Design Gate.
+7. F4: implementovat public routy v pořadí §8 včetně SEO/a11y/performance základů.
+8. Projít Public Gate.
+9. F5: implementovat CMS základ a moduly v pořadí §9, vynutit role/RLS/audit/media workflow.
+10. Projít CMS Gate.
+11. F6: vložit jen skutečná schválená data a média, propojit obsah a provést content QA.
+12. Projít Content Gate.
+13. F7: provést quality hardening, security/performance/SEO/a11y audity, backup/restore a monitoring kontrolu.
+14. Projít Quality Gate.
+15. F8: provést úplné acceptance a regresní testy včetně role matrix a release checklistu.
+16. Projít Release Gate a získat explicitní release approval.
+17. F9: založit/ověřit production, doménu, deploy, zálohy, monitoring, smoke test a handover.
+18. Po launchi nepřeskakovat Quality Gate pro další změny; post-MVP požadavky plánovat samostatně.
 
-> **Implementace projektu nebude zahájena, dokud nebude tento `IMPLEMENTATION_PLAN.md` společně schválen.**
+> **Implementace projektu je zahájena. F1 je implementována a probíhá její Quality Gate; další fáze nezačnou před jejím úspěšným dokončením.**
