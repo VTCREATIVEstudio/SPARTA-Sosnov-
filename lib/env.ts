@@ -15,7 +15,9 @@ export function getPublicSupabaseEnvironment() {
   });
 
   if (!result.success) {
-    throw new Error("Chybí nebo je neplatná veřejná konfigurace prostředí. Zkontrolujte .env.example.");
+    throw new Error(
+      "Chybí nebo je neplatná veřejná konfigurace prostředí. Zkontrolujte .env.example.",
+    );
   }
 
   return result.data;
@@ -28,7 +30,9 @@ export function getServerSupabaseEnvironment() {
   });
 
   if (!result.success) {
-    throw new Error("Chybí nebo je neplatná serverová konfigurace prostředí. Zkontrolujte .env.example.");
+    throw new Error(
+      "Chybí nebo je neplatná serverová konfigurace prostředí. Zkontrolujte .env.example.",
+    );
   }
 
   return result.data;

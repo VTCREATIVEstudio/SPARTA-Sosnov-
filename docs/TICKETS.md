@@ -28,7 +28,7 @@ Každý ticket musí mít:
 | T001 | Workflow | Zavedení Codex Workflow 1.0 | DONE |
 | T002 | Git | Ověřený GitHub baseline | REVIEW |
 | T003 | F1 | Vyřešit F1-OQ-01 kompatibilitu TypeScriptu | DONE |
-| T004 | F1 | Vyřešit problémy formátování F1 | READY |
+| T004 | F1 | Vyřešit problémy formátování F1 | DONE |
 | T005 | F1 | Ověřit konfiguraci aliasů testů | READY |
 | T006 | F1 | Spustit a ověřit E2E smoke test | DONE |
 | T007 | F1 | Ověřit produkční build | READY |

@@ -11,7 +11,17 @@ const ignoredDirectories = new Set([
 ]);
 
 const ignoredFiles = new Set([".env.example"]);
-const scanExtensions = new Set([".cjs", ".css", ".js", ".json", ".mjs", ".ts", ".tsx", ".yml", ".yaml"]);
+const scanExtensions = new Set([
+  ".cjs",
+  ".css",
+  ".js",
+  ".json",
+  ".mjs",
+  ".ts",
+  ".tsx",
+  ".yml",
+  ".yaml",
+]);
 const checks = [
   {
     name: "private key",
@@ -39,7 +49,10 @@ async function collectFiles(directory) {
       continue;
     }
 
-    if (!ignoredFiles.has(entry.name) && scanExtensions.has(entry.name.slice(entry.name.lastIndexOf(".")))) {
+    if (
+      !ignoredFiles.has(entry.name) &&
+      scanExtensions.has(entry.name.slice(entry.name.lastIndexOf(".")))
+    ) {
       files.push(join(directory, entry.name));
     }
   }

@@ -5,8 +5,8 @@ export default function FoundationPage() {
     <main>
       <h1>Technical foundation</h1>
       <p>
-        Tato neutrální technická route ověřuje Next.js, routing, build a testovací
-        infrastrukturu. Není to veřejná stránka klubu.
+        Tato neutrální technická route ověřuje Next.js, routing, build a testovací infrastrukturu.
+        Není to veřejná stránka klubu.
       </p>
       <FoundationStatus />
     </main>
