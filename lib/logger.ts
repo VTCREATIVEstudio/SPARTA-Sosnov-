@@ -6,12 +6,15 @@ export type LogContext = Record<string, LogValue>;
 const sensitiveKeyPattern = /authorization|cookie|key|password|secret|token/i;
 
 function sanitizeContext(context: LogContext): Record<string, Exclude<LogValue, undefined>> {
-  return Object.fromEntries(
-    Object.entries(context).filter(
-      ([key, value]): value is Exclude<LogValue, undefined> =>
-        !sensitiveKeyPattern.test(key) && value !== undefined,
-    ),
-  );
+  const sanitizedContext: Record<string, Exclude<LogValue, undefined>> = {};
+
+  for (const [key, value] of Object.entries(context)) {
+    if (!sensitiveKeyPattern.test(key) && value !== undefined) {
+      sanitizedContext[key] = value;
+    }
+  }
+
+  return sanitizedContext;
 }
 
 function writeLog(level: LogLevel, event: string, context: LogContext = {}) {

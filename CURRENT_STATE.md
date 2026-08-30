@@ -13,7 +13,6 @@
 ## 2. Stav repozitáře
 
 - Aktivní větev: `codex/baseline-2026-08-30`
-- Aktuální HEAD: `90322751cf5e3de61dd79b27f44210d267f919a9`
 - Pracovní strom: čistý.
 - Remote `origin` je nastaven na cílový GitHub repozitář.
 - GitHub baseline je vytvořen a publikován v Pull Requestu #2.
@@ -67,11 +66,8 @@ Potvrzené kontroly:
 - secret scan: **PASS**
 - E2E smoke: **PASS**
 
-Aktuální CI blocker je **Prettier** (`format:check`). Následující známé
-blockery jsou řízené samostatnými tickety:
-- TypeScript 7 / `typescript-eslint`
-- `baseUrl` / TypeScript 7
-- Vitest alias `@/...`
+Aktuální CI blocker je **Prettier** (`format:check`). Další známý blocker je
+Vitest alias `@/...`, řízený samostatným ticketem.
 
 F2 nesmí začít před dokončením F1 Quality Gate a výslovným přijetím F1.
 
@@ -99,5 +95,5 @@ tento stav vyřešen nebo výslovně zdokumentován v navazujícím rozhodnutí.
 
 ## 8. Další řízený cíl
 
-Dokončit T003, T004 a T005, následně ověřit T007 a uzavřít F1 Quality Gate
+Dokončit T004 a T005, následně ověřit T007 a uzavřít F1 Quality Gate
 v T008. F2 — Databáze a backend — zůstává mimo současný rozsah.

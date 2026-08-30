@@ -6,7 +6,7 @@ Tento seznam zachycuje pouze dependencies přidané pro F1 — Project Foundatio
 |---|---:|---|---|---|---|
 | `next` | `^16.3.2` | full-stack App Router framework | schválený framework projektu | samostatný frontend/backend — zamítnuto architekturou | framework update; celý projekt |
 | `react`, `react-dom` | `^19.2.8` | rendering Next.js aplikace | vyžaduje Next.js | jiný UI runtime — mimo architekturu | update kompatibility; app |
-| `typescript` | `^7.0.2` | strict statická kontrola | JavaScript neposkytuje požadovanou typovou bezpečnost | JavaScript — zamítnut Project Specification | compiler update; celý projekt |
+| `typescript` | `6.0.3` | strict statická kontrola | JavaScript neposkytuje požadovanou typovou bezpečnost | JavaScript — zamítnut Project Specification | compiler update; celý projekt |
 | `eslint`, `eslint-config-next` | `^9.39.5`, `^16.3.2` | lint TypeScriptu, Reactu a Next konvencí | Next `next lint` již není samostatný workflow; potřebujeme CI příkaz | jen TypeScript — nepokrývá React/Next konvence | config compatibility; CI a lokální kontrola |
 | `prettier`, `eslint-config-prettier` | `^3.9.6`, `^10.1.8` | stabilní formátování bez konfliktu s linterem | ESLint formátování nepoužíváme, aby se nemíchaly odpovědnosti | ruční styl — nevede k konzistentním diffům | format config; lokální a CI |
 | `vitest`, `vite`, `@vitejs/plugin-react`, `jsdom` | `^4.1.11`, `^8.2.2`, `^6.1.0`, `^27.4.0` | rychlé unit/component testy s React JSX | Next nemá plnohodnotný unit/component runner | druhý runner — zbytečná duplicita | test tooling update; `tests/` |
@@ -30,4 +30,4 @@ Významnou novou dependency lze přidat až s aktualizací této tabulky a konkr
 
 **Důvod:** Kompatibilita s `typescript-eslint` / `eslint-config-next` a odstranění současných F1 Quality Gate blockerů.
 
-**Implementace:** Změna dependency zatím nebyla implementována. Provede ji samostatný ticket T003; tento dokument mění pouze evidenci rozhodnutí.
+**Implementace:** Implementováno v T003 včetně odstranění nepotřebného `baseUrl` a TypeScript 6 kompatibility `sanitizeContext`.

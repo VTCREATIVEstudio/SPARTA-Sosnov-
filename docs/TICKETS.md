@@ -27,11 +27,11 @@ Každý ticket musí mít:
 |---|---|---|---|
 | T001 | Workflow | Zavedení Codex Workflow 1.0 | DONE |
 | T002 | Git | Ověřený GitHub baseline | REVIEW |
-| T003 | F1 | Vyřešit F1-OQ-01 kompatibilitu TypeScriptu | READY |
+| T003 | F1 | Vyřešit F1-OQ-01 kompatibilitu TypeScriptu | DONE |
 | T004 | F1 | Vyřešit problémy formátování F1 | READY |
 | T005 | F1 | Ověřit konfiguraci aliasů testů | READY |
 | T006 | F1 | Spustit a ověřit E2E smoke test | DONE |
-| T007 | F1 | Ověřit produkční build | BLOCKED |
+| T007 | F1 | Ověřit produkční build | READY |
 | T008 | F1 | Dokončit F1 Quality Gate | BLOCKED |
 | T009 | F2 | Základ Supabase | BACKLOG |
 
@@ -40,7 +40,7 @@ T002 baseline je publikovaný v PR #2, ale parent ticket není DONE před review
 
 T003–T007 jsou práce F1 Quality Gate.
 
-T007 — production build je aktuálně blokovaný T003.
+T007 již není blokovaný T003; jeho finální stav bude ověřen v navazujícím Quality Gate.
 
 T008 čeká na dokončení zbývajících F1 kontrol.
 
