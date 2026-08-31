@@ -15,8 +15,8 @@ const checks = [
     pattern: /gh[pousr]_[A-Za-z0-9_]{20,}/,
   },
   {
-    name: "Supabase service role value",
-    pattern: /SUPABASE_SERVICE_ROLE_KEY\s*=\s*(?!["']?\s*["']?\s*(?:$|#))/m,
+    name: "Supabase elevated key value",
+    pattern: /SUPABASE_(?:SECRET|SERVICE_ROLE)_KEY\s*=\s*(?!["']?\s*["']?\s*(?:$|#))/m,
   },
 ];
 

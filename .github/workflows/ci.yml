@@ -46,6 +46,23 @@ jobs:
       - name: Secret scan
         run: npm run security:secrets
 
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@ab058987d8d6c725971f6cf9d0b5c98467e30bd1 # v1.7.1
+        with:
+          version: 2.116.0
+
+      - name: Start local Supabase
+        run: npm run db:start
+
+      - name: Database lint
+        run: npm run db:lint
+
+      - name: Database advisors
+        run: npm run db:advisors
+
+      - name: Database and RLS tests
+        run: npm run db:test
+
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
