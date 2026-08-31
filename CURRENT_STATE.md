@@ -1,13 +1,13 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.
-**Stav:** AKTIVNÍ — bezpečnostní oprava F1 čeká na ověření v CI
+**Stav:** F1 TECHNICAL QUALITY GATE PASS — čeká na final review a merge rozhodnutí
 **Poslední kontrola:** 31. 8. 2026
 
 ## 1. Aktuální fáze
 
 - F0: **COMPLETE**
-- F1: **IN PROGRESS** — foundation je implementována, Quality Gate pokračuje.
+- F1: **REVIEW** — technický Quality Gate je splněný; čeká na final review a merge rozhodnutí.
 - F2: **NOT STARTED**
 
 ## 2. Stav repozitáře
@@ -60,7 +60,7 @@ Zatím nejsou implementovány:
 
 ## 5. F1 Quality Gate
 
-Potvrzené lokální kontroly:
+Potvrzené kontroly:
 - `npm ci`: **PASS**
 - `npm run format:check`: **PASS**
 - `npm run lint`: **PASS**
@@ -71,11 +71,17 @@ Potvrzené lokální kontroly:
 - secret scan: **PASS**
 - E2E smoke: **PASS**
 
-Známé blockery T003 (TypeScript), T004 (Prettier) a T005 (Vitest alias)
-jsou odstraněny. Bezpečnostní nálezy review byly opraveny v T010: logger
-nepředává dynamický text události do výstupu a secret scan pokrývá Git-trackované
-textové soubory včetně šifrovaných PEM klíčů. Dalším řízeným cílem je nové CI
-ověření a poté T008 — formální vyhodnocení kompletního F1 Quality Gate.
+GitHub CI běh `33343464369` pro aktuální aplikační změny prošel: instalace,
+formátování, lint, typecheck, unit/component testy, production build, audit
+závislostí, secret scan, instalace Playwrightu a E2E smoke test.
+
+T003 (TypeScript), T004 (Prettier), T005 (Vitest alias), T006 (E2E), T007
+(production build) a T010 (bezpečnostní review nálezy) jsou splněné. Nejsou
+známé technické F1 blockery. T008 je ve stavu REVIEW: F1 je technicky připravena
+k final review a merge rozhodnutí pro PR #2.
+
+Neomezující tooling poznámka: Vitest při lokálním běhu upozorňuje na budoucí
+výchozí Vite config loader pro CommonJS konfiguraci; testy i CI přesto procházejí.
 
 F2 nesmí začít před dokončením F1 Quality Gate a výslovným přijetím F1.
 
@@ -98,10 +104,11 @@ nahrazen dokumentem CURRENT_STATE.md.
 
 ## 7. GitHub governance
 
-`main` aktuálně nemá aktivní branch protection. Před uzavřením F1 musí být
-tento stav vyřešen nebo výslovně zdokumentován v navazujícím rozhodnutí.
+`main` nemá aktivní branch protection ani vynucené status checks (`protected: false`).
+Jde o governance položku, nikoli technický F1 blocker; před merge musí být tento
+stav výslovně přijat nebo upraven vlastníkem repozitáře.
 
 ## 8. Další řízený cíl
 
-T008 — kompletní F1 Quality Gate. F2 — Databáze a backend — zůstává mimo
-současný rozsah.
+Final review a merge rozhodnutí pro PR #2. F2 — Databáze a backend — zůstává
+**NOT STARTED** a nesmí začít před výslovným přijetím F1.
