@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(46);
+select plan(49);
 
 select has_schema('private', 'neveřejné helpery mají vlastní schema');
 
@@ -32,6 +32,18 @@ select col_is_fk('public', 'player_team_memberships', 'team_season_id', 'members
 select col_is_fk('public', 'matches', 'competition_edition_id', 'zápas odkazuje na soutěžní ročník');
 select has_index('public', 'matches', 'matches_team_kickoff_idx', 'zápasy mají team/time index');
 select has_index('public', 'standing_entries', 'standings_edition_position_idx', 'tabulka má edition/position index');
+select has_index(
+  'public',
+  'standing_entries',
+  'standing_entries_team_season_fk_idx',
+  'FK týmové sezony má samostatný index'
+);
+select has_index(
+  'public',
+  'standing_entries',
+  'standing_entries_opponent_fk_idx',
+  'FK soupeře má samostatný index'
+);
 
 select ok((select relrowsecurity from pg_class where oid = 'public.profiles'::regclass), 'profiles má RLS');
 select ok((select relrowsecurity from pg_class where oid = 'public.players'::regclass), 'players má RLS');
@@ -80,6 +92,13 @@ select ok(has_table_privilege('service_role', 'public.audit_log', 'INSERT'), 'se
 select ok(
   not has_schema_privilege('anon', 'private', 'USAGE'),
   'anon nemá přístup do private schematu'
+);
+select ok(
+  case
+    when to_regprocedure('public.rls_auto_enable()') is null then true
+    else not has_function_privilege('anon', to_regprocedure('public.rls_auto_enable()'), 'EXECUTE')
+  end,
+  'platformní RLS helper není volatelný anonymní rolí'
 );
 
 select * from finish();

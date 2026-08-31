@@ -31,11 +31,20 @@ Po skončení lze lokální stack zastavit příkazem `npm run db:stop`.
 
 ## Připojení vzdáleného projektu
 
+Schválený cílový projekt:
+
+- název: `Web_SPARTA_Sosnova`
+- project ref: `gugowshjjaooxfpagmje`
+- region: `eu-west-1`
+- PostgreSQL: 17
+
+Šest migrací bylo na projekt nasazeno a vzdálený bezpečnostní audit prošel 2026-08-31. Security Advisor nemá žádný aktivní nález; informační hlášení o nepoužitých indexech jsou u nové databáze bez produkčního provozu očekávaná.
+
 Připojení smí provést vlastník schváleného Supabase projektu ve své autentizované relaci:
 
 ```bash
 supabase login
-supabase link --project-ref <project-ref>
+supabase link --project-ref gugowshjjaooxfpagmje
 supabase db push --dry-run
 ```
 

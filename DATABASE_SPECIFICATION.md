@@ -92,9 +92,16 @@ npm run db:stop
 
 ## 7. Seed data
 
-`supabase/seed.sql` obsahuje pouze neosobní údaje ověřené z projektových podkladů: identitu klubu, sezonu a soutěž, A-tým, soupeře, hlavního partnera Avej VENDING, redakční kategorie a základní nastavení webu.
+Vlastník projektu dne 2026-08-31 výslovně schválil publikaci dodané soupisky, vedení klubu a klubových kontaktních údajů. Základní neosobní data zůstávají v `supabase/seed.sql`; potvrzená produkční data jsou v idempotentní migraci `20260831164000_seed_confirmed_club_data.sql`.
 
-Jména hráčů a realizačního týmu ani přesná kontaktní adresa se do sdíleného Git repozitáře neseedují bez výslovného souhlasu vlastníka dat. Kompletní soupiska navíc čeká na potvrzení kolize čísla dresu 13 ve vstupním seznamu. Zápasy se neseedují bez ověřeného času výkopu; datum ani čas se nesmí domýšlet. Databázové testy používají pouze syntetické osoby a na konci transakci vracejí zpět.
+- Soupiska obsahuje 36 záznamů a přesně jednoho kapitána, Michala Podroužka.
+- Kolize čísla 13 je vyřešena tak, že Jakub Poláček zůstává číslo 13 a Pavel Bílý má číslo 47.
+- Dvě vstupní položky `Zdeněk Sameš` s čísly 8 a 22 jsou zachovány jako dva samostatné interní záznamy s jednoznačnými slugy.
+- Daniel Kýček je veden současně jako hráč bez aktivního čísla dresu a jako hlavní trenér.
+- Prezidentem je Otomar Němeček.
+- Aktivní partneři jsou Avej VENDING s.r.o., Obec Sosnová a VT CREATIVE studio.
+
+Zápasy se neseedují bez ověřeného času výkopu; datum ani čas se nesmí domýšlet. Databázové testy osob se spouštějí v transakci a na konci ji vracejí zpět.
 
 ## 8. Tajné údaje a prostředí
 
@@ -112,5 +119,7 @@ F2 lze označit jako dokončenou až po současném splnění těchto podmínek:
 3. migrace a RLS projdou samostatným review,
 4. vlastník připojí cílový Supabase projekt a bezpečně nastaví secrets,
 5. seed data budou potvrzena odpovědnou osobou klubu.
+
+Body 3 a 5 byly splněny 2026-08-31. Před uzavřením F2 zbývá nasazení a audit cílového Supabase projektu a finální post-merge CI.
 
 Do splnění STOP POINTU se nezačne implementovat administrační rozhraní.
