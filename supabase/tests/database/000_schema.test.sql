@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(44);
+select plan(46);
 
 select has_schema('private', 'neveřejné helpery mají vlastní schema');
 
@@ -59,6 +59,14 @@ select ok(
 select ok(
   to_regprocedure('public.has_capability(text)') is null,
   'capability helper není vystavený v public schematu'
+);
+select ok(
+  to_regprocedure('private.handle_new_auth_user()') is not null,
+  'auth trigger helper existuje v private schematu'
+);
+select ok(
+  to_regprocedure('public.handle_new_auth_user()') is null,
+  'security definer auth helper není v public schematu'
 );
 select ok(
   (select relforcerowsecurity from pg_class where oid = 'public.players'::regclass),

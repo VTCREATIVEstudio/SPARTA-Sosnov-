@@ -97,7 +97,7 @@ revoke all on function private.has_capability(text) from public, anon;
 grant usage on schema private to authenticated;
 grant execute on function private.has_capability(text) to authenticated;
 
-create or replace function public.handle_new_auth_user()
+create or replace function private.handle_new_auth_user()
 returns trigger
 language plpgsql
 security definer
@@ -117,9 +117,11 @@ begin
 end;
 $$;
 
+revoke all on function private.handle_new_auth_user() from public, anon, authenticated;
+
 create trigger on_auth_user_created
 after insert on auth.users
-for each row execute function public.handle_new_auth_user();
+for each row execute function private.handle_new_auth_user();
 
 create trigger profiles_set_updated_at
 before update on public.profiles
@@ -135,10 +137,13 @@ create policy profiles_read_own_or_super on public.profiles
 for select to authenticated
 using (id = (select auth.uid()) or (select private.has_capability('users.manage')));
 
-create policy profiles_manage_super on public.profiles
-for all to authenticated
+create policy profiles_update_super on public.profiles
+for update to authenticated
 using ((select private.has_capability('users.manage')))
 with check ((select private.has_capability('users.manage')));
+create policy profiles_delete_super on public.profiles
+for delete to authenticated
+using ((select private.has_capability('users.manage')));
 
 create policy authorization_read_authenticated on public.roles
 for select to authenticated using (true);
@@ -150,22 +155,29 @@ create policy user_roles_read_own_or_super on public.user_roles
 for select to authenticated
 using (user_id = (select auth.uid()) or (select private.has_capability('users.manage')));
 
-create policy roles_manage_super on public.roles
-for all to authenticated
-using ((select private.has_capability('users.manage')))
-with check ((select private.has_capability('users.manage')));
-create policy capabilities_manage_super on public.capabilities
-for all to authenticated
-using ((select private.has_capability('users.manage')))
-with check ((select private.has_capability('users.manage')));
-create policy role_capabilities_manage_super on public.role_capabilities
-for all to authenticated
-using ((select private.has_capability('users.manage')))
-with check ((select private.has_capability('users.manage')));
-create policy user_roles_manage_super on public.user_roles
-for all to authenticated
-using ((select private.has_capability('users.manage')))
-with check ((select private.has_capability('users.manage')));
+do $$
+declare table_name text;
+begin
+  foreach table_name in array array['roles', 'capabilities', 'role_capabilities', 'user_roles']
+  loop
+    execute format(
+      'create policy %I_insert_super on public.%I for insert to authenticated with check ((select private.has_capability(''users.manage'')))',
+      table_name,
+      table_name
+    );
+    execute format(
+      'create policy %I_update_super on public.%I for update to authenticated using ((select private.has_capability(''users.manage''))) with check ((select private.has_capability(''users.manage'')))',
+      table_name,
+      table_name
+    );
+    execute format(
+      'create policy %I_delete_super on public.%I for delete to authenticated using ((select private.has_capability(''users.manage'')))',
+      table_name,
+      table_name
+    );
+  end loop;
+end;
+$$;
 
 insert into public.roles (key, name_cs, description) values
   ('super_admin', 'Superadministrátor', 'Správa všech domén, uživatelů a citlivých operací.'),
