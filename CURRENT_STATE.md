@@ -1,111 +1,101 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
-**Účel dokumentu:** živý popis skutečného stavu implementace.
-**Stav:** F1 COMPLETE — post-merge CI je úspěšné
+**Účel dokumentu:** živý popis skutečného stavu implementace.  
+**Stav:** F2 COMPLETE — databáze a backend  
 **Poslední kontrola:** 31. 8. 2026
 
 ## 1. Aktuální fáze
 
 - F0: **COMPLETE**
-- F1: **COMPLETE** — Quality Gate, final review a merge jsou dokončené.
-- F2: **NOT STARTED**
+- F1: **COMPLETE**
+- F2: **COMPLETE** — databáze, migrace, RLS, seed, vzdálený audit a Quality Gate dokončeny.
+- Následující řízený cíl: krok 4 — datová a aplikační vrstva.
+- Administrace/CMS zůstává mimo rozsah do dokončení kroků 4–8.
 
-## 2. Stav repozitáře
+## 2. Source of truth
 
 - Autoritativní větev: `main`
-- Remote `origin` je nastaven na cílový GitHub repozitář.
-- GitHub baseline a F1 jsou mergnuté v Pull Requestu #2.
-- PR #2 je **MERGED / CLOSED**.
+- F2 bylo dodáno přes Pull Request #4 z větve `codex/f2-database-backend`.
+- Sites zůstává pouze referenčním vizuálním prototypem.
+- Produkční implementace se vyvíjí výhradně v tomto GitHub repozitáři.
 
-## 3. Implementovaný základ
+## 3. Implementovaný F2 základ
 
-Lokálně je potvrzeno:
-- základ aplikace Next.js
-- React
-- TypeScript ve strict režimu
-- ESLint
-- Prettier
-- Vitest
-- Playwright
-- validace prostředí pomocí Zod
-- bezpečnostní hlavičky
-- skript pro audit závislostí
-- skript pro kontrolu secrets
-- konfigurace GitHub Actions CI
-- foundation route a testy
+- Supabase projekt `Web_SPARTA_Sosnova` v regionu `eu-west-1`
+- PostgreSQL 17
+- Supabase Auth jako jediný zdroj identity
+- profily, klubové role, capabilities a přiřazení rolí
+- týmy, hráči, realizační tým a soupisky po sezonách
+- soutěže, ročníky, soupeři, sportoviště a zápasy
+- výsledky jako autoritativní součást zápasů
+- ručně ověřovaná soutěžní tabulka
+- články, klubové stránky, galerie, média, události a partneři
+- globální nastavení, přesměrování a append-only audit log
+- Supabase Storage buckety a policies
+- explicitní Data API granty
+- Row Level Security na všech 31 aplikačních tabulkách
+- typované browser, server a admin Supabase klienty
+- TypeScript typy generované z nasazeného schématu
+- základní data-access vrstva zápasů
 
-## 4. Současný rozsah aplikace
+## 4. Potvrzená klubová data
 
-Implementovaná veřejná route je neutrální technická route:
-`/foundation`
+- sezona 2026/27 a A-tým
+- soutěž MACRON 8. liga — Českolipská
+- 36 publikovaných hráčských záznamů
+- Michal Podroužek jako jediný aktivní kapitán
+- Jakub Poláček s číslem 13
+- Pavel Bílý s číslem 47
+- prezident Otomar Němeček
+- hlavní trenér Daniel Kýček
+- Avej VENDING s.r.o., Obec Sosnová a VT CREATIVE studio
+- klubová adresa a potvrzený kontaktní e-mail
 
-Nejde o veřejnou homepage klubu.
+Zápasy a tabulka nebyly naplněny neověřenými časy nebo odhadovanými daty.
 
-Zatím nejsou implementovány:
-- databáze Supabase
-- autentizace
-- autorizace/RBAC
-- RLS
-- Storage a backend médií
-- fotbalový datový model
-- správa zápasů
-- týmy a hráči
-- novinky
-- galerie
-- partneři
-- veřejný klubový web
-- administrace/CMS
+## 5. F2 Quality Gate
 
-## 5. F1 Quality Gate
+Pull-request CI běh `33411382785`:
 
-Potvrzené kontroly:
-- `npm ci`: **PASS**
-- `npm run format:check`: **PASS**
-- `npm run lint`: **PASS**
-- `npm run typecheck`: **PASS**
-- `npm test`: **PASS**
-- `npm run build`: **PASS**
-- security dependency audit: **PASS**
+- formátování: **PASS**
+- ESLint: **PASS**
+- TypeScript: **PASS**
+- unit/component testy: **8/8 PASS**
+- production build: **PASS**
+- dependency audit: **0 zranitelností**
 - secret scan: **PASS**
-- E2E smoke: **PASS**
+- čistý Supabase start a všechny migrace: **PASS**
+- database lint: **PASS — bez schema errors**
+- Database Advisors: **PASS — bez nálezů**
+- pgTAP databáze, granty, constraints, seed a RLS: **89/89 PASS**
+- Playwright E2E smoke: **PASS**
 
-Post-merge GitHub CI běh `33343995790` pro `main` prošel: instalace,
-formátování, lint, typecheck, unit/component testy, production build, audit
-závislostí, secret scan, instalace Playwrightu a E2E smoke test.
+Vzdálený Supabase audit:
 
-T003 (TypeScript), T004 (Prettier), T005 (Vitest alias), T006 (E2E), T007
-(production build) a T010 (bezpečnostní review nálezy) jsou splněné. Nejsou
-známé technické F1 blockery. T008 je dokončený; F1 je uzavřena.
+- Security Advisor: **0 nálezů**
+- žádná aplikační tabulka bez RLS
+- anonymní role nemá zápisová oprávnění
+- anonymní role nemá přístup k profilům ani audit logu
+- privilegované helpery nejsou veřejně spustitelné
+- žádné duplicitní aktivní číslo dresu
+- žádný veřejný Storage bucket
 
-Neomezující tooling poznámka: Vitest při lokálním běhu upozorňuje na budoucí
-výchozí Vite config loader pro CommonJS konfiguraci; testy i CI přesto procházejí.
+## 6. Známé neblokující položky
 
-F2 nesmí začít před dokončením F1 Quality Gate a výslovným přijetím F1.
+- Performance Advisor hlásí nepoužité indexy. U čerstvé databáze bez produkčního provozu jde o očekávanou informaci; indexy se budou vyhodnocovat až podle reálných query statistik.
+- Přesné termíny a časy zápasů musí být před vložením ručně ověřeny proti oficiálnímu zdroji FAČR.
+- První administrátorský účet vznikne až ve fázi administrace.
+- GitHub `main` nadále nemá vynucenou branch protection; jde o governance úkol, ne F2 technický blocker.
 
-## 6. Dokumentace
+## 7. Další řízený cíl
 
-Projekt obsahuje hlavní specifikace, architekturu, design, CMS
-a implementační plán.
+Krok 4 — datová a aplikační vrstva:
 
-Tento workflow přidává:
-- `AGENTS.md`
-- `CURRENT_STATE.md`
-- `docs/CODEX_DEVELOPMENT_WORKFLOW.md`
-- `docs/TICKETS.md`
-- `docs/CODEX_TASK_TEMPLATE.md`
-- `docs/CODEX_COMPLETION_REPORT.md`
-- `docs/QA_CHECKLIST.md`
+1. Zod schémata domén,
+2. repository/service funkce,
+3. jednotné chyby a bezpečné DTO,
+4. stránkování, filtrování a řazení,
+5. serverová služba auditních záznamů,
+6. integrační testy datové vrstvy.
 
-`PROJECT_HANDOVER.md` zůstává předávacím/historickým dokumentem a není
-nahrazen dokumentem CURRENT_STATE.md.
-
-## 7. GitHub governance
-
-`main` nemá aktivní branch protection ani vynucené status checks (`protected: false`).
-Jde o governance položku, nikoli technický F1 blocker; pro další fáze vyžaduje
-samostatné rozhodnutí vlastníka repozitáře.
-
-## 8. Další řízený cíl
-
-F2 — Databáze a backend — je další fáze, ale zůstává **NOT STARTED** do
-výslovného zahájení samostatným ticketem.
+Administrace nesmí začít před dokončením kroků 4–8 schváleného plánu.

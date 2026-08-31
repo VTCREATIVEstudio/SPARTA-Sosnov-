@@ -1,6 +1,7 @@
 # SPARTA SOSNOVÁ — REGISTR TICKETŮ
 
 ## Stavy
+
 - BACKLOG
 - READY
 - PLANNING
@@ -11,17 +12,10 @@
 - BLOCKED
 
 ## Pravidla
-Každý ticket musí mít:
-- unikátní ID
-- fázi
-- název
-- cíl
-- rozsah
-- acceptance criteria
-- požadované kontroly
-- stav
 
-## Počáteční backlog
+Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance criteria, požadované kontroly a stav.
+
+## Registr
 
 | ID | Fáze | Název | Stav |
 |---|---|---|---|
@@ -33,20 +27,23 @@ Každý ticket musí mít:
 | T006 | F1 | Spustit a ověřit E2E smoke test | DONE |
 | T007 | F1 | Ověřit produkční build | DONE |
 | T008 | F1 | Dokončit F1 Quality Gate | DONE |
-| T009 | F2 | Základ Supabase | BACKLOG |
+| T009 | F2 | Základ Supabase, schéma, migrace, seed a RLS | DONE |
 | T010 | F1 | Opravit bezpečnostní nálezy code review | DONE |
+| T011 | F2 | Připojit a auditovat cílový Supabase projekt | DONE |
+| T012 | F2 | Doplnit potvrzená data SPARTY Sosnová | DONE |
+| T013 | F2 | Dokončit F2 Quality Gate a merge | DONE |
+| T014 | Krok 4 | Datová a aplikační vrstva | BACKLOG |
+
+## F2 acceptance evidence
+
+- PR #4 obsahuje šest databázových migrací a kompletní F2 implementaci.
+- Cílový Supabase projekt je připojený a migrace jsou nasazené.
+- Všech 31 aplikačních tabulek má aktivní RLS.
+- Security Advisor nemá žádný aktivní nález.
+- CI běh `33411382785` ověřil 8 aplikačních testů, 89 pgTAP testů, build, lint, TypeScript, dependency audit, secret scan a E2E smoke test.
+- Produkční data byla schválena vlastníkem projektu a neobsahují žádný tajný klíč.
 
 ## Závislosti
-T002 baseline je mergnutý do `main` v PR #2.
 
-T003–T007 jsou práce F1 Quality Gate.
-
-T007 byl ověřen v úspěšném GitHub CI běhu v rámci F1 Quality Gate.
-
-T008 má splněné technické acceptance criteria, final review i post-merge CI.
-
-T010 odstranil bezpečnostní nálezy review: logovací události se serializují jen jako
-bezpečné identifikátory a secret scan zahrnuje všechny Git-trackované textové soubory,
-včetně šifrovaných PEM klíčů.
-
-T009 zůstává BACKLOG; F2 může začít pouze na základě samostatného výslovného zadání.
+- T014 může začít až po uzavření T013.
+- Administrace/CMS zůstává blokovaná do dokončení kroků 4–8 schváleného plánu.
