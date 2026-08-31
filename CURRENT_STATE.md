@@ -1,23 +1,21 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.
-**Stav:** F1 TECHNICAL QUALITY GATE PASS — čeká na final review a merge rozhodnutí
+**Stav:** F1 COMPLETE — post-merge CI je úspěšné
 **Poslední kontrola:** 31. 8. 2026
 
 ## 1. Aktuální fáze
 
 - F0: **COMPLETE**
-- F1: **REVIEW** — technický Quality Gate je splněný; čeká na final review a merge rozhodnutí.
+- F1: **COMPLETE** — Quality Gate, final review a merge jsou dokončené.
 - F2: **NOT STARTED**
 
 ## 2. Stav repozitáře
 
-- Aktivní větev: `codex/baseline-2026-08-30`
-- Pracovní strom: čistý.
+- Autoritativní větev: `main`
 - Remote `origin` je nastaven na cílový GitHub repozitář.
-- GitHub baseline je vytvořen a publikován v Pull Requestu #2.
-- PR #2 je otevřený a není mergnutý.
-- `main` zůstává na `160af6d26f8d540a1a618ee1cbac7fa107650dbc`.
+- GitHub baseline a F1 jsou mergnuté v Pull Requestu #2.
+- PR #2 je **MERGED / CLOSED**.
 
 ## 3. Implementovaný základ
 
@@ -71,14 +69,13 @@ Potvrzené kontroly:
 - secret scan: **PASS**
 - E2E smoke: **PASS**
 
-GitHub CI běh `33343464369` pro aktuální aplikační změny prošel: instalace,
+Post-merge GitHub CI běh `33343995790` pro `main` prošel: instalace,
 formátování, lint, typecheck, unit/component testy, production build, audit
 závislostí, secret scan, instalace Playwrightu a E2E smoke test.
 
 T003 (TypeScript), T004 (Prettier), T005 (Vitest alias), T006 (E2E), T007
 (production build) a T010 (bezpečnostní review nálezy) jsou splněné. Nejsou
-známé technické F1 blockery. T008 je ve stavu REVIEW: F1 je technicky připravena
-k final review a merge rozhodnutí pro PR #2.
+známé technické F1 blockery. T008 je dokončený; F1 je uzavřena.
 
 Neomezující tooling poznámka: Vitest při lokálním běhu upozorňuje na budoucí
 výchozí Vite config loader pro CommonJS konfiguraci; testy i CI přesto procházejí.
@@ -105,10 +102,10 @@ nahrazen dokumentem CURRENT_STATE.md.
 ## 7. GitHub governance
 
 `main` nemá aktivní branch protection ani vynucené status checks (`protected: false`).
-Jde o governance položku, nikoli technický F1 blocker; před merge musí být tento
-stav výslovně přijat nebo upraven vlastníkem repozitáře.
+Jde o governance položku, nikoli technický F1 blocker; pro další fáze vyžaduje
+samostatné rozhodnutí vlastníka repozitáře.
 
 ## 8. Další řízený cíl
 
-Final review a merge rozhodnutí pro PR #2. F2 — Databáze a backend — zůstává
-**NOT STARTED** a nesmí začít před výslovným přijetím F1.
+F2 — Databáze a backend — je další fáze, ale zůstává **NOT STARTED** do
+výslovného zahájení samostatným ticketem.
