@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.
-**Stav:** AKTIVNÍ — handover před navazujícími F1 tickety
+**Stav:** AKTIVNÍ — bezpečnostní oprava F1 čeká na ověření v CI
 **Poslední kontrola:** 31. 8. 2026
 
 ## 1. Aktuální fáze
@@ -60,14 +60,22 @@ Zatím nejsou implementovány:
 
 ## 5. F1 Quality Gate
 
-Potvrzené kontroly:
+Potvrzené lokální kontroly:
 - `npm ci`: **PASS**
+- `npm run format:check`: **PASS**
+- `npm run lint`: **PASS**
+- `npm run typecheck`: **PASS**
+- `npm test`: **PASS**
+- `npm run build`: **PASS**
 - security dependency audit: **PASS**
 - secret scan: **PASS**
 - E2E smoke: **PASS**
 
 Známé blockery T003 (TypeScript), T004 (Prettier) a T005 (Vitest alias)
-jsou odstraněny. Dalším řízeným cílem je T008 — kompletní F1 Quality Gate.
+jsou odstraněny. Bezpečnostní nálezy review byly opraveny v T010: logger
+nepředává dynamický text události do výstupu a secret scan pokrývá Git-trackované
+textové soubory včetně šifrovaných PEM klíčů. Dalším řízeným cílem je nové CI
+ověření a poté T008 — formální vyhodnocení kompletního F1 Quality Gate.
 
 F2 nesmí začít před dokončením F1 Quality Gate a výslovným přijetím F1.
 

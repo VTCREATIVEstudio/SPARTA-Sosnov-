@@ -4,6 +4,11 @@ type LogValue = boolean | number | string | undefined;
 export type LogContext = Record<string, LogValue>;
 
 const sensitiveKeyPattern = /authorization|cookie|key|password|secret|token/i;
+const safeEventPattern = /^[a-z0-9._:-]+$/i;
+
+function sanitizeEvent(event: string) {
+  return safeEventPattern.test(event) ? event : "redacted_event";
+}
 
 function sanitizeContext(context: LogContext): Record<string, Exclude<LogValue, undefined>> {
   const sanitizedContext: Record<string, Exclude<LogValue, undefined>> = {};
@@ -20,7 +25,7 @@ function sanitizeContext(context: LogContext): Record<string, Exclude<LogValue, 
 function writeLog(level: LogLevel, event: string, context: LogContext = {}) {
   const entry = {
     context: sanitizeContext(context),
-    event,
+    event: sanitizeEvent(event),
     level,
     timestamp: new Date().toISOString(),
   };

@@ -34,6 +34,7 @@ Každý ticket musí mít:
 | T007 | F1 | Ověřit produkční build | READY |
 | T008 | F1 | Dokončit F1 Quality Gate | BLOCKED |
 | T009 | F2 | Základ Supabase | BACKLOG |
+| T010 | F1 | Opravit bezpečnostní nálezy code review | DONE |
 
 ## Závislosti
 T002 baseline je publikovaný v PR #2, ale parent ticket není DONE před review a merge rozhodnutím.
@@ -42,6 +43,10 @@ T003–T007 jsou práce F1 Quality Gate.
 
 T007 již není blokovaný T003; jeho finální stav bude ověřen v navazujícím Quality Gate.
 
-T008 čeká na dokončení zbývajících F1 kontrol.
+T008 čeká na nové CI ověření po dokončení T010 a následné formální vyhodnocení F1 Quality Gate.
+
+T010 odstranil bezpečnostní nálezy review: logovací události se serializují jen jako
+bezpečné identifikátory a secret scan zahrnuje všechny Git-trackované textové soubory,
+včetně šifrovaných PEM klíčů.
 
 T009 nesmí začít před dokončením T008 a výslovným přijetím F1.

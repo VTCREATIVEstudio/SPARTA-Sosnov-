@@ -1,31 +1,14 @@
-import { readdir, readFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import { promisify } from "node:util";
 import { join, relative } from "node:path";
 
-const ignoredDirectories = new Set([
-  ".git",
-  ".next",
-  "coverage",
-  "node_modules",
-  "playwright-report",
-  "test-results",
-]);
-
 const ignoredFiles = new Set([".env.example"]);
-const scanExtensions = new Set([
-  ".cjs",
-  ".css",
-  ".js",
-  ".json",
-  ".mjs",
-  ".ts",
-  ".tsx",
-  ".yml",
-  ".yaml",
-]);
+const execFileAsync = promisify(execFile);
 const checks = [
   {
     name: "private key",
-    pattern: /-----BEGIN (?:EC |OPENSSH |RSA )?PRIVATE KEY-----/,
+    pattern: /-----BEGIN (?:EC |ENCRYPTED |OPENSSH |RSA )?PRIVATE KEY-----/,
   },
   {
     name: "GitHub token",
@@ -37,34 +20,29 @@ const checks = [
   },
 ];
 
-async function collectFiles(directory) {
-  const entries = await readdir(directory, { withFileTypes: true });
-  const files = [];
+async function collectTrackedTextFiles(directory) {
+  const { stdout } = await execFileAsync("git", ["ls-files", "-z"], {
+    cwd: directory,
+    encoding: "buffer",
+  });
 
-  for (const entry of entries) {
-    if (entry.isDirectory()) {
-      if (!ignoredDirectories.has(entry.name)) {
-        files.push(...(await collectFiles(join(directory, entry.name))));
-      }
-      continue;
-    }
-
-    if (
-      !ignoredFiles.has(entry.name) &&
-      scanExtensions.has(entry.name.slice(entry.name.lastIndexOf(".")))
-    ) {
-      files.push(join(directory, entry.name));
-    }
-  }
-
-  return files;
+  return stdout
+    .toString("utf8")
+    .split("\0")
+    .filter(Boolean)
+    .map((file) => join(directory, file))
+    .filter((file) => !ignoredFiles.has(file.split(/[\\/]/).at(-1)));
 }
 
 const root = process.cwd();
 const findings = [];
 
-for (const file of await collectFiles(root)) {
+for (const file of await collectTrackedTextFiles(root)) {
   const content = await readFile(file, "utf8");
+
+  if (content.includes("\0")) {
+    continue;
+  }
 
   for (const check of checks) {
     if (check.pattern.test(content)) {
