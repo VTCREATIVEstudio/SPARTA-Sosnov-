@@ -160,5 +160,6 @@ aplikačních souborů prošly; nesouvisející soubory nebyly přeformátovány
 
 ## 11. Další řízený cíl
 
-1. Vytvořit soustředěný commit a Pull Request k uživatelskému review.
-2. Neprovádět merge a nezačínat F3-B/F4 bez dalšího výslovného schválení.
+1. Provést uživatelské review T015 v Pull Requestu #6.
+2. Merge provést pouze po samostatném výslovném schválení vlastníka projektu.
+3. Nezačínat F3-B/F4 bez dalšího výslovného schválení.

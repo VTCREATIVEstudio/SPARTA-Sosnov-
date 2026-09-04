@@ -83,6 +83,12 @@ kvůli koncům řádků. Stejná kontrola s `--end-of-line auto` prošla bez zm�
 nesouvisejících souborů; cílená kontrola změněného CSS a TSX prošla ve výchozím
 režimu.
 
+## Review handoff
+
+- Implementační commit: `a256e49`
+- Pull Request: #6
+- Stav: čeká na uživatelské review a samostatné schválení merge
+
 ## STOP point
 
 Po vytvoření Pull Requestu se zastavit. Neprovádět merge ani nezačínat F3-B/F4 bez
