@@ -1,0 +1,112 @@
+.heroSection {
+  background: var(--color-surface-canvas);
+  border-block-end: var(--border-width) solid var(--color-border-subtle);
+}
+
+.surfaceSection {
+  background: var(--color-surface-primary);
+}
+
+.eyebrow {
+  color: var(--color-brand-gold-light);
+  font-size: var(--font-size-caption);
+  font-weight: 700;
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.lead {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-body-large);
+  max-inline-size: var(--content-max);
+}
+
+.status {
+  color: var(--color-state-success);
+  font-size: var(--font-size-small);
+  font-weight: 700;
+}
+
+.actionRow {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.sectionIntro {
+  max-inline-size: var(--content-max);
+}
+
+.sectionIntro p {
+  color: var(--color-text-secondary);
+}
+
+.demoGrid,
+.stateGrid,
+.contrastGrid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.demoCard {
+  background: var(--color-surface-elevated);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-large);
+  padding: var(--space-6);
+}
+
+.demoTitle {
+  font-size: var(--font-size-heading-4);
+}
+
+.demoLabel {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-caption);
+  font-weight: 700;
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.caption {
+  color: var(--color-text-primary);
+  font-weight: 700;
+  padding: var(--space-4);
+  text-align: start;
+}
+
+.checkList {
+  display: grid;
+  gap: var(--space-3);
+  padding-inline-start: var(--space-6);
+}
+
+.checkList li::marker {
+  color: var(--color-brand-gold);
+}
+
+.contrastItem {
+  background: var(--color-surface-elevated);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-medium);
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+
+.contrastValue {
+  color: var(--color-brand-gold-light);
+  font-size: var(--font-size-body-large);
+  font-weight: 700;
+}
+
+@media (min-width: 48rem) {
+  .demoGrid,
+  .contrastGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stateGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

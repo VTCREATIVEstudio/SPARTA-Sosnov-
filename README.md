@@ -9,11 +9,12 @@ Oficiální web a budoucí digitální klubová platforma SPARTA Sosnová.
 - F2 — Database & Backend: **COMPLETE**
 - T014 / krok 4 — Datová a aplikační vrstva: **DONE**
 - T015 / F3-A — Brand asset baseline: **DONE**
-- T016 / F3-B — Veřejný MVP design foundation a public shell: **PLANNING**
+- T016 / F3-B — Veřejný MVP design foundation a public shell: **REVIEW**
 
 Databázový základ, RLS, Storage policies, Supabase klienti a serverová datová
 vrstva jsou implementované. Auditované brand assety, autoritativní barvy a Inter
-jsou připravené. Veřejné routy klubového webu, kompletní design systém,
+jsou připravené. Public-only design foundation je implementovaný a čeká na review;
+veřejné obsahové routy klubového webu, kompletní design systém,
 autentizace administrace a CMS zatím nejsou součástí aplikace.
 
 ## Stack
@@ -125,5 +126,5 @@ procesu dostupné obě veřejné Supabase proměnné. Bez nich se bezpečně př
 
 Aktuální autoritativní stav je v `CURRENT_STATE.md`, detail práce T014 v
 `docs/T014_DATA_APPLICATION_LAYER.md`, uzavření T015 v
-`docs/T015_BRAND_ASSET_BASELINE.md` a návrh dalšího ticketu v
+`docs/T015_BRAND_ASSET_BASELINE.md` a implementace T016 v
 `docs/T016_MVP_PUBLIC_DESIGN_FOUNDATION.md`.

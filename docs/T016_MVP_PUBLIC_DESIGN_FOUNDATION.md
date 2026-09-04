@@ -2,7 +2,7 @@
 
 ## Stav
 
-**PLANNING — NÁVRH ČEKÁ NA SCHVÁLENÍ. NEIMPLEMENTOVAT.**
+**REVIEW — IMPLEMENTACE DOKONČENA, ČEKÁ NA CODE REVIEW A SCHVÁLENÍ MERGE.**
 
 ## Fáze
 
@@ -22,12 +22,12 @@ umožní stavět zrychlený F4 veřejný MVP nad veřejnými tokeny, primitives 
 ale nebude znamenat dokončení plného F3. Odložená admin část zůstane v post-launch
 backlogu.
 
-## Approval point
+## Approval point — splněno
 
-Před implementací musí vlastník projektu výslovně potvrdit obě rozhodnutí:
+Vlastník projektu 5. 9. 2026 výslovně potvrdil obě rozhodnutí:
 
-1. schvaluje rozsah T016 uvedený níže;
-2. schvaluje, že úspěšný public-only F3 gate může pro zrychlený MVP odemknout F4,
+1. schválil rozsah T016 uvedený níže;
+2. schválil, že úspěšný public-only F3 gate může pro zrychlený MVP odemknout F4,
    přestože admin shell a form primitives zůstávají odložené.
 
 ## Cíl
@@ -117,19 +117,51 @@ abstrakce není pro první veřejné routy skutečně potřebná.
 
 ## Acceptance Criteria
 
-- [ ] Sdílené veřejné vizuální hodnoty mají pojmenované CSS variables.
-- [ ] Komponenty nepřidávají náhodné klubové HEX hodnoty, spacing nebo radius.
-- [ ] Kontrastní matice pokrývá text, gold akcent, focus a semantic states.
-- [ ] Inter a fallback správně zobrazují českou diakritiku a dlouhé řetězce.
-- [ ] Public primitives mají ověřené default, focus, disabled/loading/error stavy
+- [x] Sdílené veřejné vizuální hodnoty mají pojmenované CSS variables.
+- [x] Komponenty nepřidávají náhodné klubové HEX hodnoty, spacing nebo radius.
+- [x] Kontrastní matice pokrývá text, gold akcent, focus a semantic states.
+- [x] Inter a fallback správně zobrazují českou diakritiku a dlouhé řetězce.
+- [x] Public primitives mají ověřené default, focus, disabled/loading/error stavy
       pouze tam, kde dávají smysl.
-- [ ] Header, navigace, mobilní menu, skip link a footer jsou ovladatelné klávesnicí.
-- [ ] Aktivní navigace není rozlišená pouze barvou.
-- [ ] Viewporty 320, 390, 768 a 1440 px nemají nechtěný horizontální overflow.
-- [ ] Reduced-motion preference je respektována.
-- [ ] Oficiální SVG loga zachovávají proporce a nejsou přebarvená.
-- [ ] Nebyla přidána produkční závislost ani změna databáze.
-- [ ] Homepage, F4 routy a odložená admin část nebyly zahájeny.
+- [x] Header, navigace, mobilní menu, skip link a footer jsou ovladatelné klávesnicí.
+- [x] Aktivní navigace není rozlišená pouze barvou.
+- [x] Viewporty 320, 390, 768 a 1440 px nemají nechtěný horizontální overflow.
+- [x] Reduced-motion preference je respektována.
+- [x] Oficiální SVG loga zachovávají proporce a nejsou přebarvená.
+- [x] Nebyla přidána produkční závislost ani změna databáze.
+- [x] Homepage, F4 routy a odložená admin část nebyly zahájeny.
+
+## Implementovaný výsledek
+
+- globální veřejné tokeny pokrývají barvy, typografii, 4px spacing, shape,
+  elevation, motion, focus, touch targety, 1200px container, layout a z-index;
+- malé public primitives poskytují akce, sémantické zprávy, stavové panely,
+  responzivní tabulku, stránkování a základní layout;
+- public shell obsahuje skip link, oficiální logo, responzivní navigaci s řízením
+  focusu, footer a breadcrumbs contract;
+- interní `/foundation` route zůstává `noindex, nofollow` a slouží pouze k ověření
+  veřejného základu;
+- kontrastní matice je v `docs/design-system/CONTRAST_MATRIX.md` a provedený UI
+  walkthrough v `docs/design-system/PUBLIC_UI_CHECKLIST.md`.
+
+## Lokální Quality Gate
+
+- cílený Prettier: **PASS**;
+- celý repozitář s `--end-of-line auto`: **PASS**;
+- ESLint: **PASS**;
+- TypeScript: **PASS**;
+- Vitest: **31 PASS**, 3 volitelné vzdálené testy **SKIPPED**;
+- production build: **PASS**;
+- Playwright E2E: **8 PASS**;
+- production dependency audit: **0 zranitelností**;
+- staged secret scan: **PASS**;
+- desktop/mobile screenshot review: **PASS**;
+- keyboard, reduced-motion a kontrast: **PASS**.
+
+Pull Request #8 je otevřený. PR CI `33930497732` pro implementační commit
+`33569ba` je **PASS**; novější PR head musí před merge znovu projít CI. Post-merge
+CI neexistuje a nesmí být nahrazen lokálním ani PR výsledkem. T016 zůstává do
+schváleného merge ve stavu `REVIEW`.
 
 ## Požadované kontroly
 
@@ -171,5 +203,5 @@ launchi dokončena nebo nově přeplánována odložená admin část.
 
 ## STOP point
 
-Tento dokument je pouze návrh. Po jeho vytvoření se zastavit. Implementace T016 smí
-začít až po výslovném schválení rozsahu a public-only F3 gate vlastníkem projektu.
+Po vytvoření Pull Requestu se zastavit. Bez výslovného schválení neslučovat PR,
+neoznačovat T016 jako `DONE` a nezačínat F4 homepage ani veřejné obsahové routy.
