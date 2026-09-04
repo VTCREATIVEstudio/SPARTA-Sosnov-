@@ -34,7 +34,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T013 | F2 | Dokončit F2 Quality Gate a merge | DONE |
 | T014 | Krok 4 | Datová a aplikační vrstva | DONE |
 | T015 | F3-A | Brand asset baseline a autoritativní design tokeny | DONE |
-| T016 | F3-B | Veřejný MVP design foundation a public shell | PLANNING |
+| T016 | F3-B | Veřejný MVP design foundation a public shell | REVIEW |
 
 ## F2 acceptance evidence
 
@@ -49,9 +49,10 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 
 - T014 bylo dokončeno a sloučeno přes Pull Request #5 v merge commitu `2ae12fc`.
 - T015 bylo dokončeno a sloučeno přes Pull Request #6 v merge commitu `b9be7fd`.
-- T016 vyžaduje dokončené T015 a schválení navrženého public-only F3 gate.
-- T015 neuzavírá celou F3; veřejné UI primitives a public layout jsou navržené pro
-  T016.
+- T016 vyžadovalo dokončené T015; rozsah i public-only F3 gate vlastník schválil
+  5. 9. 2026.
+- T015 neuzavírá celou F3; veřejné UI primitives a public layout nyní implementuje
+  T016, zatímco admin část zůstává odložená.
 - Administrace/CMS, upload médií, kontaktní formulář a analytika jsou rozhodnutím
   vlastníka odloženy po zrychleném veřejném MVP launchi.
 
@@ -69,5 +70,16 @@ Detailní rozsah a acceptance criteria T014 jsou v
 Detailní rozsah a acceptance criteria T015 jsou v
 `docs/T015_BRAND_ASSET_BASELINE.md`.
 
-Návrh rozsahu a approval point T016 jsou v
+Detailní rozsah a review evidence T016 jsou v
 `docs/T016_MVP_PUBLIC_DESIGN_FOUNDATION.md`.
+
+## T016 review evidence
+
+- veřejné tokeny, primitives, public shell a interní noindex showcase jsou
+  implementované na samostatné větvi;
+- lokální formátování, lint, typecheck, 31 testů, build, 8 E2E testů, dependency
+  audit a staged secret scan prošly;
+- viewporty 320, 390, 768 a 1440 px, keyboard, reduced motion, kontrast a
+  screenshot review prošly;
+- homepage, F4 obsahové routy, databáze a odložené funkce nebyly změněny;
+- stav zůstává `REVIEW` do schváleného merge, PR CI a post-merge CI.

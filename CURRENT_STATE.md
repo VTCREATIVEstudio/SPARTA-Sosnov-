@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T015 DONE — T016 PLANNING
+**Stav:** T015 DONE — T016 REVIEW
 **Poslední kontrola:** 5. 9. 2026
 
 ## 1. Aktuální fáze
@@ -11,8 +11,9 @@
 - F2: **COMPLETE** — databáze, migrace, RLS, seed, vzdálený audit a Quality Gate dokončeny.
 - Krok 4 / T014: **DONE** — sloučeno přes Pull Request #5 v commitu `2ae12fc`;
   PR CI `33900383427` a post-merge CI `33902754326` jsou PASS.
-- F3: **IN PROGRESS** — T015 brand baseline je dokončený; T016 veřejný MVP design
-  foundation a public shell je pouze navržený a čeká na schválení.
+- F3: **IN PROGRESS** — T015 brand baseline je dokončený; T016 public-only část je
+  implementovaná na review větvi a čeká na schválení merge. Plný F3 zůstává
+  otevřený kvůli odloženému admin shellu a formulářovým primitives.
 - Administrace/CMS, upload médií, kontaktní formulář, analytika a pokročilé funkce
   jsou odloženy po zrychleném veřejném MVP launchi.
 
@@ -164,19 +165,40 @@ Výchozí `npm run format:check` lokálně označil 30 nezměněných souborů k
 koncům řádků. Kontrola s `--end-of-line auto` i výchozí cílená kontrola změněných
 aplikačních souborů prošly; nesouvisející soubory nebyly přeformátovány.
 
-## 11. Navržený další ticket
+## 11. Implementovaný T016 základ
 
-T016 / F3-B — veřejný MVP design foundation a public shell je ve stavu
-**PLANNING**. Návrh je v `docs/T016_MVP_PUBLIC_DESIGN_FOUNDATION.md`; žádná jeho
-aplikační část zatím nebyla implementována.
+- rozšířené veřejné CSS tokeny pro barvy, typografii, spacing, shape, elevation,
+  motion, focus, touch targety a layout;
+- malé public UI primitives pro akce, zprávy, loading/empty/error stavy,
+  responzivní tabulku, stránkování a layout;
+- public shell se skip linkem, oficiálním logem, responzivní navigací, řízením
+  focusu, footerem a breadcrumbs contractem;
+- interní noindex `/foundation` route pro ověření komponent bez zahájení homepage
+  nebo F4 obsahových rout;
+- kontrastní matice a opakovatelný public UI checklist v `docs/design-system/`;
+- component a E2E testy klíčových přístupnostních a responzivních kontraktů.
 
-Před zahájením je nutné schválit, že public-only F3 gate může pro zrychlený veřejný
-MVP odemknout F4, zatímco admin shell a form primitives zůstanou podle rozhodnutí
-vlastníka odložené po launchi. Toto je vědomá scope výjimka oproti původnímu plnému
-F3 gate.
+## 12. T016 lokální Quality Gate
 
-Další řízený postup:
+- cílený Prettier: **PASS**;
+- celý repozitář s `--end-of-line auto`: **PASS**;
+- ESLint: **PASS**;
+- TypeScript: **PASS**;
+- Vitest: **31 PASS**, 3 volitelné vzdálené testy **SKIPPED**;
+- production build: **PASS**;
+- Playwright E2E: **8 PASS**;
+- production dependency audit: **0 zranitelností**;
+- staged secret scan: **PASS**;
+- viewporty 320, 390, 768 a 1440 px: **PASS**, bez page-level overflow;
+- keyboard, reduced-motion, kontrast a desktop/mobile screenshot review: **PASS**;
+- nové závislosti, databázové změny, F4 routy nebo odložené funkce: **žádné**.
 
-1. Zkontrolovat a schválit rozsah T016 a public-only F3 gate.
-2. T016 implementovat v samostatné větvi a zastavit před merge.
-3. Nezačínat homepage ani jiné F4 routy v rámci T016.
+PR CI ani post-merge CI zatím neexistují a nesmějí být nahrazovány lokálním
+výsledkem.
+
+## 13. Další řízený postup
+
+1. Dokončit finální diff kontrolu, staged secret scan a vytvořit Pull Request T016.
+2. Zastavit před merge a vyžádat si samostatné schválení vlastníka.
+3. Po schváleném merge ověřit post-merge CI a teprve potom uzavřít T016 jako `DONE`.
+4. F4 homepage/public routy zahájit až v novém, samostatně schváleném ticketu.
