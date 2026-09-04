@@ -79,6 +79,8 @@ Detailní rozsah a review evidence T016 jsou v
   implementované na samostatné větvi;
 - lokální formátování, lint, typecheck, 31 testů, build, 8 E2E testů, dependency
   audit a staged secret scan prošly;
+- Pull Request #8 je otevřený; PR CI `33930497732` pro implementační commit
+  `33569ba` je **PASS**;
 - viewporty 320, 390, 768 a 1440 px, keyboard, reduced motion, kontrast a
   screenshot review prošly;
 - homepage, F4 obsahové routy, databáze a odložené funkce nebyly změněny;

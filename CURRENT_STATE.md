@@ -193,8 +193,11 @@ aplikačních souborů prošly; nesouvisející soubory nebyly přeformátovány
 - keyboard, reduced-motion, kontrast a desktop/mobile screenshot review: **PASS**;
 - nové závislosti, databázové změny, F4 routy nebo odložené funkce: **žádné**.
 
-PR CI ani post-merge CI zatím neexistují a nesmějí být nahrazovány lokálním
-výsledkem.
+- Pull Request #8 je **OPEN**.
+- PR CI `33930497732` pro implementační commit `33569ba` je **PASS**, včetně
+  databázových, RLS a E2E regresních kontrol.
+- Každý novější PR head musí před merge projít vlastním CI; post-merge CI zatím
+  neexistuje a nesmí být nahrazen lokálním ani PR výsledkem.
 
 ## 13. Další řízený postup
 

@@ -158,8 +158,10 @@ abstrakce není pro první veřejné routy skutečně potřebná.
 - desktop/mobile screenshot review: **PASS**;
 - keyboard, reduced-motion a kontrast: **PASS**.
 
-PR CI a post-merge CI nejsou součástí lokálního důkazu a budou evidovány
-samostatně. T016 zůstává do schváleného merge ve stavu `REVIEW`.
+Pull Request #8 je otevřený. PR CI `33930497732` pro implementační commit
+`33569ba` je **PASS**; novější PR head musí před merge znovu projít CI. Post-merge
+CI neexistuje a nesmí být nahrazen lokálním ani PR výsledkem. T016 zůstává do
+schváleného merge ve stavu `REVIEW`.
 
 ## Požadované kontroly
 
