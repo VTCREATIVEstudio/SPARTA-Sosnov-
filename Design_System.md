@@ -104,8 +104,11 @@ The primary visual direction is based on:
 -   black,
 -   gold,
 -   white,
--   controlled neutral tones,
--   carefully used red where appropriate to the broader club identity.
+-   controlled neutral tones for functional UI.
+
+For the public MVP, the authoritative club palette is Black `#080808`,
+Gold `#D4AF37` and functional White `#FFFFFF`. Red is not an approved
+public-MVP brand color without a new explicit owner decision.
 
 The website should be predominantly dark in its strongest brand moments,
 with gold used as a high-value accent.
@@ -140,10 +143,10 @@ Suggested base:
 
 ``` text
 Brand Black
-#0A0A0A
+#080808
 ```
 
-This value is a starting token and may be adjusted after visual testing.
+This is the authoritative digital brand-black value.
 
 ------------------------------------------------------------------------
 
@@ -242,7 +245,7 @@ Used primarily for:
 
 ``` text
 Text Primary
-#F5F5F5
+#FFFFFF
 ```
 
 Preferred for most body text on dark surfaces.

@@ -226,8 +226,10 @@ supported by:
 
 -   white,
 -   dark neutral tones,
--   controlled gray,
--   carefully used red where approved by the wider club identity.
+-   controlled gray for functional UI.
+
+For the public MVP, the authoritative club palette is Black `#080808`,
+Gold `#D4AF37` and functional White `#FFFFFF`.
 
 The visual system should feel:
 
@@ -242,7 +244,7 @@ Black is the dominant brand foundation.
 Recommended digital base:
 
 ``` text
-#0A0A0A
+#080808
 ```
 
 Conceptual meaning:
@@ -426,20 +428,10 @@ If everything is gold, nothing is special.
 
 # 20. Red Usage
 
-Red may be used selectively where it supports the broader club identity.
-
-It should not compete with gold as the primary digital accent unless an
-approved future brand decision changes the hierarchy.
-
-Potential uses:
-
--   football-related states,
--   alerts,
--   special campaign graphics,
--   legacy identity references,
--   selected match-day visuals.
-
-Red should never be introduced randomly.
+Red is not part of the approved public-MVP club palette and must not be
+introduced into the public UI or club marketing as a brand color without a
+new explicit owner decision. Third-party partner logos retain their approved
+original colors and are not a source for club color tokens.
 
 ------------------------------------------------------------------------
 
@@ -1470,7 +1462,6 @@ Each campaign should still use the same core brand.
 
 Campaigns may temporarily emphasize:
 
--   red,
 -   stronger gold,
 -   photography,
 -   texture,
@@ -1553,9 +1544,10 @@ Use predictable filenames.
 Examples:
 
 ``` text
-sparta-sosnova-logo-primary.svg
-sparta-sosnova-logo-white.svg
-sparta-sosnova-logo-dark.svg
+logo-sparta-sosnova-primary.svg
+logo-sparta-sosnova-reversed.svg
+logo-sparta-sosnova-positive.svg
+logo-sparta-sosnova-symbol.svg
 sparta-sosnova-match-template.png
 sparta-sosnova-player-template.png
 ```

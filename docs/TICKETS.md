@@ -32,7 +32,8 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T011 | F2 | Připojit a auditovat cílový Supabase projekt | DONE |
 | T012 | F2 | Doplnit potvrzená data SPARTY Sosnová | DONE |
 | T013 | F2 | Dokončit F2 Quality Gate a merge | DONE |
-| T014 | Krok 4 | Datová a aplikační vrstva | REVIEW |
+| T014 | Krok 4 | Datová a aplikační vrstva | DONE |
+| T015 | F3-A | Brand asset baseline a autoritativní design tokeny | REVIEW |
 
 ## F2 acceptance evidence
 
@@ -45,8 +46,15 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 
 ## Závislosti
 
-- T014 může začít až po uzavření T013.
-- Administrace/CMS zůstává blokovaná do dokončení kroků 4–8 schváleného plánu.
+- T014 bylo dokončeno a sloučeno přes Pull Request #5 v merge commitu `2ae12fc`.
+- T015 vyžaduje dokončené T014 a schválené finální brand assety.
+- T015 neuzavírá celou F3; public layout, UI primitives a admin shell zůstávají mimo
+  jeho rozsah.
+- Administrace/CMS, upload médií, kontaktní formulář a analytika jsou rozhodnutím
+  vlastníka odloženy po zrychleném veřejném MVP launchi.
 
 Detailní rozsah a acceptance criteria T014 jsou v
 `docs/T014_DATA_APPLICATION_LAYER.md`.
+
+Detailní rozsah a acceptance criteria T015 jsou v
+`docs/T015_BRAND_ASSET_BASELINE.md`.
