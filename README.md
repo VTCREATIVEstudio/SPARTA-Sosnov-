@@ -1,112 +1,124 @@
 # SPARTA SOSNOVÁ
 
-## Project status
+Oficiální web a budoucí digitální klubová platforma SPARTA Sosnová.
 
-- F0 — Audit & Architecture: APPROVED
-- F1 — Project Foundation: IN PROGRESS
+## Stav projektu
 
-Tento repozitář v současnosti obsahuje pouze technický foundation. Veřejný klubový web, databáze, Supabase, autentizace, CMS a produkční obsah zatím nejsou implementované.
+- F0 — Audit & Architecture: **COMPLETE**
+- F1 — Project Foundation: **COMPLETE**
+- F2 — Database & Backend: **COMPLETE**
+- T014 / krok 4 — Datová a aplikační vrstva: **REVIEW**
+
+Databázový základ, RLS, Storage policies, Supabase klienti a serverová datová
+vrstva jsou implementované. Veřejné routy klubového webu, design systém,
+autentizace administrace a CMS zatím nejsou součástí aplikace.
 
 ## Stack
 
-- Next.js App Router
-- React
-- TypeScript
+- Next.js App Router, React a TypeScript
+- Supabase Auth, PostgreSQL a Storage
+- Zod
+- Vitest a Playwright
 
-## Prerequisites
+## Požadavky
 
-- Node.js `>=20.19.0`
+- Node.js `>=22.0.0`
 - npm `>=10`
+- Docker-kompatibilní runtime pouze pro lokální Supabase
 
-## Local development
+## Lokální vývoj
 
-1. Nainstalujte dependencies:
+1. Nainstalujte přesně uzamčené dependencies:
 
    ```bash
-   npm install
+   npm ci
    ```
 
-2. Vytvořte lokální environment soubor z `.env.example`. Hodnoty Supabase se ve F1 nevyplňují ani nepoužívají.
+2. Zkopírujte `.env.example` do `.env.local` a doplňte hodnoty pro zvolený
+   Supabase projekt. `SUPABASE_SECRET_KEY` je server-only secret a nesmí být
+   vystaven přes `NEXT_PUBLIC_*`, klientský kód ani log.
 
-3. Spusťte development server:
+3. Spusťte vývojový server:
 
    ```bash
    npm run dev
    ```
 
-4. Otevřete neutrální technickou smoke route: `http://localhost:3000/foundation`.
+4. Otevřete technickou smoke route `http://localhost:3000/foundation`.
 
-Tato route není homepage ani veřejný klubový web. Slouží jen pro ověření foundation.
+Route `/foundation` není veřejná homepage. Veřejné klubové routy vzniknou až v
+pozdější schválené etapě.
 
-## Commands
+## Příkazy
 
-| Command | Purpose |
+| Příkaz | Účel |
 |---|---|
 | `npm run dev` | spustí Next.js development server |
 | `npm run build` | vytvoří production build |
 | `npm run start` | spustí vytvořený production build |
 | `npm run lint` | spustí ESLint |
 | `npm run typecheck` | provede TypeScript kontrolu bez emitování |
-| `npm test` | spustí unit a component testy |
-| `npm run test:watch` | spustí Vitest ve watch režimu |
+| `npm test` | spustí unit, component a integrační testy |
 | `npm run test:e2e` | spustí Playwright E2E smoke test |
-| `npm run format` | naformátuje neignorované foundation soubory |
 | `npm run format:check` | ověří formátování |
-| `npm run security:dependencies` | zkontroluje production dependency audit |
-| `npm run security:secrets` | zkontroluje běžné secret patterns mimo ignorované soubory |
+| `npm run security:dependencies` | provede production dependency audit |
+| `npm run security:secrets` | zkontroluje Git-trackované textové soubory na secrets |
+| `npm run db:start` | spustí lokální Supabase |
+| `npm run db:reset` | aplikuje migrace a seed na lokální databázi |
+| `npm run db:lint` | spustí lokální database lint |
+| `npm run db:advisors` | spustí lokální Database Advisors |
+| `npm run db:test` | spustí pgTAP databázové a RLS testy |
+| `npm run db:stop` | zastaví lokální Supabase |
 
-## Repository structure
+## Struktura repozitáře
 
 ```text
-app/                 Next.js route a foundation error handling
-components/          foundation component a připravené ui/club hranice
-data-access/         připravená hranice pro F2
-docs/                krátká technická rozhodnutí
-features/            připravená hranice pro budoucí domény
-lib/                 foundation utility, env validation a safe logging
-supabase/            prázdná hranice pro budoucí F2, bez připojení nebo schema
-tests/               unit, component a E2E smoke testy
+app/                 současné Next.js routy a error handling
+components/          sdílené komponenty a připravené UI hranice
+data-access/         server-only repository/service moduly a bezpečné DTO
+docs/                rozhodnutí, workflow, tickety a completion reporty
+features/            doménové kontrakty zápasů a médií
+lib/                 aplikační kontrakty, env a Supabase klienti
+supabase/            config, migrace, seed a pgTAP testy
+tests/               unit, component, integration a E2E testy
 ```
 
-## Environment variables
+## Environment proměnné
 
-| Variable | Visibility | Purpose in F1 |
+| Proměnná | Viditelnost | Účel |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | public | pouze budoucí F2 contract; nevyplňuje se ve F1 |
-| `SUPABASE_ANON_KEY` | server-only | pouze budoucí F2 contract; nevyplňuje se ve F1 |
-| `SUPABASE_SERVICE_ROLE_KEY` | server-only | pouze budoucí F2 contract; nevyplňuje se ve F1 a nikdy nejde do klienta |
+| `NEXT_PUBLIC_SUPABASE_URL` | public | URL Supabase projektu |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | public | publishable key; oprávnění stále vynucuje RLS |
+| `SUPABASE_SECRET_KEY` | server-only | úzké privilegované serverové operace; nikdy do browseru |
 
-Hodnoty ani secrets nepatří do Git. Chyba environment validace neodhaluje hodnotu secretu.
+Hodnoty ani secrets nepatří do Gitu. Serverová chyba nesmí odhalit secret,
+databázový dotaz ani citlivý payload.
 
-## Testing
+## Ověřování
 
-- Unit: Vitest
-- Component: Vitest + Testing Library
-- E2E: Playwright
+CI instaluje dependencies z lockfilu na Node.js 24 a spouští formátování, lint,
+typecheck, testy, production build, dependency audit, secret scan, čistý lokální
+Supabase, database lint/advisors, pgTAP databázové a RLS testy a Playwright smoke
+test.
 
-F1 testy ověřují pouze technickou foundation, nikoli klubové funkce.
+Volitelný test `tests/integration/supabase-public-contracts.test.ts` ověřuje
+read-only veřejné kontrakty proti zadanému Supabase projektu, pouze pokud jsou v
+procesu dostupné obě veřejné Supabase proměnné. Bez nich se bezpečně přeskočí.
 
-## CI
+## Bezpečnostní hranice
 
-GitHub Actions provádí install z lockfile, format check, lint, typecheck, unit/component tests, production build, dependency audit, secret scan a Playwright smoke test. CI nepoužívá produkční secrets, databázi ani deployment.
+- Veřejné dotazy používají serverový klient a respektují RLS.
+- `club-originals` je privátní; veřejný bucket je `club-public`.
+- Admin klient a `SUPABASE_SECRET_KEY` se nesmějí importovat do browser kódu.
+- Budoucí CMS mutace musí mít serverovou validaci, capability check, RLS a audit.
+- Skrytí tlačítka nebo routy v UI není autorizace.
 
-## Security rules
-
-- Nikdy necommitujte `.env.local`, credentials, tokeny nebo service role keys.
-- Nepoužívejte reálná klubová data ani média v local/test prostředí bez výslovného schválení.
-- `SUPABASE_SERVICE_ROLE_KEY` nesmí být označený `NEXT_PUBLIC_*` ani importovaný do browser/client komponenty.
-- F2 přidá databázi/RLS; F5 přidá CMS a role. F1 je neimplementuje.
-
-## Repository workflow
+## Workflow
 
 - Pracujte v malé samostatné větvi.
-- Před pull requestem spusťte format check, lint, typecheck, testy a build.
-- Main branch má být chráněná přes review a povinné CI checks, pokud to GitHub nastavení repozitáře umožní.
+- Před pull requestem spusťte relevantní Quality Gate.
+- Merge do `main` vyžaduje samostatné schválení; lokální, PR a post-merge CI jsou
+  oddělené důkazy.
 
-## Implementation phases
-
-`F0 → F1 → F2 → F3 → F4 → F5 → F6 → F7 → F8 → F9`
-
-## Current phase
-
-F1 — Project Foundation
+Aktuální autoritativní stav je v `CURRENT_STATE.md`, detail práce T014 v
+`docs/T014_DATA_APPLICATION_LAYER.md`.

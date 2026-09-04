@@ -32,7 +32,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T011 | F2 | Připojit a auditovat cílový Supabase projekt | DONE |
 | T012 | F2 | Doplnit potvrzená data SPARTY Sosnová | DONE |
 | T013 | F2 | Dokončit F2 Quality Gate a merge | DONE |
-| T014 | Krok 4 | Datová a aplikační vrstva | BACKLOG |
+| T014 | Krok 4 | Datová a aplikační vrstva | REVIEW |
 
 ## F2 acceptance evidence
 
@@ -47,3 +47,6 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 
 - T014 může začít až po uzavření T013.
 - Administrace/CMS zůstává blokovaná do dokončení kroků 4–8 schváleného plánu.
+
+Detailní rozsah a acceptance criteria T014 jsou v
+`docs/T014_DATA_APPLICATION_LAYER.md`.
