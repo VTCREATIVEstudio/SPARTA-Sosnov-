@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T015 REVIEW — brand asset baseline a autoritativní design tokeny
+**Stav:** T015 DONE — T016 PLANNING
 **Poslední kontrola:** 5. 9. 2026
 
 ## 1. Aktuální fáze
@@ -11,8 +11,8 @@
 - F2: **COMPLETE** — databáze, migrace, RLS, seed, vzdálený audit a Quality Gate dokončeny.
 - Krok 4 / T014: **DONE** — sloučeno přes Pull Request #5 v commitu `2ae12fc`;
   PR CI `33900383427` a post-merge CI `33902754326` jsou PASS.
-- F3: **IN PROGRESS** — T015 brand baseline čeká na review; UI primitives,
-  public layout a admin shell ještě nejsou implementované.
+- F3: **IN PROGRESS** — T015 brand baseline je dokončený; T016 veřejný MVP design
+  foundation a public shell je pouze navržený a čeká na schválení.
 - Administrace/CMS, upload médií, kontaktní formulář, analytika a pokročilé funkce
   jsou odloženy po zrychleném veřejném MVP launchi.
 
@@ -21,6 +21,8 @@
 - Autoritativní větev: `main`
 - F2 bylo dodáno přes Pull Request #4 z větve `codex/f2-database-backend`.
 - T014 bylo dodáno přes Pull Request #5 a je součástí `main` od commitu `2ae12fc`.
+- T015 bylo dodáno přes Pull Request #6 a je součástí `main` od merge commitu
+  `b9be7fd`.
 - Sites zůstává pouze referenčním vizuálním prototypem.
 - Produkční implementace se vyvíjí výhradně v tomto GitHub repozitáři.
 
@@ -143,7 +145,7 @@ Vzdálený Supabase audit:
 - Homepage, nové public routy, UI primitives, admin/CMS, databáze a T014 aplikační
   vrstva nebyly v T015 změněny.
 
-## 10. T015 Quality Gate
+## 10. T015 Quality Gate a merge evidence
 
 - asset/SVG audit a manifest: **PASS** — 22/22 assetů;
 - SOURCE/repository porovnání: **PASS** — 21 shodných souborů a pouze schválená
@@ -153,13 +155,28 @@ Vzdálený Supabase audit:
 - dependency audit a staged secret scan: **PASS**;
 - vizuální kontrakt na desktopu a mobilu včetně overflow a základního kontrastu:
   **PASS**.
+- Pull Request #6: **MERGED**;
+- merge commit: `b9be7fd`;
+- finální PR CI `33926790251`: **PASS**;
+- post-merge CI `33927300999`: **PASS**.
 
 Výchozí `npm run format:check` lokálně označil 30 nezměněných souborů kvůli Windows
 koncům řádků. Kontrola s `--end-of-line auto` i výchozí cílená kontrola změněných
 aplikačních souborů prošly; nesouvisející soubory nebyly přeformátovány.
 
-## 11. Další řízený cíl
+## 11. Navržený další ticket
 
-1. Provést uživatelské review T015 v Pull Requestu #6.
-2. Merge provést pouze po samostatném výslovném schválení vlastníka projektu.
-3. Nezačínat F3-B/F4 bez dalšího výslovného schválení.
+T016 / F3-B — veřejný MVP design foundation a public shell je ve stavu
+**PLANNING**. Návrh je v `docs/T016_MVP_PUBLIC_DESIGN_FOUNDATION.md`; žádná jeho
+aplikační část zatím nebyla implementována.
+
+Před zahájením je nutné schválit, že public-only F3 gate může pro zrychlený veřejný
+MVP odemknout F4, zatímco admin shell a form primitives zůstanou podle rozhodnutí
+vlastníka odložené po launchi. Toto je vědomá scope výjimka oproti původnímu plnému
+F3 gate.
+
+Další řízený postup:
+
+1. Zkontrolovat a schválit rozsah T016 a public-only F3 gate.
+2. T016 implementovat v samostatné větvi a zastavit před merge.
+3. Nezačínat homepage ani jiné F4 routy v rámci T016.
