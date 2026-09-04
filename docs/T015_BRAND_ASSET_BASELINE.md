@@ -6,7 +6,7 @@ F3-A — Design System Implementation
 
 ## Stav
 
-REVIEW
+DONE
 
 ## Cíl
 
@@ -86,10 +86,14 @@ režimu.
 ## Review handoff
 
 - Implementační commit: `a256e49`
-- Pull Request: #6
-- Stav: čeká na uživatelské review a samostatné schválení merge
+- Dokumentační handoff commit: `ab35700`
+- Pull Request #6: **MERGED**
+- Merge commit: `b9be7fd`
+- Finální PR CI `33926790251`: **PASS**
+- Post-merge CI `33927300999`: **PASS**
+- Výsledný stav T015: **DONE**
 
 ## STOP point
 
-Po vytvoření Pull Requestu se zastavit. Neprovádět merge ani nezačínat F3-B/F4 bez
-dalšího výslovného schválení vlastníka projektu.
+STOP point T015 byl dosažen po schváleném merge a úspěšném post-merge CI. Tento
+dokumentační closeout neimplementuje T016 ani žádnou F4 routu.

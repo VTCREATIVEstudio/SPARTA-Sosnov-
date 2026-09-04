@@ -33,7 +33,8 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T012 | F2 | Doplnit potvrzená data SPARTY Sosnová | DONE |
 | T013 | F2 | Dokončit F2 Quality Gate a merge | DONE |
 | T014 | Krok 4 | Datová a aplikační vrstva | DONE |
-| T015 | F3-A | Brand asset baseline a autoritativní design tokeny | REVIEW |
+| T015 | F3-A | Brand asset baseline a autoritativní design tokeny | DONE |
+| T016 | F3-B | Veřejný MVP design foundation a public shell | PLANNING |
 
 ## F2 acceptance evidence
 
@@ -47,14 +48,26 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 ## Závislosti
 
 - T014 bylo dokončeno a sloučeno přes Pull Request #5 v merge commitu `2ae12fc`.
-- T015 vyžaduje dokončené T014 a schválené finální brand assety.
-- T015 neuzavírá celou F3; public layout, UI primitives a admin shell zůstávají mimo
-  jeho rozsah.
+- T015 bylo dokončeno a sloučeno přes Pull Request #6 v merge commitu `b9be7fd`.
+- T016 vyžaduje dokončené T015 a schválení navrženého public-only F3 gate.
+- T015 neuzavírá celou F3; veřejné UI primitives a public layout jsou navržené pro
+  T016.
 - Administrace/CMS, upload médií, kontaktní formulář a analytika jsou rozhodnutím
   vlastníka odloženy po zrychleném veřejném MVP launchi.
+
+## T015 acceptance evidence
+
+- všech 22 schválených assetů, brand kontrakt, Inter a základní tokeny jsou v `main`;
+- Pull Request #6 byl sloučen merge commitem `b9be7fd`;
+- finální PR CI `33926790251` je **PASS**;
+- post-merge CI `33927300999` je **PASS**;
+- T015 nezasáhlo do databáze, T014 aplikační vrstvy ani odložených funkcí.
 
 Detailní rozsah a acceptance criteria T014 jsou v
 `docs/T014_DATA_APPLICATION_LAYER.md`.
 
 Detailní rozsah a acceptance criteria T015 jsou v
 `docs/T015_BRAND_ASSET_BASELINE.md`.
+
+Návrh rozsahu a approval point T016 jsou v
+`docs/T016_MVP_PUBLIC_DESIGN_FOUNDATION.md`.
