@@ -1,22 +1,26 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T014 REVIEW — datová a aplikační vrstva
-**Poslední kontrola:** 4. 9. 2026
+**Stav:** T015 REVIEW — brand asset baseline a autoritativní design tokeny
+**Poslední kontrola:** 5. 9. 2026
 
 ## 1. Aktuální fáze
 
 - F0: **COMPLETE**
 - F1: **COMPLETE**
 - F2: **COMPLETE** — databáze, migrace, RLS, seed, vzdálený audit a Quality Gate dokončeny.
-- Krok 4 / T014: **REVIEW** — implementace dokončena, čeká na kontrolu a
-  schválení.
-- Administrace/CMS zůstává mimo rozsah do dokončení kroků 4–8.
+- Krok 4 / T014: **DONE** — sloučeno přes Pull Request #5 v commitu `2ae12fc`;
+  PR CI `33900383427` a post-merge CI `33902754326` jsou PASS.
+- F3: **IN PROGRESS** — T015 brand baseline čeká na review; UI primitives,
+  public layout a admin shell ještě nejsou implementované.
+- Administrace/CMS, upload médií, kontaktní formulář, analytika a pokročilé funkce
+  jsou odloženy po zrychleném veřejném MVP launchi.
 
 ## 2. Source of truth
 
 - Autoritativní větev: `main`
 - F2 bylo dodáno přes Pull Request #4 z větve `codex/f2-database-backend`.
+- T014 bylo dodáno přes Pull Request #5 a je součástí `main` od commitu `2ae12fc`.
 - Sites zůstává pouze referenčním vizuálním prototypem.
 - Produkční implementace se vyvíjí výhradně v tomto GitHub repozitáři.
 
@@ -124,11 +128,38 @@ Vzdálený Supabase audit:
 - Lokální Docker runtime není dostupný. T014 nemění databázi, proto se opírá o
   poslední F2 databázový CI důkaz a read-only vzdálené dotazy.
 
-## 9. Další řízený cíl
+## 9. Implementovaný T015 základ
 
-1. Uživatelská kontrola rozsahu a výsledku T014.
-2. Po výslovném schválení vytvořit soustředěný commit a případně Pull Request.
-3. Teprve po schváleném STOP pointu určit další ticket podle
-   `IMPLEMENTATION_PLAN.md`; nezačínat automaticky administraci/CMS.
+- 22 auditovaných brand assetů je přeneseno přímo pod `public/` bez
+  `public/Public/` nesting.
+- Oficiální loga jsou oddělená od marketingových vizuálů a partnerských log.
+- Repository kopie VT CREATIVE používá schválený název a doplněný `viewBox`.
+- Inter 400/500/600/700 je zapojený přes `next/font` bez nové závislosti.
+- Globální CSS definuje autoritativní Black `#080808`, Gold `#D4AF37` a White
+  `#FFFFFF` tokeny.
+- Brand confirmation, asset manifest s hashi a evidence práv jsou v `docs/brand/`.
+- `Design_System.md` a `BRAND_GUIDELINES.md` respektují novější finální brand
+  rozhodnutí.
+- Homepage, nové public routy, UI primitives, admin/CMS, databáze a T014 aplikační
+  vrstva nebyly v T015 změněny.
 
-Administrace nesmí začít před dokončením kroků 4–8 schváleného plánu.
+## 10. T015 Quality Gate
+
+- asset/SVG audit a manifest: **PASS** — 22/22 assetů;
+- SOURCE/repository porovnání: **PASS** — 21 shodných souborů a pouze schválená
+  transformace VT;
+- cílený Prettier a celý repozitář s `--end-of-line auto`: **PASS**;
+- lint, typecheck, unit/integration testy, build a E2E: **PASS**;
+- dependency audit a staged secret scan: **PASS**;
+- vizuální kontrakt na desktopu a mobilu včetně overflow a základního kontrastu:
+  **PASS**.
+
+Výchozí `npm run format:check` lokálně označil 30 nezměněných souborů kvůli Windows
+koncům řádků. Kontrola s `--end-of-line auto` i výchozí cílená kontrola změněných
+aplikačních souborů prošly; nesouvisející soubory nebyly přeformátovány.
+
+## 11. Další řízený cíl
+
+1. Provést uživatelské review T015 v Pull Requestu #6.
+2. Merge provést pouze po samostatném výslovném schválení vlastníka projektu.
+3. Nezačínat F3-B/F4 bez dalšího výslovného schválení.
