@@ -1,0 +1,180 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const clientMocks = vi.hoisted(() => ({
+  createAdminClient: vi.fn(),
+  createServerClient: vi.fn(),
+}));
+
+vi.mock("@/lib/supabase/admin", () => ({
+  createSupabaseAdminClient: clientMocks.createAdminClient,
+}));
+vi.mock("@/lib/supabase/server", () => ({
+  createSupabaseServerClient: clientMocks.createServerClient,
+}));
+
+import { getPublicArticleBySlug } from "@/data-access/articles";
+import { writeAuditEntry } from "@/data-access/audit";
+import { getPublicMatches } from "@/data-access/matches";
+import { ApplicationError, toSafeErrorDto } from "@/lib/application/errors";
+
+type QueryResponse = Readonly<{
+  count?: number | null;
+  data: unknown;
+  error: unknown;
+}>;
+
+function createQueryBuilder(response: QueryResponse) {
+  const builder = {
+    delete: vi.fn(),
+    eq: vi.fn(),
+    from: vi.fn(),
+    gte: vi.fn(),
+    insert: vi.fn(),
+    limit: vi.fn(),
+    lte: vi.fn(),
+    maybeSingle: vi.fn(),
+    order: vi.fn(),
+    range: vi.fn(),
+    select: vi.fn(),
+    single: vi.fn(),
+    update: vi.fn(),
+  };
+
+  for (const method of [
+    builder.delete,
+    builder.eq,
+    builder.from,
+    builder.gte,
+    builder.insert,
+    builder.lte,
+    builder.order,
+    builder.select,
+    builder.update,
+  ]) {
+    method.mockReturnValue(builder);
+  }
+
+  builder.limit.mockResolvedValue(response);
+  builder.maybeSingle.mockResolvedValue(response);
+  builder.range.mockResolvedValue(response);
+  builder.single.mockResolvedValue(response);
+
+  return builder;
+}
+
+describe("data-access integration contracts", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("načte omezenou stránku zápasů a vrátí pouze veřejný DTO", async () => {
+    const query = createQueryBuilder({
+      count: 1,
+      data: [
+        {
+          away_score: 1,
+          club_side: "home",
+          competition_edition: {
+            display_name: "Testovací soutěž 2026/27",
+            id: "55555555-5555-4555-8555-555555555555",
+          },
+          home_score: 2,
+          id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          kickoff_at: "2026-09-01T15:00:00Z",
+          opponent: { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", name: "Testovací soupeř" },
+          public_note: null,
+          slug: "testovaci-zapas",
+          status: "played",
+          team_season: {
+            id: "33333333-3333-4333-8333-333333333333",
+            name_override: null,
+            team: {
+              id: "22222222-2222-4222-8222-222222222222",
+              name: "SPARTA Sosnová A",
+              slug: "a-tym",
+            },
+          },
+          venue: null,
+        },
+      ],
+      error: null,
+    });
+    clientMocks.createServerClient.mockResolvedValue({ from: vi.fn().mockReturnValue(query) });
+
+    const result = await getPublicMatches({ page: "2", pageSize: "1", status: "played" });
+
+    expect(query.eq).toHaveBeenCalledWith("is_public", true);
+    expect(query.eq).toHaveBeenCalledWith("status", "played");
+    expect(query.range).toHaveBeenCalledWith(1, 1);
+    expect(result).toMatchObject({ page: 2, pageSize: 1, total: 1, totalPages: 1 });
+    expect(result.items[0]).toMatchObject({
+      awayTeam: "Testovací soupeř",
+      homeTeam: "SPARTA Sosnová A",
+      result: "win",
+      scoreLabel: "2:1",
+    });
+    expect(result.items[0]).not.toHaveProperty("created_at");
+  });
+
+  it("převede databázovou chybu na bezpečnou aplikační chybu", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const query = createQueryBuilder({
+      count: null,
+      data: null,
+      error: { code: "42501", hint: "internal grant detail", message: "permission denied" },
+    });
+    clientMocks.createServerClient.mockResolvedValue({ from: vi.fn().mockReturnValue(query) });
+
+    const promise = getPublicMatches({});
+
+    await expect(promise).rejects.toMatchObject({ code: "DATA_ACCESS_FAILED" });
+    await expect(promise).rejects.not.toThrow("permission denied");
+    expect(toSafeErrorDto(await promise.catch((error: unknown) => error))).toEqual({
+      code: "DATA_ACCESS_FAILED",
+      message: "Data se nepodařilo načíst.",
+    });
+  });
+
+  it("odmítne neplatný slug před vytvořením databázového klienta", async () => {
+    await expect(getPublicArticleBySlug("NEPLATNÝ SLUG")).rejects.toBeInstanceOf(ApplicationError);
+    expect(clientMocks.createServerClient).not.toHaveBeenCalled();
+  });
+
+  it("odvodí auditního aktéra z ověřených claims", async () => {
+    const auditQuery = createQueryBuilder({
+      data: { created_at: "2026-09-04T16:00:00Z", id: 17 },
+      error: null,
+    });
+    const getClaims = vi.fn().mockResolvedValue({
+      data: { claims: { sub: "99999999-9999-4999-8999-999999999999" } },
+      error: null,
+    });
+    clientMocks.createServerClient.mockResolvedValue({ auth: { getClaims } });
+    clientMocks.createAdminClient.mockReturnValue({ from: vi.fn().mockReturnValue(auditQuery) });
+
+    await expect(
+      writeAuditEntry({
+        action: "publish",
+        metadata: { previousStatus: "draft" },
+        resourceId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        resourceType: "article",
+      }),
+    ).resolves.toEqual({ createdAt: "2026-09-04T16:00:00Z", id: 17 });
+
+    expect(getClaims).toHaveBeenCalledOnce();
+    expect(auditQuery.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ actor_profile_id: "99999999-9999-4999-8999-999999999999" }),
+    );
+  });
+
+  it("bez ověřených claims nikdy nevytvoří admin klienta", async () => {
+    clientMocks.createServerClient.mockResolvedValue({
+      auth: { getClaims: vi.fn().mockResolvedValue({ data: { claims: null }, error: null }) },
+    });
+
+    await expect(
+      writeAuditEntry({ action: "update", resourceType: "site-settings" }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    expect(clientMocks.createAdminClient).not.toHaveBeenCalled();
+  });
+});

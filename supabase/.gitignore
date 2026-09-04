@@ -1,0 +1,8 @@
+# Supabase local metadata
+.branches
+.temp
+
+# Local environment files
+.env.keys
+.env.local
+.env.*.local

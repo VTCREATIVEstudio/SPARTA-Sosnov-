@@ -16,6 +16,14 @@ Tento seznam zachycuje pouze dependencies přidané pro F1 — Project Foundatio
 
 Významnou novou dependency lze přidat až s aktualizací této tabulky a konkrétním důvodem.
 
+## T014 — minimální verze Node.js
+
+Instalovaný `@supabase/supabase-js` `2.112.4` deklaruje runtime `node >=22.0.0`.
+Projekt proto od T014 používá stejné minimum v `package.json`, `package-lock.json`
+a `README.md`. Lokální vývoj i CI již používají Node.js 24. Nejde o změnu
+dependency ani její verze, pouze o narovnání runtime kontraktu podle skutečně
+instalovaného balíčku.
+
 ## IMPLEMENTATION OPEN QUESTION — F1-OQ-01
 
 **Konflikt:** Aktuálně instalovaný `typescript` `7.0.2` je mimo peer rozsah `>=4.8.4 <6.1.0` balíčků `typescript-eslint`, které používá `eslint-config-next` `16.3.2`. NPM proto při instalaci hlásí peer-dependency warning. Tento stav není vhodný pro schválený F1 Quality Gate, protože lint tooling nemá deklarovanou kompatibilitu.
