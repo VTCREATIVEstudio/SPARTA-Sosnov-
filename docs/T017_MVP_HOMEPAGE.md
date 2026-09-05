@@ -1,0 +1,242 @@
+# T017 — Veřejná MVP homepage — launch-critical řez
+
+## Stav
+
+**PLANNING — NÁVRH ČEKÁ NA SCHVÁLENÍ, IMPLEMENTACE NEZAČALA.**
+
+## Fáze
+
+F4-A — první zrychlený Public Website MVP ticket
+
+## Kontext
+
+- T016 je `DONE` a schválený public-only F3 gate je `COMPLETE`.
+- Plný F3 zůstává `IN PROGRESS`; admin shell a formulářové primitives jsou
+  odložené po launchi.
+- Zrychlený veřejný MVP má být spuštěn nejpozději 11. 9. 2026.
+- F2 a T014 poskytují RLS, explicitní Data API granty a server-only veřejné
+  repository/service funkce.
+- Cílová databáze zatím nemá ověřené zápasy, tabulku, publikované články ani
+  galerie. T017 proto nesmí simulovat sportovní nebo redakční obsah.
+- T015 poskytuje schválený hero vizuál, loga, favicony, Open Graph obrázek a
+  partnerské assety.
+
+## Cíl
+
+Dodat první indexovatelný veřejný vstup na `/`, který používá dokončený public
+shell a schválený brand, serverově načítá jen publikovaná nebo aktivní data a při
+jejich absenci zobrazuje poctivé a přístupné stavy. Výsledkem má být ověřitelný
+základ homepage, na který navážou samostatné F4 tickety pro detailní veřejné routy.
+
+## Approval point
+
+Před zahájením implementace musí vlastník samostatně schválit tento rozsah T017.
+Schválení návrhu neopravňuje ke sloučení budoucího implementačního Pull Requestu.
+
+## Rozsah
+
+### 1. Produkční public vstup
+
+- vytvořit veřejnou server component route `/`;
+- přepnout brand odkaz public shellu z `/foundation` na `/`;
+- nahradit foundation-only navigaci minimální navigací, která neobsahuje mrtvé
+  odkazy na dosud neimplementované routy;
+- ponechat `/foundation` jako interní `noindex, nofollow` ověřovací route;
+- zachovat skip link, focus management, mobile menu, footer a existující
+  primitives z T016;
+- upravit veřejné `not-found` a bezpečné error boundary tak, aby používaly public
+  shell a na mobilu neztratily spacing ani focus.
+
+### 2. Homepage obsah
+
+Povinný launch-critical rozsah:
+
+1. hero s `public/images/hero/homepage-hero.webp`, názvem `SPARTA Sosnová`, věcným
+   textem bez nového globálního sloganu a jednou funkční CTA;
+2. nejbližší veřejný naplánovaný zápas;
+3. poslední veřejný odehraný výsledek;
+4. nejvýše tři poslední publikované články;
+5. nejvýše tři nadcházející publikované nezápasové události;
+6. tři schválení partneři v autoritativním pořadí a se zachováním proporcí log;
+7. krátká klubová identifikace `TJ Sparta Sosnová · založeno 1965`.
+
+Pokud cílová detailní route ještě neexistuje, komponenta nesmí vytvořit mrtvý
+odkaz. CTA na detail se doplní až s odpovídajícím F4 route ticketem.
+
+Tabulka, galerie preview, hráčské statistiky, sociální feed a další marketingové
+sekce nejsou součástí T017. Mohou vzniknout jen v navazujícím ticketu nad
+ověřenými daty.
+
+### 3. Datový kontrakt homepage
+
+- vytvořit úzkou server-only homepage orchestration vrstvu; databázové dotazy
+  nesmějí být sestavované přímo v React komponentách;
+- znovu použít `getPublicSiteSettings`, `getPublicMatches`, `getPublicArticles`,
+  `getPublicEvents` a `getPublicPartners`;
+- pro sportovní bloky používat výhradně existující `PublicMatchDto` odvozené přes
+  `MatchPresentation`; neodvozovat domácí/hostující stranu v UI;
+- použít čas předaný do orchestrace, aby výběr nejbližšího zápasu, výsledku a
+  událostí byl deterministicky testovatelný;
+- dotazy spouštět paralelně, s malými explicitními limity a bez N+1;
+- kritické selhání globálního nastavení převést na bezpečný route error;
+  jednotlivé obsahové bloky mají izolovaný český chybový stav bez databázového
+  detailu;
+- používat pouze public publishable key, existující RLS a explicitní granty;
+  `SUPABASE_SECRET_KEY`, admin klient ani service role nesmějí vstoupit do public
+  renderovací cesty;
+- neměnit schéma, migrace, RLS, Storage, seed ani vzdálená data.
+
+Technická implementace musí před první změnou ověřit kompatibilitu současného
+request-scoped Supabase klienta s požadovaným Next.js ISR/cache chováním. Pokud
+nelze bezpečné ISR zavést bez širší změny T014 datové vrstvy, práce se zastaví a
+navrhne se samostatné rozhodnutí; T017 nesmí skrytě přejít na browser fetching ani
+obcházet repository vrstvu.
+
+Nové tabulky nejsou pro T017 potřeba. Pokud by se během implementace ukázala
+skutečná potřeba nové tabulky, jde o změnu mimo rozsah a musí vzniknout nový
+databázový ticket s explicitními Data API granty i RLS policies.
+
+### 4. Prázdné a chybové stavy
+
+- žádný zápas: sdělit, že termín nejbližšího utkání zatím není zveřejněn;
+- žádný výsledek: sdělit, že ověřený výsledek zatím není dostupný;
+- žádné články nebo události: zobrazit stručný významový empty state, ne falešné
+  karty;
+- chybějící cover: zachovat stabilní layout bez generického neautorizovaného
+  obrázku;
+- chyba datové domény: zobrazit bezpečný lokální error state a zachovat ostatní
+  dostupné sekce;
+- nikdy nezobrazovat draft, interní metadata, soukromý media originál ani
+  technický detail chyby.
+
+### 5. Partnerský MVP adapter
+
+- názvy, tier a pořadí číst z `getPublicPartners`;
+- veřejná loga mapovat pouze pro známé schválené slugy na assety z
+  `public/partners/`;
+- Avej VENDING s.r.o. odkazovat na `https://www.avejvending.cz/` a Obec Sosnová
+  na `https://www.sosnova.org/` s bezpečnými atributy nové karty;
+- VT CREATIVE studio zobrazit bez odkazu;
+- neznámému partnerovi nevymýšlet asset ani URL;
+- adapter je dočasná launch hranice do doby schváleného media/CMS workflow a
+  nesmí vytvářet druhý obecný partnerský model.
+
+### 6. SEO a indexace
+
+- odstranit technické globální `noindex` z veřejné homepage, ale ponechat jej na
+  `/foundation`, admin, preview a interních cestách;
+- metadata homepage založit na schválených hodnotách `site_settings` a přidat
+  konkrétní fallback `SPARTA Sosnová — oficiální klubový web`;
+- použít schválený `public/social/opengraph-image.jpg` a favicon sadu;
+- přidat jeden canonical pro `/`; jeho absolutní host musí pocházet z validované
+  environment konfigurace, nikoli z natvrdo zapsané preview URL;
+- vytvořit minimální `robots.txt` a `sitemap.xml`, které indexují pouze skutečně
+  dostupnou homepage a blokují `/admin`, preview a interní `/foundation`;
+- JSON-LD omezit na skutečný `SportsOrganization` kontrakt s potvrzeným názvem a
+  rokem založení; nevkládat neověřené adresy URL, profily ani sportovní výsledky.
+
+Finální produkční doména není nutná pro lokální implementaci a testy, ale vlastník
+ji musí dodat před launch konfigurací a F9 kontrolou canonical hostu.
+
+## Mimo rozsah
+
+- `/klub`, `/kontakt`, `/tymy`, `/hraci`, `/zapasy`, `/tabulka`, `/statistiky`,
+  `/novinky`, `/galerie`, `/partneri` a jejich detailní routy;
+- tabulka a galerie preview na homepage;
+- CMS, administrace, autentizace, formuláře a mutace;
+- upload nebo transformace médií;
+- změny databáze, migrací, RLS, Storage, seedu a produkčních dat;
+- analytika, cookies, marketingové trackování, sociální integrace, externí
+  sportovní API a kontaktní formulář;
+- nový design systém, nové brand assety, nový globální slogan a animované efekty;
+- nové produkční závislosti.
+
+## Předpokládané zasažené oblasti
+
+- `app/layout.tsx` a `app/(public)/layout.tsx`;
+- nová `app/(public)/page.tsx`, scoped styly a public error/404/SEO soubory;
+- úzké homepage komponenty pod `components/homepage/`;
+- server-only orchestrace pod `data-access/` nebo `features/homepage/`;
+- component, unit a Playwright testy;
+- stavová dokumentace T017.
+
+Seznam je návrh hranice, ne povolení k nesouvisejícím refaktorům.
+
+## Acceptance Criteria
+
+- [ ] `/` vrací veřejnou, indexovatelnou server-rendered homepage bez client-side
+      datového fetchingu.
+- [ ] ISR/cache strategie homepage je bezpečně ověřená proti anonymnímu public
+      čtení; pokud preflight prokáže nutnost širší změny T014, ticket zůstane
+      otevřený a práce se zastaví u popsaného rozhodnutí.
+- [ ] Hero používá schválený WebP jako jediný priority/LCP obrázek, čitelný overlay
+      a responzivní `sizes`/ořez bez deformace.
+- [ ] Homepage používá public shell, BLACK/GOLD/WHITE tokeny a Inter; nevzniká nový
+      paralelní design systém.
+- [ ] Sportovní, článkové, eventové a partnerské bloky čtou jen existující
+      server-only public kontrakty s explicitními limity.
+- [ ] `MatchPresentation` zůstává jediným zdrojem domácí/hostující prezentace a
+      skóre.
+- [ ] Stav bez zápasů, výsledků, článků a událostí je česky, věcně a bez
+      smyšleného obsahu.
+- [ ] Jedna chyba obsahové domény neshodí ostatní dostupné homepage sekce a
+      nezveřejní technický detail.
+- [ ] Partneři jsou zobrazeni v pořadí Avej VENDING s.r.o., Obec Sosnová,
+      VT CREATIVE studio; pouze první dva mají schválený externí odkaz.
+- [ ] Žádný odkaz nevede na dosud neexistující interní route.
+- [ ] `/foundation` zůstává `noindex, nofollow` a není v produkční navigaci ani
+      sitemapě.
+- [ ] Homepage metadata, canonical, OG, favicon, robots, sitemap a skutečný
+      `SportsOrganization` JSON-LD projdou cílenými testy.
+- [ ] Desktop i viewporty 320, 390, 768 a 1440 px nemají page-level overflow;
+      keyboard, focus, reduced motion a kontrast odpovídají T016.
+- [ ] Není přidána závislost ani změněna databáze, T014 auditní cesta nebo
+      odložený scope.
+
+## Požadované kontroly
+
+- cílený Prettier a celý repozitář s dokumentovaným Windows EOL postupem;
+- `npm run lint`;
+- `npm run typecheck`;
+- `npm test` včetně deterministických testů výběru homepage dat a error isolation;
+- `npm run build`;
+- `npm run test:e2e` pro `/`, mobile menu, skip link, empty states a SEO výstupy;
+- `npm run security:dependencies`;
+- staged `npm run security:secrets`;
+- kontrola, že public bundle neobsahuje `SUPABASE_SECRET_KEY` ani admin klienta;
+- anonymní read-only ověření public filtrů, pokud jsou dostupné bezpečné public
+  environment proměnné;
+- desktop/mobile screenshot review 320, 390, 768 a 1440 px;
+- keyboard, focus, reduced-motion, contrast a page-level overflow walkthrough;
+- HTML kontrola metadata, canonical, Open Graph, JSON-LD, robots a sitemap.
+
+## Rizika a mitigace
+
+| Riziko | Mitigace |
+|---|---|
+| Homepage zveřejní draft nebo interní data | explicitní filtry v repository + RLS + anonymní integrační test |
+| Request-scoped klient znemožní bezpečné ISR | cache preflight; při potřebě širší změny STOP a samostatné rozhodnutí |
+| Prázdná databáze vyvolá falešný obsah | povinné empty states, žádné fixture jako produkční data |
+| Detailní routy ještě neexistují | nezobrazovat mrtvé CTA; odkazy přidat s route ticketem |
+| Hero zhorší LCP nebo čitelnost | jeden priority obrázek, `sizes`, overlay a viewport QA |
+| Partner logo nebo URL se přiřadí chybně | uzavřená mapa schválených slugů a žádný fallback pro neznámé položky |
+| Globální odstranění `noindex` zveřejní interní route | route-specific metadata test pro `/foundation` a interní cesty |
+| Chybí finální canonical host | validovaný env kontrakt; produkční hodnotu dodat před F9 |
+
+## Odhad
+
+Při zachování rozsahu přibližně jeden až dva pracovní dny včetně testů, vizuálního
+QA a review. T017 samo neuzavírá celý F4 ani launch; musí následovat vybrané
+veřejné routy, launch QA a produkční konfigurace.
+
+## Definition of Done
+
+T017 lze označit jako `DONE` pouze po schváleném merge, zeleném finálním PR CI a
+zeleném post-merge CI. Lokální kontrola, PR CI ani vizuální screenshot samostatně
+nenahrazují ostatní důkazy.
+
+## STOP point
+
+Po vytvoření implementačního Pull Requestu se zastavit. Bez samostatného schválení
+vlastníka PR neslučovat, neoznačovat T017 jako `DONE` a nezačínat navazující F4
+routy.

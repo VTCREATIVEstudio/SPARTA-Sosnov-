@@ -34,7 +34,8 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T013 | F2 | Dokončit F2 Quality Gate a merge | DONE |
 | T014 | Krok 4 | Datová a aplikační vrstva | DONE |
 | T015 | F3-A | Brand asset baseline a autoritativní design tokeny | DONE |
-| T016 | F3-B | Veřejný MVP design foundation a public shell | REVIEW |
+| T016 | F3-B | Veřejný MVP design foundation a public shell | DONE |
+| T017 | F4-A | Veřejná MVP homepage — launch-critical řez | PLANNING |
 
 ## F2 acceptance evidence
 
@@ -51,8 +52,10 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 - T015 bylo dokončeno a sloučeno přes Pull Request #6 v merge commitu `b9be7fd`.
 - T016 vyžadovalo dokončené T015; rozsah i public-only F3 gate vlastník schválil
   5. 9. 2026.
-- T015 neuzavírá celou F3; veřejné UI primitives a public layout nyní implementuje
-  T016, zatímco admin část zůstává odložená.
+- T016 dokončilo schválený public-only F3 gate, ale neuzavírá plný F3; admin shell
+  a formulářové primitives zůstávají odložené.
+- T017 smí začít až po samostatném schválení svého rozsahu; používá public-only F3
+  gate a existující F2/T014 veřejné kontrakty bez změny databázového schématu.
 - Administrace/CMS, upload médií, kontaktní formulář a analytika jsou rozhodnutím
   vlastníka odloženy po zrychleném veřejném MVP launchi.
 
@@ -70,18 +73,22 @@ Detailní rozsah a acceptance criteria T014 jsou v
 Detailní rozsah a acceptance criteria T015 jsou v
 `docs/T015_BRAND_ASSET_BASELINE.md`.
 
-Detailní rozsah a review evidence T016 jsou v
+Detailní rozsah a completion evidence T016 jsou v
 `docs/T016_MVP_PUBLIC_DESIGN_FOUNDATION.md`.
 
-## T016 review evidence
+Návrh rozsahu a acceptance criteria T017 jsou v
+`docs/T017_MVP_HOMEPAGE.md`.
 
-- veřejné tokeny, primitives, public shell a interní noindex showcase jsou
-  implementované na samostatné větvi;
+## T016 acceptance evidence
+
+- veřejné tokeny, primitives, public shell a interní noindex showcase jsou v
+  `main`;
 - lokální formátování, lint, typecheck, 31 testů, build, 8 E2E testů, dependency
   audit a staged secret scan prošly;
-- Pull Request #8 je otevřený; PR CI `33930497732` pro implementační commit
-  `33569ba` je **PASS**;
+- Pull Request #8 byl sloučen merge commitem `5dc3faf`;
+- finální PR CI `33930806806` je **PASS**;
+- post-merge CI `33931236568` je **PASS**;
 - viewporty 320, 390, 768 a 1440 px, keyboard, reduced motion, kontrast a
   screenshot review prošly;
 - homepage, F4 obsahové routy, databáze a odložené funkce nebyly změněny;
-- stav zůstává `REVIEW` do schváleného merge, PR CI a post-merge CI.
+- schválený public-only F3 gate je uzavřený; plný F3 zůstává `IN PROGRESS`.
