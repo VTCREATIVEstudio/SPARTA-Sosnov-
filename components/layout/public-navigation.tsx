@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
 import styles from "./public-shell.module.css";
@@ -17,6 +18,7 @@ type PublicNavigationProps = {
 
 export function PublicNavigation({ items }: PublicNavigationProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const pathname = usePathname();
   const firstLinkRef = useRef<HTMLAnchorElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const navigationId = useId();
@@ -39,6 +41,13 @@ export function PublicNavigation({ items }: PublicNavigationProps) {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isOpen]);
 
+  function closeMenu() {
+    if (isOpen) {
+      setIsOpen(false);
+      toggleRef.current?.focus();
+    }
+  }
+
   return (
     <>
       <button
@@ -59,20 +68,24 @@ export function PublicNavigation({ items }: PublicNavigationProps) {
         id={navigationId}
       >
         <ul className={styles.navigationList}>
-          {items.map((item, index) => (
-            <li key={item.href}>
-              <Link
-                aria-current={item.current ? "page" : undefined}
-                className={styles.navigationLink}
-                href={item.href}
-                onClick={() => setIsOpen(false)}
-                prefetch={false}
-                ref={index === 0 ? firstLinkRef : undefined}
-              >
-                {item.label}
-              </Link>
-            </li>
-          ))}
+          {items.map((item, index) => {
+            const isCurrent = item.current ?? (!item.href.includes("#") && pathname === item.href);
+
+            return (
+              <li key={item.href}>
+                <Link
+                  aria-current={isCurrent ? "page" : undefined}
+                  className={styles.navigationLink}
+                  href={item.href}
+                  onClick={closeMenu}
+                  prefetch={false}
+                  ref={index === 0 ? firstLinkRef : undefined}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </nav>
     </>

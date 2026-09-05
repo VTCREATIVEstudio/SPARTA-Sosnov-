@@ -15,7 +15,7 @@ import {
   parseApplicationInput,
   parseDatabaseResponse,
 } from "@/lib/application/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
 
 const partnerRecordSchema = z
   .object({
@@ -48,10 +48,26 @@ const partnerSelection = `
   logo:media_assets (id, object_path, mime_type, width, height, alt_text)
 `;
 
+export type PublicPartnerListItemDto = Readonly<{
+  description: string | null;
+  displayOrder: number;
+  id: string;
+  logo: ReturnType<typeof toPublicMediaDto> | null;
+  name: string;
+  slug: string;
+  tier: Readonly<{
+    displayOrder: number;
+    id: string;
+    name: string;
+    slug: string;
+  }>;
+  websiteUrl: string | null;
+}>;
+
 export async function getPublicPartners(input: unknown = {}) {
   const pagination = parseApplicationInput(paginationInputSchema, input);
   const range = getPaginationRange(pagination);
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabasePublicClient();
   const { data, error, count } = await supabase
     .from("partners")
     .select(partnerSelection, { count: "exact" })
@@ -74,7 +90,7 @@ export async function getPublicPartners(input: unknown = {}) {
   );
 
   return createPaginatedResult(
-    records.map((record) => ({
+    records.map<PublicPartnerListItemDto>((record) => ({
       description: record.description,
       displayOrder: record.display_order,
       id: record.id,

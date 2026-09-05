@@ -19,7 +19,7 @@ import {
   parseApplicationInput,
   parseDatabaseResponse,
 } from "@/lib/application/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
 
 export const publicArticleListInputSchema = paginationInputSchema
   .extend({
@@ -115,7 +115,7 @@ function toPublicArticleListItemDto(
 export async function getPublicArticles(input: unknown = {}) {
   const filters = parseApplicationInput(publicArticleListInputSchema, input);
   const range = getPaginationRange(filters);
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabasePublicClient();
   const now = new Date().toISOString();
   let query = supabase
     .from("articles")
@@ -164,7 +164,7 @@ export async function getPublicArticles(input: unknown = {}) {
 
 export async function getPublicArticleBySlug(input: unknown): Promise<PublicArticleDetailDto> {
   const slug = parseApplicationInput(slugSchema, input);
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabasePublicClient();
   const { data, error } = await supabase
     .from("articles")
     .select(publicArticleDetailSelection)

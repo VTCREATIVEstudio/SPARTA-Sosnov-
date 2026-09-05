@@ -18,7 +18,7 @@ import {
   parseApplicationInput,
   parseDatabaseResponse,
 } from "@/lib/application/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
 import {
   createMatchPresentation,
   type ClubResult,
@@ -153,7 +153,7 @@ export function toPublicMatchDto(record: z.infer<typeof publicMatchRecordSchema>
 export async function getPublicMatches(input: unknown = {}) {
   const filters = parseApplicationInput(publicMatchListInputSchema, input);
   const { from, to } = getPaginationRange(filters);
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabasePublicClient();
   let query = supabase
     .from("matches")
     .select(publicMatchSelection, { count: "exact" })
@@ -204,7 +204,7 @@ export async function getPublicMatches(input: unknown = {}) {
 
 export async function getPublicMatchBySlug(input: unknown) {
   const slug = parseApplicationInput(slugSchema, input);
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabasePublicClient();
   const { data, error } = await supabase
     .from("matches")
     .select(publicMatchSelection)

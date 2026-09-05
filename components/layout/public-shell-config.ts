@@ -1,0 +1,8 @@
+import type { PublicNavigationItem } from "@/components/layout/public-navigation";
+
+export const PUBLIC_NAVIGATION: readonly PublicNavigationItem[] = [
+  { href: "/", label: "Domů" },
+  { href: "/#aktualne", label: "Aktuálně" },
+  { href: "/#novinky", label: "Novinky" },
+  { href: "/#partneri", label: "Partneři" },
+];

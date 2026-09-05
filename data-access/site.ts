@@ -10,7 +10,7 @@ import {
   parseApplicationInput,
   parseDatabaseResponse,
 } from "@/lib/application/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
 
 const clubPageRecordSchema = z
   .object({
@@ -41,7 +41,7 @@ const siteSettingsRecordSchema = z
 
 export async function getPublicClubPageBySlug(input: unknown) {
   const slug = parseApplicationInput(slugSchema, input);
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabasePublicClient();
   const { data, error } = await supabase
     .from("club_pages")
     .select("id, page_key, title, slug, body, published_at, meta_title, meta_description")
@@ -72,8 +72,20 @@ export async function getPublicClubPageBySlug(input: unknown) {
   } as const;
 }
 
-export async function getPublicSiteSettings() {
-  const supabase = await createSupabaseServerClient();
+export type PublicSiteSettingsDto = Readonly<{
+  contact: z.infer<typeof siteSettingsRecordSchema>["contact"];
+  defaultMetaDescription: string;
+  defaultMetaTitle: string;
+  favicon: ReturnType<typeof toPublicMediaDto> | null;
+  featuredArticleId: string | null;
+  featuredGalleryId: string | null;
+  foundedYear: number | null;
+  officialName: string;
+  socialLinks: z.infer<typeof siteSettingsRecordSchema>["social_links"];
+}>;
+
+export async function getPublicSiteSettings(): Promise<PublicSiteSettingsDto> {
+  const supabase = createSupabasePublicClient();
   const { data, error } = await supabase
     .from("site_settings")
     .select(

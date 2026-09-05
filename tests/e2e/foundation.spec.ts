@@ -15,7 +15,7 @@ test("renders the public design foundation with semantic shell", async ({ page }
   await expect(
     page.getByRole("region", { name: "Ukázková responzivní tabulka A-týmu" }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Přehled" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Domů" })).not.toHaveAttribute("aria-current");
 });
 
 test("moves keyboard focus through the skip link", async ({ page }) => {
@@ -41,7 +41,7 @@ test("opens and closes the mobile navigation without horizontal overflow", async
     "aria-expanded",
     "true",
   );
-  await expect(page.getByRole("link", { name: "Přehled" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Domů" })).toBeFocused();
 
   await page.keyboard.press("Escape");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");

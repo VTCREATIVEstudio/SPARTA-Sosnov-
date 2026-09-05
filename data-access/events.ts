@@ -18,7 +18,7 @@ import {
   parseApplicationInput,
   parseDatabaseResponse,
 } from "@/lib/application/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
 
 export const publicEventListInputSchema = paginationInputSchema
   .extend({
@@ -66,10 +66,22 @@ const eventSelection = `
   venue:venues (id, name, city)
 `;
 
+export type PublicEventListItemDto = Readonly<{
+  description: string | null;
+  endsAt: string | null;
+  id: string;
+  image: ReturnType<typeof toPublicMediaDto> | null;
+  slug: string;
+  startsAt: string;
+  team: z.infer<typeof eventRecordSchema>["team"];
+  title: string;
+  venue: z.infer<typeof eventRecordSchema>["venue"];
+}>;
+
 export async function getPublicEvents(input: unknown = {}) {
   const filters = parseApplicationInput(publicEventListInputSchema, input);
   const range = getPaginationRange(filters);
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabasePublicClient();
   let query = supabase
     .from("events")
     .select(eventSelection, { count: "exact" })
@@ -101,7 +113,7 @@ export async function getPublicEvents(input: unknown = {}) {
   const total = parseDatabaseResponse(z.number().int().nonnegative(), count, "events.count_public");
 
   return createPaginatedResult(
-    records.map((record) => ({
+    records.map<PublicEventListItemDto>((record) => ({
       description: record.description,
       endsAt: record.ends_at,
       id: record.id,
