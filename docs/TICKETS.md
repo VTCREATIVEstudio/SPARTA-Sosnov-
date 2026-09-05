@@ -106,6 +106,9 @@ Návrh rozsahu a acceptance criteria T017 jsou v
 - build s anonymním public kontraktem potvrdil `/` jako statickou route s
   revalidací 5 minut; bez Supabase env build bezpečně ponechá runtime render;
 - lokální skutečný Supabase/RLS běh není kvůli chybějícímu Docker/Podman runtime
-  ověřený a musí jej potvrdit PR CI;
+  ověřený;
+- Pull Request #10 je otevřený a mergeable; implementační commit `226a3c5`
+  ověřilo CI `33934506179`: **PASS**, včetně čistého Supabase, anonymních public
+  dotazů, build, pgTAP/RLS a E2E;
 - T017 je `REVIEW`, nikoli `DONE`; merge i post-merge CI čekají na samostatné
   schválení a provedení.

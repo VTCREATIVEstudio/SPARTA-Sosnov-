@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T016 DONE — T017 REVIEW
+**Stav:** T016 DONE — T017 REVIEW, PR #10 OPEN
 **Poslední kontrola:** 5. 9. 2026
 
 ## 1. Aktuální fáze
@@ -17,8 +17,8 @@
   primitives.
 - Administrace/CMS, upload médií, kontaktní formulář, analytika a pokročilé funkce
   jsou odloženy po zrychleném veřejném MVP launchi.
-- F4: **IN PROGRESS** — T017 homepage je implementovaná na feature větvi a čeká
-  na PR CI a samostatné schválení merge.
+- F4: **IN PROGRESS** — T017 homepage je implementovaná v otevřeném Pull Requestu
+  #10; implementační CI je PASS a merge čeká na samostatné schválení vlastníka.
 
 ## 2. Source of truth
 
@@ -30,7 +30,8 @@
 - T016 bylo dodáno přes Pull Request #8 a je součástí `main` od merge commitu
   `5dc3faf`.
 - T017 zatím není součástí `main`; probíhá review větve
-  `codex/t017-mvp-homepage` založené z commitu `101034e`.
+  `codex/t017-mvp-homepage` založené z commitu `101034e`. Pull Request #10 je
+  otevřený a jeho implementační commit je `226a3c5`.
 - Sites zůstává pouze referenčním vizuálním prototypem.
 - Produkční implementace se vyvíjí výhradně v tomto GitHub repozitáři.
 
@@ -241,18 +242,24 @@ aktualizace actions je samostatný provozní follow-up, nikoli součást T016 an
 - viewporty 320, 390, 768 a 1440 px, screenshot review, keyboard/focus,
   reduced-motion, SEO HTML a page-level overflow: **PASS**;
 - skutečný lokální Supabase/RLS běh: **NOT VERIFIED — environment limitation**;
-  Docker ani Podman nejsou dostupné. Povinný čistý Supabase, pgTAP, RLS a anonymní
-  public dotazy musí dodat PR CI.
+  Docker ani Podman nejsou dostupné.
+
+## 15. T017 Pull Request evidence
+
+- Pull Request #10: **OPEN**, mergeable, není draft;
+- implementační commit `226a3c5`;
+- PR CI `33934506179`: **PASS**, včetně čistého Supabase startu, anonymních public
+  dotazů, production buildu, database lint/Advisors, pgTAP/RLS a Playwright;
+- finální PR head po dokumentačním handoff commitu musí znovu projít CI.
 
 T017 zůstává `REVIEW`. Stav `DONE` vyžaduje schválený merge, zelený finální PR CI
 a zelený post-merge CI.
 
-## 15. Další řízený postup
+## 16. Další řízený postup
 
-1. Dokončit celorepozitářový format check, staged secret scan a vytvořit T017 PR.
-2. Vyčkat na kompletní PR CI včetně skutečného lokálního Supabase/RLS běhu.
-3. Zastavit před merge T017 a vyžádat si samostatné schválení vlastníka.
-4. Po schváleném merge a post-merge CI samostatně dokumentačně uzavřít T017.
-5. Teprve poté navrhnout další launch-critical public ticket; plný F3,
+1. Ověřit CI finálního PR headu po dokumentačním handoff commitu.
+2. Zastavit před merge T017 a vyžádat si samostatné schválení vlastníka.
+3. Po schváleném merge a post-merge CI samostatně dokumentačně uzavřít T017.
+4. Teprve poté navrhnout další launch-critical public ticket; plný F3,
    CMS, administrace, upload médií, kontaktní formulář a analytiku ponechat mimo
    zrychlený launch scope.

@@ -2,7 +2,7 @@
 
 ## Stav
 
-**REVIEW — IMPLEMENTACE A LOKÁLNÍ KONTROLY JSOU DOKONČENÉ; ČEKÁ NA PR CI A SCHVÁLENÍ MERGE.**
+**REVIEW — PULL REQUEST #10 JE OTEVŘENÝ; IMPLEMENTAČNÍ CI JE PASS, ČEKÁ NA SCHVÁLENÍ MERGE.**
 
 ## Fáze
 
@@ -236,10 +236,18 @@ Seznam je návrh hranice, ne povolení k nesouvisejícím refaktorům.
 - staged secret scan: **PASS**;
 - public bundle scan na `SUPABASE_SECRET_KEY` a admin klienta: **PASS**;
 - lokální databázové/RLS E2E: **NOT VERIFIED — environment limitation**; na stroji
-  není Docker ani Podman. Skutečný čistý Supabase, anonymní public dotazy, pgTAP a
-  RLS musí potvrdit PR CI.
+  není Docker ani Podman.
 
-Finální commit a PR CI budou doplněny před předáním Pull Requestu k merge review.
+## Pull Request review evidence
+
+- Pull Request #10: **OPEN**, `mergeable: true`, není draft;
+- implementační commit: `226a3c5`;
+- CI `33934506179`: **PASS** — formát, lint, TypeScript, všechny env-enabled testy,
+  dependency audit, secret scan, čistý Supabase start, anonymní public env, build,
+  database lint, Advisors, pgTAP/RLS a Playwright;
+- tím je skutečný čistý Supabase/RLS průchod potvrzen v CI, i když lokálně není
+  Docker/Podman runtime;
+- finální PR head po tomto dokumentačním záznamu musí znovu projít CI.
 
 ## Požadované kontroly
 
