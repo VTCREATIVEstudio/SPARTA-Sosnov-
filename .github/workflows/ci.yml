@@ -11,6 +11,8 @@ permissions:
 
 jobs:
   verify:
+    env:
+      SITE_URL: http://127.0.0.1:3000
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -37,9 +39,6 @@ jobs:
       - name: Unit and component tests
         run: npm test
 
-      - name: Production build
-        run: npm run build
-
       - name: Dependency audit
         run: npm run security:dependencies
 
@@ -53,6 +52,21 @@ jobs:
 
       - name: Start local Supabase
         run: npm run db:start
+
+      - name: Configure public app environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          status_json="$(supabase status -o json)"
+          api_url="$(jq -er '.API_URL' <<<"$status_json")"
+          publishable_key="$(jq -er '.PUBLISHABLE_KEY // .ANON_KEY' <<<"$status_json")"
+          {
+            printf 'NEXT_PUBLIC_SUPABASE_URL=%s\n' "$api_url"
+            printf 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=%s\n' "$publishable_key"
+          } >> "$GITHUB_ENV"
+
+      - name: Production build
+        run: npm run build
 
       - name: Database lint
         run: npm run db:lint

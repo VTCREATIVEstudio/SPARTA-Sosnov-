@@ -9,6 +9,22 @@ const serverEnvironmentSchema = z.object({
   SUPABASE_SECRET_KEY: z.string().min(1),
 });
 
+const siteUrlSchema = z
+  .url()
+  .refine((value) => ["http:", "https:"].includes(new URL(value).protocol), {
+    message: "SITE_URL musí používat HTTP nebo HTTPS.",
+  })
+  .refine((value) => !new URL(value).username && !new URL(value).password, {
+    message: "SITE_URL nesmí obsahovat přihlašovací údaje.",
+  });
+
+export function hasPublicSupabaseEnvironment() {
+  return publicEnvironmentSchema.safeParse({
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  }).success;
+}
+
 export function getPublicSupabaseEnvironment() {
   const result = publicEnvironmentSchema.safeParse({
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -36,4 +52,14 @@ export function getServerSupabaseEnvironment() {
   }
 
   return result.data;
+}
+
+export function getSiteUrl() {
+  const result = siteUrlSchema.safeParse(process.env.SITE_URL);
+
+  if (!result.success) {
+    throw new Error("Chybí nebo je neplatná SITE_URL. Zkontrolujte .env.example.");
+  }
+
+  return new URL("/", result.data);
 }

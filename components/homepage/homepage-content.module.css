@@ -1,0 +1,251 @@
+.hero {
+  align-items: flex-end;
+  display: flex;
+  isolation: isolate;
+  min-block-size: clamp(34rem, 78svh, 52rem);
+  overflow: hidden;
+  padding-block: var(--space-20);
+  position: relative;
+}
+
+.heroImage {
+  object-fit: cover;
+  object-position: 58% center;
+  z-index: -2;
+}
+
+.heroOverlay {
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-brand-black) 96%, transparent) 0%,
+      color-mix(in srgb, var(--color-brand-black) 72%, transparent) 48%,
+      color-mix(in srgb, var(--color-brand-black) 22%, transparent) 100%
+    ),
+    linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--color-brand-black) 78%, transparent) 0%,
+      transparent 55%
+    );
+  inset: 0;
+  position: absolute;
+  z-index: -1;
+}
+
+.heroContent {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.heroContent h1 {
+  font-size: var(--font-size-display);
+  max-inline-size: 11ch;
+  text-transform: uppercase;
+}
+
+.heroLead {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-body-large);
+  max-inline-size: 36rem;
+}
+
+.eyebrow {
+  color: var(--color-brand-gold);
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.section {
+  scroll-margin-block-start: var(--header-height);
+}
+
+.alternateSection {
+  background: var(--color-surface-primary);
+  border-block: var(--border-width) solid var(--color-border-default);
+}
+
+.sectionHeading {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.matchGrid,
+.cardGrid,
+.partnerGrid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.matchCard,
+.contentCard,
+.partnerCard {
+  background: var(--color-surface-primary);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-large);
+}
+
+.partnerGrid {
+  list-style: none;
+  padding: 0;
+}
+
+.partnerListItem,
+.partnerCard {
+  min-inline-size: 0;
+}
+
+.partnerCard {
+  block-size: 100%;
+}
+
+.matchCard {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  padding: var(--space-6);
+}
+
+.competition,
+.cardMeta,
+.matchMeta,
+.venue,
+.partnerTier {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.scoreLine {
+  align-items: center;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  text-align: center;
+}
+
+.score {
+  color: var(--color-brand-gold);
+  font-size: var(--font-size-heading-3);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.contentCard {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6);
+}
+
+.contentCard p:not(.cardMeta, .venue) {
+  color: var(--color-text-secondary);
+}
+
+.venue {
+  border-block-start: var(--border-width) solid var(--color-border-default);
+  padding-block-start: var(--space-3);
+}
+
+.partnerCard {
+  color: var(--color-text-primary);
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  text-decoration: none;
+}
+
+.partnerLogoFrame {
+  align-items: center;
+  background: var(--color-functional-white);
+  border-radius: var(--radius-medium);
+  display: flex;
+  justify-content: center;
+  min-block-size: 9rem;
+  padding: var(--space-4);
+}
+
+.partnerLogoFrame img {
+  block-size: auto;
+  inline-size: 100%;
+  max-block-size: 6rem;
+  object-fit: contain;
+}
+
+.partnerName {
+  font-weight: 700;
+}
+
+.identitySection {
+  background: var(--color-brand-gold);
+  color: var(--color-text-inverse);
+  padding-block: var(--space-12);
+}
+
+.identityContent {
+  align-items: center;
+  display: flex;
+  gap: var(--space-6);
+}
+
+.identityContent .eyebrow {
+  color: var(--color-text-inverse);
+}
+
+.identityMark {
+  block-size: clamp(5rem, 12vw, 8rem);
+  flex: 0 0 auto;
+  inline-size: clamp(5rem, 12vw, 8rem);
+}
+
+@media (hover: hover) {
+  a.partnerCard:hover {
+    border-color: var(--color-brand-gold);
+  }
+}
+
+@media (min-width: 48rem) {
+  .hero {
+    padding-block: var(--space-20);
+  }
+
+  .heroImage {
+    object-position: center;
+  }
+
+  .matchGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cardGrid,
+  .partnerGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 29.999rem) {
+  .hero {
+    min-block-size: 32rem;
+    padding-block: var(--space-12);
+  }
+
+  .heroOverlay {
+    background: linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--color-brand-black) 96%, transparent) 0%,
+      color-mix(in srgb, var(--color-brand-black) 72%, transparent) 70%,
+      color-mix(in srgb, var(--color-brand-black) 36%, transparent) 100%
+    );
+  }
+
+  .scoreLine {
+    align-items: center;
+    grid-template-columns: 1fr;
+  }
+
+  .identityContent {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

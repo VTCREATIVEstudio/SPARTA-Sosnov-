@@ -10,14 +10,14 @@ Oficiální web a budoucí digitální klubová platforma SPARTA Sosnová.
 - T014 / krok 4 — Datová a aplikační vrstva: **DONE**
 - T015 / F3-A — Brand asset baseline: **DONE**
 - T016 / F3-B — Veřejný MVP design foundation a public shell: **DONE**
-- T017 / F4-A — Veřejná MVP homepage: **PLANNING**
+- T017 / F4-A — Veřejná MVP homepage: **REVIEW**
 
 Databázový základ, RLS, Storage policies, Supabase klienti a serverová datová
 vrstva jsou implementované. Auditované brand assety, autoritativní barvy a Inter
 jsou připravené. Public-only design foundation je dokončený a jeho Quality Gate
-odemyká zrychlený F4 veřejný MVP. Homepage je zatím pouze navržená v T017;
-veřejné obsahové routy klubového webu, plný design systém, autentizace administrace
-a CMS zatím nejsou součástí aplikace.
+odemyká zrychlený F4 veřejný MVP. Homepage je implementovaná v T017 a čeká na PR
+CI a schválení merge; navazující veřejné obsahové routy, plný design systém,
+autentizace administrace a CMS zatím nejsou součástí aplikace.
 
 ## Stack
 
@@ -50,10 +50,11 @@ a CMS zatím nejsou součástí aplikace.
    npm run dev
    ```
 
-4. Otevřete technickou smoke route `http://localhost:3000/foundation`.
+4. Otevřete homepage `http://localhost:3000/`. Interní UI smoke route zůstává na
+   `http://localhost:3000/foundation` a není indexovaná.
 
-Route `/foundation` není veřejná homepage. Veřejné klubové routy vzniknou až v
-pozdější schválené etapě.
+Route `/foundation` není veřejná homepage. Detailní klubové routy vzniknou až v
+pozdějších samostatně schválených ticketech.
 
 ## Příkazy
 
@@ -95,6 +96,7 @@ tests/               unit, component, integration a E2E testy
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | public | URL Supabase projektu |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | public | publishable key; oprávnění stále vynucuje RLS |
+| `SITE_URL` | server-only konfigurace | absolutní veřejný origin pro canonical, Open Graph, robots a sitemap |
 | `SUPABASE_SECRET_KEY` | server-only | úzké privilegované serverové operace; nikdy do browseru |
 
 Hodnoty ani secrets nepatří do Gitu. Serverová chyba nesmí odhalit secret,
@@ -113,7 +115,8 @@ procesu dostupné obě veřejné Supabase proměnné. Bez nich se bezpečně př
 
 ## Bezpečnostní hranice
 
-- Veřejné dotazy používají serverový klient a respektují RLS.
+- Veřejné homepage dotazy používají anonymní server-only klient s publishable key
+  a respektují RLS; cookie/session klient zůstává oddělený pro autentizované cesty.
 - `club-originals` je privátní; veřejný bucket je `club-public`.
 - Admin klient a `SUPABASE_SECRET_KEY` se nesmějí importovat do browser kódu.
 - Budoucí CMS mutace musí mít serverovou validaci, capability check, RLS a audit.

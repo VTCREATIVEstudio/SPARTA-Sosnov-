@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { FoundationStatus } from "@/components/foundation-status";
 import { ActionLink, Button } from "@/components/ui/action";
@@ -7,6 +9,12 @@ import { Pagination } from "@/components/ui/pagination";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 
 import styles from "./foundation.module.css";
+
+export const metadata: Metadata = {
+  description: "Interní technická route pro ověření veřejného UI základu.",
+  robots: { follow: false, index: false },
+  title: "Veřejný UI základ",
+};
 
 export default function FoundationPage() {
   return (

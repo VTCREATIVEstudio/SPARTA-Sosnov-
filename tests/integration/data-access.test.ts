@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const clientMocks = vi.hoisted(() => ({
   createAdminClient: vi.fn(),
+  createPublicClient: vi.fn(),
   createServerClient: vi.fn(),
 }));
 
@@ -10,6 +11,9 @@ vi.mock("@/lib/supabase/admin", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: clientMocks.createServerClient,
+}));
+vi.mock("@/lib/supabase/public", () => ({
+  createSupabasePublicClient: clientMocks.createPublicClient,
 }));
 
 import { getPublicArticleBySlug } from "@/data-access/articles";
@@ -99,7 +103,7 @@ describe("data-access integration contracts", () => {
       ],
       error: null,
     });
-    clientMocks.createServerClient.mockResolvedValue({ from: vi.fn().mockReturnValue(query) });
+    clientMocks.createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
 
     const result = await getPublicMatches({ page: "2", pageSize: "1", status: "played" });
 
@@ -123,7 +127,7 @@ describe("data-access integration contracts", () => {
       data: null,
       error: { code: "42501", hint: "internal grant detail", message: "permission denied" },
     });
-    clientMocks.createServerClient.mockResolvedValue({ from: vi.fn().mockReturnValue(query) });
+    clientMocks.createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
 
     const promise = getPublicMatches({});
 
@@ -137,7 +141,7 @@ describe("data-access integration contracts", () => {
 
   it("odmítne neplatný slug před vytvořením databázového klienta", async () => {
     await expect(getPublicArticleBySlug("NEPLATNÝ SLUG")).rejects.toBeInstanceOf(ApplicationError);
-    expect(clientMocks.createServerClient).not.toHaveBeenCalled();
+    expect(clientMocks.createPublicClient).not.toHaveBeenCalled();
   });
 
   it("odvodí auditního aktéra z ověřených claims", async () => {

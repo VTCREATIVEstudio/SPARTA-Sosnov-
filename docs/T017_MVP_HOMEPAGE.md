@@ -2,7 +2,7 @@
 
 ## Stav
 
-**PLANNING — NÁVRH ČEKÁ NA SCHVÁLENÍ, IMPLEMENTACE NEZAČALA.**
+**REVIEW — IMPLEMENTACE A LOKÁLNÍ KONTROLY JSOU DOKONČENÉ; ČEKÁ NA PR CI A SCHVÁLENÍ MERGE.**
 
 ## Fáze
 
@@ -28,10 +28,11 @@ shell a schválený brand, serverově načítá jen publikovaná nebo aktivní d
 jejich absenci zobrazuje poctivé a přístupné stavy. Výsledkem má být ověřitelný
 základ homepage, na který navážou samostatné F4 tickety pro detailní veřejné routy.
 
-## Approval point
+## Approval point — splněno pro implementaci
 
-Před zahájením implementace musí vlastník samostatně schválit tento rozsah T017.
-Schválení návrhu neopravňuje ke sloučení budoucího implementačního Pull Requestu.
+Vlastník 5. 9. 2026 samostatně schválil rozsah T017 a zahájení implementace.
+Toto schválení neopravňuje ke sloučení implementačního Pull Requestu; merge dál
+vyžaduje nové explicitní rozhodnutí vlastníka.
 
 ## Rozsah
 
@@ -164,34 +165,81 @@ Seznam je návrh hranice, ne povolení k nesouvisejícím refaktorům.
 
 ## Acceptance Criteria
 
-- [ ] `/` vrací veřejnou, indexovatelnou server-rendered homepage bez client-side
+- [x] `/` vrací veřejnou, indexovatelnou server-rendered homepage bez client-side
       datového fetchingu.
-- [ ] ISR/cache strategie homepage je bezpečně ověřená proti anonymnímu public
+- [x] ISR/cache strategie homepage je bezpečně ověřená proti anonymnímu public
       čtení; pokud preflight prokáže nutnost širší změny T014, ticket zůstane
       otevřený a práce se zastaví u popsaného rozhodnutí.
-- [ ] Hero používá schválený WebP jako jediný priority/LCP obrázek, čitelný overlay
+- [x] Hero používá schválený WebP jako jediný priority/LCP obrázek, čitelný overlay
       a responzivní `sizes`/ořez bez deformace.
-- [ ] Homepage používá public shell, BLACK/GOLD/WHITE tokeny a Inter; nevzniká nový
+- [x] Homepage používá public shell, BLACK/GOLD/WHITE tokeny a Inter; nevzniká nový
       paralelní design systém.
-- [ ] Sportovní, článkové, eventové a partnerské bloky čtou jen existující
+- [x] Sportovní, článkové, eventové a partnerské bloky čtou jen existující
       server-only public kontrakty s explicitními limity.
-- [ ] `MatchPresentation` zůstává jediným zdrojem domácí/hostující prezentace a
+- [x] `MatchPresentation` zůstává jediným zdrojem domácí/hostující prezentace a
       skóre.
-- [ ] Stav bez zápasů, výsledků, článků a událostí je česky, věcně a bez
+- [x] Stav bez zápasů, výsledků, článků a událostí je česky, věcně a bez
       smyšleného obsahu.
-- [ ] Jedna chyba obsahové domény neshodí ostatní dostupné homepage sekce a
+- [x] Jedna chyba obsahové domény neshodí ostatní dostupné homepage sekce a
       nezveřejní technický detail.
-- [ ] Partneři jsou zobrazeni v pořadí Avej VENDING s.r.o., Obec Sosnová,
+- [x] Partneři jsou zobrazeni v pořadí Avej VENDING s.r.o., Obec Sosnová,
       VT CREATIVE studio; pouze první dva mají schválený externí odkaz.
-- [ ] Žádný odkaz nevede na dosud neexistující interní route.
-- [ ] `/foundation` zůstává `noindex, nofollow` a není v produkční navigaci ani
+- [x] Žádný odkaz nevede na dosud neexistující interní route.
+- [x] `/foundation` zůstává `noindex, nofollow` a není v produkční navigaci ani
       sitemapě.
-- [ ] Homepage metadata, canonical, OG, favicon, robots, sitemap a skutečný
+- [x] Homepage metadata, canonical, OG, favicon, robots, sitemap a skutečný
       `SportsOrganization` JSON-LD projdou cílenými testy.
-- [ ] Desktop i viewporty 320, 390, 768 a 1440 px nemají page-level overflow;
+- [x] Desktop i viewporty 320, 390, 768 a 1440 px nemají page-level overflow;
       keyboard, focus, reduced motion a kontrast odpovídají T016.
-- [ ] Není přidána závislost ani změněna databáze, T014 auditní cesta nebo
+- [x] Není přidána závislost ani změněna databáze, T014 auditní cesta nebo
       odložený scope.
+
+## Implementovaný výsledek
+
+- `/` používá public shell, schválený hero a sedm launch-critical obsahových
+  bloků s pravdivými empty/error stavy;
+- public navigace vede jen na homepage a její existující kotvy, aktivní stav se
+  odvozuje z route a mobilní menu vrací focus;
+- server-only orchestrace načítá nastavení, dva zápasové řezy, články, události a
+  partnery paralelně s explicitními limity a injektovaným časem;
+- veřejné repository funkce používají samostatný anonymní Supabase klient pouze s
+  publishable key; cookie/session klient a auditní cesta zůstaly beze změny;
+- homepage data používají Next.js Data Cache s revalidací 300 sekund; build bez
+  public Supabase env bezpečně odloží render do runtime, zatímco CI dostane
+  anonymní lokální konfiguraci až po startu Supabase;
+- partnerský adapter mapuje pouze tři schválené slugy na lokální assety a dvě
+  potvrzené externí URL;
+- `/` má route metadata, absolutní canonical, Open Graph asset a omezený
+  `SportsOrganization` JSON-LD; favicony jsou v root metadata, `robots.txt`
+  blokuje interní cesty a sitemap obsahuje pouze `/`;
+- `/foundation` zůstává interní `noindex, nofollow` route a public 404/error stav
+  používá stávající shell.
+
+## Lokální Quality Gate
+
+- cílený Prettier: **PASS**;
+- celý repozitář s `--end-of-line auto`: **PASS**;
+- výchozí `npm run format:check`: **NEPROŠLO lokálně** — označilo 33 dříve
+  existujících CRLF souborů mimo změny T017; cílená kontrola všech změněných
+  formátovatelných souborů prošla;
+- ESLint: **PASS**;
+- TypeScript: **PASS**;
+- Vitest: **46 PASS**, 3 volitelné vzdálené testy **SKIPPED** bez public env;
+- production build: **PASS**; s anonymním public kontraktem je `/` staticky
+  předrenderovaná s revalidací 5 minut, bez Supabase env se bezpečně odloží do
+  dynamického runtime renderu;
+- Playwright nad lokálním read-only mockem public JSON kontraktu: **16/16 PASS**;
+- viewporty 320, 390, 768 a 1440 px: **PASS**, bez page-level overflow;
+- desktop/mobile screenshot review, keyboard, focus, reduced motion a SEO HTML:
+  **PASS**;
+- production dependency audit: **0 zranitelností**;
+- staged secret scan: **PASS**;
+- public bundle scan na `SUPABASE_SECRET_KEY` a admin klienta: **PASS**;
+- lokální databázové/RLS E2E: **NOT VERIFIED — environment limitation**; na stroji
+  není Docker ani Podman. Skutečný čistý Supabase, anonymní public dotazy, pgTAP a
+  RLS musí potvrdit PR CI.
+
+Finální commit a PR CI budou doplněny před předáním Pull Requestu k merge review.
 
 ## Požadované kontroly
 
@@ -233,7 +281,7 @@ veřejné routy, launch QA a produkční konfigurace.
 
 T017 lze označit jako `DONE` pouze po schváleném merge, zeleném finálním PR CI a
 zeleném post-merge CI. Lokální kontrola, PR CI ani vizuální screenshot samostatně
-nenahrazují ostatní důkazy.
+nenahrazují ostatní důkazy. Tyto podmínky zatím nejsou splněné; stav je `REVIEW`.
 
 ## STOP point
 

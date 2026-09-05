@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T016 DONE — T017 PLANNING
+**Stav:** T016 DONE — T017 REVIEW
 **Poslední kontrola:** 5. 9. 2026
 
 ## 1. Aktuální fáze
@@ -17,6 +17,8 @@
   primitives.
 - Administrace/CMS, upload médií, kontaktní formulář, analytika a pokročilé funkce
   jsou odloženy po zrychleném veřejném MVP launchi.
+- F4: **IN PROGRESS** — T017 homepage je implementovaná na feature větvi a čeká
+  na PR CI a samostatné schválení merge.
 
 ## 2. Source of truth
 
@@ -27,6 +29,8 @@
   `b9be7fd`.
 - T016 bylo dodáno přes Pull Request #8 a je součástí `main` od merge commitu
   `5dc3faf`.
+- T017 zatím není součástí `main`; probíhá review větve
+  `codex/t017-mvp-homepage` založené z commitu `101034e`.
 - Sites zůstává pouze referenčním vizuálním prototypem.
 - Produkční implementace se vyvíjí výhradně v tomto GitHub repozitáři.
 
@@ -207,12 +211,48 @@ GitHub Actions emitoval neblokující upozornění, že některé použité acti
 na Node.js 20 byly vynuceně spuštěny na Node.js 24. Výsledek CI tím nebyl ovlivněn;
 aktualizace actions je samostatný provozní follow-up, nikoli součást T016 ani T017.
 
-## 13. Další řízený postup
+## 13. Implementovaný T017 základ
 
-1. Zkontrolovat a schválit návrh T017 / F4-A v
-   `docs/T017_MVP_HOMEPAGE.md`.
-2. T017 implementovat až po samostatném schválení rozsahu v nové větvi.
+- indexovatelná server-rendered homepage `/` nad public shellem a schváleným
+  hero vizuálem;
+- nejbližší zápas, poslední výsledek, články, události, partneři a klubová
+  identifikace s bezpečnými empty/error stavy;
+- anonymní server-only Supabase klient s publishable key a 300s Next.js data
+  cache bez zásahu do cookie/session nebo auditní cesty;
+- route-specific metadata, canonical, Open Graph, favicony, robots, sitemap a
+  omezený `SportsOrganization` JSON-LD;
+- `/foundation` dál `noindex, nofollow`, bez odkazu v produkční navigaci a bez
+  záznamu v sitemapě;
+- žádné nové závislosti, databázové změny, CMS, formulář, analytika ani nové
+  veřejné detailní routy.
+
+## 14. T017 lokální review evidence
+
+- ESLint a TypeScript: **PASS**;
+- cílený formát a celý repozitář s `--end-of-line auto`: **PASS**; výchozí
+  format check lokálně označuje 33 dříve existujících CRLF souborů;
+- Vitest: **46 PASS**, 3 volitelné vzdálené testy **SKIPPED**;
+- production build: **PASS**; s anonymním public kontraktem je `/` statická route
+  s revalidací 5 minut, bez Supabase env se bezpečně renderuje za běhu;
+- Playwright s lokálním read-only public kontraktem: **16/16 PASS**;
+- dependency audit: **0 zranitelností**;
+- staged secret scan: **PASS**;
+- public bundle secret/admin scan: **PASS**;
+- viewporty 320, 390, 768 a 1440 px, screenshot review, keyboard/focus,
+  reduced-motion, SEO HTML a page-level overflow: **PASS**;
+- skutečný lokální Supabase/RLS běh: **NOT VERIFIED — environment limitation**;
+  Docker ani Podman nejsou dostupné. Povinný čistý Supabase, pgTAP, RLS a anonymní
+  public dotazy musí dodat PR CI.
+
+T017 zůstává `REVIEW`. Stav `DONE` vyžaduje schválený merge, zelený finální PR CI
+a zelený post-merge CI.
+
+## 15. Další řízený postup
+
+1. Dokončit celorepozitářový format check, staged secret scan a vytvořit T017 PR.
+2. Vyčkat na kompletní PR CI včetně skutečného lokálního Supabase/RLS běhu.
 3. Zastavit před merge T017 a vyžádat si samostatné schválení vlastníka.
-4. Po homepage pokračovat dalšími public routami a launch Quality Gate; plný F3,
+4. Po schváleném merge a post-merge CI samostatně dokumentačně uzavřít T017.
+5. Teprve poté navrhnout další launch-critical public ticket; plný F3,
    CMS, administrace, upload médií, kontaktní formulář a analytiku ponechat mimo
    zrychlený launch scope.
