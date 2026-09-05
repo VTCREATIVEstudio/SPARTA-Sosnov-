@@ -2,7 +2,7 @@
 
 ## Stav
 
-**REVIEW — IMPLEMENTACE DOKONČENA, ČEKÁ NA CODE REVIEW A SCHVÁLENÍ MERGE.**
+**DONE — SLOUČENO, PR I POST-MERGE CI JSOU PASS.**
 
 ## Fáze
 
@@ -158,10 +158,9 @@ abstrakce není pro první veřejné routy skutečně potřebná.
 - desktop/mobile screenshot review: **PASS**;
 - keyboard, reduced-motion a kontrast: **PASS**.
 
-Pull Request #8 je otevřený. PR CI `33930497732` pro implementační commit
-`33569ba` je **PASS**; novější PR head musí před merge znovu projít CI. Post-merge
-CI neexistuje a nesmí být nahrazen lokálním ani PR výsledkem. T016 zůstává do
-schváleného merge ve stavu `REVIEW`.
+Pull Request #8 byl sloučen merge commitem `5dc3faf`. Finální PR head `d8286b4`
+ověřil PR CI `33930806806`: **PASS**. Následný post-merge CI `33931236568` je také
+**PASS**, včetně databázových, RLS a E2E regresních kontrol.
 
 ## Požadované kontroly
 
@@ -201,7 +200,11 @@ T016 lze označit jako `DONE` pouze po schváleném merge, zeleném PR i post-me
 zdokumentovaném public-only F3 gate. Plný F3 zůstane `IN PROGRESS`, dokud nebude po
 launchi dokončena nebo nově přeplánována odložená admin část.
 
+Tyto podmínky jsou splněné: T016 je `DONE` a schválený public-only F3 gate je
+`COMPLETE`. Toto uzavření neoznačuje plný F3 za dokončený.
+
 ## STOP point
 
-Po vytvoření Pull Requestu se zastavit. Bez výslovného schválení neslučovat PR,
-neoznačovat T016 jako `DONE` a nezačínat F4 homepage ani veřejné obsahové routy.
+T016 je uzavřený. F4 homepage ani veřejné obsahové routy nesmějí začít bez nového,
+samostatně schváleného ticketu. První návrh je evidovaný jako T017 ve stavu
+`PLANNING`.

@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T015 DONE — T016 REVIEW
+**Stav:** T016 DONE — T017 PLANNING
 **Poslední kontrola:** 5. 9. 2026
 
 ## 1. Aktuální fáze
@@ -11,9 +11,10 @@
 - F2: **COMPLETE** — databáze, migrace, RLS, seed, vzdálený audit a Quality Gate dokončeny.
 - Krok 4 / T014: **DONE** — sloučeno přes Pull Request #5 v commitu `2ae12fc`;
   PR CI `33900383427` a post-merge CI `33902754326` jsou PASS.
-- F3: **IN PROGRESS** — T015 brand baseline je dokončený; T016 public-only část je
-  implementovaná na review větvi a čeká na schválení merge. Plný F3 zůstává
-  otevřený kvůli odloženému admin shellu a formulářovým primitives.
+- F3: **IN PROGRESS** — T015 brand baseline a T016 public-only část jsou dokončené.
+  Schválený public-only F3 gate je **COMPLETE** a odemyká zrychlený F4 veřejný
+  MVP; plný F3 zůstává otevřený kvůli odloženému admin shellu a formulářovým
+  primitives.
 - Administrace/CMS, upload médií, kontaktní formulář, analytika a pokročilé funkce
   jsou odloženy po zrychleném veřejném MVP launchi.
 
@@ -24,6 +25,8 @@
 - T014 bylo dodáno přes Pull Request #5 a je součástí `main` od commitu `2ae12fc`.
 - T015 bylo dodáno přes Pull Request #6 a je součástí `main` od merge commitu
   `b9be7fd`.
+- T016 bylo dodáno přes Pull Request #8 a je součástí `main` od merge commitu
+  `5dc3faf`.
 - Sites zůstává pouze referenčním vizuálním prototypem.
 - Produkční implementace se vyvíjí výhradně v tomto GitHub repozitáři.
 
@@ -178,7 +181,7 @@ aplikačních souborů prošly; nesouvisející soubory nebyly přeformátovány
 - kontrastní matice a opakovatelný public UI checklist v `docs/design-system/`;
 - component a E2E testy klíčových přístupnostních a responzivních kontraktů.
 
-## 12. T016 lokální Quality Gate
+## 12. T016 Quality Gate a merge evidence
 
 - cílený Prettier: **PASS**;
 - celý repozitář s `--end-of-line auto`: **PASS**;
@@ -193,15 +196,23 @@ aplikačních souborů prošly; nesouvisející soubory nebyly přeformátovány
 - keyboard, reduced-motion, kontrast a desktop/mobile screenshot review: **PASS**;
 - nové závislosti, databázové změny, F4 routy nebo odložené funkce: **žádné**.
 
-- Pull Request #8 je **OPEN**.
-- PR CI `33930497732` pro implementační commit `33569ba` je **PASS**, včetně
-  databázových, RLS a E2E regresních kontrol.
-- Každý novější PR head musí před merge projít vlastním CI; post-merge CI zatím
-  neexistuje a nesmí být nahrazen lokálním ani PR výsledkem.
+- Pull Request #8: **MERGED**;
+- finální PR head: `d8286b4`;
+- merge commit: `5dc3faf`;
+- finální PR CI `33930806806`: **PASS**;
+- post-merge CI `33931236568`: **PASS**, včetně databázových, RLS a E2E regresních
+  kontrol.
+
+GitHub Actions emitoval neblokující upozornění, že některé použité actions cílené
+na Node.js 20 byly vynuceně spuštěny na Node.js 24. Výsledek CI tím nebyl ovlivněn;
+aktualizace actions je samostatný provozní follow-up, nikoli součást T016 ani T017.
 
 ## 13. Další řízený postup
 
-1. Dokončit finální diff kontrolu, staged secret scan a vytvořit Pull Request T016.
-2. Zastavit před merge a vyžádat si samostatné schválení vlastníka.
-3. Po schváleném merge ověřit post-merge CI a teprve potom uzavřít T016 jako `DONE`.
-4. F4 homepage/public routy zahájit až v novém, samostatně schváleném ticketu.
+1. Zkontrolovat a schválit návrh T017 / F4-A v
+   `docs/T017_MVP_HOMEPAGE.md`.
+2. T017 implementovat až po samostatném schválení rozsahu v nové větvi.
+3. Zastavit před merge T017 a vyžádat si samostatné schválení vlastníka.
+4. Po homepage pokračovat dalšími public routami a launch Quality Gate; plný F3,
+   CMS, administrace, upload médií, kontaktní formulář a analytiku ponechat mimo
+   zrychlený launch scope.
