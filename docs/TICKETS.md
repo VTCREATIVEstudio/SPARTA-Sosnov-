@@ -60,7 +60,8 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
   databázového schématu.
 - T018 rozsah i zahájení implementace vlastník schválil 6. 9. 2026; tři známé
   post-merge review follow-upy T017 jsou implementované bez změny databázového
-  schématu a čekají na PR CI a samostatné schválení merge.
+  schématu v otevřeném Pull Requestu #12 a čekají na PR CI a samostatné schválení
+  merge.
 - Administrace/CMS, upload médií, kontaktní formulář a analytika jsou rozhodnutím
   vlastníka odloženy po zrychleném veřejném MVP launchi.
 

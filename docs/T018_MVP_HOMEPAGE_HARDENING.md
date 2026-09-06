@@ -177,7 +177,8 @@ Seznam je návrh hranice, ne povolení k nesouvisejícím refaktorům.
 ## Pull Request a merge evidence
 
 - implementační větev: `codex/t018-homepage-hardening`;
-- Pull Request: **PENDING**;
+- implementační commit: `ec65eca`;
+- Pull Request #12: **OPEN**;
 - PR CI: **PENDING**;
 - merge: **NENÍ SCHVÁLENÝ ANI PROVEDENÝ**;
 - post-merge CI: **PENDING**.

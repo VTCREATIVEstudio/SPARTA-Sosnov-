@@ -290,12 +290,13 @@ rozšiřováním F4 o další routy.
   page-level overflow: **PASS**;
 - lokální skutečný Supabase/RLS běh: **NOT VERIFIED — environment limitation**;
   ověření musí dodat PR CI s čistým lokálním Supabase;
-- T018 zatím není `DONE`: chybí Pull Request, finální PR CI, schválený merge a
+- T018 implementační commit `ec65eca` je v otevřeném Pull Requestu #12;
+  ticket zatím není `DONE`, protože chybí finální PR CI, schválený merge a
   post-merge CI.
 
 ## 17. Další řízený postup
 
-1. Vytvořit implementační Pull Request T018 a ověřit finální PR CI.
+1. Ověřit finální CI otevřeného Pull Requestu #12.
 2. Zastavit před merge T018 a vyžádat si samostatné schválení vlastníka.
 3. Po hardeningu navrhnout klubové a kontaktní routy jako další F4 řez a znovu
    vyhodnotit produkční readiness; plný F3, CMS, administraci, upload médií,
