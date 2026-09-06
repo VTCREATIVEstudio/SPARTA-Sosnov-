@@ -2,7 +2,7 @@
 
 ## Stav
 
-**REVIEW — PULL REQUEST #10 JE OTEVŘENÝ; IMPLEMENTAČNÍ CI JE PASS, ČEKÁ NA SCHVÁLENÍ MERGE.**
+**DONE — SLOUČENO, FINÁLNÍ PR CI I POST-MERGE CI JSOU PASS.**
 
 ## Fáze
 
@@ -28,11 +28,11 @@ shell a schválený brand, serverově načítá jen publikovaná nebo aktivní d
 jejich absenci zobrazuje poctivé a přístupné stavy. Výsledkem má být ověřitelný
 základ homepage, na který navážou samostatné F4 tickety pro detailní veřejné routy.
 
-## Approval point — splněno pro implementaci
+## Approval point — splněno
 
 Vlastník 5. 9. 2026 samostatně schválil rozsah T017 a zahájení implementace.
-Toto schválení neopravňuje ke sloučení implementačního Pull Requestu; merge dál
-vyžaduje nové explicitní rozhodnutí vlastníka.
+Následně samostatně schválil také merge Pull Requestu #10. Implementace byla
+sloučena a ověřena post-merge CI.
 
 ## Rozsah
 
@@ -238,16 +238,34 @@ Seznam je návrh hranice, ne povolení k nesouvisejícím refaktorům.
 - lokální databázové/RLS E2E: **NOT VERIFIED — environment limitation**; na stroji
   není Docker ani Podman.
 
-## Pull Request review evidence
+## Pull Request a merge evidence
 
-- Pull Request #10: **OPEN**, `mergeable: true`, není draft;
+- Pull Request #10: **MERGED**;
 - implementační commit: `226a3c5`;
-- CI `33934506179`: **PASS** — formát, lint, TypeScript, všechny env-enabled testy,
-  dependency audit, secret scan, čistý Supabase start, anonymní public env, build,
-  database lint, Advisors, pgTAP/RLS a Playwright;
+- finální PR head: `583f485`;
+- merge commit: `9e593064dfc254cd900e5ae049a21a4fe3a44c86`;
+- finální PR CI `33934821941`: **PASS** — formát, lint, TypeScript, všechny
+  env-enabled testy, dependency audit, secret scan, čistý Supabase start,
+  anonymní public env, build, database lint, Advisors, pgTAP/RLS a Playwright;
+- post-merge CI `33935192984`: **PASS** pro přesný merge commit, včetně
+  databázových, RLS a E2E regresních kontrol;
 - tím je skutečný čistý Supabase/RLS průchod potvrzen v CI, i když lokálně není
-  Docker/Podman runtime;
-- finální PR head po tomto dokumentačním záznamu musí znovu projít CI.
+  Docker/Podman runtime.
+
+## Známé post-merge follow-upy
+
+Automatizované review PR #10 zaznamenalo tři P2 nálezy, které finální
+dokumentační commit nezměnil a stávající CI scénáře je nekontrolují:
+
+- dostupný cover publikovaného článku se v homepage kartě nevykreslí;
+- header logo i hero obrázek používají preload zároveň, přestože hero má být
+  jediný image preload/LCP kandidát;
+- `connection()` nemůže po buildu obnovit chybějící staticky referencované
+  `NEXT_PUBLIC_*` hodnoty; dokumentovaný runtime-only fallback proto není platný.
+
+Merge a CI Definition of Done T017 jsou splněné, takže T017 zůstává `DONE`.
+Nálezy jsou transparentně převedené do samostatného launch-critical T018 a musí
+být vyřešeny před přidáním dalších F4 rout.
 
 ## Požadované kontroly
 
@@ -289,10 +307,9 @@ veřejné routy, launch QA a produkční konfigurace.
 
 T017 lze označit jako `DONE` pouze po schváleném merge, zeleném finálním PR CI a
 zeleném post-merge CI. Lokální kontrola, PR CI ani vizuální screenshot samostatně
-nenahrazují ostatní důkazy. Tyto podmínky zatím nejsou splněné; stav je `REVIEW`.
+nenahrazují ostatní důkazy. Tyto podmínky jsou splněné; T017 je `DONE`.
 
 ## STOP point
 
-Po vytvoření implementačního Pull Requestu se zastavit. Bez samostatného schválení
-vlastníka PR neslučovat, neoznačovat T017 jako `DONE` a nezačínat navazující F4
-routy.
+T017 je uzavřený s evidovanými follow-upy. Návrh T018 je vedený samostatně; jeho
+implementace nesmí začít bez výslovného schválení rozsahu vlastníkem.

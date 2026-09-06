@@ -35,7 +35,8 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T014 | Krok 4 | Datová a aplikační vrstva | DONE |
 | T015 | F3-A | Brand asset baseline a autoritativní design tokeny | DONE |
 | T016 | F3-B | Veřejný MVP design foundation a public shell | DONE |
-| T017 | F4-A | Veřejná MVP homepage — launch-critical řez | REVIEW |
+| T017 | F4-A | Veřejná MVP homepage — launch-critical řez | DONE |
+| T018 | F4-B | Post-merge hardening veřejné homepage | PLANNING |
 
 ## F2 acceptance evidence
 
@@ -57,6 +58,8 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 - T017 rozsah i zahájení implementace vlastník schválil 5. 9. 2026; ticket používá
   public-only F3 gate a existující F2/T014 veřejné kontrakty bez změny
   databázového schématu.
+- T018 smí začít až po samostatném schválení svého rozsahu; řeší tři známé
+  post-merge review follow-upy T017 bez změny databázového schématu.
 - Administrace/CMS, upload médií, kontaktní formulář a analytika jsou rozhodnutím
   vlastníka odloženy po zrychleném veřejném MVP launchi.
 
@@ -77,8 +80,11 @@ Detailní rozsah a acceptance criteria T015 jsou v
 Detailní rozsah a completion evidence T016 jsou v
 `docs/T016_MVP_PUBLIC_DESIGN_FOUNDATION.md`.
 
-Návrh rozsahu a acceptance criteria T017 jsou v
+Detailní rozsah a completion evidence T017 jsou v
 `docs/T017_MVP_HOMEPAGE.md`.
+
+Návrh rozsahu a acceptance criteria T018 jsou v
+`docs/T018_MVP_HOMEPAGE_HARDENING.md`.
 
 ## T016 acceptance evidence
 
@@ -94,10 +100,10 @@ Návrh rozsahu a acceptance criteria T017 jsou v
 - homepage, F4 obsahové routy, databáze a odložené funkce nebyly změněny;
 - schválený public-only F3 gate je uzavřený; plný F3 zůstává `IN PROGRESS`.
 
-## T017 review evidence
+## T017 acceptance evidence
 
 - veřejná homepage, public shell navigace, pravdivé obsahové stavy, partnerský
-  adapter a route-specific SEO jsou implementované na samostatné feature větvi;
+  adapter a route-specific SEO jsou v `main`;
 - server-only orchestrace používá anonymní public Supabase klient, paralelní
   omezené dotazy, 300s cache a nemění auditní klient, databázi, RLS ani seed;
 - lokálně prošly cílený formát a celorepozitářový formát s Windows EOL postupem,
@@ -107,8 +113,13 @@ Návrh rozsahu a acceptance criteria T017 jsou v
   revalidací 5 minut; bez Supabase env build bezpečně ponechá runtime render;
 - lokální skutečný Supabase/RLS běh není kvůli chybějícímu Docker/Podman runtime
   ověřený;
-- Pull Request #10 je otevřený a mergeable; implementační commit `226a3c5`
-  ověřilo CI `33934506179`: **PASS**, včetně čistého Supabase, anonymních public
-  dotazů, build, pgTAP/RLS a E2E;
-- T017 je `REVIEW`, nikoli `DONE`; merge i post-merge CI čekají na samostatné
-  schválení a provedení.
+- Pull Request #10 byl sloučen merge commitem
+  `9e593064dfc254cd900e5ae049a21a4fe3a44c86`;
+- finální PR head `583f485` ověřilo CI `33934821941`: **PASS**, včetně čistého
+  Supabase, anonymních public dotazů, buildu, pgTAP/RLS a E2E;
+- post-merge CI `33935192984`: **PASS** pro přesný merge commit;
+- T017 je `DONE`; merge, finální PR CI a post-merge CI jsou doložené.
+- Post-merge review kontrola eviduje nepoužitý cover článku, souběžný preload
+  header loga a hero obrázku a neplatný předpoklad runtime obnovy build-time
+  `NEXT_PUBLIC_*` hodnot; všechny tři follow-upy přebírá T018 před dalším
+  rozšiřováním F4.

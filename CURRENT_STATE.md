@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T016 DONE — T017 REVIEW, PR #10 OPEN
-**Poslední kontrola:** 5. 9. 2026
+**Stav:** T017 DONE — T018 PLANNING
+**Poslední kontrola:** 6. 9. 2026
 
 ## 1. Aktuální fáze
 
@@ -17,8 +17,9 @@
   primitives.
 - Administrace/CMS, upload médií, kontaktní formulář, analytika a pokročilé funkce
   jsou odloženy po zrychleném veřejném MVP launchi.
-- F4: **IN PROGRESS** — T017 homepage je implementovaná v otevřeném Pull Requestu
-  #10; implementační CI je PASS a merge čeká na samostatné schválení vlastníka.
+- F4: **IN PROGRESS** — T017 homepage je dokončená a součástí `main`. T018
+  post-merge hardening homepage je připravený pouze jako návrh ve stavu
+  `PLANNING`; implementace nezačala.
 
 ## 2. Source of truth
 
@@ -29,9 +30,8 @@
   `b9be7fd`.
 - T016 bylo dodáno přes Pull Request #8 a je součástí `main` od merge commitu
   `5dc3faf`.
-- T017 zatím není součástí `main`; probíhá review větve
-  `codex/t017-mvp-homepage` založené z commitu `101034e`. Pull Request #10 je
-  otevřený a jeho implementační commit je `226a3c5`.
+- T017 bylo dodáno přes Pull Request #10 a je součástí `main` od merge commitu
+  `9e593064dfc254cd900e5ae049a21a4fe3a44c86`.
 - Sites zůstává pouze referenčním vizuálním prototypem.
 - Produkční implementace se vyvíjí výhradně v tomto GitHub repozitáři.
 
@@ -244,22 +244,32 @@ aktualizace actions je samostatný provozní follow-up, nikoli součást T016 an
 - skutečný lokální Supabase/RLS běh: **NOT VERIFIED — environment limitation**;
   Docker ani Podman nejsou dostupné.
 
-## 15. T017 Pull Request evidence
+## 15. T017 Quality Gate a merge evidence
 
-- Pull Request #10: **OPEN**, mergeable, není draft;
-- implementační commit `226a3c5`;
-- PR CI `33934506179`: **PASS**, včetně čistého Supabase startu, anonymních public
-  dotazů, production buildu, database lint/Advisors, pgTAP/RLS a Playwright;
-- finální PR head po dokumentačním handoff commitu musí znovu projít CI.
+- Pull Request #10: **MERGED**;
+- implementační commit: `226a3c5`;
+- finální PR head: `583f485`;
+- merge commit: `9e593064dfc254cd900e5ae049a21a4fe3a44c86`;
+- finální PR CI `33934821941`: **PASS**, včetně čistého Supabase startu,
+  anonymních public dotazů, production buildu, database lint/Advisors, pgTAP/RLS
+  a Playwright;
+- post-merge CI `33935192984`: **PASS** pro přesný merge commit, včetně
+  databázových, RLS a E2E regresních kontrol.
 
-T017 zůstává `REVIEW`. Stav `DONE` vyžaduje schválený merge, zelený finální PR CI
-a zelený post-merge CI.
+T017 je `DONE`; schválený merge, finální PR CI i post-merge CI jsou doložené.
+
+Post-merge kontrola review komentářů eviduje tři neopravené P2 follow-upy, které
+CI nepokrývá: nepoužitý cover článku, souběžný preload loga a hero obrázku a
+nesprávný předpoklad runtime obnovy build-time `NEXT_PUBLIC_*` hodnot. Jsou
+vymezené jako samostatný launch-critical T018 a musí být vyřešeny před
+rozšiřováním F4 o další routy.
 
 ## 16. Další řízený postup
 
-1. Ověřit CI finálního PR headu po dokumentačním handoff commitu.
-2. Zastavit před merge T017 a vyžádat si samostatné schválení vlastníka.
-3. Po schváleném merge a post-merge CI samostatně dokumentačně uzavřít T017.
-4. Teprve poté navrhnout další launch-critical public ticket; plný F3,
-   CMS, administrace, upload médií, kontaktní formulář a analytiku ponechat mimo
-   zrychlený launch scope.
+1. Zkontrolovat a schválit návrh T018 / F4-B v
+   `docs/T018_MVP_HOMEPAGE_HARDENING.md`.
+2. T018 implementovat až po samostatném schválení rozsahu v nové větvi.
+3. Zastavit před merge T018 a vyžádat si samostatné schválení vlastníka.
+4. Po hardeningu navrhnout klubové a kontaktní routy jako další F4 řez a znovu
+   vyhodnotit produkční readiness; plný F3, CMS, administraci, upload médií,
+   kontaktní formulář a analytiku ponechat mimo zrychlený launch scope.
