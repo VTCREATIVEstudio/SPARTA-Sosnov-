@@ -204,9 +204,10 @@ Seznam je návrh hranice, ne povolení k nesouvisejícím refaktorům.
   partnery paralelně s explicitními limity a injektovaným časem;
 - veřejné repository funkce používají samostatný anonymní Supabase klient pouze s
   publishable key; cookie/session klient a auditní cesta zůstaly beze změny;
-- homepage data používají Next.js Data Cache s revalidací 300 sekund; build bez
-  public Supabase env bezpečně odloží render do runtime, zatímco CI dostane
-  anonymní lokální konfiguraci až po startu Supabase;
+- homepage data používají Next.js Data Cache s revalidací 300 sekund; data-backed
+  build dostane anonymní lokální konfiguraci po startu Supabase. Pozdější review
+  opravilo v T018 původní neplatný předpoklad runtime obnovy chybějících
+  build-time `NEXT_PUBLIC_*` hodnot;
 - partnerský adapter mapuje pouze tři schválené slugy na lokální assety a dvě
   potvrzené externí URL;
 - `/` má route metadata, absolutní canonical, Open Graph asset a omezený
@@ -226,8 +227,9 @@ Seznam je návrh hranice, ne povolení k nesouvisejícím refaktorům.
 - TypeScript: **PASS**;
 - Vitest: **46 PASS**, 3 volitelné vzdálené testy **SKIPPED** bez public env;
 - production build: **PASS**; s anonymním public kontraktem je `/` staticky
-  předrenderovaná s revalidací 5 minut, bez Supabase env se bezpečně odloží do
-  dynamického runtime renderu;
+  předrenderovaná s revalidací 5 minut. Tato původní T017 kontrola neověřila
+  request z buildu bez `NEXT_PUBLIC_*`; pravdivý missing-env kontrakt a HTTP smoke
+  doplňuje T018;
 - Playwright nad lokálním read-only mockem public JSON kontraktu: **16/16 PASS**;
 - viewporty 320, 390, 768 a 1440 px: **PASS**, bez page-level overflow;
 - desktop/mobile screenshot review, keyboard, focus, reduced motion a SEO HTML:
@@ -311,5 +313,6 @@ nenahrazují ostatní důkazy. Tyto podmínky jsou splněné; T017 je `DONE`.
 
 ## STOP point
 
-T017 je uzavřený s evidovanými follow-upy. Návrh T018 je vedený samostatně; jeho
-implementace nesmí začít bez výslovného schválení rozsahu vlastníkem.
+T017 je uzavřený s evidovanými follow-upy. Rozsah T018 vlastník následně
+samostatně schválil; jeho implementace a governance stav jsou vedené v
+`docs/T018_MVP_HOMEPAGE_HARDENING.md`.

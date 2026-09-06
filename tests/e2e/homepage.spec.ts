@@ -71,6 +71,21 @@ test("exposes indexable homepage SEO and blocks internal routes", async ({ page,
   await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", /noindex/);
 });
 
+test("preloads only the homepage hero image", async ({ page }) => {
+  await page.goto("/");
+
+  const imagePreloads = page.locator("link[rel='preload'][as='image']");
+  await expect(imagePreloads).toHaveCount(1);
+
+  const preloadTarget = [
+    await imagePreloads.first().getAttribute("href"),
+    await imagePreloads.first().getAttribute("imagesrcset"),
+  ].join(" ");
+
+  expect(preloadTarget).toContain("homepage-hero.webp");
+  expect(preloadTarget).not.toContain("logo-sparta-sosnova-reversed.svg");
+});
+
 test("renders an unknown public path in the public shell", async ({ page }) => {
   const response = await page.goto("/neexistujici-stranka");
 

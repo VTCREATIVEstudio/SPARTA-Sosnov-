@@ -9,7 +9,7 @@ export const HOMEPAGE_REVALIDATE_SECONDS = 300;
 
 export const getCachedHomepageData = unstable_cache(
   () => getHomepageDataAt(new Date().toISOString()),
-  ["t017-homepage-data-v1"],
+  ["homepage-data-v2"],
   {
     revalidate: HOMEPAGE_REVALIDATE_SECONDS,
     tags: ["homepage"],
@@ -18,7 +18,7 @@ export const getCachedHomepageData = unstable_cache(
 
 export const getCachedHomepageSiteSettings = unstable_cache(
   getPublicSiteSettings,
-  ["t017-homepage-site-settings-v1"],
+  ["homepage-site-settings-v2"],
   {
     revalidate: HOMEPAGE_REVALIDATE_SECONDS,
     tags: ["homepage", "site-settings"],

@@ -2,7 +2,7 @@
 
 ## Stav
 
-**PLANNING — NÁVRH ČEKÁ NA SCHVÁLENÍ, IMPLEMENTACE NEZAČALA.**
+**REVIEW — IMPLEMENTACE A LOKÁLNÍ QUALITY GATE JSOU DOKONČENÉ; ČEKÁ NA PR CI A SCHVÁLENÝ MERGE.**
 
 ## Fáze
 
@@ -32,8 +32,9 @@ obnovit soulad homepage s vlastním mediálním, výkonovým a environment kontr
 
 ## Approval point
 
-Před zahájením implementace musí vlastník samostatně schválit tento rozsah T018.
-Schválení návrhu neopravňuje ke sloučení budoucího implementačního Pull Requestu.
+Vlastník 6. 9. 2026 samostatně schválil rozsah T018 a zahájení implementace.
+Schválení návrhu neopravňuje ke sloučení implementačního Pull Requestu; merge
+nadále vyžaduje nové explicitní schválení.
 
 ## Rozsah
 
@@ -108,23 +109,78 @@ Seznam je návrh hranice, ne povolení k nesouvisejícím refaktorům.
 
 ## Acceptance Criteria
 
-- [ ] Homepage článek s validním coverem vykreslí public obrázek; `cover: null`
+- [x] Homepage článek s validním coverem vykreslí public obrázek; `cover: null`
       zachová stabilní no-image layout.
-- [ ] Hero WebP je jediný obrázek preloadovaný na `/`; header logo se dál
+- [x] Hero WebP je jediný obrázek preloadovaný na `/`; header logo se dál
       korektně zobrazí bez deformace.
-- [ ] Implementace ani dokumentace netvrdí, že `connection()` obnoví po buildu
+- [x] Implementace ani dokumentace netvrdí, že `connection()` obnoví po buildu
       chybějící `NEXT_PUBLIC_*` hodnoty.
-- [ ] Produkční data-backed build má explicitní build-time Supabase env kontrakt.
-- [ ] Build bez public Supabase env může obsloužit `/` bezpečně bez HTTP 500,
+- [x] Produkční data-backed build má explicitní build-time Supabase env kontrakt.
+- [x] Build bez public Supabase env může obsloužit `/` bezpečně bez HTTP 500,
       úniku technického detailu nebo pokusu použít admin klienta.
-- [ ] Správně nakonfigurovaná homepage dál používá anonymní public klient, RLS a
+- [x] Správně nakonfigurovaná homepage dál používá anonymní public klient, RLS a
       300s cache.
-- [ ] Public bundle neobsahuje `SUPABASE_SECRET_KEY`, admin klient ani service
+- [x] Public bundle neobsahuje `SUPABASE_SECRET_KEY`, admin klient ani service
       role.
-- [ ] Viewporty 320, 390, 768 a 1440 px nemají regresi nebo page-level overflow;
+- [x] Viewporty 320, 390, 768 a 1440 px nemají regresi nebo page-level overflow;
       keyboard, focus, reduced motion a kontrast zůstávají funkční.
-- [ ] Není přidána závislost ani změněna databáze, RLS, Storage, seed, obsah nebo
+- [x] Není přidána závislost ani změněna databáze, RLS, Storage, seed, obsah nebo
       odložený scope.
+
+## Implementovaný výsledek
+
+- news karta vykreslí validovaný `club-public` cover přes `next/image`, bezpečně
+  sestavenou a segmentově kódovanou URL, responzivní `sizes`, lazy loading a
+  stabilní rám 16:9; `cover: null` nevytváří náhradní asset;
+- Next Image povoluje jen nakonfigurovaný Supabase origin a public bucket path;
+  lokální IP je povolena pouze ve vývojovém režimu a jen při explicitním
+  loopback Supabase originu;
+- header logo zachovává explicitní rozměry a proporce bez preloadu; jediný image
+  preload na `/` vytváří schválený hero WebP;
+- missing-env větev už nepoužívá `connection()` ani datovou/cache vrstvu a vrací
+  statický bezpečný veřejný stav; pozdější runtime doplnění `NEXT_PUBLIC_*`
+  hotový build záměrně nepřepne na data-backed větev;
+- správně nakonfigurovaná větev dál používá anonymní publishable klient, RLS a
+  300s cache; cache key byl verzován kvůli bezpečné aktivaci nové prezentace;
+- CI nově sestaví a HTTP otestuje missing-env variantu ještě před startem
+  lokálního Supabase a po data-backed buildu kontroluje public bundle proti
+  serverovému secret/admin kontraktu;
+- `.env.example` a README označují obě veřejné Supabase hodnoty jako povinný
+  build-time launch gate.
+
+## Lokální Quality Gate
+
+- cílený Prettier a celý repozitář s `--end-of-line auto`: **PASS**; výchozí
+  `npm run format:check` označuje 56 dříve existujících CRLF souborů mimo změny
+  T018;
+- cílené testy environment větví, media URL a cover/no-cover: **9/9 PASS**;
+- ESLint: **PASS**;
+- TypeScript: **PASS**;
+- Vitest: **53 PASS**, 3 volitelné vzdálené testy **SKIPPED** bez public env;
+- produkční data-backed build s anonymním public kontraktem: **PASS**; `/` je
+  staticky předrenderovaná s revalidací 5 minut;
+- samostatný build bez public Supabase env: **PASS**; spuštěná `/` vrátila
+  **HTTP 200**, bezpečný stav nedostupnosti a žádný kontrolovaný technický detail;
+- Playwright: **17/17 PASS**, včetně právě jednoho image preloadu na hero;
+- produkční dependency audit: **0 zranitelností**;
+- staged secret scan: **PASS**;
+- public bundle scan na `SUPABASE_SECRET_KEY`, service role a admin klienta:
+  **PASS**;
+- viewporty 320, 390, 768 a 1440 px: **PASS**, bez page-level overflow;
+- cover fixture na 320 a 1440 px: **PASS**; lazy image se načetla, zachovala 16:9
+  rám a při zpožděném načtení měla nulový posun pozice i výšky;
+- desktop/mobile screenshot review, keyboard/focus, reduced motion, kontrast a
+  shell regrese: **PASS**;
+- skutečný lokální Supabase/RLS běh: **NOT VERIFIED — environment limitation**;
+  Docker ani Podman nejsou dostupné, proto jej musí znovu doložit PR CI.
+
+## Pull Request a merge evidence
+
+- implementační větev: `codex/t018-homepage-hardening`;
+- Pull Request: **PENDING**;
+- PR CI: **PENDING**;
+- merge: **NENÍ SCHVÁLENÝ ANI PROVEDENÝ**;
+- post-merge CI: **PENDING**.
 
 ## Požadované kontroly
 
@@ -160,11 +216,11 @@ scénářů, E2E a vizuální regrese.
 ## Definition of Done
 
 T018 lze označit jako `DONE` pouze po schváleném merge, zeleném finálním PR CI a
-zeleném post-merge CI. Všechny tři výchozí review nálezy musí mít konkrétní test
-nebo ověřovací důkaz.
+zeleném post-merge CI. Všechny tři výchozí review nálezy mají konkrétní lokální
+test nebo ověřovací důkaz, ale governance Definition of Done zatím splněná není.
 
 ## STOP point
 
-Po schválení návrhu implementovat T018 v nové samostatné větvi. Po vytvoření
-implementačního Pull Requestu se zastavit; bez nového explicitního schválení
-vlastníka PR neslučovat a nezačínat klubové ani jiné navazující F4 routy.
+Po vytvoření implementačního Pull Requestu se zastavit. Bez nového explicitního
+schválení vlastníka PR neslučovat a nezačínat klubové ani jiné navazující F4
+routy.

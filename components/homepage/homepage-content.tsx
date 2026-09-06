@@ -8,6 +8,7 @@ import type { PublicEventListItemDto } from "@/data-access/events";
 import type { PublicMatchDto } from "@/data-access/matches";
 import type { HomepageData, HomepageSection } from "@/features/homepage/homepage-data";
 import { getHomepagePartnerPresentations } from "@/features/homepage/partner-presentation";
+import { getPublicMediaUrl } from "@/features/media/public-media";
 
 import styles from "./homepage-content.module.css";
 
@@ -88,6 +89,18 @@ function Articles({ section }: Readonly<{ section: HomepageData["articles"] }>) 
     <div className={styles.cardGrid}>
       {section.data.map((article: PublicArticleListItemDto) => (
         <article className={styles.contentCard} key={article.id}>
+          {article.cover ? (
+            <div className={styles.articleCover}>
+              <Image
+                alt={article.cover.altText ?? ""}
+                fill
+                loading="lazy"
+                sizes="(min-width: 48rem) 33vw, 100vw"
+                src={getPublicMediaUrl(article.cover.objectPath)}
+                unoptimized={article.cover.mimeType === "image/svg+xml"}
+              />
+            </div>
+          ) : null}
           <p className={styles.cardMeta}>
             {article.category.name} ·{" "}
             <time dateTime={article.publishedAt}>{formatDateTime(article.publishedAt)}</time>
@@ -290,5 +303,24 @@ export function HomepageContent({ data }: Readonly<{ data: HomepageData }>) {
         </Container>
       </Section>
     </>
+  );
+}
+
+export function HomepageUnavailable() {
+  return (
+    <Section className={styles.unavailableSection}>
+      <Container>
+        <Stack gap="6">
+          <div className={styles.sectionHeading}>
+            <p className={styles.eyebrow}>Oficiální klubový web</p>
+            <h1>SPARTA Sosnová</h1>
+          </div>
+          <ErrorState
+            message="Zkuste stránku načíst později."
+            title="Data webu jsou dočasně nedostupná"
+          />
+        </Stack>
+      </Container>
+    </Section>
   );
 }

@@ -36,7 +36,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T015 | F3-A | Brand asset baseline a autoritativní design tokeny | DONE |
 | T016 | F3-B | Veřejný MVP design foundation a public shell | DONE |
 | T017 | F4-A | Veřejná MVP homepage — launch-critical řez | DONE |
-| T018 | F4-B | Post-merge hardening veřejné homepage | PLANNING |
+| T018 | F4-B | Post-merge hardening veřejné homepage | REVIEW |
 
 ## F2 acceptance evidence
 
@@ -58,8 +58,9 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 - T017 rozsah i zahájení implementace vlastník schválil 5. 9. 2026; ticket používá
   public-only F3 gate a existující F2/T014 veřejné kontrakty bez změny
   databázového schématu.
-- T018 smí začít až po samostatném schválení svého rozsahu; řeší tři známé
-  post-merge review follow-upy T017 bez změny databázového schématu.
+- T018 rozsah i zahájení implementace vlastník schválil 6. 9. 2026; tři známé
+  post-merge review follow-upy T017 jsou implementované bez změny databázového
+  schématu a čekají na PR CI a samostatné schválení merge.
 - Administrace/CMS, upload médií, kontaktní formulář a analytika jsou rozhodnutím
   vlastníka odloženy po zrychleném veřejném MVP launchi.
 
@@ -83,7 +84,7 @@ Detailní rozsah a completion evidence T016 jsou v
 Detailní rozsah a completion evidence T017 jsou v
 `docs/T017_MVP_HOMEPAGE.md`.
 
-Návrh rozsahu a acceptance criteria T018 jsou v
+Rozsah a lokální acceptance evidence T018 jsou v
 `docs/T018_MVP_HOMEPAGE_HARDENING.md`.
 
 ## T016 acceptance evidence
@@ -110,7 +111,8 @@ Návrh rozsahu a acceptance criteria T018 jsou v
   lint, typecheck, 46 testů, build, 16 browserových E2E scénářů, dependency audit,
   staged secret scan, public bundle scan a screenshot review čtyř viewportů;
 - build s anonymním public kontraktem potvrdil `/` jako statickou route s
-  revalidací 5 minut; bez Supabase env build bezpečně ponechá runtime render;
+  revalidací 5 minut; pozdější review zjistilo, že původní runtime-only fallback
+  pro chybějící build-time `NEXT_PUBLIC_*` nebyl platný a opravu převzalo T018;
 - lokální skutečný Supabase/RLS běh není kvůli chybějícímu Docker/Podman runtime
   ověřený;
 - Pull Request #10 byl sloučen merge commitem

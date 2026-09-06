@@ -45,6 +45,46 @@ jobs:
       - name: Secret scan
         run: npm run security:secrets
 
+      - name: Production build without public Supabase environment
+        env:
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ""
+          NEXT_PUBLIC_SUPABASE_URL: ""
+        run: npm run build
+
+      - name: Missing public environment homepage smoke
+        env:
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ""
+          NEXT_PUBLIC_SUPABASE_URL: ""
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3100 > /tmp/t018-next.log 2>&1 &
+          app_pid=$!
+          cleanup() {
+            kill "$app_pid" 2>/dev/null || true
+            wait "$app_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          status=""
+          for _ in {1..30}; do
+            status="$(curl --silent --show-error --output /tmp/t018-homepage.html --write-out '%{http_code}' http://127.0.0.1:3100/ || true)"
+            if [ "$status" = "200" ]; then
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$status" != "200" ]; then
+            cat /tmp/t018-next.log
+            exit 1
+          fi
+
+          grep --fixed-strings --quiet "Data webu jsou dočasně nedostupná" /tmp/t018-homepage.html
+          if grep --extended-regexp --ignore-case --quiet 'NEXT_PUBLIC_SUPABASE|SUPABASE_SECRET_KEY|DATA_ACCESS_FAILED|service_role' /tmp/t018-homepage.html; then
+            exit 1
+          fi
+
       - name: Install Supabase CLI
         uses: supabase/setup-cli@ab058987d8d6c725971f6cf9d0b5c98467e30bd1 # v1.7.1
         with:
@@ -67,6 +107,14 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+      - name: Public bundle secret boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep --recursive --binary-files=without-match --extended-regexp 'SUPABASE_SECRET_KEY|service_role|createSupabaseAdminClient|lib/supabase/admin' .next/static; then
+            exit 1
+          fi
 
       - name: Database lint
         run: npm run db:lint
