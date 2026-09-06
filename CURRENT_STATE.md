@@ -18,8 +18,8 @@
 - Administrace/CMS, upload médií, kontaktní formulář, analytika a pokročilé funkce
   jsou odloženy po zrychleném veřejném MVP launchi.
 - F4: **IN PROGRESS** — T017 homepage je dokončená a součástí `main`. T018
-  post-merge hardening homepage má dokončenou implementaci a lokální Quality Gate
-  v samostatné větvi; čeká na PR CI a samostatně schválený merge.
+  post-merge hardening homepage je v opravovaném Pull Requestu #12; čeká na nový
+  PR CI, schválené nasazení Storage migrace a nové schválení merge.
 
 ## 2. Source of truth
 
@@ -275,7 +275,9 @@ rozšiřováním F4 o další routy.
   nevolá datovou/cache vrstvu; data-backed build vyžaduje obě `NEXT_PUBLIC_*`
   hodnoty už při buildu;
 - správně nakonfigurovaná homepage dál používá anonymní publishable klient, RLS a
-  300s cache; databáze, RLS, Storage a seed se nezměnily;
+  300s cache; doménové schéma, RLS a seed se nezměnily;
+- schválená aditivní migrace nastavuje `club-public` jako veřejný bucket pro
+  publikovatelné webové varianty a zachovává privátní `club-originals`;
 - lint a TypeScript: **PASS**; Vitest: **53 PASS**, 3 volitelné vzdálené testy
   **SKIPPED**; Playwright: **17/17 PASS**;
 - cílený formát a celý repozitář s Windows EOL postupem: **PASS**; výchozí
@@ -291,13 +293,18 @@ rozšiřováním F4 o další routy.
 - lokální skutečný Supabase/RLS běh: **NOT VERIFIED — environment limitation**;
   ověření musí dodat PR CI s čistým lokálním Supabase;
 - T018 implementační commit `ec65eca` je v otevřeném Pull Requestu #12;
-  ticket zatím není `DONE`, protože chybí finální PR CI, schválený merge a
-  post-merge CI.
+- původní PR CI `34052061061` prošlo, následné review však potvrdilo P1 nesoulad
+  public URL s privátním `club-public`; oprava a cílený Storage smoke čekají na
+  nový PR CI;
+- cílový Supabase zůstává beze změny a oba buckety jsou dosud privátní;
+- ticket zatím není `DONE`, protože chybí finální PR CI, schválené vzdálené
+  nasazení, nový schválený merge a post-merge CI.
 
 ## 17. Další řízený postup
 
-1. Ověřit finální CI otevřeného Pull Requestu #12.
-2. Zastavit před merge T018 a vyžádat si samostatné schválení vlastníka.
-3. Po hardeningu navrhnout klubové a kontaktní routy jako další F4 řez a znovu
+1. Ověřit finální CI opraveného Pull Requestu #12 včetně Storage HTTP smoke.
+2. Zastavit a vyžádat si samostatné schválení vzdáleného nasazení migrace.
+3. Po vzdáleném ověření vyžádat nové schválení merge opraveného HEAD.
+4. Po hardeningu navrhnout klubové a kontaktní routy jako další F4 řez a znovu
    vyhodnotit produkční readiness; plný F3, CMS, administraci, upload médií,
    kontaktní formulář a analytiku ponechat mimo zrychlený launch scope.

@@ -2,7 +2,7 @@
 
 ## Stav
 
-**REVIEW — IMPLEMENTACE A LOKÁLNÍ QUALITY GATE JSOU DOKONČENÉ; ČEKÁ NA PR CI A SCHVÁLENÝ MERGE.**
+**REVIEW — OPRAVA STORAGE KONTRAKTU JE IMPLEMENTOVANÁ LOKÁLNĚ; ČEKÁ NA OPRAVENÝ PR CI, SCHVÁLENÉ VZDÁLENÉ NASAZENÍ A NOVÉ SCHVÁLENÍ MERGE.**
 
 ## Fáze
 
@@ -26,15 +26,21 @@ F4-B — launch-critical hardening po T017
 
 ## Cíl
 
-Odstranit tři přesně identifikované post-merge nedostatky T017 bez redesignu,
-změny databáze nebo rozšíření funkčního scope. T018 má před dalším F4 ticketem
-obnovit soulad homepage s vlastním mediálním, výkonovým a environment kontraktem.
+Odstranit tři přesně identifikované post-merge nedostatky T017 bez redesignu nebo
+rozšíření funkčního scope. Úzká následná migrace smí pouze sladit přístupový režim
+`club-public` se schválenou architekturou. T018 má před dalším F4 ticketem obnovit
+soulad homepage s vlastním mediálním, výkonovým a environment kontraktem.
 
 ## Approval point
 
 Vlastník 6. 9. 2026 samostatně schválil rozsah T018 a zahájení implementace.
 Schválení návrhu neopravňuje ke sloučení implementačního Pull Requestu; merge
 nadále vyžaduje nové explicitní schválení.
+
+Po P1 review nálezu vlastník 6. 9. 2026 schválil veřejný `club-public` a úzkou
+opravu Pull Requestu #12. Schválení zahrnuje pouze aditivní migraci přístupového
+režimu a cílené regresní testy; nezahrnuje vzdálené nasazení ani merge opraveného
+HEAD.
 
 ## Rozsah
 
@@ -92,7 +98,8 @@ nadále vyžaduje nové explicitní schválení.
 - změna textů, pořadí nebo počtu homepage sekcí;
 - redesign news karty, hero, headeru nebo public shellu;
 - nové brand assety nebo transformace zdrojových médií;
-- změny databáze, migrací, RLS, Storage, seedu a vzdálených dat;
+- jiné změny databáze, migrací, RLS, Storage, seedu nebo vzdálených dat než
+  schválené nastavení `club-public.public = true`;
 - CMS, administrace, upload médií, kontaktní formulář a analytika;
 - server-only náhrada publishable konfigurace, nový secret nebo service role;
 - nová produkční závislost.
@@ -103,6 +110,7 @@ nadále vyžaduje nové explicitní schválení.
 - `components/layout/public-shell.tsx` pouze kvůli preload kontraktu;
 - `app/(public)/page.tsx` a `lib/env.ts` pouze kvůli pravdivému missing-env toku;
 - cílené unit/component/Playwright testy;
+- aditivní Storage migrace, pgTAP bucket kontrakt a lokální CI Storage HTTP smoke;
 - `.env.example`, README a stavová dokumentace podle skutečného výsledku.
 
 Seznam je návrh hranice, ne povolení k nesouvisejícím refaktorům.
@@ -124,8 +132,9 @@ Seznam je návrh hranice, ne povolení k nesouvisejícím refaktorům.
       role.
 - [x] Viewporty 320, 390, 768 a 1440 px nemají regresi nebo page-level overflow;
       keyboard, focus, reduced motion a kontrast zůstávají funkční.
-- [x] Není přidána závislost ani změněna databáze, RLS, Storage, seed, obsah nebo
-      odložený scope.
+- [x] Není přidána závislost ani změněno doménové schéma, RLS, seed, obsah nebo
+      odložený scope; jediná Storage změna nastavuje schválený veřejný režim
+      `club-public` a zachovává privátní `club-originals`.
 
 ## Implementovaný výsledek
 
@@ -142,6 +151,10 @@ Seznam je návrh hranice, ne povolení k nesouvisejícím refaktorům.
   hotový build záměrně nepřepne na data-backed větev;
 - správně nakonfigurovaná větev dál používá anonymní publishable klient, RLS a
   300s cache; cache key byl verzován kvůli bezpečné aktivaci nové prezentace;
+- aditivní migrace nastavuje `club-public` jako veřejný bucket pro publikovatelné
+  webové varianty a explicitně zachovává privátní `club-originals`;
+- pgTAP a CI HTTP smoke ověřují public stažení, odmítnutí public stažení originálu
+  a odmítnutí anonymního uploadu;
 - CI nově sestaví a HTTP otestuje missing-env variantu ještě před startem
   lokálního Supabase a po data-backed buildu kontroluje public bundle proti
   serverovému secret/admin kontraktu;
@@ -179,8 +192,11 @@ Seznam je návrh hranice, ne povolení k nesouvisejícím refaktorům.
 - implementační větev: `codex/t018-homepage-hardening`;
 - implementační commit: `ec65eca`;
 - Pull Request #12: **OPEN**;
-- PR CI: **PENDING**;
-- merge: **NENÍ SCHVÁLENÝ ANI PROVEDENÝ**;
+- původní PR CI `34052061061`: **PASS**, ale následné review odhalilo nepokrytý P1
+  nesoulad public URL a privátního bucketu;
+- PR CI opraveného HEAD: **PENDING**;
+- vzdálené nasazení migrace: **NESCHVÁLENÉ A NEPROVEDENÉ**;
+- merge opraveného HEAD: **NENÍ SCHVÁLENÝ ANI PROVEDENÝ**;
 - post-merge CI: **PENDING**.
 
 ## Požadované kontroly
@@ -191,6 +207,7 @@ Seznam je návrh hranice, ne povolení k nesouvisejícím refaktorům.
 - `npm test` včetně cover/no-cover a environment větví;
 - `npm run build` s anonymním public Supabase kontraktem;
 - samostatný build bez public Supabase env a HTTP smoke request na `/`;
+- database lint/Advisors, pgTAP/RLS testy a public/private Storage HTTP smoke;
 - `npm run test:e2e` včetně jediného image preloadu;
 - `npm run security:dependencies`;
 - staged `npm run security:secrets`;
@@ -204,6 +221,8 @@ Seznam je návrh hranice, ne povolení k nesouvisejícím refaktorům.
 | Riziko | Mitigace |
 |---|---|
 | Cover z privátního originálu vstoupí do UI | používat jen validované public media DTO a public URL helper |
+| Public URL míří do privátního bucketu | aditivní migrace, pgTAP flagy a skutečný HTTP smoke public/private endpointu |
+| Do `club-public` vstoupí neveřejný obsah | bucket používat pouze pro schválené webové varianty; originály ponechat v `club-originals` |
 | Odstranění preloadu poškodí rozměry loga | zachovat explicitní width/height a ověřit screenshoty shellu |
 | Missing-env větev zakryje chybný produkční deploy | produkční build-time env označit jako povinný launch gate a testovat obě větve |
 | Oprava přeroste do změny config architektury | ponechat existující public proměnné; širší aliasy nebo secrets jsou mimo scope |
@@ -216,12 +235,13 @@ scénářů, E2E a vizuální regrese.
 
 ## Definition of Done
 
-T018 lze označit jako `DONE` pouze po schváleném merge, zeleném finálním PR CI a
-zeleném post-merge CI. Všechny tři výchozí review nálezy mají konkrétní lokální
-test nebo ověřovací důkaz, ale governance Definition of Done zatím splněná není.
+T018 lze označit jako `DONE` pouze po schváleném vzdáleném nasazení migrace,
+schváleném merge, zeleném finálním PR CI a zeleném post-merge CI. Výchozí review
+nálezy i následný Storage P1 mají cílený test nebo ověřovací důkaz, ale governance
+Definition of Done zatím splněná není.
 
 ## STOP point
 
-Po vytvoření implementačního Pull Requestu se zastavit. Bez nového explicitního
-schválení vlastníka PR neslučovat a nezačínat klubové ani jiné navazující F4
-routy.
+Po ověření opraveného Pull Requestu se zastavit. Bez nových explicitních schválení
+vlastníka nenasazovat vzdálenou migraci, PR neslučovat a nezačínat klubové ani jiné
+navazující F4 routy.

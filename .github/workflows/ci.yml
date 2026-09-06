@@ -105,6 +105,59 @@ jobs:
             printf 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=%s\n' "$publishable_key"
           } >> "$GITHUB_ENV"
 
+      - name: Storage public and private access smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          status_json="$(supabase status -o json)"
+          api_url="$(jq -er '.API_URL' <<<"$status_json")"
+          anon_key="$(jq -er '.ANON_KEY' <<<"$status_json")"
+          service_role_key="$(jq -er '.SERVICE_ROLE_KEY' <<<"$status_json")"
+          fixture="public/icons/icon-192.png"
+          public_object="ci/t018-public-smoke.png"
+          private_object="ci/t018-private-smoke.png"
+
+          upload_with_service_role() {
+            local bucket="$1"
+            local object="$2"
+            curl --fail --silent --show-error \
+              --request POST \
+              --header "Authorization: Bearer ${service_role_key}" \
+              --header "apikey: ${service_role_key}" \
+              --header "Content-Type: image/png" \
+              --data-binary "@${fixture}" \
+              "${api_url}/storage/v1/object/${bucket}/${object}" >/dev/null
+          }
+
+          upload_with_service_role "club-public" "$public_object"
+          upload_with_service_role "club-originals" "$private_object"
+
+          curl --fail --silent --show-error \
+            --output /tmp/t018-public-storage.png \
+            "${api_url}/storage/v1/object/public/club-public/${public_object}"
+          cmp --silent "$fixture" /tmp/t018-public-storage.png
+
+          private_status="$(curl --silent --show-error \
+            --output /tmp/t018-private-storage-response \
+            --write-out '%{http_code}' \
+            "${api_url}/storage/v1/object/public/club-originals/${private_object}" || true)"
+          if [[ "$private_status" == 2* ]]; then
+            exit 1
+          fi
+
+          anon_upload_status="$(curl --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer ${anon_key}" \
+            --header "apikey: ${anon_key}" \
+            --header "Content-Type: image/png" \
+            --data-binary "@${fixture}" \
+            --output /tmp/t018-anon-upload-response \
+            --write-out '%{http_code}' \
+            "${api_url}/storage/v1/object/club-public/ci/t018-anon-upload.png" || true)"
+          if [[ "$anon_upload_status" == 2* ]]; then
+            exit 1
+          fi
+
       - name: Production build
         run: npm run build
 

@@ -59,9 +59,10 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
   public-only F3 gate a existující F2/T014 veřejné kontrakty bez změny
   databázového schématu.
 - T018 rozsah i zahájení implementace vlastník schválil 6. 9. 2026; tři známé
-  post-merge review follow-upy T017 jsou implementované bez změny databázového
-  schématu v otevřeném Pull Requestu #12 a čekají na PR CI a samostatné schválení
-  merge.
+  post-merge review follow-upy T017 jsou implementované v otevřeném Pull Requestu
+  #12. Po následném P1 review vlastník schválil veřejný `club-public`, aditivní
+  migraci a cílené testy; opravený HEAD čeká na nový PR CI, samostatně schválené
+  vzdálené nasazení a nové schválení merge.
 - Administrace/CMS, upload médií, kontaktní formulář a analytika jsou rozhodnutím
   vlastníka odloženy po zrychleném veřejném MVP launchi.
 
