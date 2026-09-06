@@ -18,8 +18,9 @@
 - Administrace/CMS, upload médií, kontaktní formulář, analytika a pokročilé funkce
   jsou odloženy po zrychleném veřejném MVP launchi.
 - F4: **IN PROGRESS** — T017 homepage je dokončená a součástí `main`. T018
-  post-merge hardening homepage je v opravovaném Pull Requestu #12; čeká na nový
-  PR CI, schválené nasazení Storage migrace a nové schválení merge.
+  post-merge hardening homepage je v Pull Requestu #12; oprava i vzdálená Storage
+  migrace jsou ověřené a čekají na finální PR CI dokumentačního HEAD a nové
+  schválení merge.
 
 ## 2. Source of truth
 
@@ -293,18 +294,18 @@ rozšiřováním F4 o další routy.
 - lokální skutečný Supabase/RLS běh: **NOT VERIFIED — environment limitation**;
   ověření musí dodat PR CI s čistým lokálním Supabase;
 - T018 implementační commit `ec65eca` je v otevřeném Pull Requestu #12;
-- původní PR CI `34052061061` prošlo, následné review však potvrdilo P1 nesoulad
-  public URL s privátním `club-public`; oprava a cílený Storage smoke čekají na
-  nový PR CI;
-- cílový Supabase zůstává beze změny a oba buckety jsou dosud privátní;
-- ticket zatím není `DONE`, protože chybí finální PR CI, schválené vzdálené
-  nasazení, nový schválený merge a post-merge CI.
+- opravu v commitu `0853c55` ověřilo PR CI `34053843251`: **PASS**, včetně
+  čistého Supabase startu, migrací, pgTAP/RLS a public/private Storage HTTP smoke;
+- migrace byla do cílového Supabase nasazena jako `20260906194204`; read-only
+  kontrola potvrdila `club-public.public = true`, privátní `club-originals`, oba
+  buckety bez objektů, nezměněné zápisové policies a Security Advisor bez nálezů;
+- ticket zatím není `DONE`, protože chybí finální PR CI dokumentačního HEAD, nový
+  schválený merge a post-merge CI.
 
 ## 17. Další řízený postup
 
-1. Ověřit finální CI opraveného Pull Requestu #12 včetně Storage HTTP smoke.
-2. Zastavit a vyžádat si samostatné schválení vzdáleného nasazení migrace.
-3. Po vzdáleném ověření vyžádat nové schválení merge opraveného HEAD.
-4. Po hardeningu navrhnout klubové a kontaktní routy jako další F4 řez a znovu
+1. Ověřit finální CI dokumentačního HEAD Pull Requestu #12.
+2. Zastavit a vyžádat nové schválení merge opraveného HEAD.
+3. Po hardeningu navrhnout klubové a kontaktní routy jako další F4 řez a znovu
    vyhodnotit produkční readiness; plný F3, CMS, administraci, upload médií,
    kontaktní formulář a analytiku ponechat mimo zrychlený launch scope.

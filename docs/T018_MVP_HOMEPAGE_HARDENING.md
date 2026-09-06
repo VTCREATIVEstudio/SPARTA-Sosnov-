@@ -2,7 +2,7 @@
 
 ## Stav
 
-**REVIEW — OPRAVA STORAGE KONTRAKTU JE IMPLEMENTOVANÁ LOKÁLNĚ; ČEKÁ NA OPRAVENÝ PR CI, SCHVÁLENÉ VZDÁLENÉ NASAZENÍ A NOVÉ SCHVÁLENÍ MERGE.**
+**REVIEW — OPRAVA STORAGE KONTRAKTU, PR CI A VZDÁLENÉ NASAZENÍ JSOU OVĚŘENÉ; ČEKÁ NA FINÁLNÍ CI DOKUMENTAČNÍHO HEAD A NOVÉ SCHVÁLENÍ MERGE.**
 
 ## Fáze
 
@@ -194,8 +194,14 @@ Seznam je návrh hranice, ne povolení k nesouvisejícím refaktorům.
 - Pull Request #12: **OPEN**;
 - původní PR CI `34052061061`: **PASS**, ale následné review odhalilo nepokrytý P1
   nesoulad public URL a privátního bucketu;
-- PR CI opraveného HEAD: **PENDING**;
-- vzdálené nasazení migrace: **NESCHVÁLENÉ A NEPROVEDENÉ**;
+- opravný commit: `0853c55`;
+- PR CI opravené implementace `34053843251`: **PASS**, včetně public/private
+  Storage HTTP smoke, všech migrací, pgTAP/RLS, buildů a E2E;
+- vzdálená migrace: **NASAZENA** jako `20260906194204`;
+- vzdálené ověření: `club-public.public = true`, `club-originals.public = false`,
+  oba buckety bez objektů, zápisové policies zachované a Security Advisor bez
+  nálezů;
+- finální PR CI dokumentačního HEAD: **PENDING**;
 - merge opraveného HEAD: **NENÍ SCHVÁLENÝ ANI PROVEDENÝ**;
 - post-merge CI: **PENDING**.
 

@@ -61,8 +61,9 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 - T018 rozsah i zahájení implementace vlastník schválil 6. 9. 2026; tři známé
   post-merge review follow-upy T017 jsou implementované v otevřeném Pull Requestu
   #12. Po následném P1 review vlastník schválil veřejný `club-public`, aditivní
-  migraci a cílené testy; opravený HEAD čeká na nový PR CI, samostatně schválené
-  vzdálené nasazení a nové schválení merge.
+  migraci a cílené testy. Commit `0853c55` prošel PR CI `34053843251`; migrace je
+  vzdáleně nasazena jako `20260906194204` a ověřena bez bezpečnostních nálezů.
+  Ticket čeká na finální CI dokumentačního HEAD a nové schválení merge.
 - Administrace/CMS, upload médií, kontaktní formulář a analytika jsou rozhodnutím
   vlastníka odloženy po zrychleném veřejném MVP launchi.
 
