@@ -2,7 +2,7 @@
 
 ## Stav
 
-**REVIEW — OPRAVA STORAGE KONTRAKTU, PR CI A VZDÁLENÉ NASAZENÍ JSOU OVĚŘENÉ; ČEKÁ NA FINÁLNÍ CI DOKUMENTAČNÍHO HEAD A NOVÉ SCHVÁLENÍ MERGE.**
+**DONE — OPRAVA STORAGE KONTRAKTU, VZDÁLENÉ NASAZENÍ, MERGE, FINÁLNÍ PR CI A POST-MERGE CI JSOU OVĚŘENÉ.**
 
 ## Fáze
 
@@ -41,6 +41,9 @@ Po P1 review nálezu vlastník 6. 9. 2026 schválil veřejný `club-public` a ú
 opravu Pull Requestu #12. Schválení zahrnuje pouze aditivní migraci přístupového
 režimu a cílené regresní testy; nezahrnuje vzdálené nasazení ani merge opraveného
 HEAD.
+
+Vlastník následně schválil merge Pull Requestu #12 a 7. 9. 2026 samostatně
+schválil vzdálené nasazení migrace. Obě operace jsou dokončené a ověřené.
 
 ## Rozsah
 
@@ -191,7 +194,7 @@ Seznam je návrh hranice, ne povolení k nesouvisejícím refaktorům.
 
 - implementační větev: `codex/t018-homepage-hardening`;
 - implementační commit: `ec65eca`;
-- Pull Request #12: **OPEN**;
+- Pull Request #12: **MERGED**;
 - původní PR CI `34052061061`: **PASS**, ale následné review odhalilo nepokrytý P1
   nesoulad public URL a privátního bucketu;
 - opravný commit: `0853c55`;
@@ -201,9 +204,11 @@ Seznam je návrh hranice, ne povolení k nesouvisejícím refaktorům.
 - vzdálené ověření: `club-public.public = true`, `club-originals.public = false`,
   oba buckety bez objektů, zápisové policies zachované a Security Advisor bez
   nálezů;
-- finální PR CI dokumentačního HEAD: **PENDING**;
-- merge opraveného HEAD: **NENÍ SCHVÁLENÝ ANI PROVEDENÝ**;
-- post-merge CI: **PENDING**.
+- finální PR HEAD: `a6f9ce0`;
+- finální PR CI `34055777256`: **PASS**, včetně Storage smoke, migrací, pgTAP/RLS,
+  buildů, bezpečnostních kontrol a E2E;
+- merge commit: `e461414f6fc278be76095f94cef9fb6d2ebd61cf`;
+- post-merge CI `34071139190` nad přesným merge commitem: **PASS** ve všech krocích.
 
 ## Požadované kontroly
 
@@ -243,11 +248,10 @@ scénářů, E2E a vizuální regrese.
 
 T018 lze označit jako `DONE` pouze po schváleném vzdáleném nasazení migrace,
 schváleném merge, zeleném finálním PR CI a zeleném post-merge CI. Výchozí review
-nálezy i následný Storage P1 mají cílený test nebo ověřovací důkaz, ale governance
-Definition of Done zatím splněná není.
+nálezy i následný Storage P1 mají cílený test nebo ověřovací důkaz. Všechny
+technické i governance podmínky Definition of Done jsou splněné.
 
 ## STOP point
 
-Po ověření opraveného Pull Requestu se zastavit. Bez nových explicitních schválení
-vlastníka nenasazovat vzdálenou migraci, PR neslučovat a nezačínat klubové ani jiné
-navazující F4 routy.
+T018 je uzavřený. Bez samostatného schválení vlastníka nezačínat klubové ani jiné
+navazující F4 routy nebo odložený scope.

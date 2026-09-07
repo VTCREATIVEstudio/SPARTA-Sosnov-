@@ -36,7 +36,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T015 | F3-A | Brand asset baseline a autoritativní design tokeny | DONE |
 | T016 | F3-B | Veřejný MVP design foundation a public shell | DONE |
 | T017 | F4-A | Veřejná MVP homepage — launch-critical řez | DONE |
-| T018 | F4-B | Post-merge hardening veřejné homepage | REVIEW |
+| T018 | F4-B | Post-merge hardening veřejné homepage | DONE |
 
 ## F2 acceptance evidence
 
@@ -58,12 +58,11 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 - T017 rozsah i zahájení implementace vlastník schválil 5. 9. 2026; ticket používá
   public-only F3 gate a existující F2/T014 veřejné kontrakty bez změny
   databázového schématu.
-- T018 rozsah i zahájení implementace vlastník schválil 6. 9. 2026; tři známé
-  post-merge review follow-upy T017 jsou implementované v otevřeném Pull Requestu
-  #12. Po následném P1 review vlastník schválil veřejný `club-public`, aditivní
-  migraci a cílené testy. Commit `0853c55` prošel PR CI `34053843251`; migrace je
-  vzdáleně nasazena jako `20260906194204` a ověřena bez bezpečnostních nálezů.
-  Ticket čeká na finální CI dokumentačního HEAD a nové schválení merge.
+- T018 rozsah, opravu Storage kontraktu, merge i vzdálené nasazení vlastník
+  schválil. Migrace je vzdáleně nasazena jako `20260906194204` a ověřena bez
+  bezpečnostních nálezů. Finální PR HEAD `a6f9ce0` prošel CI `34055777256`, Pull
+  Request #12 byl sloučen jako `e461414` a post-merge CI `34071139190` je **PASS**.
+  T018 je `DONE`.
 - Administrace/CMS, upload médií, kontaktní formulář a analytika jsou rozhodnutím
   vlastníka odloženy po zrychleném veřejném MVP launchi.
 
@@ -126,5 +125,4 @@ Rozsah a lokální acceptance evidence T018 jsou v
 - T017 je `DONE`; merge, finální PR CI a post-merge CI jsou doložené.
 - Post-merge review kontrola eviduje nepoužitý cover článku, souběžný preload
   header loga a hero obrázku a neplatný předpoklad runtime obnovy build-time
-  `NEXT_PUBLIC_*` hodnot; všechny tři follow-upy přebírá T018 před dalším
-  rozšiřováním F4.
+  `NEXT_PUBLIC_*` hodnot; všechny tři follow-upy následně opravil T018.
