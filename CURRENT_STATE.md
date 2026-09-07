@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T018 DONE
+**Stav:** T019 REVIEW
 **Poslední kontrola:** 7. 9. 2026
 
 ## 1. Aktuální fáze
@@ -20,6 +20,9 @@
 - F4: **IN PROGRESS** — T017 homepage i T018 post-merge hardening jsou dokončené
   a součástí `main`. T018 prošlo finálním PR CI i post-merge CI a schválená
   Storage migrace je vzdáleně nasazená a ověřená.
+- Git / CI / T019: **REVIEW** — governance dokumentace a CI hardening jsou
+  implementované v samostatné větvi; definitivní gate je GitHub `CI / verify`
+  a ticket před merge nesmí být označen `DONE`.
 
 ## 2. Source of truth
 
@@ -309,7 +312,23 @@ launch-critical T018 je následně opravil a doplnil cílené regresní kontroly
 - T018 je `DONE`; vzdálené nasazení, merge, finální PR CI i post-merge CI jsou
   doložené.
 
-## 17. Další řízený postup
+## 17. Rozpracované T019 — GitHub & CI hardening
+
+- `main` je v projektových instrukcích a workflow dokumentaci procesně read-only;
+- každá změna musí vzniknout v samostatné `codex/*` větvi a vstoupit do `main`
+  pouze přes Pull Request;
+- `CI / verify = PASS` je nutná, ale nikoli dostačující podmínka merge;
+- merge vyžaduje explicitní schválení vlastníka;
+- CI používá pinned full-length SHA pro schválené Actions, nepersistuje checkout
+  credentials, běží na `ubuntu-24.04` a má timeout 20 minut;
+- workflow ruší zastaralý běh stejného Pull Requestu; každý push do `main` má
+  unikátní concurrency group, takže se `main` běhy navzájem neruší;
+- aplikační funkcionalita, databáze, závislosti, secrets ani repository settings
+  se v T019 nemění.
+
+T019 zůstává před merge nejvýše ve stavu `REVIEW`.
+
+## 18. Další řízený postup
 
 1. Navrhnout klubové a kontaktní routy jako další samostatný F4 řez a znovu
    vyhodnotit produkční readiness; plný F3, CMS, administraci, upload médií,

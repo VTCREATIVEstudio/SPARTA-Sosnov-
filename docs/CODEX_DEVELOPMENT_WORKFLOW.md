@@ -118,20 +118,43 @@ Nevytvářej duplicitní zdroje pravdy.
 ## 11. Git workflow
 
 ```text
-pracovní strom
+aktuální main
+  ↓
+samostatná codex/* větev
   ↓
 soustředěná změna
   ↓
 kontroly
   ↓
+commit a push pracovní větve
+  ↓
+Pull Request
+  ↓
+CI / verify = PASS
+  ↓
 review
   ↓
-commit / Pull Request
+STOP POINT
   ↓
-CI
+explicitní schválení vlastníka
   ↓
-merge
+squash merge vlastníkem
+  ↓
+post-merge CI / verify na main
+  ↓
+closeout / DONE
 ```
+
+`main` je pro Codex procesně read-only. Codex na něm přímo neimplementuje,
+necommituje ani do něj nepushuje. Každá změna musí vzniknout v samostatné
+`codex/*` větvi založené z aktuálního `main` a vstoupit do `main` pouze přes
+Pull Request.
+
+Před merge musí být `CI / verify` ve stavu **PASS**. Úspěšné CI však samo o sobě
+merge neopravňuje; po review následuje STOP POINT a merge vyžaduje explicitní
+schválení vlastníka. Squash merge provádí vlastník. Ticket lze uzavřít jako
+`DONE` až po úspěšném post-merge `CI / verify` na `main`. Force push do `main` je
+zakázán a historie `main` se nepřepisuje.
 
 ## 12. Hlavní implementační fáze
 Schválená posloupnost je:
