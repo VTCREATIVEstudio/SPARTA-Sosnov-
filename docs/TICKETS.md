@@ -37,7 +37,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T016 | F3-B | Veřejný MVP design foundation a public shell | DONE |
 | T017 | F4-A | Veřejná MVP homepage — launch-critical řez | DONE |
 | T018 | F4-B | Post-merge hardening veřejné homepage | DONE |
-| T019 | Git / CI | GitHub & CI hardening | REVIEW |
+| T019 | Git / CI | GitHub & CI hardening | DONE |
 
 ## F2 acceptance evidence
 
@@ -66,6 +66,19 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
   T018 je `DONE`.
 - Administrace/CMS, upload médií, kontaktní formulář a analytika jsou rozhodnutím
   vlastníka odloženy po zrychleném veřejném MVP launchi.
+
+## T019 acceptance evidence
+
+- Pull Request #14 byl po explicitním schválení vlastníka squash-mergeován jako
+  `02343e2b3a5c147ce8c08fa0080e0338b8b8d236`;
+- finální PR CI `34110620850` je **PASS**;
+- post-merge CI `34111617820` na `main` a přesném merge SHA je **PASS**;
+- `Require actions to be pinned to a full-length commit SHA` je zapnuté;
+- ruleset `SPARTA SOSNOVÁ` je aktivní a targetuje defaultní větev `main`;
+- GitHub na současném private repository bez GitHub Team uvádí skutečný
+  enforcement rulesetu jako **Not enforced**;
+- T019 nezměnilo aplikační kód, databázi, dependencies, secrets ani produkční
+  Supabase.
 
 ## T015 acceptance evidence
 
