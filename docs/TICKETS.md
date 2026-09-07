@@ -37,6 +37,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T016 | F3-B | Veřejný MVP design foundation a public shell | DONE |
 | T017 | F4-A | Veřejná MVP homepage — launch-critical řez | DONE |
 | T018 | F4-B | Post-merge hardening veřejné homepage | DONE |
+| T019 | Git / CI | GitHub & CI hardening | REVIEW |
 
 ## F2 acceptance evidence
 
@@ -88,6 +89,9 @@ Detailní rozsah a completion evidence T017 jsou v
 
 Rozsah a lokální acceptance evidence T018 jsou v
 `docs/T018_MVP_HOMEPAGE_HARDENING.md`.
+
+Rozsah, governance pravidla a acceptance evidence T019 jsou v
+`docs/T019_GITHUB_CI_HARDENING.md`.
 
 ## T016 acceptance evidence
 

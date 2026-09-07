@@ -125,6 +125,16 @@ Commity a změny udržuj soustředěné.
 Nepřepisuj historii ani nemaž větve bez výslovného schválení.
 Nekombinuj nesouvisející práci do jednoho úkolu.
 
+`main` je procesně read-only:
+
+- Codex nesmí implementovat, commitovat ani pushovat přímo do `main`.
+- Každá změna vzniká v samostatné `codex/*` větvi z aktuálního `main`.
+- Každá změna vstupuje do `main` pouze přes Pull Request.
+- `CI / verify` musí být před merge ve stavu **PASS**.
+- **PASS** v CI není samo o sobě oprávnění k merge.
+- Merge vyžaduje explicitní schválení vlastníka.
+- Force push do `main` je zakázán a historie `main` se nepřepisuje.
+
 ## 13. STOP POINTY
 Po významném milníku nebo architektonické změně se zastav.
 Nepokračuj automaticky do další fáze.
