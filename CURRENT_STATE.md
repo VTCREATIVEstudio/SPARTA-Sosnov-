@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019 REVIEW
+**Stav:** T019 DONE
 **Poslední kontrola:** 7. 9. 2026
 
 ## 1. Aktuální fáze
@@ -20,9 +20,10 @@
 - F4: **IN PROGRESS** — T017 homepage i T018 post-merge hardening jsou dokončené
   a součástí `main`. T018 prošlo finálním PR CI i post-merge CI a schválená
   Storage migrace je vzdáleně nasazená a ověřená.
-- Git / CI / T019: **REVIEW** — governance dokumentace a CI hardening jsou
-  implementované v samostatné větvi; definitivní gate je GitHub `CI / verify`
-  a ticket před merge nesmí být označen `DONE`.
+- Git / CI / T019: **DONE** — Pull Request #14 byl schváleně squash-mergeován
+  jako `02343e2b3a5c147ce8c08fa0080e0338b8b8d236`; post-merge CI
+  `34111617820` na `main` je **PASS**. SHA pinning je zapnutý a ruleset
+  `SPARTA SOSNOVÁ` targetuje defaultní větev `main`.
 
 ## 2. Source of truth
 
@@ -137,7 +138,8 @@ Vzdálený Supabase audit:
 - Performance Advisor hlásí nepoužité indexy. U čerstvé databáze bez produkčního provozu jde o očekávanou informaci; indexy se budou vyhodnocovat až podle reálných query statistik.
 - Přesné termíny a časy zápasů musí být před vložením ručně ověřeny proti oficiálnímu zdroji FAČR.
 - První administrátorský účet vznikne až ve fázi administrace.
-- GitHub `main` nadále nemá vynucenou branch protection; jde o governance úkol, ne F2 technický blocker.
+- Ruleset `SPARTA SOSNOVÁ` je aktivní a targetuje `main`, GitHub jej však na
+  současném private repository bez GitHub Team označuje jako **Not enforced**.
 - Cílová databáze zatím neobsahuje publikované články ani galerie. Jejich
   neprázdný detail proto nelze read-only ověřit bez vložení umělých dat; seznamové
   kontrakty a nasazené FK byly ověřeny.
@@ -312,7 +314,7 @@ launch-critical T018 je následně opravil a doplnil cílené regresní kontroly
 - T018 je `DONE`; vzdálené nasazení, merge, finální PR CI i post-merge CI jsou
   doložené.
 
-## 17. Rozpracované T019 — GitHub & CI hardening
+## 17. Dokončené T019 — GitHub & CI hardening
 
 - `main` je v projektových instrukcích a workflow dokumentaci procesně read-only;
 - každá změna musí vzniknout v samostatné `codex/*` větvi a vstoupit do `main`
@@ -323,10 +325,20 @@ launch-critical T018 je následně opravil a doplnil cílené regresní kontroly
   credentials, běží na `ubuntu-24.04` a má timeout 20 minut;
 - workflow ruší zastaralý běh stejného Pull Requestu; každý push do `main` má
   unikátní concurrency group, takže se `main` běhy navzájem neruší;
-- aplikační funkcionalita, databáze, závislosti, secrets ani repository settings
-  se v T019 nemění.
+- aplikační funkcionalita, databáze, závislosti ani secrets se nezměnily;
+- Pull Request #14 byl squash-mergeován jako
+  `02343e2b3a5c147ce8c08fa0080e0338b8b8d236`;
+- finální PR CI `34110620850`: **PASS**;
+- post-merge CI `34111617820` na přesném merge SHA: **PASS**, včetně formátu,
+  lint, TypeScriptu, testů, obou buildů, bezpečnostních kontrol, čistého
+  Supabase, databázových/RLS kontrol a E2E;
+- `Require actions to be pinned to a full-length commit SHA` je zapnuté;
+- aktivní ruleset `SPARTA SOSNOVÁ` targetuje jediný cíl `main`; skutečný
+  enforcement je na současném private repository bez GitHub Team
+  **Not enforced**.
 
-T019 zůstává před merge nejvýše ve stavu `REVIEW`.
+T019 je `DONE`; merge, post-merge CI i manuální GitHub Settings follow-up jsou
+doložené.
 
 ## 18. Další řízený postup
 

@@ -5,15 +5,16 @@
 - ID: `T019`
 - Fáze: Git / CI
 - Priorita: `P1`
-- Stav: `REVIEW`
+- Stav: `DONE`
 - Větev: `codex/t019-github-ci-hardening`
 - Cílová větev: `main`
-- Pull Request: `T019: GitHub & CI hardening`
+- Pull Request: #14 — `T019: GitHub & CI hardening`
 
 ## Cíl
 
 Zpevnit procesní Git/Codex governance a GitHub Actions CI bez změny aplikační
-funkcionality, databáze, závislostí, secrets nebo repository settings.
+funkcionality, databáze, závislostí nebo secrets. Repository settings byly
+změněny až ve schváleném post-merge follow-upu.
 
 ## Implementovaný rozsah
 
@@ -73,9 +74,10 @@ Workflow nadále bez `continue-on-error` obsahuje:
 
 ## Mimo rozsah
 
-T019 nemění frontend, UI, databázi, migrace, RLS, seed, Supabase produkci, Node
-major, Supabase CLI `2.116.0`, package dependencies, hosting, secrets, GitHub
-repository settings ani historické větve.
+Implementační Pull Request T019 nemění frontend, UI, databázi, migrace, RLS,
+seed, Supabase produkci, Node major, Supabase CLI `2.116.0`, package
+dependencies, hosting, secrets, GitHub repository settings ani historické
+větve. Po merge byla změněna pouze dvě níže doložená repository settings.
 
 ## Ověření
 
@@ -97,23 +99,30 @@ Statická kontrola workflow potvrdila všechny požadované Quality Gate kroky,
 pinned full-length SHA s release komentáři, `persist-credentials: false`, runner,
 timeout, permissions, triggery a absenci `continue-on-error`.
 
-Definitivní gate je GitHub `CI / verify`. T019 nesmí být před merge označeno
-`DONE`; úspěšné CI neuděluje oprávnění k merge.
+Definitivní gate GitHub `CI / verify` byla splněna před merge i po merge na
+`main`. Úspěšné CI samo o sobě merge neopravňovalo; merge následoval až po
+explicitním schválení vlastníka.
 
 ## Manuální GitHub Settings follow-up
 
-Po squash merge a úspěšném post-merge `CI / verify` na `main` musí vlastník
-manuálně:
+Po squash merge a úspěšném post-merge `CI / verify` na `main` byly na základě
+explicitního schválení vlastníka provedeny a ověřeny tyto kroky:
 
-1. zapnout `Require actions to be pinned to a full-length commit SHA`;
-2. nastavit ruleset `SPARTA SOSNOVÁ` tak, aby targetoval `main` / default branch;
-3. ověřit skutečný enforcement status;
-4. zaznamenat, že na současném private repository/plánu může GitHub stále uvádět
-   ochranu jako `Not enforced`.
+1. `Require actions to be pinned to a full-length commit SHA`: **zapnuto**;
+2. ruleset `SPARTA SOSNOVÁ`: **Active**, target `Default`, jeden skutečný cíl
+   `main`;
+3. skutečný enforcement: **Not enforced** — GitHub uvádí, že rulesety se na
+   tomto private repository nezačnou vynucovat bez GitHub Team organization
+   account.
 
-Codex tato administrátorská GitHub nastavení sám nemění.
+Jiná administrátorská GitHub nastavení nebyla změněna.
 
-## STOP point
+## Closeout
 
-Po vytvoření Pull Requestu a doloženém `CI / verify = PASS` se práce zastaví.
-Merge smí následovat pouze po explicitním schválení vlastníka.
+- squash merge PR #14:
+  `02343e2b3a5c147ce8c08fa0080e0338b8b8d236`;
+- finální PR `CI / verify` `34110620850`: **PASS**;
+- post-merge `CI / verify` `34111617820` na `main` a přesném merge SHA:
+  **PASS**;
+- GitHub Settings follow-up: **proveden a ověřen**;
+- výsledný stav: `T019 = DONE`.
