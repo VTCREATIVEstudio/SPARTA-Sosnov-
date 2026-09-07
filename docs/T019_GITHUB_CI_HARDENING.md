@@ -100,6 +100,19 @@ timeout, permissions, triggery a absenci `continue-on-error`.
 Definitivní gate je GitHub `CI / verify`. T019 nesmí být před merge označeno
 `DONE`; úspěšné CI neuděluje oprávnění k merge.
 
+## Manuální GitHub Settings follow-up
+
+Po squash merge a úspěšném post-merge `CI / verify` na `main` musí vlastník
+manuálně:
+
+1. zapnout `Require actions to be pinned to a full-length commit SHA`;
+2. nastavit ruleset `SPARTA SOSNOVÁ` tak, aby targetoval `main` / default branch;
+3. ověřit skutečný enforcement status;
+4. zaznamenat, že na současném private repository/plánu může GitHub stále uvádět
+   ochranu jako `Not enforced`.
+
+Codex tato administrátorská GitHub nastavení sám nemění.
+
 ## STOP point
 
 Po vytvoření Pull Requestu a doloženém `CI / verify = PASS` se práce zastaví.

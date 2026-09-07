@@ -132,9 +132,17 @@ Pull Request
   ↓
 CI / verify = PASS
   ↓
-review a explicitní schválení vlastníka
+review
   ↓
-merge vlastníkem
+STOP POINT
+  ↓
+explicitní schválení vlastníka
+  ↓
+squash merge vlastníkem
+  ↓
+post-merge CI / verify na main
+  ↓
+closeout / DONE
 ```
 
 `main` je pro Codex procesně read-only. Codex na něm přímo neimplementuje,
@@ -143,8 +151,10 @@ necommituje ani do něj nepushuje. Každá změna musí vzniknout v samostatné
 Pull Request.
 
 Před merge musí být `CI / verify` ve stavu **PASS**. Úspěšné CI však samo o sobě
-merge neopravňuje; merge vyžaduje explicitní schválení vlastníka. Force push do
-`main` je zakázán a historie `main` se nepřepisuje.
+merge neopravňuje; po review následuje STOP POINT a merge vyžaduje explicitní
+schválení vlastníka. Squash merge provádí vlastník. Ticket lze uzavřít jako
+`DONE` až po úspěšném post-merge `CI / verify` na `main`. Force push do `main` je
+zakázán a historie `main` se nepřepisuje.
 
 ## 12. Hlavní implementační fáze
 Schválená posloupnost je:
