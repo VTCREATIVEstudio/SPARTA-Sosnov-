@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T017 DONE — T018 PLANNING
+**Stav:** T017 DONE — T018 REVIEW
 **Poslední kontrola:** 6. 9. 2026
 
 ## 1. Aktuální fáze
@@ -18,8 +18,9 @@
 - Administrace/CMS, upload médií, kontaktní formulář, analytika a pokročilé funkce
   jsou odloženy po zrychleném veřejném MVP launchi.
 - F4: **IN PROGRESS** — T017 homepage je dokončená a součástí `main`. T018
-  post-merge hardening homepage je připravený pouze jako návrh ve stavu
-  `PLANNING`; implementace nezačala.
+  post-merge hardening homepage je v Pull Requestu #12; oprava i vzdálená Storage
+  migrace jsou ověřené a čekají na finální PR CI dokumentačního HEAD a nové
+  schválení merge.
 
 ## 2. Source of truth
 
@@ -234,7 +235,8 @@ aktualizace actions je samostatný provozní follow-up, nikoli součást T016 an
   format check lokálně označuje 33 dříve existujících CRLF souborů;
 - Vitest: **46 PASS**, 3 volitelné vzdálené testy **SKIPPED**;
 - production build: **PASS**; s anonymním public kontraktem je `/` statická route
-  s revalidací 5 minut, bez Supabase env se bezpečně renderuje za běhu;
+  s revalidací 5 minut. Pozdější T018 odstranilo neplatný předpoklad runtime
+  obnovy chybějících build-time `NEXT_PUBLIC_*` hodnot;
 - Playwright s lokálním read-only public kontraktem: **16/16 PASS**;
 - dependency audit: **0 zranitelností**;
 - staged secret scan: **PASS**;
@@ -264,12 +266,46 @@ nesprávný předpoklad runtime obnovy build-time `NEXT_PUBLIC_*` hodnot. Jsou
 vymezené jako samostatný launch-critical T018 a musí být vyřešeny před
 rozšiřováním F4 o další routy.
 
-## 16. Další řízený postup
+## 16. Implementovaný T018 základ a lokální evidence
 
-1. Zkontrolovat a schválit návrh T018 / F4-B v
-   `docs/T018_MVP_HOMEPAGE_HARDENING.md`.
-2. T018 implementovat až po samostatném schválení rozsahu v nové větvi.
-3. Zastavit před merge T018 a vyžádat si samostatné schválení vlastníka.
-4. Po hardeningu navrhnout klubové a kontaktní routy jako další F4 řez a znovu
+- validovaný cover článku se vykreslí z `club-public` přes `next/image`, bezpečně
+  sestavenou URL, lazy loading, responzivní `sizes` a stabilní rám 16:9;
+- karta s `cover: null` zůstává bez smyšleného náhradního obrázku;
+- header logo už nepreloaduje; E2E potvrdilo jediný image preload na hero WebP;
+- build bez veřejné Supabase konfigurace vrací na `/` bezpečný statický stav a
+  nevolá datovou/cache vrstvu; data-backed build vyžaduje obě `NEXT_PUBLIC_*`
+  hodnoty už při buildu;
+- správně nakonfigurovaná homepage dál používá anonymní publishable klient, RLS a
+  300s cache; doménové schéma, RLS a seed se nezměnily;
+- schválená aditivní migrace nastavuje `club-public` jako veřejný bucket pro
+  publikovatelné webové varianty a zachovává privátní `club-originals`;
+- lint a TypeScript: **PASS**; Vitest: **53 PASS**, 3 volitelné vzdálené testy
+  **SKIPPED**; Playwright: **17/17 PASS**;
+- cílený formát a celý repozitář s Windows EOL postupem: **PASS**; výchozí
+  format check označuje 56 dříve existujících CRLF souborů mimo T018;
+- data-backed production build: **PASS**, `/` má revalidaci 5 minut;
+- missing-env production build a HTTP smoke: **PASS**, `/` vrací HTTP 200 bez
+  kontrolovaného technického detailu;
+- dependency audit: **0 zranitelností**;
+- staged secret scan a public bundle secret/admin boundary: **PASS**;
+- viewporty 320, 390, 768 a 1440 px, screenshot review, cover lazy loading,
+  nulový posun rámu při načtení, keyboard/focus, reduced motion, kontrast a
+  page-level overflow: **PASS**;
+- lokální skutečný Supabase/RLS běh: **NOT VERIFIED — environment limitation**;
+  ověření musí dodat PR CI s čistým lokálním Supabase;
+- T018 implementační commit `ec65eca` je v otevřeném Pull Requestu #12;
+- opravu v commitu `0853c55` ověřilo PR CI `34053843251`: **PASS**, včetně
+  čistého Supabase startu, migrací, pgTAP/RLS a public/private Storage HTTP smoke;
+- migrace byla do cílového Supabase nasazena jako `20260906194204`; read-only
+  kontrola potvrdila `club-public.public = true`, privátní `club-originals`, oba
+  buckety bez objektů, nezměněné zápisové policies a Security Advisor bez nálezů;
+- ticket zatím není `DONE`, protože chybí finální PR CI dokumentačního HEAD, nový
+  schválený merge a post-merge CI.
+
+## 17. Další řízený postup
+
+1. Ověřit finální CI dokumentačního HEAD Pull Requestu #12.
+2. Zastavit a vyžádat nové schválení merge opraveného HEAD.
+3. Po hardeningu navrhnout klubové a kontaktní routy jako další F4 řez a znovu
    vyhodnotit produkční readiness; plný F3, CMS, administraci, upload médií,
    kontaktní formulář a analytiku ponechat mimo zrychlený launch scope.

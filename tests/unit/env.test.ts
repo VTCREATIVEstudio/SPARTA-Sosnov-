@@ -29,4 +29,13 @@ describe("veřejná environment konfigurace", () => {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "public-key";
     expect(hasPublicSupabaseEnvironment()).toBe(true);
   });
+
+  it("odmítne public Supabase URL mimo HTTP(S) nebo s přihlašovacími údaji", () => {
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "public-key";
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "ftp://example.supabase.co";
+    expect(hasPublicSupabaseEnvironment()).toBe(false);
+
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://user:password@example.supabase.co";
+    expect(hasPublicSupabaseEnvironment()).toBe(false);
+  });
 });

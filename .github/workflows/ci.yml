@@ -45,6 +45,46 @@ jobs:
       - name: Secret scan
         run: npm run security:secrets
 
+      - name: Production build without public Supabase environment
+        env:
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ""
+          NEXT_PUBLIC_SUPABASE_URL: ""
+        run: npm run build
+
+      - name: Missing public environment homepage smoke
+        env:
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ""
+          NEXT_PUBLIC_SUPABASE_URL: ""
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3100 > /tmp/t018-next.log 2>&1 &
+          app_pid=$!
+          cleanup() {
+            kill "$app_pid" 2>/dev/null || true
+            wait "$app_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          status=""
+          for _ in {1..30}; do
+            status="$(curl --silent --show-error --output /tmp/t018-homepage.html --write-out '%{http_code}' http://127.0.0.1:3100/ || true)"
+            if [ "$status" = "200" ]; then
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$status" != "200" ]; then
+            cat /tmp/t018-next.log
+            exit 1
+          fi
+
+          grep --fixed-strings --quiet "Data webu jsou dočasně nedostupná" /tmp/t018-homepage.html
+          if grep --extended-regexp --ignore-case --quiet 'NEXT_PUBLIC_SUPABASE|SUPABASE_SECRET_KEY|DATA_ACCESS_FAILED|service_role' /tmp/t018-homepage.html; then
+            exit 1
+          fi
+
       - name: Install Supabase CLI
         uses: supabase/setup-cli@ab058987d8d6c725971f6cf9d0b5c98467e30bd1 # v1.7.1
         with:
@@ -65,8 +105,69 @@ jobs:
             printf 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=%s\n' "$publishable_key"
           } >> "$GITHUB_ENV"
 
+      - name: Storage public and private access smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          status_json="$(supabase status -o json)"
+          api_url="$(jq -er '.API_URL' <<<"$status_json")"
+          anon_key="$(jq -er '.ANON_KEY' <<<"$status_json")"
+          service_role_key="$(jq -er '.SERVICE_ROLE_KEY' <<<"$status_json")"
+          fixture="public/icons/icon-192.png"
+          public_object="ci/t018-public-smoke.png"
+          private_object="ci/t018-private-smoke.png"
+
+          upload_with_service_role() {
+            local bucket="$1"
+            local object="$2"
+            curl --fail --silent --show-error \
+              --request POST \
+              --header "Authorization: Bearer ${service_role_key}" \
+              --header "apikey: ${service_role_key}" \
+              --header "Content-Type: image/png" \
+              --data-binary "@${fixture}" \
+              "${api_url}/storage/v1/object/${bucket}/${object}" >/dev/null
+          }
+
+          upload_with_service_role "club-public" "$public_object"
+          upload_with_service_role "club-originals" "$private_object"
+
+          curl --fail --silent --show-error \
+            --output /tmp/t018-public-storage.png \
+            "${api_url}/storage/v1/object/public/club-public/${public_object}"
+          cmp --silent "$fixture" /tmp/t018-public-storage.png
+
+          private_status="$(curl --silent --show-error \
+            --output /tmp/t018-private-storage-response \
+            --write-out '%{http_code}' \
+            "${api_url}/storage/v1/object/public/club-originals/${private_object}" || true)"
+          if [[ "$private_status" == 2* ]]; then
+            exit 1
+          fi
+
+          anon_upload_status="$(curl --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer ${anon_key}" \
+            --header "apikey: ${anon_key}" \
+            --header "Content-Type: image/png" \
+            --data-binary "@${fixture}" \
+            --output /tmp/t018-anon-upload-response \
+            --write-out '%{http_code}' \
+            "${api_url}/storage/v1/object/club-public/ci/t018-anon-upload.png" || true)"
+          if [[ "$anon_upload_status" == 2* ]]; then
+            exit 1
+          fi
+
       - name: Production build
         run: npm run build
+
+      - name: Public bundle secret boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep --recursive --binary-files=without-match --extended-regexp 'SUPABASE_SECRET_KEY|service_role|createSupabaseAdminClient|lib/supabase/admin' .next/static; then
+            exit 1
+          fi
 
       - name: Database lint
         run: npm run db:lint

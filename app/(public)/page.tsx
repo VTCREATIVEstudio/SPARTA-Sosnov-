@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
 
-import { HomepageContent } from "@/components/homepage/homepage-content";
+import { HomepageContent, HomepageUnavailable } from "@/components/homepage/homepage-content";
 import {
   getCachedHomepageData,
   getCachedHomepageSiteSettings,
@@ -29,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Homepage() {
   if (!hasPublicSupabaseEnvironment()) {
-    await connection();
+    return <HomepageUnavailable />;
   }
 
   const data = await getCachedHomepageData();

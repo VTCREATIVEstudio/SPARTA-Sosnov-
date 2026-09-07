@@ -139,6 +139,17 @@
   padding: var(--space-6);
 }
 
+.articleCover {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-medium);
+  overflow: hidden;
+  position: relative;
+}
+
+.articleCover img {
+  object-fit: cover;
+}
+
 .contentCard p:not(.cardMeta, .venue) {
   color: var(--color-text-secondary);
 }
@@ -181,6 +192,10 @@
   background: var(--color-brand-gold);
   color: var(--color-text-inverse);
   padding-block: var(--space-12);
+}
+
+.unavailableSection {
+  min-block-size: 60svh;
 }
 
 .identityContent {

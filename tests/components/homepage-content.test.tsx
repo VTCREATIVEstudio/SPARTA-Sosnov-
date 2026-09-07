@@ -1,10 +1,41 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import type { ImageProps } from "next/image";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { HomepageContent } from "@/components/homepage/homepage-content";
 import type { HomepageData } from "@/features/homepage/homepage-data";
 
-afterEach(cleanup);
+vi.mock("next/image", async () => {
+  const { createElement } = await import("react");
+
+  return {
+    default: (props: ImageProps) => {
+      const src =
+        typeof props.src === "string"
+          ? props.src
+          : "src" in props.src
+            ? props.src.src
+            : props.src.default.src;
+
+      return createElement("img", {
+        alt: props.alt,
+        className: props.className,
+        height: props.height,
+        loading: props.loading,
+        sizes: props.sizes,
+        src,
+        width: props.width,
+      });
+    },
+  };
+});
+
+const originalEnvironment = { ...process.env };
+
+afterEach(() => {
+  cleanup();
+  process.env = { ...originalEnvironment };
+});
 
 const partnerTier = {
   displayOrder: 10,
@@ -126,5 +157,78 @@ describe("veřejná homepage", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "TJ Sparta Sosnová" }),
     ).toBeInTheDocument();
+  });
+
+  it("vykreslí validní public cover a zachová kartu bez coveru bez náhradního obrázku", () => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "public-test-key";
+
+    const data: HomepageData = {
+      ...baseData,
+      articles: {
+        data: [
+          {
+            category: {
+              id: "22222222-2222-4222-8222-222222222222",
+              name: "A-tým",
+              slug: "a-tym",
+            },
+            cover: {
+              altText: "Hráči při večerním tréninku",
+              height: 900,
+              id: "33333333-3333-4333-8333-333333333333",
+              mimeType: "image/webp",
+              objectPath: "articles/vecerni trenink.webp",
+              width: 1600,
+            },
+            excerpt: "Krátké shrnutí klubové novinky.",
+            id: "44444444-4444-4444-8444-444444444444",
+            publishedAt: "2026-09-06T18:00:00.000Z",
+            slug: "vecerni-trenink",
+            title: "Večerní trénink A-týmu",
+          },
+          {
+            category: {
+              id: "55555555-5555-4555-8555-555555555555",
+              name: "Klub",
+              slug: "klub",
+            },
+            cover: null,
+            excerpt: "Druhá ověřená klubová zpráva.",
+            id: "66666666-6666-4666-8666-666666666666",
+            publishedAt: "2026-09-05T18:00:00.000Z",
+            slug: "zprava-bez-coveru",
+            title: "Zpráva bez coveru",
+          },
+        ],
+        status: "ready",
+      },
+    };
+
+    render(<HomepageContent data={data} />);
+
+    const coverCard = screen
+      .getByRole("heading", { level: 3, name: "Večerní trénink A-týmu" })
+      .closest("article");
+    const noCoverCard = screen
+      .getByRole("heading", { level: 3, name: "Zpráva bez coveru" })
+      .closest("article");
+
+    expect(coverCard).not.toBeNull();
+    expect(noCoverCard).not.toBeNull();
+    expect(
+      within(coverCard as HTMLElement).getByRole("img", {
+        name: "Hráči při večerním tréninku",
+      }),
+    ).toHaveAttribute(
+      "src",
+      "https://example.supabase.co/storage/v1/object/public/club-public/articles/vecerni%20trenink.webp",
+    );
+    expect(within(coverCard as HTMLElement).getByRole("img")).toHaveAttribute("loading", "lazy");
+    expect(within(coverCard as HTMLElement).getByRole("img")).toHaveAttribute(
+      "sizes",
+      "(min-width: 48rem) 33vw, 100vw",
+    );
+    expect(within(noCoverCard as HTMLElement).queryByRole("img")).not.toBeInTheDocument();
   });
 });

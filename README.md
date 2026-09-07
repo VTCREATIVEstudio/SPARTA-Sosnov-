@@ -11,15 +11,16 @@ Oficiální web a budoucí digitální klubová platforma SPARTA Sosnová.
 - T015 / F3-A — Brand asset baseline: **DONE**
 - T016 / F3-B — Veřejný MVP design foundation a public shell: **DONE**
 - T017 / F4-A — Veřejná MVP homepage: **DONE**
-- T018 / F4-B — Post-merge hardening homepage: **PLANNING**
+- T018 / F4-B — Post-merge hardening homepage: **REVIEW**
 
 Databázový základ, RLS, Storage policies, Supabase klienti a serverová datová
 vrstva jsou implementované. Auditované brand assety, autoritativní barvy a Inter
 jsou připravené. Public-only design foundation je dokončený a jeho Quality Gate
 odemyká zrychlený F4 veřejný MVP. Homepage z T017 je po merge Pull Requestu #10 a
 zeleném post-merge CI součástí `main`. Tři post-merge review follow-upy homepage
-jsou vymezené v návrhu T018; klubové a další veřejné obsahové routy, plný design
-systém, autentizace, administrace a CMS zatím nejsou součástí aplikace.
+jsou implementované v samostatné větvi T018 a čekají na PR CI a schválený merge;
+klubové a další veřejné obsahové routy, plný design systém, autentizace,
+administrace a CMS zatím nejsou součástí aplikace.
 
 ## Stack
 
@@ -45,6 +46,12 @@ systém, autentizace, administrace a CMS zatím nejsou součástí aplikace.
 2. Zkopírujte `.env.example` do `.env.local` a doplňte hodnoty pro zvolený
    Supabase projekt. `SUPABASE_SECRET_KEY` je server-only secret a nesmí být
    vystaven přes `NEXT_PUBLIC_*`, klientský kód ani log.
+
+   Pro produkční data-backed homepage musí být `NEXT_PUBLIC_SUPABASE_URL` a
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` dostupné už při `npm run build`.
+   Next.js je do buildu staticky vloží; jejich pozdější doplnění pouze do runtime
+   prostředí hotový build nepřepne na datovou větev. Build bez obou hodnot vrátí
+   na `/` pouze bezpečný veřejný stav nedostupnosti a není způsobilý k launchi.
 
 3. Spusťte vývojový server:
 
@@ -96,8 +103,8 @@ tests/               unit, component, integration a E2E testy
 
 | Proměnná | Viditelnost | Účel |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | public | URL Supabase projektu |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | public | publishable key; oprávnění stále vynucuje RLS |
+| `NEXT_PUBLIC_SUPABASE_URL` | public, build-time | URL Supabase projektu; pro data-backed produkční build povinná |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | public, build-time | publishable key; pro data-backed produkční build povinný, oprávnění stále vynucuje RLS |
 | `SITE_URL` | server-only konfigurace | absolutní veřejný origin pro canonical, Open Graph, robots a sitemap |
 | `SUPABASE_SECRET_KEY` | server-only | úzké privilegované serverové operace; nikdy do browseru |
 
@@ -107,9 +114,10 @@ databázový dotaz ani citlivý payload.
 ## Ověřování
 
 CI instaluje dependencies z lockfilu na Node.js 24 a spouští formátování, lint,
-typecheck, testy, production build, dependency audit, secret scan, čistý lokální
-Supabase, database lint/advisors, pgTAP databázové a RLS testy a Playwright smoke
-test.
+typecheck, testy, dependency audit, secret scan, missing-env production build a
+HTTP smoke, čistý lokální Supabase, data-backed production build, public bundle
+secret boundary, database lint/advisors, pgTAP databázové a RLS testy a
+Playwright smoke test.
 
 Volitelný test `tests/integration/supabase-public-contracts.test.ts` ověřuje
 read-only veřejné kontrakty proti zadanému Supabase projektu, pouze pokud jsou v
@@ -135,5 +143,5 @@ Aktuální autoritativní stav je v `CURRENT_STATE.md`, detail práce T014 v
 `docs/T014_DATA_APPLICATION_LAYER.md`, uzavření T015 v
 `docs/T015_BRAND_ASSET_BASELINE.md` a implementace T016 v
 `docs/T016_MVP_PUBLIC_DESIGN_FOUNDATION.md` a uzavření homepage v
-`docs/T017_MVP_HOMEPAGE.md`. Návrh dalšího F4 ticketu je v
+`docs/T017_MVP_HOMEPAGE.md`. Implementace dalšího F4 ticketu je v
 `docs/T018_MVP_HOMEPAGE_HARDENING.md`.

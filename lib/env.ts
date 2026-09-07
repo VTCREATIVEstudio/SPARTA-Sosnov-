@@ -1,7 +1,22 @@
 import { z } from "zod";
 
+function hasHttpProtocol(value: string) {
+  return URL.canParse(value) && ["http:", "https:"].includes(new URL(value).protocol);
+}
+
+function hasNoCredentials(value: string) {
+  return URL.canParse(value) && !new URL(value).username && !new URL(value).password;
+}
+
 const publicEnvironmentSchema = z.object({
-  NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
+  NEXT_PUBLIC_SUPABASE_URL: z
+    .url()
+    .refine(hasHttpProtocol, {
+      message: "NEXT_PUBLIC_SUPABASE_URL musí používat HTTP nebo HTTPS.",
+    })
+    .refine(hasNoCredentials, {
+      message: "NEXT_PUBLIC_SUPABASE_URL nesmí obsahovat přihlašovací údaje.",
+    }),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
 });
 
@@ -11,10 +26,10 @@ const serverEnvironmentSchema = z.object({
 
 const siteUrlSchema = z
   .url()
-  .refine((value) => ["http:", "https:"].includes(new URL(value).protocol), {
+  .refine(hasHttpProtocol, {
     message: "SITE_URL musí používat HTTP nebo HTTPS.",
   })
-  .refine((value) => !new URL(value).username && !new URL(value).password, {
+  .refine(hasNoCredentials, {
     message: "SITE_URL nesmí obsahovat přihlašovací údaje.",
   });
 

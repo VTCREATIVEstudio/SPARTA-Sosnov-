@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(49);
+select plan(51);
 
 select has_schema('private', 'neveřejné helpery mají vlastní schema');
 
@@ -62,6 +62,14 @@ select is(
   (select count(*)::integer from storage.buckets where id in ('club-public', 'club-originals')),
   2,
   'existují oba schválené Storage buckety'
+);
+select ok(
+  (select public from storage.buckets where id = 'club-public'),
+  'club-public veřejně servíruje pouze publikovatelné webové varianty'
+);
+select ok(
+  not (select public from storage.buckets where id = 'club-originals'),
+  'club-originals zůstává privátní'
 );
 
 select ok(
