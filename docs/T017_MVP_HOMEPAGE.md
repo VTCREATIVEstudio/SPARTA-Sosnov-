@@ -266,8 +266,8 @@ dokumentační commit nezměnil a stávající CI scénáře je nekontrolují:
   `NEXT_PUBLIC_*` hodnoty; dokumentovaný runtime-only fallback proto není platný.
 
 Merge a CI Definition of Done T017 jsou splněné, takže T017 zůstává `DONE`.
-Nálezy jsou transparentně převedené do samostatného launch-critical T018 a musí
-být vyřešeny před přidáním dalších F4 rout.
+Nálezy byly transparentně převedené do samostatného launch-critical T018, které
+je následně opravilo a doplnilo cílené regresní kontroly.
 
 ## Požadované kontroly
 
@@ -313,6 +313,5 @@ nenahrazují ostatní důkazy. Tyto podmínky jsou splněné; T017 je `DONE`.
 
 ## STOP point
 
-T017 je uzavřený s evidovanými follow-upy. Rozsah T018 vlastník následně
-samostatně schválil; jeho implementace a governance stav jsou vedené v
-`docs/T018_MVP_HOMEPAGE_HARDENING.md`.
+T017 je uzavřený a evidované follow-upy dokončilo T018. Jeho implementace,
+ověření a governance closeout jsou vedené v `docs/T018_MVP_HOMEPAGE_HARDENING.md`.

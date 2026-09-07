@@ -11,14 +11,15 @@ Oficiální web a budoucí digitální klubová platforma SPARTA Sosnová.
 - T015 / F3-A — Brand asset baseline: **DONE**
 - T016 / F3-B — Veřejný MVP design foundation a public shell: **DONE**
 - T017 / F4-A — Veřejná MVP homepage: **DONE**
-- T018 / F4-B — Post-merge hardening homepage: **REVIEW**
+- T018 / F4-B — Post-merge hardening homepage: **DONE**
 
 Databázový základ, RLS, Storage policies, Supabase klienti a serverová datová
 vrstva jsou implementované. Auditované brand assety, autoritativní barvy a Inter
 jsou připravené. Public-only design foundation je dokončený a jeho Quality Gate
 odemyká zrychlený F4 veřejný MVP. Homepage z T017 je po merge Pull Requestu #10 a
 zeleném post-merge CI součástí `main`. Tři post-merge review follow-upy homepage
-jsou implementované v samostatné větvi T018 a čekají na PR CI a schválený merge;
+opravil T018; Pull Request #12 je po schváleném nasazení Storage migrace,
+finálním PR CI a zeleném post-merge CI součástí `main`;
 klubové a další veřejné obsahové routy, plný design systém, autentizace,
 administrace a CMS zatím nejsou součástí aplikace.
 

@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T017 DONE — T018 REVIEW
-**Poslední kontrola:** 6. 9. 2026
+**Stav:** T018 DONE
+**Poslední kontrola:** 7. 9. 2026
 
 ## 1. Aktuální fáze
 
@@ -17,10 +17,9 @@
   primitives.
 - Administrace/CMS, upload médií, kontaktní formulář, analytika a pokročilé funkce
   jsou odloženy po zrychleném veřejném MVP launchi.
-- F4: **IN PROGRESS** — T017 homepage je dokončená a součástí `main`. T018
-  post-merge hardening homepage je v Pull Requestu #12; oprava i vzdálená Storage
-  migrace jsou ověřené a čekají na finální PR CI dokumentačního HEAD a nové
-  schválení merge.
+- F4: **IN PROGRESS** — T017 homepage i T018 post-merge hardening jsou dokončené
+  a součástí `main`. T018 prošlo finálním PR CI i post-merge CI a schválená
+  Storage migrace je vzdáleně nasazená a ověřená.
 
 ## 2. Source of truth
 
@@ -33,6 +32,8 @@
   `5dc3faf`.
 - T017 bylo dodáno přes Pull Request #10 a je součástí `main` od merge commitu
   `9e593064dfc254cd900e5ae049a21a4fe3a44c86`.
+- T018 bylo dodáno přes Pull Request #12 a je součástí `main` od merge commitu
+  `e461414f6fc278be76095f94cef9fb6d2ebd61cf`.
 - Sites zůstává pouze referenčním vizuálním prototypem.
 - Produkční implementace se vyvíjí výhradně v tomto GitHub repozitáři.
 
@@ -260,13 +261,12 @@ aktualizace actions je samostatný provozní follow-up, nikoli součást T016 an
 
 T017 je `DONE`; schválený merge, finální PR CI i post-merge CI jsou doložené.
 
-Post-merge kontrola review komentářů eviduje tři neopravené P2 follow-upy, které
-CI nepokrývá: nepoužitý cover článku, souběžný preload loga a hero obrázku a
-nesprávný předpoklad runtime obnovy build-time `NEXT_PUBLIC_*` hodnot. Jsou
-vymezené jako samostatný launch-critical T018 a musí být vyřešeny před
-rozšiřováním F4 o další routy.
+Post-merge kontrola review komentářů evidovala tři P2 follow-upy, které původní CI
+nepokrývalo: nepoužitý cover článku, souběžný preload loga a hero obrázku a
+nesprávný předpoklad runtime obnovy build-time `NEXT_PUBLIC_*` hodnot. Samostatný
+launch-critical T018 je následně opravil a doplnil cílené regresní kontroly.
 
-## 16. Implementovaný T018 základ a lokální evidence
+## 16. Dokončený T018 hardening a evidence
 
 - validovaný cover článku se vykreslí z `club-public` přes `next/image`, bezpečně
   sestavenou URL, lazy loading, responzivní `sizes` a stabilní rám 16:9;
@@ -293,19 +293,25 @@ rozšiřováním F4 o další routy.
   page-level overflow: **PASS**;
 - lokální skutečný Supabase/RLS běh: **NOT VERIFIED — environment limitation**;
   ověření musí dodat PR CI s čistým lokálním Supabase;
-- T018 implementační commit `ec65eca` je v otevřeném Pull Requestu #12;
+- T018 implementační commit `ec65eca` a oprava `0853c55` jsou součástí Pull
+  Requestu #12;
 - opravu v commitu `0853c55` ověřilo PR CI `34053843251`: **PASS**, včetně
   čistého Supabase startu, migrací, pgTAP/RLS a public/private Storage HTTP smoke;
 - migrace byla do cílového Supabase nasazena jako `20260906194204`; read-only
   kontrola potvrdila `club-public.public = true`, privátní `club-originals`, oba
   buckety bez objektů, nezměněné zápisové policies a Security Advisor bez nálezů;
-- ticket zatím není `DONE`, protože chybí finální PR CI dokumentačního HEAD, nový
-  schválený merge a post-merge CI.
+- finální PR HEAD `a6f9ce0` ověřilo CI `34055777256`: **PASS**;
+- Pull Request #12 byl po schválení sloučen jako
+  `e461414f6fc278be76095f94cef9fb6d2ebd61cf`;
+- post-merge CI `34071139190` nad přesným merge commitem: **PASS**, včetně formátu,
+  lint, TypeScriptu, testů, obou buildů, bezpečnostních kontrol, čistého Supabase,
+  Storage smoke, databázových kontrol a E2E;
+- T018 je `DONE`; vzdálené nasazení, merge, finální PR CI i post-merge CI jsou
+  doložené.
 
 ## 17. Další řízený postup
 
-1. Ověřit finální CI dokumentačního HEAD Pull Requestu #12.
-2. Zastavit a vyžádat nové schválení merge opraveného HEAD.
-3. Po hardeningu navrhnout klubové a kontaktní routy jako další F4 řez a znovu
+1. Navrhnout klubové a kontaktní routy jako další samostatný F4 řez a znovu
    vyhodnotit produkční readiness; plný F3, CMS, administraci, upload médií,
    kontaktní formulář a analytiku ponechat mimo zrychlený launch scope.
+2. Bez samostatného schválení nezahajovat další F4 ticket ani odložený scope.
