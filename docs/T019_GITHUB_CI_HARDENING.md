@@ -40,8 +40,9 @@ funkcionality, databáze, závislostí, secrets nebo repository settings.
   Supabase CLI zůstává na verzi `2.116.0`;
 - runner je explicitně `ubuntu-24.04`;
 - job `verify` má `timeout-minutes: 20`;
-- workflow-level concurrency seskupuje běhy podle workflow a ref, ruší
-  zastaralý běh stejného Pull Requestu a neruší probíhající běhy na `main`.
+- workflow-level concurrency používá pro Pull Request stabilní ref, takže ruší
+  jeho zastaralý běh, a pro každý push do `main` unikátní `github.run_id`, takže
+  se `main` běhy navzájem neruší ani nenahrazují.
 
 Syntaxe concurrency byla ověřena proti aktuální oficiální dokumentaci GitHub
 Actions. Zadané SHA byly ověřeny proti release tagům v oficiálních repozitářích

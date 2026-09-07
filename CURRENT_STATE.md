@@ -321,8 +321,8 @@ launch-critical T018 je následně opravil a doplnil cílené regresní kontroly
 - merge vyžaduje explicitní schválení vlastníka;
 - CI používá pinned full-length SHA pro schválené Actions, nepersistuje checkout
   credentials, běží na `ubuntu-24.04` a má timeout 20 minut;
-- workflow ruší zastaralý běh stejného Pull Requestu, nikoli probíhající běh na
-  `main`;
+- workflow ruší zastaralý běh stejného Pull Requestu; každý push do `main` má
+  unikátní concurrency group, takže se `main` běhy navzájem neruší;
 - aplikační funkcionalita, databáze, závislosti, secrets ani repository settings
   se v T019 nemění.
 
