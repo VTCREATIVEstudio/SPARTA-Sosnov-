@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019 DONE
-**Poslední kontrola:** 7. 9. 2026
+**Stav:** T019 DONE; T022 REVIEW v samostatné bezpečnostní větvi
+**Poslední kontrola:** 9. 9. 2026
 
 ## 1. Aktuální fáze
 
@@ -346,3 +346,15 @@ doložené.
    vyhodnotit produkční readiness; plný F3, CMS, administraci, upload médií,
    kontaktní formulář a analytiku ponechat mimo zrychlený launch scope.
 2. Bez samostatného schválení nezahajovat další F4 ticket ani odložený scope.
+
+## 19. T022 — samostatná bezpečnostní oprava před dalším merge
+
+Vlastník schválil Next.js a eslint-config-next `16.3.3` a následně tranzitivní
+`sharp@0.35.4` v rozsahu až po PR/review. Implementace je ve větvi
+`codex/t022-next-security`, nikoli v `main`; nemění aplikační funkce ani databázi.
+Rozsah, lokální kontroly, zbývající dev dependency follow-up a merge gate jsou
+v `docs/T022_NEXT_SECURITY.md`.
+
+T020 má samostatné draft PR #16 pro `/klub` a `/kontakt`; tato větev jeho
+funkcionalitu nepřebírá. Po schválení merge T022 je nutné ověřit post-merge CI,
+navázat T020 na opravený `origin/main` a znovu ověřit jeho finální head.
