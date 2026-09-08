@@ -38,6 +38,11 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T017 | F4-A | Veřejná MVP homepage — launch-critical řez | DONE |
 | T018 | F4-B | Post-merge hardening veřejné homepage | DONE |
 | T019 | Git / CI | GitHub & CI hardening | DONE |
+| T020 | F4-C | Klubové a kontaktní stránky | REVIEW |
+
+T020 má schválený rozsah a implementaci; lokální funkční kontroly prošly.
+Bezpečnostní gate blokuje existující `next@16.3.2` a vyžaduje samostatnou opravu.
+Scope, kontrakty a ověření: `docs/T020_CLUB_CONTACT.md`. T020 není sloučeno ani DONE.
 
 ## F2 acceptance evidence
 

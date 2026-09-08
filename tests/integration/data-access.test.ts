@@ -19,6 +19,7 @@ vi.mock("@/lib/supabase/public", () => ({
 import { getPublicArticleBySlug } from "@/data-access/articles";
 import { writeAuditEntry } from "@/data-access/audit";
 import { getPublicMatches } from "@/data-access/matches";
+import { getPublicClubPageByKey, getPublicClubPageBySlug } from "@/data-access/site";
 import { ApplicationError, toSafeErrorDto } from "@/lib/application/errors";
 
 type QueryResponse = Readonly<{
@@ -69,6 +70,26 @@ function createQueryBuilder(response: QueryResponse) {
 describe("data-access integration contracts", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("club reads constrain publication, time and the selected key or slug", async () => {
+    const query = createQueryBuilder({ data: null, error: null });
+    clientMocks.createPublicClient.mockReturnValue(query);
+    await expect(getPublicClubPageByKey("about")).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(query.eq).toHaveBeenCalledWith("page_key", "about");
+    expect(query.eq).toHaveBeenCalledWith("publication_status", "published");
+    expect(query.lte).toHaveBeenCalledWith("published_at", expect.any(String));
+    expect(query.select).toHaveBeenCalledWith(
+      "id, page_key, title, slug, body, published_at, meta_title, meta_description",
+    );
+    await expect(getPublicClubPageBySlug("o-klubu")).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(query.eq).toHaveBeenCalledWith("slug", "o-klubu");
+    clientMocks.createPublicClient.mockClear();
+    await expect(getPublicClubPageByKey("private")).rejects.toMatchObject({
+      code: "INVALID_INPUT",
+    });
+    expect(clientMocks.createPublicClient).not.toHaveBeenCalled();
+    expect(clientMocks.createAdminClient).not.toHaveBeenCalled();
   });
 
   it("načte omezenou stránku zápasů a vrátí pouze veřejný DTO", async () => {

@@ -41,11 +41,20 @@ const siteSettingsRecordSchema = z
 
 export async function getPublicClubPageBySlug(input: unknown) {
   const slug = parseApplicationInput(slugSchema, input);
+  return getPublicClubPage("slug", slug);
+}
+
+export async function getPublicClubPageByKey(input: unknown) {
+  const pageKey = parseApplicationInput(z.enum(["about", "history"]), input);
+  return getPublicClubPage("page_key", pageKey);
+}
+
+async function getPublicClubPage(column: "slug" | "page_key", value: string) {
   const supabase = createSupabasePublicClient();
   const { data, error } = await supabase
     .from("club_pages")
     .select("id, page_key, title, slug, body, published_at, meta_title, meta_description")
-    .eq("slug", slug)
+    .eq(column, value)
     .eq("publication_status", "published")
     .lte("published_at", new Date().toISOString())
     .maybeSingle();
@@ -71,6 +80,8 @@ export async function getPublicClubPageBySlug(input: unknown) {
     title: record.title,
   } as const;
 }
+
+export type PublicClubPageDto = Awaited<ReturnType<typeof getPublicClubPageByKey>>;
 
 export type PublicSiteSettingsDto = Readonly<{
   contact: z.infer<typeof siteSettingsRecordSchema>["contact"];

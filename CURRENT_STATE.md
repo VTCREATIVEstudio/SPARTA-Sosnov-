@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019 DONE
-**Poslední kontrola:** 7. 9. 2026
+**Stav:** T019 DONE; T020 REVIEW — bezpečnostní gate čeká na samostatnou opravu
+**Poslední kontrola:** 9. 9. 2026
 
 ## 1. Aktuální fáze
 
@@ -342,7 +342,15 @@ doložené.
 
 ## 18. Další řízený postup
 
-1. Navrhnout klubové a kontaktní routy jako další samostatný F4 řez a znovu
-   vyhodnotit produkční readiness; plný F3, CMS, administraci, upload médií,
-   kontaktní formulář a analytiku ponechat mimo zrychlený launch scope.
-2. Bez samostatného schválení nezahajovat další F4 ticket ani odložený scope.
+1. T020 vlastník schválil až po PR/review. `/klub`, `/kontakt`, 308 redirect,
+   navigace a SEO jsou implementované v pracovní větvi; nejsou ještě v `main`.
+2. Lokálně prošly lint, TypeScript, 68 testů, production build a 24 E2E s lokální
+   veřejnou HTTP fixture. Skutečnou RLS musí ověřit CI. Podrobnosti jsou v
+   `docs/T020_CLUB_CONTACT.md`.
+3. Aktuální dependency audit hlásí kritickou chybu existujícího Next.js 16.3.2
+   (GHSA-p293-qw3h-jr36). Vlastník schválil samostatnou opravu na 16.3.3 až po
+   PR/review. T020 zůstává před bezpečnostní gate a merge approval.
+4. Po opravě ověřit finální PR CI, vyžádat schválení merge, ověřit post-merge CI
+   a provést closeout. Další implementace pokračuje podle plánu a schválení;
+   plný F3, CMS, administrace, upload, kontaktní formulář a analytika zůstávají
+   odložené po zrychleném veřejném launchi.

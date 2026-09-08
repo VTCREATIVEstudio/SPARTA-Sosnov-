@@ -29,7 +29,16 @@ test("renders the public homepage with verified empty states and partners", asyn
     .locator("a[href^='/'], a[href^='#']")
     .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
   expect(new Set(internalLinks)).toEqual(
-    new Set(["/", "/#aktualne", "/#novinky", "/#partneri", "#aktualne", "#main-content"]),
+    new Set([
+      "/",
+      "/klub",
+      "/kontakt",
+      "/#aktualne",
+      "/#novinky",
+      "/#partneri",
+      "#aktualne",
+      "#main-content",
+    ]),
   );
 });
 

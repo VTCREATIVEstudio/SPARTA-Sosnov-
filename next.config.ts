@@ -28,6 +28,9 @@ const allowLoopbackImagesInDevelopment =
   );
 
 const nextConfig: NextConfig = {
+  redirects() {
+    return [{ source: "/klub/kontakt", destination: "/kontakt", permanent: true }];
+  },
   images: {
     dangerouslyAllowLocalIP: allowLoopbackImagesInDevelopment,
     remotePatterns: publicStorageRemotePatterns,
