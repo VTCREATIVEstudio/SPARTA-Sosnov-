@@ -38,11 +38,16 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T017 | F4-A | Veřejná MVP homepage — launch-critical řez | DONE |
 | T018 | F4-B | Post-merge hardening veřejné homepage | DONE |
 | T019 | Git / CI | GitHub & CI hardening | DONE |
-| T022 | Security | Next.js 16.3.3 a sharp 0.35.4 — bezpečnostní patch | REVIEW |
+| T020 | F4-C | Klubové a kontaktní stránky | REVIEW |
+| T022 | Security | Next.js 16.3.3 a sharp 0.35.4 — bezpečnostní patch | DONE |
 
-T022 je samostatný schválený bezpečnostní patch existujících závislostí.
-Rozsah a acceptance evidence jsou v `docs/T022_NEXT_SECURITY.md`. ID T020 a
-T021 jsou rezervovaná jinou rozpracovanou prací; T022 ji do své větve nepřebírá.
+T020 má schválený rozsah a implementaci v draft PR #16. Bezpečnostní opravu T022
+převzala jeho větev; lokální kontroly i PR CI `35398591825` jsou **PASS**.
+Zbývá review a samostatné schválení merge. Scope a kontrakty:
+`docs/T020_CLUB_CONTACT.md`.
+
+T022 byl přes PR #17 squash-mergeován jako `436c580`; PR CI `34285615311` a
+post-merge CI `35397772960` jsou **PASS**. Detail: `docs/T022_NEXT_SECURITY.md`.
 
 ## F2 acceptance evidence
 
