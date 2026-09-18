@@ -2,7 +2,7 @@
 
 ## Stav a schválení
 
-- Fáze: F4-C; stav: **REVIEW — před merge chybí bezpečnostní gate**.
+- Fáze: F4-C; stav: **REVIEW — lokální ověření PASS, čeká finální PR CI**.
 - Vlastník schválil implementaci až po PR a review dne 7. 9. 2026.
 - Větev: `codex/t020-club-contact`, základ `origin/main` na `d507e5a`.
 - Merge vyžaduje další explicitní schválení. Ticket není `DONE`.
@@ -69,15 +69,15 @@ samostatnou lokální read-only HTTP fixture a component testy.
 
 ## Lokální kontroly a review
 
-- `npm ci`: PASS; produkční dependency audit níže zůstává blokátorem.
+- Čisté `npm@11.17.0 ci`: PASS; produkční dependency audit: **0 zranitelností**.
 - ESLint a TypeScript: PASS.
 - Vitest: **68 PASS**, 3 volitelné vzdálené testy SKIPPED.
-- Build s lokální anonymní HTTP fixture: PASS; `/`, `/klub`, `/kontakt` a sitemap
-  mají revalidaci 5 minut.
+- Finální build s Next.js `16.3.3` a lokální anonymní HTTP fixture: PASS;
+  `/`, `/klub`, `/kontakt` a sitemap mají revalidaci 5 minut.
 - Playwright nad produkčním buildem a fixture odpovídající seedu: **24/24 PASS**.
 - Build bez veřejné konfigurace a HTTP smoke nových rout: PASS, znovu ověřeno
-  9. 9. 2026 (HTTP 200, noindex, secret boundary, 308 a osm viewport screenshotů);
-  rovněž zařazeno do PR CI.
+  18. 9. 2026 po převzetí T022 (HTTP 200, noindex, secret boundary, 308 a osm
+  viewport screenshotů); rovněž zařazeno do PR CI.
 - Naplněná fixture: HTTP 200, 308 redirect, mailto, text, secret boundary a osm
   screenshotů při šířkách 320, 390, 768, 1440 px: PASS.
 - Desktop/mobile screenshot review: PASS; proporce loga, čitelnost a overflow.
@@ -97,18 +97,18 @@ Review opravilo případ, kdy nedostupné nastavení a neplatný/prázdný klubo
 mohly ponechat route indexovatelnou. Metadata a sitemap nyní sdílejí podmínku
 skutečně čitelného textu; regresní test pokrývá obě neplatné varianty.
 
-## Bezpečnostní blokátor a další krok
+## Bezpečnostní gate a další krok
 
-Aktuální `npm run security:dependencies` dne 9. 9. 2026 hlásí **FAIL** kvůli
-existujícímu `next@16.3.2`: [GHSA-p293-qw3h-jr36](https://github.com/vercel/next.js/security/advisories/GHSA-p293-qw3h-jr36),
-critical RCE na Windows. Oprava `16.3.3` je potvrzena advisory i registry.
-Vlastník schválil samostatný bezpečnostní ticket T022 až po PR/review.
-Opakovaný audit dále zachytil high nález v existujícím `sharp@0.35.3`
-([GHSA-rgj7-g3m4-5g8c](https://github.com/lovell/sharp/security/advisories/GHSA-rgj7-g3m4-5g8c));
-ověřená oprava je `0.35.4`. Verze závislostí nejsou součástí T020 a gate se
-nevypíná ani neobchází.
+T022 opravil Next.js na `16.3.3` a sharp na `0.35.4`. PR #17 byl po explicitním
+schválení squash-mergeován jako `436c580d487859137caff60599b58269dea5d616`;
+finální PR CI `34285615311` a post-merge CI `35397772960` jsou **PASS**.
+T020 převzalo tento `origin/main` merge commitem bez přepisování historie.
 
-Před merge T020: vyřešit bezpečnostní závislost, ověřit finální PR CI na přesném
-headu, dokončit review a získat explicitní schválení vlastníka. Poté post-merge
-CI a dokumentační closeout. Produkční launch, další routy ani CMS tím nejsou
-automaticky dokončené.
+Po převzetí T022 dne 18. 9. 2026 znovu prošly Prettier, ESLint, TypeScript,
+68 Vitest testů (3 volitelné SKIPPED), produkční audit bez nálezů, secret scan,
+oba produkční buildy, missing-env HTTP smoke a všech **24/24 E2E** scénářů.
+
+Před merge T020: ověřit finální PR CI na přesném headu, dokončit review a získat
+samostatné explicitní schválení vlastníka. Poté
+ověřit post-merge CI a provést closeout. Produkční launch, další routy ani CMS
+tím nejsou automaticky dokončené.

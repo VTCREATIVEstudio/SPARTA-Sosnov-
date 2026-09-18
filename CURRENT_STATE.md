@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019 DONE; T020 REVIEW — bezpečnostní gate čeká na samostatnou opravu
-**Poslední kontrola:** 9. 9. 2026
+**Stav:** T019 a T022 DONE; T020 REVIEW — lokální PASS, čeká finální PR CI
+**Poslední kontrola:** 18. 9. 2026
 
 ## 1. Aktuální fáze
 
@@ -343,14 +343,25 @@ doložené.
 ## 18. Další řízený postup
 
 1. T020 vlastník schválil až po PR/review. `/klub`, `/kontakt`, 308 redirect,
-   navigace a SEO jsou implementované v pracovní větvi; nejsou ještě v `main`.
-2. Lokálně prošly lint, TypeScript, 68 testů, production build a 24 E2E s lokální
-   veřejnou HTTP fixture. Skutečnou RLS musí ověřit CI. Podrobnosti jsou v
+   navigace a SEO jsou implementované v draft PR #16; nejsou ještě v `main`.
+2. Po převzetí T022 z `origin/main` znovu prošly Prettier, lint, TypeScript,
+   68 testů, produkční audit, secret scan, oba buildy, missing-env smoke a
+   24/24 E2E s lokální veřejnou HTTP fixture.
+3. Nyní ověřit finální head T020 v PR CI, včetně čistého Supabase, RLS, Storage
+   a E2E. Podrobnosti jsou v
    `docs/T020_CLUB_CONTACT.md`.
-3. Aktuální dependency audit hlásí kritickou chybu existujícího Next.js 16.3.2
-   (GHSA-p293-qw3h-jr36). Vlastník schválil samostatnou opravu na 16.3.3 až po
-   PR/review. T020 zůstává před bezpečnostní gate a merge approval.
-4. Po opravě ověřit finální PR CI, vyžádat schválení merge, ověřit post-merge CI
-   a provést closeout. Další implementace pokračuje podle plánu a schválení;
+4. Po dokončení review vyžádat samostatné schválení merge T020, ověřit jeho
+   post-merge CI a provést closeout. Další implementace pokračuje podle plánu;
    plný F3, CMS, administrace, upload, kontaktní formulář a analytika zůstávají
    odložené po zrychleném veřejném launchi.
+
+## 19. Dokončené T022 — bezpečnostní oprava Next.js a sharp
+
+Vlastník schválil merge PR #17 dne 18. 9. 2026. Bezpečnostní patch Next.js,
+eslint-config-next `16.3.3` a tranzitivního `sharp@0.35.4` byl squash-mergeován
+jako `436c580d487859137caff60599b58269dea5d616`.
+
+Finální PR CI `34285615311` i post-merge CI `35397772960` na přesném merge SHA
+jsou **PASS**, včetně dependency/secret auditů, obou buildů, čistého Supabase,
+Storage smoke, databázového lint/advisors, pgTAP/RLS a E2E. T022 je `DONE`.
+Rozšířený dev auditní follow-up pro `js-yaml` zůstává samostatný.
