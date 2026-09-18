@@ -4,10 +4,10 @@ Tento seznam zachycuje pouze dependencies přidané pro F1 — Project Foundatio
 
 | Dependency | Verze | Účel | Proč není nativní alternativa dostačující | Zvážená alternativa | Riziko / kde se používá |
 |---|---:|---|---|---|---|
-| `next` | `^16.3.2` | full-stack App Router framework | schválený framework projektu | samostatný frontend/backend — zamítnuto architekturou | framework update; celý projekt |
+| `next` | `16.3.3` | full-stack App Router framework | schválený framework projektu | samostatný frontend/backend — zamítnuto architekturou | framework update; celý projekt |
 | `react`, `react-dom` | `^19.2.8` | rendering Next.js aplikace | vyžaduje Next.js | jiný UI runtime — mimo architekturu | update kompatibility; app |
 | `typescript` | `6.0.3` | strict statická kontrola | JavaScript neposkytuje požadovanou typovou bezpečnost | JavaScript — zamítnut Project Specification | compiler update; celý projekt |
-| `eslint`, `eslint-config-next` | `^9.39.5`, `^16.3.2` | lint TypeScriptu, Reactu a Next konvencí | Next `next lint` již není samostatný workflow; potřebujeme CI příkaz | jen TypeScript — nepokrývá React/Next konvence | config compatibility; CI a lokální kontrola |
+| `eslint`, `eslint-config-next` | `^9.39.5`, `16.3.3` | lint TypeScriptu, Reactu a Next konvencí | Next `next lint` již není samostatný workflow; potřebujeme CI příkaz | jen TypeScript — nepokrývá React/Next konvence | config compatibility; CI a lokální kontrola |
 | `prettier`, `eslint-config-prettier` | `^3.9.6`, `^10.1.8` | stabilní formátování bez konfliktu s linterem | ESLint formátování nepoužíváme, aby se nemíchaly odpovědnosti | ruční styl — nevede k konzistentním diffům | format config; lokální a CI |
 | `vitest`, `vite`, `@vitejs/plugin-react`, `jsdom` | `^4.1.11`, `^8.2.2`, `^6.1.0`, `^27.4.0` | rychlé unit/component testy s React JSX | Next nemá plnohodnotný unit/component runner | druhý runner — zbytečná duplicita | test tooling update; `tests/` |
 | `@testing-library/react`, `@testing-library/jest-dom` | `^16.3.2`, `^7.0.1` | test přístupného chování komponent | low-level React test API by vedlo k testům interní implementace | snapshot-only testy — nedostatečné pro accessibility | test only; `tests/components` |
@@ -15,6 +15,25 @@ Tento seznam zachycuje pouze dependencies přidané pro F1 — Project Foundatio
 | `zod` | `^4.4.3` | jeden schema mechanismus pro environment a budoucí validace | ruční validace je náchylná k rozdílům server/client | více validačních knihoven — zbytečná duplicita | schema API update; `lib/env.ts`, budoucí F2/F5 |
 
 Významnou novou dependency lze přidat až s aktualizací této tabulky a konkrétním důvodem.
+
+## T022 — bezpečnostní patch Next.js a sharp
+
+Vlastník dne 9. 9. 2026 schválil samostatný ticket až po PR a review.
+`next` a `eslint-config-next` se sjednocují na přesné verzi `16.3.3`.
+Verze opravuje critical Windows RCE [GHSA-p293-qw3h-jr36](https://github.com/vercel/next.js/security/advisories/GHSA-p293-qw3h-jr36),
+která postihuje dosavadní `16.3.2`. Advisory neuvádí náhradní workaround.
+Vlastník dále schválil tranzitivní `sharp@0.35.3` → `0.35.4` a jeho platformní
+balíčky v lockfile kvůli high nálezu
+[GHSA-rgj7-g3m4-5g8c](https://github.com/lovell/sharp/security/advisories/GHSA-rgj7-g3m4-5g8c).
+`sharp` zůstává optional závislostí Next.js v rozsahu `^0.35.3`; nepřidává se
+přímá dependency ani override. Patch obsahuje opravené libvips/libheif binárky.
+Jde o patch existujících dependencies; architektura a runtime kontrakt zůstávají.
+
+Lockfile mění pouze kořenové deklarace, balíčky rodiny Next.js a sharp, včetně
+platformních SWC a sharp/libvips variant. Zachovává existující optional záznamy
+`@emnapi` a ostatní verze. Vedlejší změny vytvořené lokálním npm byly odstraněny před
+ověřením čistou instalací pomocí projektového `npm@11.17.0`.
+Detailní rozsah, kontroly a další krok jsou v `docs/T022_NEXT_SECURITY.md`.
 
 ## T014 — minimální verze Node.js
 
