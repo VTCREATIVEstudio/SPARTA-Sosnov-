@@ -38,12 +38,12 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T017 | F4-A | Veřejná MVP homepage — launch-critical řez | DONE |
 | T018 | F4-B | Post-merge hardening veřejné homepage | DONE |
 | T019 | Git / CI | GitHub & CI hardening | DONE |
-| T020 | F4-C | Klubové a kontaktní stránky | REVIEW |
+| T020 | F4-C | Klubové a kontaktní stránky | DONE |
 | T022 | Security | Next.js 16.3.3 a sharp 0.35.4 — bezpečnostní patch | DONE |
 
-T020 má schválený rozsah a implementaci v draft PR #16. Bezpečnostní opravu T022
-převzala jeho větev; lokální kontroly i PR CI `35398591825` jsou **PASS**.
-Zbývá review a samostatné schválení merge. Scope a kontrakty:
+T020 bylo přes PR #16 po explicitním schválení vlastníka squash-mergeováno jako
+`289a66a`; finální PR CI `35399090253` a post-merge CI `35399629897` na přesném
+merge SHA jsou **PASS**. Scope, kontrakty a acceptance evidence:
 `docs/T020_CLUB_CONTACT.md`.
 
 T022 byl přes PR #17 squash-mergeován jako `436c580`; PR CI `34285615311` a
@@ -89,6 +89,22 @@ post-merge CI `35397772960` jsou **PASS**. Detail: `docs/T022_NEXT_SECURITY.md`.
   enforcement rulesetu jako **Not enforced**;
 - T019 nezměnilo aplikační kód, databázi, dependencies, secrets ani produkční
   Supabase.
+
+## T020 acceptance evidence
+
+- `/klub`, `/kontakt`, 308 redirect z `/klub/kontakt`, navigace a route-specific
+  SEO jsou v `main`;
+- lokálně prošly formát, lint, typecheck, 68 testů, oba buildy, 24 E2E scénářů,
+  dependency audit, secret scan a desktop/mobile screenshot review;
+- finální PR head `5d8fc07a5d2b63a0d20fb90a79c406801daf1e85` ověřilo CI
+  `35399090253`: **PASS**;
+- Pull Request #16 byl po explicitním schválení vlastníka squash-mergeován jako
+  `289a66aec02f93f0c83fa3e79f4b90252ac5e7a7`;
+- post-merge CI `35399629897` na přesném merge SHA je **PASS**, včetně obou
+  buildů, bezpečnostních kontrol, čistého Supabase, Storage smoke,
+  databázového lint/advisors, pgTAP/RLS a E2E;
+- T020 nepřidalo závislosti a nezměnilo databázi, RLS, Storage, seed, CMS ani
+  kontaktní formulář.
 
 ## T015 acceptance evidence
 

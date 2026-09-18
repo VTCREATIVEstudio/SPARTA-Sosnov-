@@ -2,10 +2,11 @@
 
 ## Stav a schválení
 
-- Fáze: F4-C; stav: **REVIEW — PR CI PASS, čeká schválení merge**.
+- Fáze: F4-C; stav: **DONE**.
 - Vlastník schválil implementaci až po PR a review dne 7. 9. 2026.
 - Větev: `codex/t020-club-contact`, základ `origin/main` na `d507e5a`.
-- Merge vyžaduje další explicitní schválení. Ticket není `DONE`.
+- Vlastník schválil merge dne 19. 9. 2026; PR #16 je sloučený a post-merge CI
+  je **PASS**.
 
 ## Cíl a rozsah
 
@@ -97,7 +98,7 @@ Review opravilo případ, kdy nedostupné nastavení a neplatný/prázdný klubo
 mohly ponechat route indexovatelnou. Metadata a sitemap nyní sdílejí podmínku
 skutečně čitelného textu; regresní test pokrývá obě neplatné varianty.
 
-## Bezpečnostní gate a další krok
+## Bezpečnostní gate a merge evidence
 
 T022 opravil Next.js na `16.3.3` a sharp na `0.35.4`. PR #17 byl po explicitním
 schválení squash-mergeován jako `436c580d487859137caff60599b58269dea5d616`;
@@ -109,12 +110,15 @@ Po převzetí T022 dne 18. 9. 2026 znovu prošly Prettier, ESLint, TypeScript,
 oba produkční buildy, missing-env HTTP smoke a všech **24/24 E2E** scénářů.
 
 Implementační head `c79fc0c025f1fe7566c5fc497006727ef2f43181` ověřilo PR CI
-`35398591825`: **PASS**. Prošly čistá instalace, formát, lint, TypeScript,
-68 testů, dependency/secret audit, missing-env build a smoke `/`, `/klub` a
-`/kontakt`, čistý Supabase, Storage smoke, produkční build, public bundle scan,
+`35398591825`: **PASS**. Finální dokumentační head
+`5d8fc07a5d2b63a0d20fb90a79c406801daf1e85` ověřilo PR CI `35399090253`:
+**PASS**. Prošly čistá instalace, formát, lint, TypeScript, 68 testů,
+dependency/secret audit, missing-env build a smoke `/`, `/klub` a `/kontakt`,
+čistý Supabase, Storage smoke, produkční build, public bundle scan,
 DB lint/advisors, pgTAP/RLS a všech 24 E2E scénářů.
 
-Před merge T020: dokončit review a získat samostatné explicitní schválení
-vlastníka. Poté
-ověřit post-merge CI a provést closeout. Produkční launch, další routy ani CMS
-tím nejsou automaticky dokončené.
+Vlastník dne 19. 9. 2026 explicitně schválil merge. Pull Request #16 byl
+squash-mergeován jako `289a66aec02f93f0c83fa3e79f4b90252ac5e7a7`.
+Post-merge CI `35399629897` na přesném merge SHA je **PASS**, včetně všech kroků
+uvedených výše. T020 je `DONE`. Produkční launch, další routy ani CMS tím nejsou
+automaticky dokončené.

@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019 a T022 DONE; T020 REVIEW — PR CI PASS, čeká schválení merge
-**Poslední kontrola:** 18. 9. 2026
+**Stav:** T019, T020 a T022 DONE
+**Poslední kontrola:** 19. 9. 2026
 
 ## 1. Aktuální fáze
 
@@ -17,9 +17,10 @@
   primitives.
 - Administrace/CMS, upload médií, kontaktní formulář, analytika a pokročilé funkce
   jsou odloženy po zrychleném veřejném MVP launchi.
-- F4: **IN PROGRESS** — T017 homepage i T018 post-merge hardening jsou dokončené
-  a součástí `main`. T018 prošlo finálním PR CI i post-merge CI a schválená
-  Storage migrace je vzdáleně nasazená a ověřená.
+- F4: **IN PROGRESS** — T017 homepage, T018 post-merge hardening a T020 klubové
+  a kontaktní stránky jsou dokončené a součástí `main`. T018 i T020 prošly
+  finálním PR CI a post-merge CI; schválená T018 Storage migrace je vzdáleně
+  nasazená a ověřená.
 - Git / CI / T019: **DONE** — Pull Request #14 byl schváleně squash-mergeován
   jako `02343e2b3a5c147ce8c08fa0080e0338b8b8d236`; post-merge CI
   `34111617820` na `main` je **PASS**. SHA pinning je zapnutý a ruleset
@@ -38,6 +39,8 @@
   `9e593064dfc254cd900e5ae049a21a4fe3a44c86`.
 - T018 bylo dodáno přes Pull Request #12 a je součástí `main` od merge commitu
   `e461414f6fc278be76095f94cef9fb6d2ebd61cf`.
+- T020 bylo dodáno přes Pull Request #16 a je součástí `main` od merge commitu
+  `289a66aec02f93f0c83fa3e79f4b90252ac5e7a7`.
 - Sites zůstává pouze referenčním vizuálním prototypem.
 - Produkční implementace se vyvíjí výhradně v tomto GitHub repozitáři.
 
@@ -340,20 +343,26 @@ launch-critical T018 je následně opravil a doplnil cílené regresní kontroly
 T019 je `DONE`; merge, post-merge CI i manuální GitHub Settings follow-up jsou
 doložené.
 
-## 18. Další řízený postup
+## 18. Dokončené T020 — klubové a kontaktní stránky
 
-1. T020 vlastník schválil až po PR/review. `/klub`, `/kontakt`, 308 redirect,
-   navigace a SEO jsou implementované v draft PR #16; nejsou ještě v `main`.
-2. Po převzetí T022 z `origin/main` znovu prošly Prettier, lint, TypeScript,
-   68 testů, produkční audit, secret scan, oba buildy, missing-env smoke a
-   24/24 E2E s lokální veřejnou HTTP fixture.
-3. Implementační head `c79fc0c` ověřilo PR CI `35398591825`: **PASS**, včetně
-   čistého Supabase, RLS, Storage a 24 E2E scénářů. Podrobnosti jsou v
-   `docs/T020_CLUB_CONTACT.md`.
-4. Po dokončení review vyžádat samostatné schválení merge T020, ověřit jeho
-   post-merge CI a provést closeout. Další implementace pokračuje podle plánu;
-   plný F3, CMS, administrace, upload, kontaktní formulář a analytika zůstávají
-   odložené po zrychleném veřejném launchi.
+- `/klub`, `/kontakt`, 308 redirect z `/klub/kontakt`, navigace a route-specific
+  SEO jsou součástí `main`;
+- data používají existující anonymní server-only vrstvu, bezpečné obsahové stavy,
+  300s cache a revalidaci bez změny databáze, RLS, Storage nebo seedu;
+- po převzetí T022 z `origin/main` prošly lokálně Prettier, lint, TypeScript,
+  68 testů, produkční audit, secret scan, oba buildy, missing-env smoke a
+  24/24 E2E s lokální veřejnou HTTP fixture;
+- finální PR head `5d8fc07a5d2b63a0d20fb90a79c406801daf1e85` ověřilo PR CI
+  `35399090253`: **PASS**, včetně čistého Supabase, RLS, Storage a E2E;
+- Pull Request #16 byl po explicitním schválení vlastníka squash-mergeován jako
+  `289a66aec02f93f0c83fa3e79f4b90252ac5e7a7`;
+- post-merge CI `35399629897` na přesném merge SHA je **PASS**, včetně formátu,
+  lint, TypeScriptu, 68 testů, obou buildů, bezpečnostních kontrol, čistého
+  Supabase, Storage smoke, databázového lint/advisors, pgTAP/RLS a E2E.
+
+T020 je `DONE`. Podrobnosti jsou v `docs/T020_CLUB_CONTACT.md`. Další implementace
+pokračuje podle schváleného plánu; plný F3, CMS, administrace, upload, kontaktní
+formulář a analytika zůstávají odložené po zrychleném veřejném launchi.
 
 ## 19. Dokončené T022 — bezpečnostní oprava Next.js a sharp
 
