@@ -2,7 +2,7 @@
 
 ## Stav a schválení
 
-- Fáze: F4-C; stav: **REVIEW — lokální ověření PASS, čeká finální PR CI**.
+- Fáze: F4-C; stav: **REVIEW — PR CI PASS, čeká schválení merge**.
 - Vlastník schválil implementaci až po PR a review dne 7. 9. 2026.
 - Větev: `codex/t020-club-contact`, základ `origin/main` na `d507e5a`.
 - Merge vyžaduje další explicitní schválení. Ticket není `DONE`.
@@ -108,7 +108,13 @@ Po převzetí T022 dne 18. 9. 2026 znovu prošly Prettier, ESLint, TypeScript,
 68 Vitest testů (3 volitelné SKIPPED), produkční audit bez nálezů, secret scan,
 oba produkční buildy, missing-env HTTP smoke a všech **24/24 E2E** scénářů.
 
-Před merge T020: ověřit finální PR CI na přesném headu, dokončit review a získat
-samostatné explicitní schválení vlastníka. Poté
+Implementační head `c79fc0c025f1fe7566c5fc497006727ef2f43181` ověřilo PR CI
+`35398591825`: **PASS**. Prošly čistá instalace, formát, lint, TypeScript,
+68 testů, dependency/secret audit, missing-env build a smoke `/`, `/klub` a
+`/kontakt`, čistý Supabase, Storage smoke, produkční build, public bundle scan,
+DB lint/advisors, pgTAP/RLS a všech 24 E2E scénářů.
+
+Před merge T020: dokončit review a získat samostatné explicitní schválení
+vlastníka. Poté
 ověřit post-merge CI a provést closeout. Produkční launch, další routy ani CMS
 tím nejsou automaticky dokončené.

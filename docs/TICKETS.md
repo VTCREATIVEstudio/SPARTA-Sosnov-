@@ -42,8 +42,9 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T022 | Security | Next.js 16.3.3 a sharp 0.35.4 — bezpečnostní patch | DONE |
 
 T020 má schválený rozsah a implementaci v draft PR #16. Bezpečnostní opravu T022
-převzala jeho větev; zbývá finální lokální a PR CI ověření, review a samostatné
-schválení merge. Scope a kontrakty: `docs/T020_CLUB_CONTACT.md`.
+převzala jeho větev; lokální kontroly i PR CI `35398591825` jsou **PASS**.
+Zbývá review a samostatné schválení merge. Scope a kontrakty:
+`docs/T020_CLUB_CONTACT.md`.
 
 T022 byl přes PR #17 squash-mergeován jako `436c580`; PR CI `34285615311` a
 post-merge CI `35397772960` jsou **PASS**. Detail: `docs/T022_NEXT_SECURITY.md`.

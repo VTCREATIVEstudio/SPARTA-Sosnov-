@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019 a T022 DONE; T020 REVIEW — lokální PASS, čeká finální PR CI
+**Stav:** T019 a T022 DONE; T020 REVIEW — PR CI PASS, čeká schválení merge
 **Poslední kontrola:** 18. 9. 2026
 
 ## 1. Aktuální fáze
@@ -347,8 +347,8 @@ doložené.
 2. Po převzetí T022 z `origin/main` znovu prošly Prettier, lint, TypeScript,
    68 testů, produkční audit, secret scan, oba buildy, missing-env smoke a
    24/24 E2E s lokální veřejnou HTTP fixture.
-3. Nyní ověřit finální head T020 v PR CI, včetně čistého Supabase, RLS, Storage
-   a E2E. Podrobnosti jsou v
+3. Implementační head `c79fc0c` ověřilo PR CI `35398591825`: **PASS**, včetně
+   čistého Supabase, RLS, Storage a 24 E2E scénářů. Podrobnosti jsou v
    `docs/T020_CLUB_CONTACT.md`.
 4. Po dokončení review vyžádat samostatné schválení merge T020, ověřit jeho
    post-merge CI a provést closeout. Další implementace pokračuje podle plánu;
