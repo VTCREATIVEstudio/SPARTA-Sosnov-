@@ -69,7 +69,11 @@ export function PublicNavigation({ items }: PublicNavigationProps) {
       >
         <ul className={styles.navigationList}>
           {items.map((item, index) => {
-            const isCurrent = item.current ?? (!item.href.includes("#") && pathname === item.href);
+            const isCurrent =
+              item.current ??
+              (!item.href.includes("#") &&
+                (pathname === item.href ||
+                  (item.href === "/tymy" && pathname.startsWith("/tymy/"))));
 
             return (
               <li key={item.href}>
