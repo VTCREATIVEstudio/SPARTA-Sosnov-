@@ -14,7 +14,7 @@ import {
   parseApplicationInput,
   parseDatabaseResponse,
 } from "@/lib/application/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
 
 export const publicCompetitionEditionListInputSchema = paginationInputSchema
   .extend({ teamSeasonId: uuidSchema.optional() })
@@ -50,7 +50,7 @@ const competitionEditionSelection = `
 export async function getPublicCompetitionEditions(input: unknown = {}) {
   const filters = parseApplicationInput(publicCompetitionEditionListInputSchema, input);
   const range = getPaginationRange(filters);
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabasePublicClient();
   let query = supabase
     .from("competition_editions")
     .select(competitionEditionSelection, { count: "exact" })

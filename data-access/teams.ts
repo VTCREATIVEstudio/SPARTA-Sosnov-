@@ -16,7 +16,7 @@ import {
   parseApplicationInput,
   parseDatabaseResponse,
 } from "@/lib/application/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
 
 const publicTeamRecordSchema = z
   .object({
@@ -182,7 +182,7 @@ function toPublicTeamListItemDto(
 export async function getPublicTeams(input: unknown = {}) {
   const pagination = parseApplicationInput(paginationInputSchema, input);
   const range = getPaginationRange(pagination);
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabasePublicClient();
   const { data, error, count } = await supabase
     .from("team_seasons")
     .select(
@@ -232,7 +232,7 @@ export async function getPublicTeams(input: unknown = {}) {
 
 export async function getPublicTeamBySlug(input: unknown): Promise<PublicTeamDetailDto> {
   const slug = parseApplicationInput(slugSchema, input);
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabasePublicClient();
   const { data: teamData, error: teamError } = await supabase
     .from("teams")
     .select(publicTeamSelection)

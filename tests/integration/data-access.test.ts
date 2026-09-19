@@ -171,7 +171,7 @@ describe("data-access integration contracts", () => {
       ],
       error: null,
     });
-    clientMocks.createServerClient.mockResolvedValue({ from: vi.fn().mockReturnValue(query) });
+    clientMocks.createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
 
     const result = await getPublicTeams({ pageSize: 10 });
 
@@ -179,6 +179,7 @@ describe("data-access integration contracts", () => {
     expect(query.eq).toHaveBeenCalledWith("season.is_current", true);
     expect(query.eq).toHaveBeenCalledWith("season.status", "active");
     expect(query.eq).toHaveBeenCalledWith("team.status", "active");
+    expect(clientMocks.createServerClient).not.toHaveBeenCalled();
     expect(result.items[0]).toMatchObject({
       currentSeason: { name: "2026/27" },
       slug: "a-tym",
@@ -188,18 +189,19 @@ describe("data-access integration contracts", () => {
 
   it("returns not-found for a slug outside the active public team query", async () => {
     const query = createQueryBuilder({ data: null, error: null });
-    clientMocks.createServerClient.mockResolvedValue({ from: vi.fn().mockReturnValue(query) });
+    clientMocks.createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
 
     await expect(getPublicTeamBySlug("neverejny-tym")).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
     expect(query.eq).toHaveBeenCalledWith("slug", "neverejny-tym");
     expect(query.eq).toHaveBeenCalledWith("status", "active");
+    expect(clientMocks.createServerClient).not.toHaveBeenCalled();
   });
 
   it("filters competition entries by the selected team season relation", async () => {
     const query = createQueryBuilder({ count: 0, data: [], error: null });
-    clientMocks.createServerClient.mockResolvedValue({ from: vi.fn().mockReturnValue(query) });
+    clientMocks.createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
 
     await expect(
       getPublicCompetitionEditions({
@@ -211,6 +213,7 @@ describe("data-access integration contracts", () => {
       "entries.team_season_id",
       "33333333-3333-4333-8333-333333333333",
     );
+    expect(clientMocks.createServerClient).not.toHaveBeenCalled();
   });
 
   it("převede databázovou chybu na bezpečnou aplikační chybu", async () => {
