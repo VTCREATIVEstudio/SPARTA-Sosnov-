@@ -109,7 +109,7 @@ function Competitions({ data }: { data: PublicTeamDetailData }) {
               <strong>{edition.displayName}</strong>
               {edition.externalUrl ? (
                 <a href={edition.externalUrl} rel="noopener noreferrer" target="_blank">
-                  Oficiální stránka soutěže
+                  Oficiální stránka soutěže {edition.displayName}
                 </a>
               ) : null}
             </li>
@@ -180,9 +180,21 @@ function Squad({ team }: { team: PublicTeamDetailDto }) {
 
 export function TeamDetailContent({ state }: { state: PublicTeamDetailState }) {
   if (state.status !== "ready") {
+    const title = state.status === "not-found" ? "Tým nebyl nalezen" : "Tým je dočasně nedostupný";
     return (
       <TeamsPageFrame>
-        <ErrorState title="Tým je dočasně nedostupný" message="Zkuste stránku načíst později." />
+        <header className={styles.heading}>
+          <p className={styles.eyebrow}>SPARTA Sosnová</p>
+          <h1>{title}</h1>
+        </header>
+        <ErrorState
+          title={state.status === "not-found" ? "Požadovaný tým neexistuje" : "Data týmu nelze načíst"}
+          message={
+            state.status === "not-found"
+              ? "Zkontrolujte adresu stránky."
+              : "Zkuste stránku načíst později."
+          }
+        />
       </TeamsPageFrame>
     );
   }

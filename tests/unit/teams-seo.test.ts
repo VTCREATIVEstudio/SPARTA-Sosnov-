@@ -18,7 +18,7 @@ describe("teams SEO", () => {
     });
   });
 
-  it("does not index empty, failed or absent resources", () => {
+  it("does not index empty, failed or absent resources and distinguishes their titles", () => {
     expect(createTeamsMetadata({ status: "ready", data: [] }, siteUrl)).toMatchObject({
       robots: { index: false },
     });
@@ -26,6 +26,11 @@ describe("teams SEO", () => {
       robots: { index: false },
     });
     expect(createTeamMetadata({ status: "not-found" }, siteUrl)).toMatchObject({
+      title: { absolute: "Tým nenalezen | SPARTA Sosnová" },
+      robots: { index: false },
+    });
+    expect(createTeamMetadata({ status: "error" }, siteUrl)).toMatchObject({
+      title: { absolute: "Tým je dočasně nedostupný | SPARTA Sosnová" },
       robots: { index: false },
     });
   });

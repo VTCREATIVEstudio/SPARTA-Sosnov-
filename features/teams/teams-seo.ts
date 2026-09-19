@@ -35,9 +35,16 @@ export function createTeamsMetadata(state: PublicTeamsState, siteUrl: URL): Meta
 }
 
 export function createTeamMetadata(state: PublicTeamDetailState, siteUrl: URL): Metadata {
-  if (state.status !== "ready") {
+  if (state.status === "not-found") {
     return {
       title: { absolute: "Tým nenalezen | SPARTA Sosnová" },
+      robots: { index: false, follow: true },
+    };
+  }
+
+  if (state.status === "error") {
+    return {
+      title: { absolute: "Tým je dočasně nedostupný | SPARTA Sosnová" },
       robots: { index: false, follow: true },
     };
   }

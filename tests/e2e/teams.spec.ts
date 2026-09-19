@@ -23,7 +23,9 @@ test("teams list and valid detail expose current verified data and canonical URL
   await expect(page.getByRole("heading", { name: "Soutěž" })).toBeVisible();
   await expect(page.getByText("MACRON 8. liga — Českolipská 2026/27")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Realizační tým" })).toBeVisible();
-  await expect(page.getByText("Daniel Kýček")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Realizační tým" }).getByText("Daniel Kýček"),
+  ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Aktuální soupiska" })).toBeVisible();
   await expect(page.getByText("Michal Podroužek")).toBeVisible();
   await expect(page.getByText("Kapitán")).toBeVisible();
