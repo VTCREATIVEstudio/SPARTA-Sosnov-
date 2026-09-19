@@ -174,7 +174,7 @@ function toPublicTeamListItemDto(
 ): PublicTeamIdentityDto {
   return {
     category: record.category,
-    description: record.description,
+    description: normalizeOptionalText(record.description),
     id: record.id,
     image: seasonImage
       ? toPublicMediaDto(seasonImage)
@@ -198,6 +198,10 @@ function getClubLocalDate() {
 
 function getTeamSeasonName(nameOverride: string | null, teamName: string) {
   return nameOverride?.trim() || teamName;
+}
+
+function normalizeOptionalText(value: string | null) {
+  return value?.trim() || null;
 }
 
 export async function getPublicTeams(input: unknown = {}) {
@@ -240,7 +244,8 @@ export async function getPublicTeams(input: unknown = {}) {
     records.map((record) => ({
       ...toPublicTeamListItemDto(record.team, record.image),
       currentSeason: record.season,
-      description: record.description ?? record.team.description,
+      description:
+        normalizeOptionalText(record.description) ?? normalizeOptionalText(record.team.description),
       teamSeason: {
         id: record.id,
         name: getTeamSeasonName(record.name_override, record.team.name),
@@ -382,7 +387,7 @@ export async function getPublicTeamBySlug(input: unknown): Promise<PublicTeamDet
       slug: membership.staff_member.slug,
     })),
     teamSeason: {
-      description: teamSeason.description,
+      description: normalizeOptionalText(teamSeason.description),
       id: teamSeason.id,
       name: getTeamSeasonName(teamSeason.name_override, team.name),
     },

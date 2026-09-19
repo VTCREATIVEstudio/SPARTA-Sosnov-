@@ -150,7 +150,7 @@ describe("data-access integration contracts", () => {
       count: 1,
       data: [
         {
-          description: null,
+          description: "   ",
           id: "33333333-3333-4333-8333-333333333333",
           image: null,
           name_override: "   ",
@@ -182,6 +182,7 @@ describe("data-access integration contracts", () => {
     expect(clientMocks.createServerClient).not.toHaveBeenCalled();
     expect(result.items[0]).toMatchObject({
       currentSeason: { name: "2026/27" },
+      description: "A-tým klubu.",
       slug: "a-tym",
       teamSeason: {
         id: "33333333-3333-4333-8333-333333333333",

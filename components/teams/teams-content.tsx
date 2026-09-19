@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/feedback";
 import { Container, Section, Stack } from "@/components/ui/layout-primitives";
-import type { PublicTeamDetailDto } from "@/data-access/teams";
+import type { PublicTeamDetailDto, PublicTeamListItemDto } from "@/data-access/teams";
 import type {
   PublicTeamDetailData,
   PublicTeamDetailState,
@@ -16,7 +16,7 @@ import { getPublicMediaUrl } from "@/features/media/public-media";
 
 import styles from "./teams-content.module.css";
 
-function TeamImage({ team }: { team: Pick<PublicTeamDetailDto, "image" | "teamSeason"> }) {
+function TeamImage({ team }: { team: Pick<PublicTeamListItemDto, "image" | "teamSeason"> }) {
   if (!team.image) return null;
   return (
     <div className={styles.teamImage}>
@@ -82,6 +82,7 @@ export function TeamsContent({ state }: { state: PublicTeamsState }) {
           {state.data.map((team) => (
             <li className={styles.teamListItem} key={team.teamSeason.id}>
               <article className={styles.teamCard}>
+                <TeamImage team={team} />
                 <p className={styles.eyebrow}>{team.category}</p>
                 <h2>{team.teamSeason.name}</h2>
                 <p className={styles.meta}>Sezona {team.currentSeason.name}</p>
@@ -202,7 +203,7 @@ export function TeamDetailContent({ state }: { state: PublicTeamDetailState }) {
   }
 
   const { team } = state.data;
-  const description = team.teamSeason.description ?? team.description;
+  const description = team.teamSeason.description?.trim() || team.description?.trim() || null;
   return (
     <TeamsPageFrame teamName={team.teamSeason.name}>
       <header className={styles.detailHeader}>
