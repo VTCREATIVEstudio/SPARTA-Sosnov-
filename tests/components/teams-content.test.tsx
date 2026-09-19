@@ -1,0 +1,48 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { TeamDetailContent, TeamsContent } from "@/components/teams/teams-content";
+import { teamDetailData, teamListItem } from "@/tests/fixtures/teams";
+
+afterEach(cleanup);
+
+describe("public teams content", () => {
+  it("renders only supplied public teams and their current season", () => {
+    render(<TeamsContent state={{ status: "ready", data: [teamListItem] }} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Týmy" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "SPARTA Sosnová A" })).toBeInTheDocument();
+    expect(screen.getByText("Sezona 2026/27")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Detail týmu" })).toHaveAttribute(
+      "href",
+      "/tymy/a-tym",
+    );
+  });
+
+  it("renders competition, current staff and membership fields without player links", () => {
+    render(<TeamDetailContent state={{ status: "ready", data: teamDetailData }} />);
+    expect(screen.getByRole("heading", { level: 1, name: "SPARTA Sosnová A" })).toBeInTheDocument();
+    expect(screen.getByText("MACRON 8. liga — Českolipská 2026/27")).toBeInTheDocument();
+    expect(screen.getByText("Daniel Kýček")).toBeInTheDocument();
+    expect(screen.getByText("Hlavní trenér")).toBeInTheDocument();
+    expect(screen.getByText("Michal Podroužek")).toBeInTheDocument();
+    expect(screen.getByText("Záložník")).toBeInTheDocument();
+    expect(screen.getByText("Kapitán")).toBeInTheDocument();
+    expect(screen.getByLabelText("Číslo dresu")).toHaveTextContent("11");
+    expect(screen.queryByRole("link", { name: "Michal Podroužek" })).not.toBeInTheDocument();
+  });
+
+  it("renders explicit empty and safe error states", () => {
+    render(<TeamsContent state={{ status: "ready", data: [] }} />);
+    expect(screen.getByText("Žádný tým není zveřejněn")).toBeInTheDocument();
+    cleanup();
+    render(<TeamsContent state={{ status: "error" }} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Týmy jsou dočasně nedostupné");
+    cleanup();
+    render(
+      <TeamDetailContent
+        state={{ status: "ready", data: { ...teamDetailData, competitions: [] } }}
+      />,
+    );
+    expect(screen.getByText("Soutěž není zveřejněna")).toBeInTheDocument();
+  });
+});

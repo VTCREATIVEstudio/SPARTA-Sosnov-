@@ -18,8 +18,10 @@ vi.mock("@/lib/supabase/public", () => ({
 
 import { getPublicArticleBySlug } from "@/data-access/articles";
 import { writeAuditEntry } from "@/data-access/audit";
+import { getPublicCompetitionEditions } from "@/data-access/competitions";
 import { getPublicMatches } from "@/data-access/matches";
 import { getPublicClubPageByKey, getPublicClubPageBySlug } from "@/data-access/site";
+import { getPublicTeamBySlug, getPublicTeams } from "@/data-access/teams";
 import { ApplicationError, toSafeErrorDto } from "@/lib/application/errors";
 
 type QueryResponse = Readonly<{
@@ -39,6 +41,7 @@ function createQueryBuilder(response: QueryResponse) {
     lte: vi.fn(),
     maybeSingle: vi.fn(),
     order: vi.fn(),
+    or: vi.fn(),
     range: vi.fn(),
     select: vi.fn(),
     single: vi.fn(),
@@ -53,6 +56,7 @@ function createQueryBuilder(response: QueryResponse) {
     builder.insert,
     builder.lte,
     builder.order,
+    builder.or,
     builder.select,
     builder.update,
   ]) {
@@ -139,6 +143,74 @@ describe("data-access integration contracts", () => {
       scoreLabel: "2:1",
     });
     expect(result.items[0]).not.toHaveProperty("created_at");
+  });
+
+  it("lists only active teams with an active current team season", async () => {
+    const query = createQueryBuilder({
+      count: 1,
+      data: [
+        {
+          description: null,
+          id: "33333333-3333-4333-8333-333333333333",
+          image: null,
+          name_override: null,
+          season: {
+            id: "11111111-1111-4111-8111-111111111111",
+            name: "2026/27",
+            slug: "2026-27",
+          },
+          team: {
+            category: "Muži",
+            default_image: null,
+            description: "A-tým klubu.",
+            id: "22222222-2222-4222-8222-222222222222",
+            name: "SPARTA Sosnová A",
+            slug: "a-tym",
+          },
+        },
+      ],
+      error: null,
+    });
+    clientMocks.createServerClient.mockResolvedValue({ from: vi.fn().mockReturnValue(query) });
+
+    const result = await getPublicTeams({ pageSize: 10 });
+
+    expect(query.eq).toHaveBeenCalledWith("is_active", true);
+    expect(query.eq).toHaveBeenCalledWith("season.is_current", true);
+    expect(query.eq).toHaveBeenCalledWith("season.status", "active");
+    expect(query.eq).toHaveBeenCalledWith("team.status", "active");
+    expect(result.items[0]).toMatchObject({
+      currentSeason: { name: "2026/27" },
+      slug: "a-tym",
+      teamSeason: { id: "33333333-3333-4333-8333-333333333333" },
+    });
+  });
+
+  it("returns not-found for a slug outside the active public team query", async () => {
+    const query = createQueryBuilder({ data: null, error: null });
+    clientMocks.createServerClient.mockResolvedValue({ from: vi.fn().mockReturnValue(query) });
+
+    await expect(getPublicTeamBySlug("neverejny-tym")).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    expect(query.eq).toHaveBeenCalledWith("slug", "neverejny-tym");
+    expect(query.eq).toHaveBeenCalledWith("status", "active");
+  });
+
+  it("filters competition entries by the selected team season relation", async () => {
+    const query = createQueryBuilder({ count: 0, data: [], error: null });
+    clientMocks.createServerClient.mockResolvedValue({ from: vi.fn().mockReturnValue(query) });
+
+    await expect(
+      getPublicCompetitionEditions({
+        pageSize: 20,
+        teamSeasonId: "33333333-3333-4333-8333-333333333333",
+      }),
+    ).resolves.toMatchObject({ items: [], total: 0 });
+    expect(query.eq).toHaveBeenCalledWith(
+      "entries.team_season_id",
+      "33333333-3333-4333-8333-333333333333",
+    );
   });
 
   it("převede databázovou chybu na bezpečnou aplikační chybu", async () => {

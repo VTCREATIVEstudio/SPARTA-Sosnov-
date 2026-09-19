@@ -39,6 +39,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T018 | F4-B | Post-merge hardening veřejné homepage | DONE |
 | T019 | Git / CI | GitHub & CI hardening | DONE |
 | T020 | F4-C | Klubové a kontaktní stránky | DONE |
+| T021 | F4-D | Veřejné týmové stránky | REVIEW |
 | T022 | Security | Next.js 16.3.3 a sharp 0.35.4 — bezpečnostní patch | DONE |
 
 T020 bylo přes PR #16 po explicitním schválení vlastníka squash-mergeováno jako

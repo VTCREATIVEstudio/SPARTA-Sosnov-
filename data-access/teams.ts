@@ -37,7 +37,15 @@ const teamSeasonRecordSchema = z
   .object({
     description: z.string().nullable(),
     id: uuidSchema,
+    image: publicMediaRecordSchema.nullable(),
     name_override: z.string().nullable(),
+  })
+  .strict();
+
+const publicTeamSeasonListRecordSchema = teamSeasonRecordSchema
+  .extend({
+    season: currentSeasonRecordSchema,
+    team: publicTeamRecordSchema,
   })
   .strict();
 
@@ -116,14 +124,18 @@ const staffMembershipSelection = `
 
 export type PublicTeamListItemDto = Readonly<{
   category: string;
+  currentSeason: Readonly<{ id: string; name: string; slug: string }>;
   description: string | null;
   id: string;
   image: ReturnType<typeof toPublicMediaDto> | null;
   name: string;
   slug: string;
+  teamSeason: Readonly<{ id: string; name: string }>;
 }>;
 
-export type PublicTeamDetailDto = PublicTeamListItemDto &
+type PublicTeamIdentityDto = Omit<PublicTeamListItemDto, "currentSeason" | "teamSeason">;
+
+export type PublicTeamDetailDto = PublicTeamIdentityDto &
   Readonly<{
     currentSeason: Readonly<{ id: string; name: string; slug: string }>;
     players: readonly Readonly<{
@@ -151,12 +163,17 @@ export type PublicTeamDetailDto = PublicTeamListItemDto &
 
 function toPublicTeamListItemDto(
   record: z.infer<typeof publicTeamRecordSchema>,
-): PublicTeamListItemDto {
+  seasonImage: z.infer<typeof publicMediaRecordSchema> | null = null,
+): PublicTeamIdentityDto {
   return {
     category: record.category,
     description: record.description,
     id: record.id,
-    image: record.default_image ? toPublicMediaDto(record.default_image) : null,
+    image: seasonImage
+      ? toPublicMediaDto(seasonImage)
+      : record.default_image
+        ? toPublicMediaDto(record.default_image)
+        : null,
     name: record.name,
     slug: record.slug,
   };
@@ -167,10 +184,23 @@ export async function getPublicTeams(input: unknown = {}) {
   const range = getPaginationRange(pagination);
   const supabase = await createSupabaseServerClient();
   const { data, error, count } = await supabase
-    .from("teams")
-    .select(publicTeamSelection, { count: "exact" })
-    .eq("status", "active")
-    .order("name", { ascending: true })
+    .from("team_seasons")
+    .select(
+      `
+        id,
+        name_override,
+        description,
+        image:media_assets (id, object_path, mime_type, width, height, alt_text),
+        season:seasons!inner (id, name, slug),
+        team:teams!inner (${publicTeamSelection})
+      `,
+      { count: "exact" },
+    )
+    .eq("is_active", true)
+    .eq("season.is_current", true)
+    .eq("season.status", "active")
+    .eq("team.status", "active")
+    .order("display_order", { ascending: true })
     .order("id", { ascending: true })
     .range(range.from, range.to);
 
@@ -178,10 +208,26 @@ export async function getPublicTeams(input: unknown = {}) {
     throw createDataAccessError("teams.list_public", error);
   }
 
-  const records = parseDatabaseResponse(publicTeamRecordSchema.array(), data, "teams.list_public");
+  const records = parseDatabaseResponse(
+    publicTeamSeasonListRecordSchema.array(),
+    data,
+    "teams.list_public",
+  );
   const total = parseDatabaseResponse(z.number().int().nonnegative(), count, "teams.count_public");
 
-  return createPaginatedResult(records.map(toPublicTeamListItemDto), total, pagination);
+  return createPaginatedResult(
+    records.map((record) => ({
+      ...toPublicTeamListItemDto(record.team, record.image),
+      currentSeason: record.season,
+      description: record.description ?? record.team.description,
+      teamSeason: {
+        id: record.id,
+        name: record.name_override ?? record.team.name,
+      },
+    })),
+    total,
+    pagination,
+  );
 }
 
 export async function getPublicTeamBySlug(input: unknown): Promise<PublicTeamDetailDto> {
@@ -225,7 +271,9 @@ export async function getPublicTeamBySlug(input: unknown): Promise<PublicTeamDet
   );
   const { data: teamSeasonData, error: teamSeasonError } = await supabase
     .from("team_seasons")
-    .select("id, name_override, description")
+    .select(
+      "id, name_override, description, image:media_assets (id, object_path, mime_type, width, height, alt_text)",
+    )
     .eq("team_id", team.id)
     .eq("season_id", season.id)
     .eq("is_active", true)
@@ -244,13 +292,16 @@ export async function getPublicTeamBySlug(input: unknown): Promise<PublicTeamDet
     teamSeasonData,
     "teams.get_current_team_season",
   );
+  const today = new Date().toISOString().slice(0, 10);
   const [playersResponse, staffResponse] = await Promise.all([
     supabase
       .from("player_team_memberships")
       .select(playerMembershipSelection)
       .eq("team_season_id", teamSeason.id)
       .eq("status", "active")
-      .eq("players.publication_status", "published")
+      .eq("player.publication_status", "published")
+      .or(`starts_on.is.null,starts_on.lte.${today}`)
+      .or(`ends_on.is.null,ends_on.gte.${today}`)
       .order("display_order", { ascending: true })
       .order("id", { ascending: true })
       .limit(100),
@@ -259,7 +310,9 @@ export async function getPublicTeamBySlug(input: unknown): Promise<PublicTeamDet
       .select(staffMembershipSelection)
       .eq("team_season_id", teamSeason.id)
       .eq("status", "active")
-      .eq("staff_members.publication_status", "published")
+      .eq("staff_member.publication_status", "published")
+      .or(`starts_on.is.null,starts_on.lte.${today}`)
+      .or(`ends_on.is.null,ends_on.gte.${today}`)
       .order("display_order", { ascending: true })
       .order("id", { ascending: true })
       .limit(50),
@@ -285,7 +338,7 @@ export async function getPublicTeamBySlug(input: unknown): Promise<PublicTeamDet
   );
 
   return {
-    ...toPublicTeamListItemDto(team),
+    ...toPublicTeamListItemDto(team, teamSeason.image),
     currentSeason: season,
     players: playerMemberships.map((membership) => ({
       bio: membership.player.bio,

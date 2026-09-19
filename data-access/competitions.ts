@@ -60,7 +60,7 @@ export async function getPublicCompetitionEditions(input: unknown = {}) {
     .eq("seasons.is_current", true);
 
   if (filters.teamSeasonId) {
-    query = query.eq("competition_team_entries.team_season_id", filters.teamSeasonId);
+    query = query.eq("entries.team_season_id", filters.teamSeasonId);
   }
 
   const { data, error, count } = await query
