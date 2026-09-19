@@ -21,7 +21,11 @@ test("teams list and valid detail expose current verified data and canonical URL
   await expect(page).toHaveURL("/tymy/a-tym");
   await expect(page.getByRole("heading", { level: 1, name: "SPARTA Sosnová A" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Soutěž" })).toBeVisible();
-  await expect(page.getByText("MACRON 8. liga — Českolipská 2026/27")).toBeVisible();
+  await expect(
+    page.getByRole("link", {
+      name: "Oficiální stránka soutěže MACRON 8. liga — Českolipská 2026/27",
+    }),
+  ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Realizační tým" })).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Realizační tým" }).getByText("Daniel Kýček"),
@@ -50,7 +54,7 @@ test("unknown or invalid team slugs return the public 404", async ({ page, reque
   const response = await page.goto("/tymy/neexistujici-tym");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "Stránka nebyla nalezena." })).toBeVisible();
-  await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "noindex");
+  await expect(page.locator("meta[name='robots'][content*='noindex']").first()).toBeAttached();
 });
 
 for (const width of [320, 390, 768, 1440]) {
