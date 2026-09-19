@@ -55,9 +55,9 @@ export async function getPublicCompetitionEditions(input: unknown = {}) {
     .from("competition_editions")
     .select(competitionEditionSelection, { count: "exact" })
     .eq("status", "active")
-    .eq("competitions.status", "active")
-    .eq("seasons.status", "active")
-    .eq("seasons.is_current", true);
+    .eq("competition.status", "active")
+    .eq("season.status", "active")
+    .eq("season.is_current", true);
 
   if (filters.teamSeasonId) {
     query = query.eq("entries.team_season_id", filters.teamSeasonId);

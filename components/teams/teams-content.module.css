@@ -150,6 +150,16 @@
   justify-self: start;
 }
 
+.visuallyHidden {
+  block-size: var(--border-width);
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  inline-size: var(--border-width);
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+}
+
 @media (hover: hover) {
   .cardLink:hover {
     background: var(--color-surface-interactive);

@@ -153,7 +153,7 @@ describe("data-access integration contracts", () => {
           description: null,
           id: "33333333-3333-4333-8333-333333333333",
           image: null,
-          name_override: null,
+          name_override: "   ",
           season: {
             id: "11111111-1111-4111-8111-111111111111",
             name: "2026/27",
@@ -183,7 +183,10 @@ describe("data-access integration contracts", () => {
     expect(result.items[0]).toMatchObject({
       currentSeason: { name: "2026/27" },
       slug: "a-tym",
-      teamSeason: { id: "33333333-3333-4333-8333-333333333333" },
+      teamSeason: {
+        id: "33333333-3333-4333-8333-333333333333",
+        name: "SPARTA Sosnová A",
+      },
     });
   });
 
@@ -213,6 +216,9 @@ describe("data-access integration contracts", () => {
       "entries.team_season_id",
       "33333333-3333-4333-8333-333333333333",
     );
+    expect(query.eq).toHaveBeenCalledWith("competition.status", "active");
+    expect(query.eq).toHaveBeenCalledWith("season.status", "active");
+    expect(query.eq).toHaveBeenCalledWith("season.is_current", true);
     expect(clientMocks.createServerClient).not.toHaveBeenCalled();
   });
 

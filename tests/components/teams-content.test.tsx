@@ -12,7 +12,7 @@ describe("public teams content", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Týmy" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "SPARTA Sosnová A" })).toBeInTheDocument();
     expect(screen.getByText("Sezona 2026/27")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Detail týmu" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Detail týmu SPARTA Sosnová A" })).toHaveAttribute(
       "href",
       "/tymy/a-tym",
     );
@@ -27,7 +27,7 @@ describe("public teams content", () => {
     expect(screen.getByText("Michal Podroužek")).toBeInTheDocument();
     expect(screen.getByText("Záložník")).toBeInTheDocument();
     expect(screen.getByText("Kapitán")).toBeInTheDocument();
-    expect(screen.getByLabelText("Číslo dresu")).toHaveTextContent("11");
+    expect(screen.getByText("Číslo dresu").parentElement).toHaveTextContent("Číslo dresu 11");
     expect(screen.queryByRole("link", { name: "Michal Podroužek" })).not.toBeInTheDocument();
   });
 

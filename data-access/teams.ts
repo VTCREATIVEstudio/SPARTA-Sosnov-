@@ -122,6 +122,13 @@ const staffMembershipSelection = `
   )
 `;
 
+const clubDateFormatter = new Intl.DateTimeFormat("en", {
+  day: "2-digit",
+  month: "2-digit",
+  timeZone: "Europe/Prague",
+  year: "numeric",
+});
+
 export type PublicTeamListItemDto = Readonly<{
   category: string;
   currentSeason: Readonly<{ id: string; name: string; slug: string }>;
@@ -179,6 +186,20 @@ function toPublicTeamListItemDto(
   };
 }
 
+function getClubLocalDate() {
+  const parts = Object.fromEntries(
+    clubDateFormatter
+      .formatToParts(new Date())
+      .filter((part) => part.type !== "literal")
+      .map((part) => [part.type, part.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+function getTeamSeasonName(nameOverride: string | null, teamName: string) {
+  return nameOverride?.trim() || teamName;
+}
+
 export async function getPublicTeams(input: unknown = {}) {
   const pagination = parseApplicationInput(paginationInputSchema, input);
   const range = getPaginationRange(pagination);
@@ -222,7 +243,7 @@ export async function getPublicTeams(input: unknown = {}) {
       description: record.description ?? record.team.description,
       teamSeason: {
         id: record.id,
-        name: record.name_override ?? record.team.name,
+        name: getTeamSeasonName(record.name_override, record.team.name),
       },
     })),
     total,
@@ -292,7 +313,7 @@ export async function getPublicTeamBySlug(input: unknown): Promise<PublicTeamDet
     teamSeasonData,
     "teams.get_current_team_season",
   );
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getClubLocalDate();
   const [playersResponse, staffResponse] = await Promise.all([
     supabase
       .from("player_team_memberships")
@@ -363,7 +384,7 @@ export async function getPublicTeamBySlug(input: unknown): Promise<PublicTeamDet
     teamSeason: {
       description: teamSeason.description,
       id: teamSeason.id,
-      name: teamSeason.name_override ?? team.name,
+      name: getTeamSeasonName(teamSeason.name_override, team.name),
     },
   };
 }

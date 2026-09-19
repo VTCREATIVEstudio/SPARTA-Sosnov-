@@ -87,7 +87,7 @@ export function TeamsContent({ state }: { state: PublicTeamsState }) {
                 <p className={styles.meta}>Sezona {team.currentSeason.name}</p>
                 {team.description ? <p className={styles.description}>{team.description}</p> : null}
                 <Link className={styles.cardLink} href={`/tymy/${team.slug}`} prefetch={false}>
-                  Detail týmu
+                  Detail týmu {team.teamSeason.name}
                 </Link>
               </article>
             </li>
@@ -156,7 +156,8 @@ function Squad({ team }: { team: PublicTeamDetailDto }) {
         <ul className={styles.peopleGrid}>
           {team.players.map((player) => (
             <li className={styles.playerCard} key={player.id}>
-              <span className={styles.jerseyNumber} aria-label="Číslo dresu">
+              <span className={styles.jerseyNumber}>
+                <span className={styles.visuallyHidden}>Číslo dresu </span>
                 {player.jerseyNumber ?? "–"}
               </span>
               <span className={styles.playerIdentity}>

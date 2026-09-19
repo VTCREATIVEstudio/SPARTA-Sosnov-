@@ -17,7 +17,7 @@ test("teams list and valid detail expose current verified data and canonical URL
     page.getByRole("navigation", { name: "Hlavní navigace" }).locator("a[aria-current='page']"),
   ).toHaveAttribute("href", "/tymy");
 
-  await page.getByRole("link", { name: "Detail týmu" }).click();
+  await page.getByRole("link", { name: "Detail týmu SPARTA Sosnová A" }).click();
   await expect(page).toHaveURL("/tymy/a-tym");
   await expect(page.getByRole("heading", { level: 1, name: "SPARTA Sosnová A" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Soutěž" })).toBeVisible();
@@ -84,7 +84,7 @@ test("keyboard navigation reaches teams and the team detail on mobile", async ({
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/tymy");
 
-  const detailLink = page.getByRole("link", { name: "Detail týmu" });
+  const detailLink = page.getByRole("link", { name: "Detail týmu SPARTA Sosnová A" });
   await detailLink.focus();
   await expect(detailLink).toBeFocused();
   await page.keyboard.press("Enter");
