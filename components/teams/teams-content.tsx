@@ -180,7 +180,8 @@ function Squad({ team }: { team: PublicTeamDetailDto }) {
 
 export function TeamDetailContent({ state }: { state: PublicTeamDetailState }) {
   if (state.status !== "ready") {
-    const title = state.status === "not-found" ? "Tým nebyl nalezen" : "Tým je dočasně nedostupný";
+    const title =
+      state.status === "not-found" ? "Tým nebyl nalezen" : "Tým je dočasně nedostupný";
     return (
       <TeamsPageFrame>
         <header className={styles.heading}>
@@ -188,7 +189,9 @@ export function TeamDetailContent({ state }: { state: PublicTeamDetailState }) {
           <h1>{title}</h1>
         </header>
         <ErrorState
-          title={state.status === "not-found" ? "Požadovaný tým neexistuje" : "Data týmu nelze načíst"}
+          title={
+            state.status === "not-found" ? "Požadovaný tým neexistuje" : "Data týmu nelze načíst"
+          }
           message={
             state.status === "not-found"
               ? "Zkontrolujte adresu stránky."
