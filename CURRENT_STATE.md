@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019, T020 a T022 DONE
-**Poslední kontrola:** 19. 9. 2026
+**Stav:** T019, T020, T021 a T022 DONE
+**Poslední kontrola:** 21. 9. 2026
 
 ## 1. Aktuální fáze
 
@@ -17,10 +17,10 @@
   primitives.
 - Administrace/CMS, upload médií, kontaktní formulář, analytika a pokročilé funkce
   jsou odloženy po zrychleném veřejném MVP launchi.
-- F4: **IN PROGRESS** — T017 homepage, T018 post-merge hardening a T020 klubové
-  a kontaktní stránky jsou dokončené a součástí `main`. T018 i T020 prošly
-  finálním PR CI a post-merge CI; schválená T018 Storage migrace je vzdáleně
-  nasazená a ověřená.
+- F4: **IN PROGRESS** — T017 homepage, T018 post-merge hardening, T020 klubové
+  a kontaktní stránky a T021 veřejné týmové stránky jsou dokončené a součástí
+  `main`. T018, T020 i T021 prošly finálním PR CI a post-merge CI; schválená
+  T018 Storage migrace je vzdáleně nasazená a ověřená.
 - Git / CI / T019: **DONE** — Pull Request #14 byl schváleně squash-mergeován
   jako `02343e2b3a5c147ce8c08fa0080e0338b8b8d236`; post-merge CI
   `34111617820` na `main` je **PASS**. SHA pinning je zapnutý a ruleset
@@ -41,6 +41,8 @@
   `e461414f6fc278be76095f94cef9fb6d2ebd61cf`.
 - T020 bylo dodáno přes Pull Request #16 a je součástí `main` od merge commitu
   `289a66aec02f93f0c83fa3e79f4b90252ac5e7a7`.
+- T021 bylo dodáno přes Pull Request #19 a je součástí `main` od merge commitu
+  `d3e907d8edb36c47687145ae2922e0ee2b43dc21`.
 - Sites zůstává pouze referenčním vizuálním prototypem.
 - Produkční implementace se vyvíjí výhradně v tomto GitHub repozitáři.
 
@@ -374,3 +376,25 @@ Finální PR CI `34285615311` i post-merge CI `35397772960` na přesném merge S
 jsou **PASS**, včetně dependency/secret auditů, obou buildů, čistého Supabase,
 Storage smoke, databázového lint/advisors, pgTAP/RLS a E2E. T022 je `DONE`.
 Rozšířený dev auditní follow-up pro `js-yaml` zůstává samostatný.
+
+## 20. Dokončené T021 — veřejné týmové stránky
+
+- `/tymy` zobrazuje aktivní týmy v kontextu aktuální aktivní sezony;
+- `/tymy/[team-slug]` poskytuje veřejnou identitu týmu, soutěž, realizační tým a
+  časově platnou soupisku s bezpečnými 404/error/empty stavy;
+- sezónní obrázek má přednost před výchozím obrázkem týmu a veřejná média používají
+  existující `club-public` kontrakt;
+- public čtení používá cookie-free Supabase klienta, existující RLS a 300s cache;
+- metadata, canonical, sitemap, responzivita a klávesnicový průchod jsou pokryté;
+- finální PR head `188e9005c5163f5d062cc05fb79d8e6a6910d395` ověřilo PR CI
+  `35463281598`: **PASS**;
+- Pull Request #19 byl squash-mergeován jako
+  `d3e907d8edb36c47687145ae2922e0ee2b43dc21`;
+- post-merge CI `35467354037` na přesném merge SHA je **PASS**, včetně formátu,
+  lint, TypeScriptu, 79 testů, obou buildů, dependency/secret kontrol, čistého
+  Supabase, Storage smoke, databázového lint/advisors, pgTAP/RLS a E2E;
+- všechna review vlákna jsou vyřešená; vlastník merge výslovně potvrdil
+  21. 9. 2026;
+- databáze, RLS, Storage, seed ani dependencies se nezměnily.
+
+T021 je `DONE`. Podrobnosti jsou v `docs/T021_PUBLIC_TEAMS.md`.
