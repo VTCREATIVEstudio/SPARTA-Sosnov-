@@ -14,9 +14,13 @@ merge SHA ([GitHub Actions](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/a
 ## Cíl a rozsah
 
 Zpřístupnit `/hraci` a `/hraci/[player-slug]` v existujícím public shellu.
-Seznam zobrazí každého publikovatelného hráče jednou; detail ukáže jeho
-současnou veřejnou identitu a všechna právě platná členství. Týmová soupiska
-odkáže na platný hráčský detail.
+Seznam je seskupený podle týmů. Hráč s jedním aktuálním membership se zobrazí
+v příslušné týmové skupině; hráč s více současně platnými memberships se zobrazí
+v každé odpovídající skupině. Jde o kontextové zobrazení stejného hráče, ne o
+duplicitu identity ani o samostatné hráčské záznamy. Všechny jeho výskyty
+odkazují na tentýž canonical hráčský detail, který ukazuje současnou veřejnou
+identitu a všechna právě platná členství. Týmová soupiska odkáže na platný
+hráčský detail.
 
 ## Datový a soukromý kontrakt
 
