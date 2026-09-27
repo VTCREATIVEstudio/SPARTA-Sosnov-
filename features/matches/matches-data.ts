@@ -1,8 +1,8 @@
 import "server-only";
 
-import { getPublicMatches, type PublicMatchDto } from "@/data-access/matches";
-import { isoDateTimeSchema, type PaginatedResult } from "@/lib/application/contracts";
-import { parseApplicationInput } from "@/lib/application/errors";
+import { getPublicMatchBySlug, getPublicMatches, type PublicMatchDto } from "@/data-access/matches";
+import { isoDateTimeSchema, slugSchema, type PaginatedResult } from "@/lib/application/contracts";
+import { ApplicationError, parseApplicationInput } from "@/lib/application/errors";
 
 import {
   toPublicMatchPresentationDto,
@@ -10,6 +10,11 @@ import {
 } from "./match-public-presentation";
 
 export type PublicMatchPresentationPage = PaginatedResult<PublicMatchPresentationDto>;
+
+export type PublicMatchDetailState =
+  | Readonly<{ data: PublicMatchPresentationDto; status: "ready" }>
+  | Readonly<{ status: "not-found" }>
+  | Readonly<{ status: "error" }>;
 
 export type PublicMatchSection<T> =
   Readonly<{ data: T; status: "ready" }> | Readonly<{ status: "error" }>;
@@ -20,6 +25,24 @@ export type PublicMatchOverview = Readonly<{
 }>;
 
 export type PublicMatchReader = (input: unknown) => Promise<PaginatedResult<PublicMatchDto>>;
+export type PublicMatchDetailReader = (slug: string) => Promise<PublicMatchDto>;
+
+export async function readPublicMatchDetail(
+  slug: unknown,
+  read: PublicMatchDetailReader = getPublicMatchBySlug,
+): Promise<PublicMatchDetailState> {
+  const parsedSlug = slugSchema.safeParse(slug);
+  if (!parsedSlug.success) return { status: "not-found" };
+
+  try {
+    return { data: toPublicMatchPresentationDto(await read(parsedSlug.data)), status: "ready" };
+  } catch (error) {
+    if (error instanceof ApplicationError && error.code === "NOT_FOUND") {
+      return { status: "not-found" };
+    }
+    return { status: "error" };
+  }
+}
 
 async function readMatchSection(
   read: () => Promise<PublicMatchPresentationDto | null>,

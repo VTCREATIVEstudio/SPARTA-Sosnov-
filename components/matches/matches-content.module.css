@@ -39,6 +39,16 @@
   padding: var(--space-5);
 }
 
+.detailCard {
+  background: var(--color-surface-primary);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-large);
+  display: grid;
+  gap: var(--space-6);
+  min-inline-size: 0;
+  padding: var(--space-5);
+}
+
 .sides {
   align-items: center;
   display: grid;
@@ -118,6 +128,10 @@
   }
 
   .matchCard {
+    padding: var(--space-6);
+  }
+
+  .detailCard {
     padding: var(--space-6);
   }
 }

@@ -3,12 +3,13 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 
-import { getPublicMatches } from "@/data-access/matches";
+import { getPublicMatchBySlug, getPublicMatches } from "@/data-access/matches";
 import { hasPublicSupabaseEnvironment } from "@/lib/env";
 
 import {
   getPublicMatchOverviewAt,
   mapPublicMatchPresentationPage,
+  readPublicMatchDetail,
   type PublicMatchOverview,
 } from "./matches-data";
 
@@ -19,6 +20,12 @@ const getCachedMatchRows = unstable_cache(getPublicMatches, ["public-matches-v1"
   revalidate: MATCHES_REVALIDATE_SECONDS,
   tags: matchTags,
 });
+
+const getCachedPublicMatchBySlug = unstable_cache(
+  getPublicMatchBySlug,
+  ["public-match-detail-v1"],
+  { revalidate: MATCHES_REVALIDATE_SECONDS, tags: matchTags },
+);
 
 const getCachedMatchOverview = unstable_cache(
   () => getPublicMatchOverviewAt(new Date().toISOString()),
@@ -46,4 +53,9 @@ export const getCachedPublicMatchOverview = cache(async (): Promise<PublicMatchO
       nextMatch: { status: "error" },
     };
   }
+});
+
+export const getPublicMatchState = cache(async (slug: string) => {
+  if (!hasPublicSupabaseEnvironment()) return { status: "error" } as const;
+  return readPublicMatchDetail(slug, getCachedPublicMatchBySlug);
 });

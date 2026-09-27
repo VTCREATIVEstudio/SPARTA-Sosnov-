@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 
-import type { PublicMatchOverview, PublicMatchSection } from "./matches-data";
+import type {
+  PublicMatchDetailState,
+  PublicMatchOverview,
+  PublicMatchSection,
+} from "./matches-data";
 
 const title = "Zápasy | SPARTA Sosnová";
 const description =
@@ -38,6 +42,50 @@ export function createMatchesMetadata(state: PublicMatchOverview, siteUrl: URL):
       url: canonical,
     },
     robots: { follow: true, index },
+    title: { absolute: title },
+  };
+}
+
+export function createMatchDetailMetadata(state: PublicMatchDetailState, siteUrl: URL): Metadata {
+  if (state.status === "not-found") {
+    return {
+      robots: { follow: true, index: false },
+      title: { absolute: "Zápas nebyl nalezen | SPARTA Sosnová" },
+    };
+  }
+
+  if (state.status === "error") {
+    return {
+      robots: { follow: true, index: false },
+      title: { absolute: "Zápas je dočasně nedostupný | SPARTA Sosnová" },
+    };
+  }
+
+  const match = state.data;
+  const title = `${match.home.name} – ${match.away.name} | SPARTA Sosnová`;
+  const description = `${match.home.name} – ${match.away.name}; ${match.competition}; ${match.kickoffAt}.`;
+  const canonical = new URL(`/zapasy/${encodeURIComponent(match.slug)}`, siteUrl).toString();
+
+  return {
+    alternates: { canonical },
+    description,
+    openGraph: {
+      description,
+      images: [
+        {
+          alt: "SPARTA Sosnová",
+          height: 630,
+          url: new URL("/social/opengraph-image.jpg", siteUrl).toString(),
+          width: 1200,
+        },
+      ],
+      locale: "cs_CZ",
+      siteName: "SPARTA Sosnová",
+      title,
+      type: "website",
+      url: canonical,
+    },
+    robots: { follow: true, index: true },
     title: { absolute: title },
   };
 }

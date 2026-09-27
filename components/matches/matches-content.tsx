@@ -5,7 +5,11 @@ import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/feedback";
 import { Container, Section, Stack } from "@/components/ui/layout-primitives";
 import type { PublicMatchPresentationDto } from "@/features/matches/match-public-presentation";
-import type { PublicMatchOverview, PublicMatchSection } from "@/features/matches/matches-data";
+import type {
+  PublicMatchDetailState,
+  PublicMatchOverview,
+  PublicMatchSection,
+} from "@/features/matches/matches-data";
 
 import styles from "./matches-content.module.css";
 
@@ -23,12 +27,18 @@ const statusLabels = {
   scheduled: "Naplánováno",
 } as const;
 
-export function MatchesPageFrame({ children }: { children: ReactNode }) {
+export function MatchesPageFrame({
+  breadcrumbs = [{ href: "/", label: "Domů" }, { label: "Zápasy" }],
+  children,
+}: {
+  breadcrumbs?: readonly { href?: string; label: string }[];
+  children: ReactNode;
+}) {
   return (
     <Section className={styles.page}>
       <Container>
         <Stack gap="8">
-          <Breadcrumbs items={[{ href: "/", label: "Domů" }, { label: "Zápasy" }]} />
+          <Breadcrumbs items={breadcrumbs} />
           {children}
         </Stack>
       </Container>
@@ -163,6 +173,121 @@ export function MatchesLoading() {
         <LoadingState title="Načítání nejbližšího zápasu" message="Načítáme ověřená data." />
         <LoadingState title="Načítání výsledku" message="Načítáme ověřená data." />
       </div>
+    </MatchesPageFrame>
+  );
+}
+
+export function MatchDetailContent({
+  state,
+}: {
+  state: Exclude<PublicMatchDetailState, { status: "not-found" }>;
+}) {
+  if (state.status === "error") {
+    return (
+      <MatchesPageFrame
+        breadcrumbs={[
+          { href: "/", label: "Domů" },
+          { href: "/zapasy", label: "Zápasy" },
+          { label: "Detail zápasu" },
+        ]}
+      >
+        <header className={styles.heading}>
+          <p className={styles.eyebrow}>SPARTA Sosnová</p>
+          <h1>Zápas je dočasně nedostupný</h1>
+        </header>
+        <ErrorState
+          title="Data zápasu nelze načíst"
+          message="Zkuste stránku načíst později."
+          action={
+            <Link className={styles.detailLink} href="/zapasy">
+              Zpět na zápasy
+            </Link>
+          }
+        />
+      </MatchesPageFrame>
+    );
+  }
+
+  const { data: match } = state;
+  const matchName = `${match.home.name} – ${match.away.name}`;
+
+  return (
+    <MatchesPageFrame
+      breadcrumbs={[
+        { href: "/", label: "Domů" },
+        { href: "/zapasy", label: "Zápasy" },
+        { label: matchName },
+      ]}
+    >
+      <header className={styles.heading}>
+        <p className={styles.eyebrow}>Detail zápasu</p>
+        <h1>{matchName}</h1>
+      </header>
+
+      <article className={styles.detailCard}>
+        <div aria-label="Účastníci zápasu" className={styles.sides} role="group">
+          <p data-club={match.home.isClub || undefined}>{match.home.name}</p>
+          {match.score ? (
+            <p
+              aria-label={`Skóre ${match.score.home}:${match.score.away}`}
+              className={styles.score}
+            >
+              {match.score.home}:{match.score.away}
+            </p>
+          ) : (
+            <span aria-hidden="true" className={styles.separator}>
+              –
+            </span>
+          )}
+          <p data-club={match.away.isClub || undefined}>{match.away.name}</p>
+        </div>
+
+        <dl className={styles.matchDetails}>
+          <div>
+            <dt>Datum a čas</dt>
+            <dd>
+              <time dateTime={match.kickoffAt}>
+                {dateTimeFormatter.format(new Date(match.kickoffAt))}
+              </time>
+            </dd>
+          </div>
+          <div>
+            <dt>Stav</dt>
+            <dd>{statusLabels[match.status]}</dd>
+          </div>
+          <div>
+            <dt>Soutěž</dt>
+            <dd>{match.competition}</dd>
+          </div>
+          {match.season ? (
+            <div>
+              <dt>Sezona</dt>
+              <dd>{match.season.name}</dd>
+            </div>
+          ) : null}
+          {match.venue ? (
+            <div>
+              <dt>Místo</dt>
+              <dd>{[match.venue.name, match.venue.city].filter(Boolean).join(", ")}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>Tým</dt>
+            <dd>
+              <Link
+                className={styles.detailLink}
+                href={`/tymy/${encodeURIComponent(match.team.slug)}`}
+              >
+                {match.team.name}
+              </Link>
+            </dd>
+          </div>
+        </dl>
+      </article>
+
+      <Link className={styles.detailLink} href="/zapasy">
+        Zpět na zápasy
+      </Link>
     </MatchesPageFrame>
   );
 }

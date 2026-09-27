@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { MatchesContent } from "@/components/matches/matches-content";
+import { MatchDetailContent, MatchesContent } from "@/components/matches/matches-content";
 import type { PublicMatchPresentationDto } from "@/features/matches/match-public-presentation";
 import type { PublicMatchOverview, PublicMatchSection } from "@/features/matches/matches-data";
 
@@ -59,6 +59,72 @@ describe("matches content", () => {
       screen.getByText("Mimořádně dlouhý název okresní fotbalové soutěže"),
     ).toBeInTheDocument();
     expect(screen.queryByText("0:0")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["scheduled", "Naplánováno", null],
+    ["played", "Odehráno", { away: 1, home: 3 }],
+    ["postponed", "Odloženo", null],
+    ["cancelled", "Zrušeno", null],
+    ["abandoned", "Nedokončeno", null],
+  ] as const)("renders the %s detail without inventing score", (status, label, score) => {
+    const match = makeMatch({
+      away: { isClub: true, name: "SPARTA Sosnová A" },
+      home: { isClub: false, name: "Mimořádně dlouhý název soupeře" },
+      score,
+      season: null,
+      status,
+      venue: null,
+    });
+
+    render(<MatchDetailContent state={{ data: match, status: "ready" }} />);
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Mimořádně dlouhý název soupeře – SPARTA Sosnová A",
+    );
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.queryByText("2026/27")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hřiště, Sosnová")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "SPARTA Sosnová A" })).toHaveAttribute(
+      "href",
+      "/tymy/a-tym",
+    );
+    expect(screen.getByRole("link", { name: "Zpět na zápasy" })).toHaveAttribute("href", "/zapasy");
+    if (score) {
+      expect(screen.getByText("3:1")).toBeInTheDocument();
+    } else {
+      expect(screen.queryByLabelText(/^Skóre/)).not.toBeInTheDocument();
+    }
+  });
+
+  it("shows safe temporary error UI without displaying technical details", () => {
+    render(<MatchDetailContent state={{ status: "error" }} />);
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Zápas je dočasně nedostupný",
+    );
+    expect(screen.getByRole("alert")).not.toHaveTextContent("database");
+    expect(screen.getByRole("link", { name: "Zpět na zápasy" })).toHaveAttribute("href", "/zapasy");
+  });
+
+  it("wraps long team, competition, and venue values in semantic match details", () => {
+    const match = makeMatch({
+      away: { isClub: false, name: "TJ Dlouhý Název Fotbalového Klubu Sosnová" },
+      competition: "Mimořádně dlouhý název okresní fotbalové soutěže",
+      home: { isClub: true, name: "SPARTA Sosnová A" },
+      venue: { city: "Velmi dlouhé město Sosnová a okolí", name: "Hřiště s dlouhým názvem" },
+    });
+
+    render(<MatchDetailContent state={{ data: match, status: "ready" }} />);
+
+    expect(screen.getByRole("group", { name: "Účastníci zápasu" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Mimořádně dlouhý název okresní fotbalové soutěže"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Hřiště s dlouhým názvem, Velmi dlouhé město Sosnová a okolí"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
   it("renders a truthful empty state for one section while the other remains available", () => {
