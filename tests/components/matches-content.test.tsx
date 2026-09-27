@@ -1,9 +1,17 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { MatchDetailContent, MatchesContent } from "@/components/matches/matches-content";
+import {
+  MatchDetailContent,
+  MatchesArchiveContent,
+  MatchesContent,
+} from "@/components/matches/matches-content";
 import type { PublicMatchPresentationDto } from "@/features/matches/match-public-presentation";
-import type { PublicMatchOverview, PublicMatchSection } from "@/features/matches/matches-data";
+import type {
+  PublicMatchArchiveState,
+  PublicMatchOverview,
+  PublicMatchSection,
+} from "@/features/matches/matches-data";
 
 afterEach(cleanup);
 
@@ -162,5 +170,94 @@ describe("matches content", () => {
     expect(screen.getByText("Další termín není zveřejněn")).toBeInTheDocument();
     expect(screen.getByText("Výsledek není k dispozici")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Detail zápasu/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("matches archive content", () => {
+  it("renders server page rows, detail slug links, and bounded pagination", () => {
+    const state: PublicMatchArchiveState = {
+      status: "ready",
+      data: {
+        items: [
+          makeMatch({
+            score: { away: 0, home: 2 },
+            season: null,
+            slug: "nejnovejsi-zapas",
+            status: "played",
+            venue: null,
+          }),
+          makeMatch({
+            away: { isClub: true, name: "SPARTA Sosnová A" },
+            home: { isClub: false, name: "Dlouhý Název Historického Soupeře" },
+            competition: "Mimořádně dlouhý název soutěže",
+            season: null,
+            slug: "starsi-zapas",
+            status: "postponed",
+            venue: null,
+          }),
+        ],
+        page: 2,
+        pageSize: 20,
+        total: 22,
+        totalPages: 2,
+      },
+    };
+
+    render(<MatchesArchiveContent state={state} />);
+
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1, name: "Archiv zápasů" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Drobečková navigace" })).toHaveTextContent(
+      "DomůZápasyArchiv",
+    );
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    expect(
+      screen
+        .getAllByRole("link", { name: /Detail zápasu/ })
+        .map((link) => link.getAttribute("href")),
+    ).toContain("/zapasy/nejnovejsi-zapas");
+    expect(screen.getByText("2:0")).toBeInTheDocument();
+    expect(screen.getByText("Odloženo")).toBeInTheDocument();
+    expect(screen.getByText("Mimořádně dlouhý název soutěže")).toBeInTheDocument();
+    expect(screen.queryByText("2026/27")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Předchozí" })).toHaveAttribute(
+      "href",
+      "/zapasy/archiv",
+    );
+    expect(screen.queryByRole("link", { name: "Další" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Zpět na zápasy" })).toHaveAttribute("href", "/zapasy");
+  });
+
+  it("links page one to the normalized page-two URL", () => {
+    const state: PublicMatchArchiveState = {
+      status: "ready",
+      data: {
+        items: Array.from({ length: 20 }, (_, index) => makeMatch({ slug: `match-${index}` })),
+        page: 1,
+        pageSize: 20,
+        total: 21,
+        totalPages: 2,
+      },
+    };
+
+    render(<MatchesArchiveContent state={state} />);
+
+    expect(screen.getByRole("link", { name: "Další" })).toHaveAttribute(
+      "href",
+      "/zapasy/archiv?page=2",
+    );
+  });
+
+  it.each([
+    [{ status: "empty" }, "Archiv zatím neobsahuje zápasy"],
+    [{ status: "out-of-range", page: 4, totalPages: 2 }, "Tato strana archivu není dostupná"],
+    [{ status: "invalid-page" }, "Číslo strany není platné"],
+    [{ status: "error" }, "Archiv je dočasně nedostupný"],
+  ] as const)("renders the %s state without invented rows", (state, title) => {
+    render(<MatchesArchiveContent state={state as PublicMatchArchiveState} />);
+
+    expect(screen.getByText(title)).toBeInTheDocument();
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Zpět na zápasy" })).toHaveAttribute("href", "/zapasy");
   });
 });

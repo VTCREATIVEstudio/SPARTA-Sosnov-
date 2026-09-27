@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { createMatchDetailMetadata, createMatchesMetadata } from "@/features/matches/matches-seo";
-import type { PublicMatchDetailState, PublicMatchOverview } from "@/features/matches/matches-data";
+import {
+  createMatchArchiveMetadata,
+  createMatchDetailMetadata,
+  createMatchesMetadata,
+} from "@/features/matches/matches-seo";
+import type {
+  PublicMatchArchiveState,
+  PublicMatchDetailState,
+  PublicMatchOverview,
+} from "@/features/matches/matches-data";
 
 const siteUrl = new URL("https://sparta.example/");
 
@@ -64,6 +72,48 @@ describe("matches metadata", () => {
       expect(metadata).not.toHaveProperty("alternates");
       expect(metadata).not.toHaveProperty("description");
       expect(metadata).not.toHaveProperty("openGraph");
+    }
+  });
+
+  it("indexes only archive page one and normalizes paginated canonicals", () => {
+    const archivePage = (page: number): PublicMatchArchiveState => ({
+      data: {
+        items: [],
+        page,
+        pageSize: 20,
+        total: 21,
+        totalPages: 2,
+      },
+      status: "ready",
+    });
+
+    expect(createMatchArchiveMetadata(archivePage(1), siteUrl)).toMatchObject({
+      title: { absolute: "Archiv zápasů | SPARTA Sosnová" },
+      description: expect.stringContaining("historických zápasů"),
+      alternates: { canonical: "https://sparta.example/zapasy/archiv" },
+      robots: { index: true, follow: true },
+    });
+    expect(createMatchArchiveMetadata(archivePage(2), siteUrl)).toMatchObject({
+      alternates: { canonical: "https://sparta.example/zapasy/archiv?page=2" },
+      robots: { index: false, follow: true },
+    });
+  });
+
+  it("keeps empty archive canonical but noindexes empty, invalid and failed archive states", () => {
+    const empty = createMatchArchiveMetadata({ status: "empty" }, siteUrl);
+    expect(empty).toMatchObject({
+      alternates: { canonical: "https://sparta.example/zapasy/archiv" },
+      robots: { index: false, follow: true },
+    });
+
+    for (const state of [
+      { status: "invalid-page" },
+      { status: "error" },
+      { page: 5, status: "out-of-range", totalPages: 2 },
+    ] as const) {
+      const metadata = createMatchArchiveMetadata(state, siteUrl);
+      expect(metadata.robots).toMatchObject({ index: false, follow: true });
+      expect(metadata).not.toHaveProperty("alternates");
     }
   });
 });

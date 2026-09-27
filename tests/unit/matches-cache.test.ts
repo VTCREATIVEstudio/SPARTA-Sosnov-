@@ -18,10 +18,12 @@ vi.mock("@/data-access/matches", () => ({
 
 import {
   getCachedPublicMatchOverview,
+  getPublicMatchArchiveState,
   getPublicMatchState,
 } from "@/features/matches/matches-cache";
 
 beforeEach(() => {
+  vi.clearAllMocks();
   mocks.hasPublicEnvironment.mockReturnValue(false);
 });
 
@@ -49,5 +51,41 @@ describe("public matches cache state", () => {
     await expect(getPublicMatchState("sparta-sosnova-souper")).resolves.toEqual({
       status: "error",
     });
+  });
+
+  it("queries the archive server-side with bounded descending pages and a historical cutoff", async () => {
+    mocks.hasPublicEnvironment.mockReturnValue(true);
+    mocks.readMatches.mockResolvedValue({
+      items: [],
+      page: 2,
+      pageSize: 20,
+      total: 0,
+      totalPages: 0,
+    });
+
+    await expect(getPublicMatchArchiveState("2")).resolves.toMatchObject({
+      page: 2,
+      status: "out-of-range",
+      totalPages: 0,
+    });
+    expect(mocks.readMatches).toHaveBeenCalledOnce();
+    expect(mocks.readMatches).toHaveBeenCalledWith({
+      page: 2,
+      pageSize: 20,
+      sortDirection: "desc",
+      to: expect.stringMatching(/^\d{4}-\d\d-\d\dT.*Z$/),
+    });
+  });
+
+  it("does not query for invalid pages and maps missing configuration to error", async () => {
+    mocks.hasPublicEnvironment.mockReturnValue(true);
+    await expect(getPublicMatchArchiveState("invalid")).resolves.toEqual({
+      status: "invalid-page",
+    });
+    expect(mocks.readMatches).not.toHaveBeenCalled();
+
+    mocks.hasPublicEnvironment.mockReturnValue(false);
+    await expect(getPublicMatchArchiveState("1")).resolves.toEqual({ status: "error" });
+    expect(mocks.readMatches).not.toHaveBeenCalled();
   });
 });

@@ -4,8 +4,10 @@ import type { ReactNode } from "react";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/feedback";
 import { Container, Section, Stack } from "@/components/ui/layout-primitives";
+import { Pagination } from "@/components/ui/pagination";
 import type { PublicMatchPresentationDto } from "@/features/matches/match-public-presentation";
 import type {
+  PublicMatchArchiveState,
   PublicMatchDetailState,
   PublicMatchOverview,
   PublicMatchSection,
@@ -288,6 +290,78 @@ export function MatchDetailContent({
       <Link className={styles.detailLink} href="/zapasy">
         Zpět na zápasy
       </Link>
+    </MatchesPageFrame>
+  );
+}
+
+function BackToMatchesLink() {
+  return (
+    <Link className={styles.detailLink} href="/zapasy">
+      Zpět na zápasy
+    </Link>
+  );
+}
+
+export function MatchesArchiveContent({ state }: { state: PublicMatchArchiveState }) {
+  return (
+    <MatchesPageFrame
+      breadcrumbs={[
+        { href: "/", label: "Domů" },
+        { href: "/zapasy", label: "Zápasy" },
+        { label: "Archiv" },
+      ]}
+    >
+      <header className={styles.heading}>
+        <p className={styles.eyebrow}>SPARTA Sosnová</p>
+        <h1>Archiv zápasů</h1>
+        <p className={styles.lead}>Historické veřejné zápasy klubu.</p>
+      </header>
+
+      {state.status === "ready" ? (
+        <>
+          <ul className={styles.archiveList}>
+            {state.data.items.map((match) => (
+              <li key={match.slug}>
+                <MatchCard match={match} />
+              </li>
+            ))}
+          </ul>
+          <Pagination
+            currentPage={state.data.page}
+            getHref={(page) => (page === 1 ? "/zapasy/archiv" : `/zapasy/archiv?page=${page}`)}
+            label="Stránkování archivu zápasů"
+            totalPages={state.data.totalPages}
+          />
+        </>
+      ) : state.status === "empty" ? (
+        <EmptyState
+          title="Archiv zatím neobsahuje zápasy"
+          message="Veřejné historické zápasy se zde zobrazí po jejich ověření a zveřejnění."
+        />
+      ) : state.status === "out-of-range" ? (
+        <EmptyState
+          title="Tato strana archivu není dostupná"
+          message={
+            state.totalPages > 0
+              ? `Archiv má ${state.totalPages} stran. Vyberte dostupnou stranu.`
+              : "Archiv zatím neobsahuje žádné veřejné zápasy."
+          }
+        />
+      ) : state.status === "invalid-page" ? (
+        <ErrorState
+          title="Číslo strany není platné"
+          message="Otevřete archiv znovu od první strany."
+          action={
+            <Link className={styles.detailLink} href="/zapasy/archiv">
+              Archiv zápasů
+            </Link>
+          }
+        />
+      ) : (
+        <ErrorState title="Archiv je dočasně nedostupný" message="Zkuste stránku načíst později." />
+      )}
+
+      <BackToMatchesLink />
     </MatchesPageFrame>
   );
 }

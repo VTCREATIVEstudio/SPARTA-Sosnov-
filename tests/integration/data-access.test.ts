@@ -135,6 +135,8 @@ describe("data-access integration contracts", () => {
 
     expect(query.eq).toHaveBeenCalledWith("is_public", true);
     expect(query.eq).toHaveBeenCalledWith("status", "played");
+    expect(query.order).toHaveBeenNthCalledWith(1, "kickoff_at", { ascending: false });
+    expect(query.order).toHaveBeenNthCalledWith(2, "id", { ascending: true });
     expect(query.range).toHaveBeenCalledWith(1, 1);
     expect(result).toMatchObject({ page: 2, pageSize: 1, total: 1, totalPages: 1 });
     expect(result.items[0]).toMatchObject({

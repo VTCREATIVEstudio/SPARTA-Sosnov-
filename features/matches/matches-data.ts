@@ -1,7 +1,12 @@
 import "server-only";
 
 import { getPublicMatchBySlug, getPublicMatches, type PublicMatchDto } from "@/data-access/matches";
-import { isoDateTimeSchema, slugSchema, type PaginatedResult } from "@/lib/application/contracts";
+import {
+  isoDateTimeSchema,
+  paginationInputSchema,
+  slugSchema,
+  type PaginatedResult,
+} from "@/lib/application/contracts";
 import { ApplicationError, parseApplicationInput } from "@/lib/application/errors";
 
 import {
@@ -10,6 +15,14 @@ import {
 } from "./match-public-presentation";
 
 export type PublicMatchPresentationPage = PaginatedResult<PublicMatchPresentationDto>;
+export const PUBLIC_MATCH_ARCHIVE_PAGE_SIZE = 20;
+
+export type PublicMatchArchiveState =
+  | Readonly<{ data: PublicMatchPresentationPage; status: "ready" }>
+  | Readonly<{ page: number; status: "out-of-range"; totalPages: number }>
+  | Readonly<{ status: "empty" }>
+  | Readonly<{ status: "invalid-page" }>
+  | Readonly<{ status: "error" }>;
 
 export type PublicMatchDetailState =
   | Readonly<{ data: PublicMatchPresentationDto; status: "ready" }>
@@ -25,7 +38,39 @@ export type PublicMatchOverview = Readonly<{
 }>;
 
 export type PublicMatchReader = (input: unknown) => Promise<PaginatedResult<PublicMatchDto>>;
+export type PublicMatchArchiveReader = (page: number) => Promise<PaginatedResult<PublicMatchDto>>;
 export type PublicMatchDetailReader = (slug: string) => Promise<PublicMatchDto>;
+
+export async function readPublicMatchArchivePage(
+  pageInput: unknown,
+  read: PublicMatchArchiveReader,
+): Promise<PublicMatchArchiveState> {
+  const pagination = paginationInputSchema.safeParse({
+    page: pageInput,
+    pageSize: PUBLIC_MATCH_ARCHIVE_PAGE_SIZE,
+  });
+  if (!pagination.success) return { status: "invalid-page" };
+
+  try {
+    const result = await read(pagination.data.page);
+    if (result.total === 0) {
+      return pagination.data.page === 1
+        ? { status: "empty" }
+        : { page: pagination.data.page, status: "out-of-range", totalPages: 0 };
+    }
+    if (pagination.data.page > result.totalPages) {
+      return {
+        page: pagination.data.page,
+        status: "out-of-range",
+        totalPages: result.totalPages,
+      };
+    }
+
+    return { data: mapPublicMatchPresentationPage(result), status: "ready" };
+  } catch {
+    return { status: "error" };
+  }
+}
 
 export async function readPublicMatchDetail(
   slug: unknown,

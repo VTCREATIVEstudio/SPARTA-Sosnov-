@@ -41,6 +41,7 @@ describe("matches sitemap entry", () => {
     expect(urls).toContain("https://sparta.example/zapasy");
     expect(urls).not.toContain("https://sparta.example/zapasy/sparta-sosnova-souper");
     expect(urls).not.toContain("https://sparta.example/zapasy/archiv");
+    expect(urls).not.toContain("https://sparta.example/zapasy/archiv?page=2");
   });
 
   it("omits matches when no public match data exists", async () => {
