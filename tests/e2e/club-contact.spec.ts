@@ -88,7 +88,7 @@ test("keyboard navigation reaches contact on mobile and respects reduced motion"
   await expect(
     page.getByRole("navigation", { name: "Hlavní navigace" }).getByRole("link", { name: "Domů" }),
   ).toBeFocused();
-  for (let step = 0; step < 6; step++) await page.keyboard.press("Tab");
+  for (let step = 0; step < 7; step++) await page.keyboard.press("Tab");
   await expect(
     page
       .getByRole("navigation", { name: "Hlavní navigace" })

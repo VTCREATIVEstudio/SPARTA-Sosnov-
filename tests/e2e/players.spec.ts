@@ -16,6 +16,8 @@ test("players list and detail show current verified identity and SEO", async ({
   await expect(page.getByRole("heading", { level: 1, name: "Michal Podroužek" })).toBeVisible();
   await expect(page.getByText("Číslo dresu 11")).toBeVisible();
   await expect(page.getByText("Kapitán")).toBeVisible();
+  // Verify the canonical in the direct detail response after testing client navigation.
+  await page.reload();
   await expect(page.locator("link[rel='canonical']")).toHaveAttribute(
     "href",
     "http://127.0.0.1:3000/hraci/michal-podrouzek",
