@@ -1,0 +1,123 @@
+.page {
+  min-block-size: 60svh;
+}
+
+.heading,
+.matchSection {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.eyebrow {
+  color: var(--color-brand-gold);
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.lead {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-body-large);
+  max-inline-size: var(--content-max);
+}
+
+.matchGrid {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.matchCard {
+  background: var(--color-surface-primary);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-large);
+  display: grid;
+  gap: var(--space-5);
+  min-inline-size: 0;
+  padding: var(--space-5);
+}
+
+.sides {
+  align-items: center;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  text-align: center;
+}
+
+.sides p {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.sides [data-club="true"] {
+  font-weight: 700;
+}
+
+.score {
+  color: var(--color-brand-gold-light);
+  font-size: var(--font-size-heading-3);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.separator {
+  color: var(--color-text-secondary);
+}
+
+.matchDetails {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.matchDetails div {
+  min-inline-size: 0;
+}
+
+.matchDetails dt {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.matchDetails dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.detailLink {
+  align-items: center;
+  border: var(--border-width) solid var(--color-brand-gold);
+  border-radius: var(--radius-medium);
+  display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-block-size: var(--touch-target-min);
+  overflow-wrap: anywhere;
+  padding: var(--space-3) var(--space-5);
+  text-decoration: none;
+}
+
+.detailLink:hover {
+  background: var(--color-surface-interactive);
+}
+
+.detailLink:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (min-width: 48rem) {
+  .matchGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .matchCard {
+    padding: var(--space-6);
+  }
+}

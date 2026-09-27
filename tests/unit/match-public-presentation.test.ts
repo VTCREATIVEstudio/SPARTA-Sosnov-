@@ -154,7 +154,33 @@ describe("getPublicMatchOverviewAt", () => {
       status: "played",
       to: "2026-09-27T12:00:00Z",
     });
-    expect(result.nextMatch?.status).toBe("scheduled");
-    expect(result.latestResult?.score).toEqual({ away: 0, home: 1 });
+    expect(result.nextMatch).toMatchObject({ status: "ready", data: { status: "scheduled" } });
+    expect(result.latestResult).toMatchObject({
+      status: "ready",
+      data: { score: { away: 0, home: 1 } },
+    });
+  });
+
+  it("keeps one available section when the other public query fails", async () => {
+    const readMatches = vi.fn(async (input: unknown) => {
+      const filters = input as { status: "played" | "scheduled" };
+      if (filters.status === "scheduled") throw new Error("private database detail");
+      const item = match({
+        awayScore: 0,
+        homeScore: 1,
+        result: "win",
+        scoreLabel: "1:0",
+        status: "played",
+      });
+      return { items: [item], page: 1, pageSize: 1, total: 1, totalPages: 1 };
+    });
+
+    const result = await getPublicMatchOverviewAt("2026-09-27T12:00:00Z", readMatches);
+
+    expect(result.nextMatch).toEqual({ status: "error" });
+    expect(result.latestResult).toMatchObject({
+      status: "ready",
+      data: { score: { away: 0, home: 1 } },
+    });
   });
 });
