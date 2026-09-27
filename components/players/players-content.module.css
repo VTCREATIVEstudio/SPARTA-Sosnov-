@@ -30,6 +30,16 @@
   padding: 0;
 }
 
+.groups,
+.teamGroup {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.groupHeading {
+  margin: 0;
+}
+
 .grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
 }
@@ -48,7 +58,7 @@
   gap: var(--space-4);
 }
 
-.card h2,
+.card h3,
 .membership h3 {
   margin: 0;
 }
@@ -75,15 +85,32 @@
   margin-top: var(--space-2);
 }
 
+.teamList span {
+  display: block;
+}
+
 .link,
 .membership a {
+  align-items: center;
   color: var(--color-brand-gold);
+  display: inline-flex;
   font-weight: 600;
+  min-block-size: var(--touch-target-min);
+  text-underline-offset: 0.2em;
+}
+
+.teamLink {
+  align-items: center;
+  color: var(--color-brand-gold);
+  display: inline-flex;
+  font-weight: 600;
+  min-block-size: var(--touch-target-min);
   text-underline-offset: 0.2em;
 }
 
 .link:focus-visible,
-.membership a:focus-visible {
+.membership a:focus-visible,
+.teamLink:focus-visible {
   outline: 3px solid var(--color-brand-gold);
   outline-offset: 3px;
 }

@@ -65,6 +65,29 @@ export function PlayersLoading({ detail = false }: { detail?: boolean }) {
 }
 
 export function PlayersContent({ state }: { state: PublicPlayersState }) {
+  const teamGroups =
+    state.status === "ready"
+      ? state.data.reduce<{ key: string; label: string; players: PublicPlayerDto[] }[]>(
+          (groups, player) => {
+            const teamKeys = [
+              ...new Set(player.memberships.map((membership) => membership.teamSlug)),
+            ];
+            const groupKey = teamKeys.length === 1 ? `team:${teamKeys[0]}` : "multi:teams";
+            const label =
+              teamKeys.length === 1
+                ? (player.memberships.find(
+                    (membership) => `team:${membership.teamSlug}` === groupKey,
+                  )?.teamName ?? "Aktuální tým")
+                : "Více týmů";
+            const group = groups.find((item) => item.key === groupKey);
+            if (group) group.players.push(player);
+            else groups.push({ key: groupKey, label, players: [player] });
+            return groups;
+          },
+          [],
+        )
+      : [];
+
   return (
     <PlayersPageFrame>
       <header className={styles.heading}>
@@ -83,29 +106,48 @@ export function PlayersContent({ state }: { state: PublicPlayersState }) {
           message="Aktuální hráče zde najdete po jejich zveřejnění."
         />
       ) : (
-        <ul className={styles.grid}>
-          {state.data.map((player) => (
-            <li key={player.slug}>
-              <article className={styles.card}>
-                <PlayerPhoto player={player} />
-                <h2>{player.displayName}</h2>
-                <ul
-                  className={styles.teamList}
-                  aria-label={`Aktuální týmy hráče ${player.displayName}`}
-                >
-                  {player.memberships.map((membership) => (
-                    <li key={membership.teamSlug}>
-                      {membership.teamName} · {membership.seasonName}
-                    </li>
-                  ))}
-                </ul>
-                <Link className={styles.link} href={`/hraci/${player.slug}`} prefetch={false}>
-                  Profil hráče {player.displayName}
-                </Link>
-              </article>
-            </li>
+        <div className={styles.groups}>
+          {teamGroups.map((group) => (
+            <section
+              aria-labelledby={`team-${group.key}`}
+              className={styles.teamGroup}
+              key={group.key}
+            >
+              <h2 id={`team-${group.key}`} className={styles.groupHeading}>
+                {group.label}
+              </h2>
+              <ul className={styles.grid}>
+                {group.players.map((player) => (
+                  <li key={player.slug}>
+                    <article className={styles.card}>
+                      <PlayerPhoto player={player} />
+                      <h3>{player.displayName}</h3>
+                      <ul
+                        className={styles.teamList}
+                        aria-label={`Aktuální týmy hráče ${player.displayName}`}
+                      >
+                        {player.memberships.map((membership) => (
+                          <li key={`${membership.teamSlug}-${membership.seasonName}`}>
+                            <strong>{membership.teamName}</strong> · {membership.seasonName}
+                            <span>
+                              {getPlayerPositionLabel(membership.position)}
+                              {membership.jerseyNumber !== null
+                                ? ` · Číslo dresu ${membership.jerseyNumber}`
+                                : ""}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      <Link className={styles.link} href={`/hraci/${player.slug}`} prefetch={false}>
+                        Profil hráče {player.displayName}
+                      </Link>
+                    </article>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
     </PlayersPageFrame>
   );
@@ -147,7 +189,9 @@ export function PlayerDetailContent({ state }: { state: PublicPlayerState }) {
           {player.memberships.map((membership) => (
             <li className={styles.membership} key={membership.teamSlug}>
               <h3>
-                <Link href={`/tymy/${membership.teamSlug}`}>{membership.teamName}</Link>
+                <Link className={styles.teamLink} href={`/tymy/${membership.teamSlug}`}>
+                  {membership.teamName}
+                </Link>
               </h3>
               <p>Sezona {membership.seasonName}</p>
               <p>{getPlayerPositionLabel(membership.position)}</p>

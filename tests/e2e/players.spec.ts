@@ -73,21 +73,38 @@ test("keyboard navigation reaches player detail from its contextual list link on
 });
 
 test("wraps a long uninterrupted player display name on mobile", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 844 });
-  await page.goto("/hraci");
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/hraci");
 
-  const longName = "M".repeat(160);
-  const playerCard = page.locator("article").filter({
-    has: page.getByRole("link", { name: "Profil hráče Michal Podroužek" }),
-  });
-  await playerCard.getByRole("heading", { level: 2 }).evaluate((heading, name) => {
-    heading.textContent = name;
-  }, longName);
+    const longName = "M".repeat(160);
+    const playerCard = page.locator("article").filter({
+      has: page.getByRole("link", { name: "Profil hráče Michal Podroužek" }),
+    });
+    await playerCard.getByRole("heading", { level: 3 }).evaluate((heading, name) => {
+      heading.textContent = name;
+    }, longName);
 
-  await expect(playerCard.getByRole("heading", { level: 2 })).toHaveText(longName);
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-    ),
-  ).toBe(false);
+    await expect(playerCard.getByRole("heading", { level: 3 })).toHaveText(longName);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      ),
+    ).toBe(false);
+  }
+});
+
+test("player profile and team links meet the touch target minimum on mobile", async ({ page }) => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/hraci");
+    const profileLink = page.getByRole("link", { name: "Profil hráče Michal Podroužek" });
+    const profileBox = await profileLink.boundingBox();
+    expect(profileBox?.height).toBeGreaterThanOrEqual(44);
+
+    await page.goto("/hraci/michal-podrouzek");
+    const teamLink = page.getByRole("link", { name: "SPARTA Sosnová A" });
+    const teamBox = await teamLink.boundingBox();
+    expect(teamBox?.height).toBeGreaterThanOrEqual(44);
+  }
 });
