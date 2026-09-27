@@ -34,7 +34,6 @@ test("renders the public homepage with verified empty states and partners", asyn
       "/klub",
       "/kontakt",
       "/tymy",
-      "/hraci",
       "/#aktualne",
       "/#novinky",
       "/#partneri",
@@ -127,6 +126,16 @@ test("supports skip link and mobile menu on the homepage", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Domů" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(toggle).toBeFocused();
+});
+
+test("primary navigation keeps its 48rem breakpoint without a players entry", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.goto("/");
+
+  await expect(page.getByRole("button", { name: "Otevřít hlavní navigaci" })).toBeHidden();
+  const navigation = page.getByRole("navigation", { name: "Hlavní navigace" });
+  await expect(navigation.getByRole("link", { name: "Hráči" })).toHaveCount(0);
+  await expect(navigation.getByRole("link", { name: "Týmy" })).toBeVisible();
 });
 
 for (const width of [320, 390, 768, 1440]) {

@@ -34,7 +34,7 @@ describe("public teams content", () => {
     );
   });
 
-  it("renders competition, current staff and membership fields without player links", () => {
+  it("renders competition, current staff and membership fields with contextual player links", () => {
     render(
       <TeamDetailContent
         state={{
@@ -63,7 +63,10 @@ describe("public teams content", () => {
     expect(screen.getByText("Kapitán")).toBeInTheDocument();
     expect(screen.getByText("A-tým fotbalového klubu.")).toBeInTheDocument();
     expect(screen.getByText("Číslo dresu").parentElement).toHaveTextContent("Číslo dresu 11");
-    expect(screen.queryByRole("link", { name: "Michal Podroužek" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Michal Podroužek/ })).toHaveAttribute(
+      "href",
+      "/hraci/michal-podrouzek",
+    );
   });
 
   it("renders explicit empty and safe error states", () => {

@@ -197,7 +197,7 @@
   font-weight: 600;
 }
 
-@media (min-width: 60rem) {
+@media (min-width: 48rem) {
   .menuToggle {
     display: none;
   }

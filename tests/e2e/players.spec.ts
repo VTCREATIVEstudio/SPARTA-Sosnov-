@@ -25,7 +25,7 @@ test("players list and detail show current verified identity and SEO", async ({
   await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "index, follow");
   await expect(
     page.getByRole("navigation", { name: "Hlavní navigace" }).locator("a[aria-current='page']"),
-  ).toHaveAttribute("href", "/hraci");
+  ).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Statistiky" })).toHaveCount(0);
 
   const sitemap = await (await request.get("/sitemap.xml")).text();
@@ -57,22 +57,37 @@ for (const width of [320, 390, 768, 1440]) {
   });
 }
 
-test("keyboard navigation reaches players and detail on mobile", async ({ page }) => {
+test("keyboard navigation reaches player detail from its contextual list link on mobile", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/klub");
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Přeskočit na hlavní obsah" })).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("main")).toBeFocused();
-  await page.getByRole("button", { name: "Otevřít hlavní navigaci" }).click();
-  const link = page
-    .getByRole("navigation", { name: "Hlavní navigace" })
-    .getByRole("link", { name: "Hráči" });
+  await page.goto("/hraci");
+  const link = page.getByRole("link", { name: "Profil hráče Michal Podroužek" });
+  await expect(link).toBeVisible();
   await link.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL("/hraci");
-  const detail = page.getByRole("link", { name: "Profil hráče Michal Podroužek" });
-  await detail.focus();
-  await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/hraci/michal-podrouzek");
+  await expect(
+    page.getByRole("navigation", { name: "Hlavní navigace" }).getByRole("link", { name: "Hráči" }),
+  ).toHaveCount(0);
+});
+
+test("wraps a long uninterrupted player display name on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/hraci");
+
+  const longName = "M".repeat(160);
+  const playerCard = page.locator("article").filter({
+    has: page.getByRole("link", { name: "Profil hráče Michal Podroužek" }),
+  });
+  await playerCard.getByRole("heading", { level: 2 }).evaluate((heading, name) => {
+    heading.textContent = name;
+  }, longName);
+
+  await expect(playerCard.getByRole("heading", { level: 2 })).toHaveText(longName);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    ),
+  ).toBe(false);
 });
