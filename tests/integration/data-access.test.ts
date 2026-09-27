@@ -138,7 +138,10 @@ describe("data-access integration contracts", () => {
     expect(query.range).toHaveBeenCalledWith(1, 1);
     expect(result).toMatchObject({ page: 2, pageSize: 1, total: 1, totalPages: 1 });
     expect(result.items[0]).toMatchObject({
+      awayIsClub: false,
       awayTeam: "Testovací soupeř",
+      clubTeamName: "SPARTA Sosnová A",
+      homeIsClub: true,
       homeTeam: "SPARTA Sosnová A",
       result: "win",
       season: { name: "2026/27", slug: "2026-27" },

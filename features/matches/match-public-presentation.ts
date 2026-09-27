@@ -1,6 +1,25 @@
 import type { PublicMatchDto } from "@/data-access/matches";
 import type { MatchStatus } from "@/features/matches/match-presentation";
 
+export type PublicMatchPresentationSource = Pick<
+  PublicMatchDto,
+  | "awayIsClub"
+  | "awayScore"
+  | "awayTeam"
+  | "clubTeamName"
+  | "competitionName"
+  | "homeIsClub"
+  | "homeScore"
+  | "homeTeam"
+  | "kickoffAt"
+  | "scoreLabel"
+  | "season"
+  | "slug"
+  | "status"
+  | "teamSlug"
+  | "venue"
+>;
+
 export type PublicMatchPresentationDto = Readonly<{
   away: Readonly<{ isClub: boolean; name: string }>;
   competition: string;
@@ -14,7 +33,9 @@ export type PublicMatchPresentationDto = Readonly<{
   venue: Readonly<{ city: string | null; name: string }> | null;
 }>;
 
-export function toPublicMatchPresentationDto(match: PublicMatchDto): PublicMatchPresentationDto {
+export function toPublicMatchPresentationDto(
+  match: PublicMatchPresentationSource,
+): PublicMatchPresentationDto {
   const score =
     match.status === "played" &&
     match.scoreLabel !== null &&
@@ -24,18 +45,15 @@ export function toPublicMatchPresentationDto(match: PublicMatchDto): PublicMatch
       : null;
 
   return {
-    away: { isClub: match.clubSide === "away", name: match.awayTeam },
+    away: { isClub: match.awayIsClub, name: match.awayTeam },
     competition: match.competitionName,
-    home: { isClub: match.clubSide === "home", name: match.homeTeam },
+    home: { isClub: match.homeIsClub, name: match.homeTeam },
     kickoffAt: match.kickoffAt,
     score,
     season: match.season,
     slug: match.slug,
     status: match.status,
-    team: {
-      name: match.clubSide === "home" ? match.homeTeam : match.awayTeam,
-      slug: match.teamSlug,
-    },
+    team: { name: match.clubTeamName, slug: match.teamSlug },
     venue: match.venue ? { city: match.venue.city, name: match.venue.name } : null,
   };
 }

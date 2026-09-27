@@ -4,31 +4,58 @@ import type { PublicMatchDto } from "@/data-access/matches";
 import {
   toPublicMatchPresentationDto,
   type PublicMatchPresentationDto,
+  type PublicMatchPresentationSource,
 } from "@/features/matches/match-public-presentation";
 import { getPublicMatchOverviewAt } from "@/features/matches/matches-data";
+import { createMatchPresentation } from "@/features/matches/match-presentation";
 
-const match = (overrides: Partial<PublicMatchDto> = {}): PublicMatchDto => ({
-  awayScore: null,
-  awayTeam: "Soupeř FC",
-  clubSide: "home",
-  competitionEditionId: "55555555-5555-4555-8555-555555555555",
-  competitionName: "Okresní přebor",
-  homeScore: null,
-  homeTeam: "SPARTA Sosnová A",
-  id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-  kickoffAt: "2026-09-28T15:00:00Z",
-  opponentId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-  publicNote: null,
-  result: null,
-  scoreLabel: null,
-  season: { name: "2026/27", slug: "2026-27" },
-  slug: "sparta-sosnova-soupe-rez",
-  status: "scheduled",
-  teamId: "22222222-2222-4222-8222-222222222222",
-  teamSeasonId: "33333333-3333-4333-8333-333333333333",
-  teamSlug: "a-tym",
-  venue: { city: "Sosnová", id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", name: "Hřiště" },
-  ...overrides,
+const match = (overrides: Partial<PublicMatchDto> = {}): PublicMatchDto => {
+  const clubSide = overrides.clubSide ?? "home";
+  const clubTeamName = overrides.clubTeamName ?? "SPARTA Sosnová A";
+  const presentation = createMatchPresentation({
+    awayScore: overrides.awayScore ?? null,
+    clubSide,
+    clubTeamName,
+    homeScore: overrides.homeScore ?? null,
+    opponentName: "Soupeř FC",
+    status: overrides.status ?? "scheduled",
+  });
+
+  return {
+    ...presentation,
+    competitionEditionId: "55555555-5555-4555-8555-555555555555",
+    competitionName: "Okresní přebor",
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    kickoffAt: "2026-09-28T15:00:00Z",
+    opponentId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    publicNote: null,
+    season: { name: "2026/27", slug: "2026-27" },
+    slug: "sparta-sosnova-soupe-rez",
+    status: overrides.status ?? "scheduled",
+    teamId: "22222222-2222-4222-8222-222222222222",
+    teamSeasonId: "33333333-3333-4333-8333-333333333333",
+    teamSlug: "a-tym",
+    venue: { city: "Sosnová", id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", name: "Hřiště" },
+    ...overrides,
+  };
+};
+
+const presentationSource = (dto: PublicMatchDto): PublicMatchPresentationSource => ({
+  awayIsClub: dto.awayIsClub,
+  awayScore: dto.awayScore,
+  awayTeam: dto.awayTeam,
+  clubTeamName: dto.clubTeamName,
+  competitionName: dto.competitionName,
+  homeIsClub: dto.homeIsClub,
+  homeScore: dto.homeScore,
+  homeTeam: dto.homeTeam,
+  kickoffAt: dto.kickoffAt,
+  scoreLabel: dto.scoreLabel,
+  season: dto.season,
+  slug: dto.slug,
+  status: dto.status,
+  teamSlug: dto.teamSlug,
+  venue: dto.venue,
 });
 
 describe("toPublicMatchPresentationDto", () => {
@@ -36,7 +63,7 @@ describe("toPublicMatchPresentationDto", () => {
     "neprezentuje skóre u stavu %s",
     (status) => {
       const dto = toPublicMatchPresentationDto(
-        match({ status, homeScore: 3, awayScore: 1, scoreLabel: null }),
+        presentationSource(match({ status, homeScore: 3, awayScore: 1, scoreLabel: null })),
       );
 
       expect(dto.score).toBeNull();
@@ -45,37 +72,37 @@ describe("toPublicMatchPresentationDto", () => {
 
   it("zobrazí skóre odehraného zápasu připravené přes MatchPresentation", () => {
     const dto = toPublicMatchPresentationDto(
-      match({
-        awayScore: 1,
-        homeScore: 2,
-        result: "win",
-        scoreLabel: "2:1",
-        status: "played",
-      }),
+      presentationSource(
+        match({
+          awayScore: 1,
+          homeScore: 2,
+          result: "win",
+          scoreLabel: "2:1",
+          status: "played",
+        }),
+      ),
     );
 
     expect(dto.score).toEqual({ away: 1, home: 2 });
   });
 
   it("správně umístí klub na domácí i hostující stranu", () => {
-    const home = toPublicMatchPresentationDto(match({ clubSide: "home" }));
-    const away = toPublicMatchPresentationDto(
-      match({
-        awayTeam: "SPARTA Sosnová A",
-        clubSide: "away",
-        homeTeam: "Soupeř FC",
-      }),
-    );
+    const home = toPublicMatchPresentationDto(presentationSource(match()));
+    const awaySource = presentationSource(match({ clubSide: "away" }));
+    const away = toPublicMatchPresentationDto(awaySource);
 
     expect(home.home).toEqual({ isClub: true, name: "SPARTA Sosnová A" });
     expect(home.away).toEqual({ isClub: false, name: "Soupeř FC" });
     expect(away.home).toEqual({ isClub: false, name: "Soupeř FC" });
     expect(away.away).toEqual({ isClub: true, name: "SPARTA Sosnová A" });
     expect(away.team.name).toBe("SPARTA Sosnová A");
+    expect(awaySource).not.toHaveProperty("clubSide");
   });
 
   it("vydává pouze veřejná prezentační pole bez interních UUID a clubSide", () => {
-    const dto: PublicMatchPresentationDto = toPublicMatchPresentationDto(match());
+    const dto: PublicMatchPresentationDto = toPublicMatchPresentationDto(
+      presentationSource(match()),
+    );
 
     expect(dto).toEqual({
       away: { isClub: false, name: "Soupeř FC" },

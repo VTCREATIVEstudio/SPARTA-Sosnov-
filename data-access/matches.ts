@@ -109,13 +109,16 @@ const publicMatchSelection = `
 `;
 
 export type PublicMatchDto = Readonly<{
+  awayIsClub: boolean;
   awayScore: number | null;
   awayTeam: string;
   clubSide: ClubSide;
+  clubTeamName: string;
   competitionEditionId: string;
   competitionName: string;
   homeScore: number | null;
   homeTeam: string;
+  homeIsClub: boolean;
   id: string;
   kickoffAt: string;
   opponentId: string;
@@ -142,13 +145,16 @@ export function toPublicMatchDto(record: z.infer<typeof publicMatchRecordSchema>
   });
 
   return {
+    awayIsClub: presentation.awayIsClub,
     awayScore: presentation.awayScore,
     awayTeam: presentation.awayTeam,
     clubSide: presentation.clubSide,
+    clubTeamName: presentation.clubTeamName,
     competitionEditionId: record.competition_edition.id,
     competitionName: record.competition_edition.display_name,
     homeScore: presentation.homeScore,
     homeTeam: presentation.homeTeam,
+    homeIsClub: presentation.homeIsClub,
     id: record.id,
     kickoffAt: record.kickoff_at,
     opponentId: record.opponent.id,
