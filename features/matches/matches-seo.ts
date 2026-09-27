@@ -63,7 +63,12 @@ export function createMatchDetailMetadata(state: PublicMatchDetailState, siteUrl
 
   const match = state.data;
   const title = `${match.home.name} – ${match.away.name} | SPARTA Sosnová`;
-  const description = `${match.home.name} – ${match.away.name}; ${match.competition}; ${match.kickoffAt}.`;
+  const kickoff = new Intl.DateTimeFormat("cs-CZ", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Europe/Prague",
+  }).format(new Date(match.kickoffAt));
+  const description = `${match.home.name} – ${match.away.name}: ${match.competition}, ${kickoff}.`;
   const canonical = new URL(`/zapasy/${encodeURIComponent(match.slug)}`, siteUrl).toString();
 
   return {
