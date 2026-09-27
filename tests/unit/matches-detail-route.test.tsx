@@ -44,7 +44,8 @@ describe("match detail route contract", () => {
     expect(mocks.notFound).toHaveBeenCalledOnce();
   });
 
-  it("does not add a detail loading boundary that could stream before notFound", () => {
+  it("does not add a parent or detail loading boundary that could stream before notFound", () => {
+    expect(existsSync(join(process.cwd(), "app", "(public)", "zapasy", "loading.tsx"))).toBe(false);
     expect(
       existsSync(join(process.cwd(), "app", "(public)", "zapasy", "[match-slug]", "loading.tsx")),
     ).toBe(false);

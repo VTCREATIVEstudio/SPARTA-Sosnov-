@@ -128,8 +128,8 @@ test("supports skip link and mobile menu on the homepage", async ({ page }) => {
   await expect(toggle).toBeFocused();
 });
 
-test("primary navigation keeps its 48rem breakpoint without a players entry", async ({ page }) => {
-  await page.setViewportSize({ width: 800, height: 900 });
+test("primary navigation stays inline above its 64rem breakpoint", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
   await page.goto("/");
 
   await expect(page.getByRole("button", { name: "Otevřít hlavní navigaci" })).toBeHidden();

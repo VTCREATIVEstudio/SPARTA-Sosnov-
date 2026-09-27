@@ -1,6 +1,6 @@
 # T024 — Veřejné zápasové stránky
 
-**Fáze:** F4-F · **Stav:** IN PROGRESS
+**Fáze:** F4-F · **Stav:** REVIEW
 **Základ:** `main` / `origin/main` `627d768df1055888a7329301fd59f723689f5774`
 
 ## Cíl a routy
@@ -107,6 +107,18 @@ před archivní routou.
 
 ## SEO
 
+- /zapasy je indexovatelná pouze při skutečném veřejném zápasu; prázdný
+  výsledek nebo chyba jsou noindex,follow.
+- Prázdný archiv zachovává základní canonical a je noindex,follow.
+- Archivní stránka 2+ má canonical vlastního page URL a je noindex,follow;
+  invalidní, out-of-range a chybové stavy jsou noindex,follow bez canonical.
+- Sitemap přidává /zapasy pouze při skutečném veřejném obsahu; archiv a
+  pagination zůstávají mimo sitemap.
+- Detailní zápasy zatím v sitemap nejsou. Stávající query vrací celý relační
+  DTO; úplné načtení historie by vyžadovalo účelový bounded slug-only kontrakt.
+- SportsEvent JSON-LD je vynecháno, dokud nebude schválen structured-data
+  kontrakt založený na ověřených polích.
+
 - Každá route má konkrétní title, description a canonical podle validované
   `SITE_URL` konfigurace.
 - Detail validního veřejného zápasu může být indexovatelný; neplatný nebo
@@ -128,22 +140,22 @@ před archivní routou.
 
 ## Acceptance criteria
 
-- [ ] Všechny tři routy používají existující server-only veřejný datový model.
-- [ ] UI používá výhradně `MatchPresentation` výsledné home/away a score.
-- [ ] Prezentační DTO neobsahuje UUID ani neveřejné databázové hodnoty.
-- [ ] Skóre je zobrazeno jen pro validní `played`; jiné statusy mají `null`.
-- [ ] Datum/čas je přesně z existujícího `kickoff_at`.
-- [ ] Sezonní a soutěžní kontext je načítán bez N+1; nedostupný kontext se
+- [x] Všechny tři routy používají existující server-only veřejný datový model.
+- [x] UI používá výhradně `MatchPresentation` výsledné home/away a score.
+- [x] Prezentační DTO neobsahuje UUID ani neveřejné databázové hodnoty.
+- [x] Skóre je zobrazeno jen pro validní `played`; jiné statusy mají `null`.
+- [x] Datum/čas je přesně z existujícího `kickoff_at`.
+- [x] Sezonní a soutěžní kontext je načítán bez N+1; nedostupný kontext se
   nedohaduje.
-- [ ] Archiv má server-side stabilní stránkování s omezením velikosti stránky.
-- [ ] Data cache používá 300s revalidaci; žádný neomezený list ani primární
+- [x] Archiv má server-side stabilní stránkování s omezením velikosti stránky.
+- [x] Data cache používá 300s revalidaci; žádný neomezený list ani primární
   client fetch.
-- [ ] Detail invalidního/neveřejného slugu vrací 404; empty/error/loading stavy
+- [x] Detail invalidního/neveřejného slugu vrací 404; empty/error/loading stavy
   jsou bezpečné a přístupné.
-- [ ] SEO metadata, canonical, sitemap a indexace jsou ověřené na routách.
-- [ ] 320/390/768/1440 px, keyboard/focus, touch targety, dlouhé texty a overflow
+- [x] SEO metadata, canonical, sitemap a indexace jsou ověřené na routách.
+- [x] 320/390/768/1440 px, keyboard/focus, touch targety, dlouhé texty a overflow
   projdou cíleným QA.
-- [ ] Nevznikla migrace, změna RLS/seed, nová dependency ani scope mimo ticket.
+- [x] Nevznikla migrace, změna RLS/seed, nová dependency ani scope mimo ticket.
 
 ## Testovací plán
 
@@ -168,6 +180,31 @@ před archivní routou.
   kompatibilitu. Nové routy musí používat výhradně nové prezentační DTO.
 - Next.js 16 nahrazuje `unstable_cache` direktivou `use cache`; migrace je
   samostatné rozhodnutí, protože ovlivňuje konfiguraci caching napříč projektem.
+
+## Phase 2E — závěrečná integrační kontrola
+
+- Výsledek: REVIEW; implementace je připravena k PR. Kontrola proběhla na čisté
+  kopii staged stromu, bez zásahu do Supabase nebo produkčních dat.
+- `npm run format:check` (cílený Prettier), `npm run lint`,
+  `npm run typecheck` a `npm test`: PASS. Vitest: 36 souborů, 144 testů prošlo,
+  4 přeskočeny; 1 soubor přeskočen.
+- `npm run build` s chybějící veřejnou Supabase konfigurací: PASS.
+- T024 Playwright: 10/10; chybějící public env: 1/1; doplňující foundation a
+  navigační/responsive kontroly: 3/3. Pokryty jsou HTTP 404, canonical/robots,
+  sitemap, list/detail/archive, stránkování, klávesnice, touch targets a
+  viewporty 320/390/768/1440 px.
+- `npm run security:secrets` a produkční dependency audit: PASS, 0 zranitelností.
+  Kompletní audit vývojových závislostí hlásí 1 existující high advisory
+  `js-yaml` (`GHSA-2883-xcg3-v3hh`); změna závislostí je mimo schválený scope.
+- Živý Supabase/RLS přístup nebyl ověřen: v prostředí není Supabase konfigurace;
+  Docker/Supabase testy nebyly spuštěny. Dostupnost historických season vztahů
+  proto zůstává výše uvedeným integračním rizikem.
+- Detailní URL zůstávají mimo sitemap, dokud nebude navržen omezený slug-only
+  datový kontrakt. `SportsEvent` JSON-LD zůstává vynecháno bez ověřených dat.
+- Odstraněn route-level loading boundary, který mohl předčasně streamovat detail
+  před odpovědí 404; loading stav přehledu je nyní lokální pro jeho stránku.
+  Navigace označuje aktivní zápasy i v podřízených routách a layout byl upraven
+  podle ověřeného 768px overflow testu.
 
 ## Rozdělení práce
 

@@ -9,6 +9,10 @@
   min-inline-size: 0;
 }
 
+.heading h1 {
+  overflow-wrap: anywhere;
+}
+
 .eyebrow {
   color: var(--color-brand-gold);
   font-size: var(--font-size-small);

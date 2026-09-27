@@ -21,7 +21,7 @@ export function hasPublicMatchContent(state: PublicMatchOverview) {
 
 export function createMatchesMetadata(state: PublicMatchOverview, siteUrl: URL): Metadata {
   const canonical = new URL("/zapasy", siteUrl).toString();
-  const index = state.nextMatch.status === "ready" || state.latestResult.status === "ready";
+  const index = hasPublicMatchContent(state);
 
   return {
     alternates: { canonical },

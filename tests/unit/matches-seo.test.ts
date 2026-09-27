@@ -14,7 +14,7 @@ import type {
 const siteUrl = new URL("https://sparta.example/");
 
 describe("matches metadata", () => {
-  it("provides route-specific title, description, canonical and public indexation", () => {
+  it("keeps an empty matches listing out of the index", () => {
     const state: PublicMatchOverview = {
       latestResult: { status: "ready", data: null },
       nextMatch: { status: "ready", data: null },
@@ -24,7 +24,32 @@ describe("matches metadata", () => {
       title: { absolute: "Zápasy | SPARTA Sosnová" },
       description: expect.stringContaining("ověřené výsledky"),
       alternates: { canonical: "https://sparta.example/zapasy" },
-      robots: { index: true, follow: true },
+      robots: { index: false, follow: true },
+    });
+  });
+
+  it("indexes the matches listing only when an actual public match is present", () => {
+    const state: PublicMatchOverview = {
+      latestResult: { status: "ready", data: null },
+      nextMatch: {
+        status: "ready",
+        data: {
+          away: { isClub: false, name: "Soupeř FC" },
+          competition: "Okresní přebor",
+          home: { isClub: true, name: "SPARTA Sosnová A" },
+          kickoffAt: "2026-09-28T15:00:00Z",
+          score: null,
+          season: null,
+          slug: "sparta-sosnova-souper",
+          status: "scheduled",
+          team: { name: "SPARTA Sosnová A", slug: "a-tym" },
+          venue: null,
+        },
+      },
+    };
+    expect(createMatchesMetadata(state, siteUrl).robots).toMatchObject({
+      index: true,
+      follow: true,
     });
   });
 

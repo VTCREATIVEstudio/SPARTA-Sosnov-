@@ -185,6 +185,9 @@
   align-items: center;
   display: inline-flex;
   gap: var(--space-2);
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .breadcrumbItem:not(:last-child)::after {
@@ -197,7 +200,7 @@
   font-weight: 600;
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 64rem) {
   .menuToggle {
     display: none;
   }
