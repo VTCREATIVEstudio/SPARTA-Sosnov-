@@ -1,10 +1,15 @@
 # T023 — Veřejné hráčské stránky
 
-**Stav:** REVIEW — lokální gate dokončen, PR CI a review čekají
+**Stav:** DONE — PR #21 MERGED; post-merge CI #74 PASS
 
-**Větev:** `codex/t023-public-players`
+**Větev implementace:** `codex/t023-public-players` (smazána po merge)
 
-**Základ:** `origin/main` (`ff45a4057fcfed208ea8878083171e23a5d10c89`)
+**Finální PR head:** `a278dca75f312200e10517a9ebbd3c4c81ca60bf`
+
+**Merge:** `55789e93c0813075e35d491aebca4105a707d433` — součást `main`
+
+**Post-merge CI:** běh #74 / run ID `36301572765`, **SUCCESS / PASS** na přesném
+merge SHA ([GitHub Actions](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/36301572765))
 
 ## Cíl a rozsah
 
@@ -19,8 +24,9 @@ odkáže na platný hráčský detail.
   `status = active`, platné dnes v časové zóně `Europe/Prague` (`starts_on` a
   `ends_on` včetně mezních dnů), v aktivním `team_seasons` aktuální aktivní
   `seasons` a aktivním `teams`.
-- Seznam i detail používají stejný publikační filtr. Více současných členství
-  jednoho hráče se zobrazí deterministicky a bez duplicity hráče v seznamu.
+- Seznam i detail používají stejný publikační filtr. Hráči jsou seskupeni podle
+  týmu; multi-team hráč se zobrazí ve všech příslušných skupinách a zachová si
+  jeden canonical profil.
 - Veřejný DTO obsahuje jen `displayName`, stabilní `slug`, volitelnou platnou
   fotografii z aktivního `club-public` média, název a slug týmu, název sezony;
   v detailu navíc číslo dresu, pozici a kapitánství přímo z příslušného
@@ -55,9 +61,7 @@ loading stavy, SEO, klávesnici, responzivitu bez horizontálního přetečení 
 
 Prettier, ESLint, TypeScript, unit/component/integration testy, oba produkční
 buildy včetně missing-env HTTP smoke, dependency audit, secret scan, public
-bundle boundary a Playwright E2E. PR CI musí navíc potvrdit Supabase/RLS.
-Po lokálním ověření se zde zapíší skutečné výsledky a ticket přejde na REVIEW.
-Následuje commit, push a PR do `main`; CI a review se vyhodnotí. **Nemergovat.**
+bundle boundary a Playwright E2E. PR CI potvrdilo Supabase/RLS.
 
 ## Lokální evidence (27. 9. 2026)
 
@@ -82,3 +86,12 @@ Následuje commit, push a PR do `main`; CI a review se vyhodnotí. **Nemergovat.
 - Při E2E kontrole byl odstraněn detailový route loading, protože streamovaná
   odpověď měnila HTTP 404 na 200. Navigace zůstává mobilní do šířky 60rem, aby
   nová položka při 768 px nepřetékala.
+- PR #21 je **MERGED**; všechny review připomínky (šest vláken) jsou vyřešené.
+- T023 ve finálním stavu: touch targety, zalamování dlouhých jmen, SEO,
+  sitemap, 404, responzivita a accessibility jsou ověřené. Hráči jsou seskupení
+  podle týmu, multi-team hráč se zobrazuje u každého příslušného týmu a číslo i
+  pozice pocházejí z platného membership.
+- Merge SHA `55789e93c0813075e35d491aebca4105a707d433`; post-merge CI #74
+  (run ID `36301572765`) je **SUCCESS / PASS** na přesném SHA.
+- Finální PR head `a278dca75f312200e10517a9ebbd3c4c81ca60bf`.
+- Databáze, RLS, seed ani dependencies se nezměnily.

@@ -41,7 +41,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T020 | F4-C | Klubové a kontaktní stránky | DONE |
 | T021 | F4-D | Veřejné týmové stránky | DONE |
 | T022 | Security | Next.js 16.3.3 a sharp 0.35.4 — bezpečnostní patch | DONE |
-| T023 | F4-E | Veřejné hráčské stránky | REVIEW |
+| T023 | F4-E | Veřejné hráčské stránky | DONE |
 
 T020 bylo přes PR #16 po explicitním schválení vlastníka squash-mergeováno jako
 `289a66a`; finální PR CI `35399090253` a post-merge CI `35399629897` na přesném
@@ -55,9 +55,16 @@ T021 bylo přes PR #19 squash-mergeováno jako `d3e907d`; finální PR CI
 `35463281598` a post-merge CI `35467354037` na přesném merge SHA jsou **PASS**.
 Detail: `docs/T021_PUBLIC_TEAMS.md`.
 
-T023 dodá `/hraci` a `/hraci/[player-slug]` pouze pro publikované hráče s právě
-platným členstvím v aktuální aktivní týmové sezoně. Kontrakt, scope guard,
-acceptance criteria a quality gate jsou v `docs/T023_PUBLIC_PLAYERS.md`.
+T023 bylo přes PR #21 squash-mergeováno jako
+`55789e93c0813075e35d491aebca4105a707d433`; finální PR head byl
+`a278dca75f312200e10517a9ebbd3c4c81ca60bf`. Post-merge CI #74 (run ID
+`36301572765`) skončilo **SUCCESS / PASS** na přesném merge SHA a všech šest
+review vláken je vyřešených. Veřejné hráčské stránky jsou součástí `main`;
+hráči jsou seskupeni podle týmu a multi-team hráč se zobrazí ve všech
+příslušných týmech. Číslo a pozice pocházejí z platného membership. Ověřeny byly
+touch targety, zalamování dlouhých jmen, SEO, sitemap, 404, responzivita a
+accessibility. Databáze, RLS, seed ani dependencies se nezměnily. Detail a
+acceptance evidence jsou v `docs/T023_PUBLIC_PLAYERS.md`.
 
 ## F2 acceptance evidence
 
