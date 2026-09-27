@@ -113,6 +113,17 @@ jobs:
             fi
           done
 
+          for route in hraci hraci/michal-podrouzek; do
+            safe_route="${route//\//-}"
+            status="$(curl --silent --show-error --output "/tmp/t023-${safe_route}.html" --write-out '%{http_code}' "http://127.0.0.1:3100/${route}")"
+            test "$status" = "200"
+            grep --fixed-strings --quiet "dočasně nedostup" "/tmp/t023-${safe_route}.html"
+            grep --fixed-strings --quiet 'noindex' "/tmp/t023-${safe_route}.html"
+            if grep --extended-regexp --ignore-case --quiet 'NEXT_PUBLIC_SUPABASE|SUPABASE_SECRET_KEY|DATA_ACCESS_FAILED|service_role' "/tmp/t023-${safe_route}.html"; then
+              exit 1
+            fi
+          done
+
       - name: Install Supabase CLI
         uses: supabase/setup-cli@46f7f98c7f948ad727d22c1e67fab04c223a0520 # v3.0.0
         with:

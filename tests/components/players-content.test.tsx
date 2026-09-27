@@ -1,0 +1,115 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  PlayerDetailContent,
+  PlayersContent,
+  PlayersLoading,
+} from "@/components/players/players-content";
+import { publicPlayer } from "@/tests/fixtures/players";
+
+vi.mock("@/features/media/public-media", () => ({ getPublicMediaUrl: () => "/player.webp" }));
+afterEach(cleanup);
+
+describe("players content", () => {
+  it("renders public list and valid profile without private fields or statistics", () => {
+    render(<PlayersContent state={{ status: "ready", data: [publicPlayer] }} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Hráči" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Profil hráče Michal Podroužek" })).toHaveAttribute(
+      "href",
+      "/hraci/michal-podrouzek",
+    );
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+
+    render(<PlayerDetailContent state={{ status: "ready", data: publicPlayer }} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Michal Podroužek" })).toBeInTheDocument();
+    expect(screen.getByText("Číslo dresu 11")).toBeInTheDocument();
+    expect(screen.getByText("Kapitán")).toBeInTheDocument();
+    expect(screen.queryByText(/statistiky|datum narození|e-mail/i)).not.toBeInTheDocument();
+  });
+
+  it("renders safe empty, error and loading states", () => {
+    render(<PlayersContent state={{ status: "ready", data: [] }} />);
+    expect(screen.getByText("Žádný hráč není zveřejněn")).toBeInTheDocument();
+    render(<PlayersContent state={{ status: "error" }} />);
+    expect(screen.getByText("Hráči jsou dočasně nedostupní")).toBeInTheDocument();
+    render(<PlayersLoading detail />);
+    expect(screen.getByText("Načítání hráče")).toBeInTheDocument();
+  });
+
+  it("groups by team and keeps each membership's position and number with its team", () => {
+    const multiTeamPlayer = {
+      ...publicPlayer,
+      memberships: [
+        publicPlayer.memberships[0],
+        {
+          ...publicPlayer.memberships[0],
+          isCaptain: false,
+          jerseyNumber: 4,
+          position: "defender" as const,
+          teamName: "SPARTA Sosnová B",
+          teamSlug: "b-tym",
+        },
+      ],
+    };
+    const otherPlayer = {
+      ...publicPlayer,
+      displayName: "Jan Novák",
+      memberships: [
+        { ...publicPlayer.memberships[0], teamName: "SPARTA Sosnová C", teamSlug: "c-tym" },
+      ],
+      slug: "jan-novak",
+    };
+
+    render(<PlayersContent state={{ status: "ready", data: [multiTeamPlayer, otherPlayer] }} />);
+
+    const teamAGroup = screen.getByRole("region", { name: "SPARTA Sosnová A" });
+    const teamBGroup = screen.getByRole("region", { name: "SPARTA Sosnová B" });
+    const teamCGroup = screen.getByRole("region", { name: "SPARTA Sosnová C" });
+    const profileLinkName = "Profil hráče Michal Podroužek";
+    expect(within(teamAGroup).getByRole("link", { name: profileLinkName })).toHaveAttribute(
+      "href",
+      "/hraci/michal-podrouzek",
+    );
+    expect(within(teamBGroup).getByRole("link", { name: profileLinkName })).toHaveAttribute(
+      "href",
+      "/hraci/michal-podrouzek",
+    );
+    expect(
+      within(teamCGroup).queryByRole("link", { name: profileLinkName }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "SPARTA Sosnová A" })).getByText(
+        "Záložník · Číslo dresu 11",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "SPARTA Sosnová B" })).getByText(
+        "Obránce · Číslo dresu 4",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("uses an accessible fallback description for a public photo without alt text", () => {
+    render(
+      <PlayerDetailContent
+        state={{
+          status: "ready",
+          data: {
+            ...publicPlayer,
+            photo: {
+              altText: "",
+              height: 500,
+              mimeType: "image/webp",
+              objectPath: "players/michal.webp",
+              width: 400,
+            },
+          },
+        }}
+      />,
+    );
+    expect(
+      screen.getByRole("img", { name: "Fotografie hráče Michal Podroužek" }),
+    ).toBeInTheDocument();
+  });
+});

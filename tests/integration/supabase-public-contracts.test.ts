@@ -18,12 +18,26 @@ import { getPublicPartners } from "@/data-access/partners";
 import { getPublicSiteSettings } from "@/data-access/site";
 import { getPublicStandings } from "@/data-access/standings";
 import { getPublicTeamBySlug, getPublicTeams } from "@/data-access/teams";
+import { getPublicPlayerBySlug, getPublicPlayers } from "@/data-access/players";
 
 const hasRemoteEnvironment = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
 );
 
 describe.skipIf(!hasRemoteEnvironment)("Supabase public data contracts", () => {
+  it("načte pouze aktuální publikované hráče bez interních údajů", async () => {
+    const players = await getPublicPlayers();
+    const player = await getPublicPlayerBySlug("michal-podrouzek");
+    expect(players.length).toBeGreaterThan(0);
+    expect(player.slug).toBe("michal-podrouzek");
+    expect(player.memberships.length).toBeGreaterThan(0);
+    expect(player).not.toHaveProperty("id");
+    expect(player).not.toHaveProperty("bio");
+    expect(player.memberships[0]).not.toHaveProperty("id");
+    await expect(getPublicPlayerBySlug("NEPLATNY-SLUG")).rejects.toMatchObject({
+      code: "INVALID_INPUT",
+    });
+  });
   it("načte veřejný klub, týmovou sezonu a omezenou soupisku", async () => {
     const teams = await getPublicTeams({ pageSize: 10 });
     const team = await getPublicTeamBySlug("a-tym");

@@ -141,8 +141,20 @@
 }
 
 .playerIdentity {
+  color: inherit;
   display: grid;
   min-inline-size: 0;
+  text-decoration: none;
+}
+
+.playerIdentity:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.playerIdentity:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .captain {

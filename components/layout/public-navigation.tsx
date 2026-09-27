@@ -73,7 +73,8 @@ export function PublicNavigation({ items }: PublicNavigationProps) {
               item.current ??
               (!item.href.includes("#") &&
                 (pathname === item.href ||
-                  (item.href === "/tymy" && pathname.startsWith("/tymy/"))));
+                  (item.href === "/tymy" && pathname.startsWith("/tymy/")) ||
+                  (item.href === "/hraci" && pathname.startsWith("/hraci/"))));
 
             return (
               <li key={item.href}>
