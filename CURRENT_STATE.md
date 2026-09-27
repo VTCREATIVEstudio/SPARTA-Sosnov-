@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019, T020, T021 a T022 DONE
-**Poslední kontrola:** 21. 9. 2026
+**Stav:** T019, T020, T021, T022 a T023 DONE
+**Poslední kontrola:** 27. 9. 2026
 
 ## 1. Aktuální fáze
 
@@ -18,9 +18,9 @@
 - Administrace/CMS, upload médií, kontaktní formulář, analytika a pokročilé funkce
   jsou odloženy po zrychleném veřejném MVP launchi.
 - F4: **IN PROGRESS** — T017 homepage, T018 post-merge hardening, T020 klubové
-  a kontaktní stránky a T021 veřejné týmové stránky jsou dokončené a součástí
-  `main`. T018, T020 i T021 prošly finálním PR CI a post-merge CI; schválená
-  T018 Storage migrace je vzdáleně nasazená a ověřená.
+  a kontaktní stránky, T021 veřejné týmové stránky a T023 veřejné hráčské stránky
+  jsou dokončené a součástí `main`. T023 prošlo finálním PR CI i post-merge CI;
+  schválená T018 Storage migrace je vzdáleně nasazená a ověřená.
 - Git / CI / T019: **DONE** — Pull Request #14 byl schváleně squash-mergeován
   jako `02343e2b3a5c147ce8c08fa0080e0338b8b8d236`; post-merge CI
   `34111617820` na `main` je **PASS**. SHA pinning je zapnutý a ruleset
@@ -43,6 +43,8 @@
   `289a66aec02f93f0c83fa3e79f4b90252ac5e7a7`.
 - T021 bylo dodáno přes Pull Request #19 a je součástí `main` od merge commitu
   `d3e907d8edb36c47687145ae2922e0ee2b43dc21`.
+- T023 bylo dodáno přes Pull Request #21 a je součástí `main` od merge commitu
+  `55789e93c0813075e35d491aebca4105a707d433`.
 - Sites zůstává pouze referenčním vizuálním prototypem.
 - Produkční implementace se vyvíjí výhradně v tomto GitHub repozitáři.
 
@@ -398,3 +400,21 @@ Rozšířený dev auditní follow-up pro `js-yaml` zůstává samostatný.
 - databáze, RLS, Storage, seed ani dependencies se nezměnily.
 
 T021 je `DONE`. Podrobnosti jsou v `docs/T021_PUBLIC_TEAMS.md`.
+
+## 21. Dokončené T023 — veřejné hráčské stránky
+
+- `/hraci` a `/hraci/[player-slug]` jsou součástí `main`; hráči jsou seskupeni
+  podle týmu a multi-team hráč se zobrazí ve všech příslušných týmových
+  skupinách.
+- Číslo dresu a pozice pocházejí z platného membership záznamu.
+- Ověřeny byly touch targety, zalamování dlouhých jmen, SEO, sitemap, 404,
+  responzivita i accessibility.
+- Finální PR head `a278dca75f312200e10517a9ebbd3c4c81ca60bf`; všechny review
+  připomínky jsou vyřešené.
+- Pull Request #21 byl squash-mergeován jako
+  `55789e93c0813075e35d491aebca4105a707d433`.
+- Post-merge CI #74 (run ID `36301572765`) na přesném merge SHA skončilo
+  **SUCCESS / PASS**.
+- T023 nezměnilo databázi, RLS, seed ani dependencies.
+
+T023 je `DONE`. Podrobnosti jsou v `docs/T023_PUBLIC_PLAYERS.md`.
