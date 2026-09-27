@@ -67,25 +67,37 @@ export function PlayersLoading({ detail = false }: { detail?: boolean }) {
 export function PlayersContent({ state }: { state: PublicPlayersState }) {
   const teamGroups =
     state.status === "ready"
-      ? state.data.reduce<{ key: string; label: string; players: PublicPlayerDto[] }[]>(
-          (groups, player) => {
-            const teamKeys = [
-              ...new Set(player.memberships.map((membership) => membership.teamSlug)),
-            ];
-            const groupKey = teamKeys.length === 1 ? `team:${teamKeys[0]}` : "multi:teams";
-            const label =
-              teamKeys.length === 1
-                ? (player.memberships.find(
-                    (membership) => `team:${membership.teamSlug}` === groupKey,
-                  )?.teamName ?? "Aktuální tým")
-                : "Více týmů";
-            const group = groups.find((item) => item.key === groupKey);
-            if (group) group.players.push(player);
-            else groups.push({ key: groupKey, label, players: [player] });
+      ? state.data
+          .reduce<
+            {
+              key: string;
+              label: string;
+              players: {
+                player: PublicPlayerDto;
+                memberships: PublicPlayerDto["memberships"][number][];
+              }[];
+            }[]
+          >((groups, player) => {
+            for (const membership of player.memberships) {
+              const groupKey = `team:${membership.teamSlug}`;
+              let group = groups.find((item) => item.key === groupKey);
+              if (!group) {
+                group = { key: groupKey, label: membership.teamName, players: [] };
+                groups.push(group);
+              }
+              let playerEntry = group.players.find((item) => item.player.slug === player.slug);
+              if (!playerEntry) {
+                playerEntry = { player, memberships: [] };
+                group.players.push(playerEntry);
+              }
+              playerEntry.memberships = [...playerEntry.memberships, membership];
+            }
             return groups;
-          },
-          [],
-        )
+          }, [])
+          .sort(
+            (left, right) =>
+              left.label.localeCompare(right.label, "cs") || left.key.localeCompare(right.key),
+          )
       : [];
 
   return (
@@ -117,7 +129,7 @@ export function PlayersContent({ state }: { state: PublicPlayersState }) {
                 {group.label}
               </h2>
               <ul className={styles.grid}>
-                {group.players.map((player) => (
+                {group.players.map(({ player, memberships }) => (
                   <li key={player.slug}>
                     <article className={styles.card}>
                       <PlayerPhoto player={player} />
@@ -126,8 +138,10 @@ export function PlayersContent({ state }: { state: PublicPlayersState }) {
                         className={styles.teamList}
                         aria-label={`Aktuální týmy hráče ${player.displayName}`}
                       >
-                        {player.memberships.map((membership) => (
-                          <li key={`${membership.teamSlug}-${membership.seasonName}`}>
+                        {memberships.map((membership, membershipIndex) => (
+                          <li
+                            key={`${membership.teamSlug}-${membership.seasonName}-${membershipIndex}`}
+                          >
                             <strong>{membership.teamName}</strong> · {membership.seasonName}
                             <span>
                               {getPlayerPositionLabel(membership.position)}

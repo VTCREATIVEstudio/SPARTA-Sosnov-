@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   PlayerDetailContent,
@@ -9,6 +9,7 @@ import {
 import { publicPlayer } from "@/tests/fixtures/players";
 
 vi.mock("@/features/media/public-media", () => ({ getPublicMediaUrl: () => "/player.webp" }));
+afterEach(cleanup);
 
 describe("players content", () => {
   it("renders public list and valid profile without private fields or statistics", () => {
@@ -62,21 +63,31 @@ describe("players content", () => {
 
     render(<PlayersContent state={{ status: "ready", data: [multiTeamPlayer, otherPlayer] }} />);
 
-    expect(screen.getByRole("heading", { level: 2, name: "SPARTA Sosnová C" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "Více týmů" })).toBeInTheDocument();
-    const multiTeamGroup = screen.getByRole("region", { name: "Více týmů" });
+    const teamAGroup = screen.getByRole("region", { name: "SPARTA Sosnová A" });
+    const teamBGroup = screen.getByRole("region", { name: "SPARTA Sosnová B" });
+    const teamCGroup = screen.getByRole("region", { name: "SPARTA Sosnová C" });
+    const profileLinkName = "Profil hráče Michal Podroužek";
+    expect(within(teamAGroup).getByRole("link", { name: profileLinkName })).toHaveAttribute(
+      "href",
+      "/hraci/michal-podrouzek",
+    );
+    expect(within(teamBGroup).getByRole("link", { name: profileLinkName })).toHaveAttribute(
+      "href",
+      "/hraci/michal-podrouzek",
+    );
     expect(
-      within(multiTeamGroup).getAllByRole("link", { name: "Profil hráče Michal Podroužek" }),
-    ).toHaveLength(1);
-    const memberships = within(multiTeamGroup).getByRole("list", {
-      name: "Aktuální týmy hráče Michal Podroužek",
-    });
-    expect(within(memberships).getByText("SPARTA Sosnová A").parentElement).toHaveTextContent(
-      "Záložník · Číslo dresu 11",
-    );
-    expect(within(memberships).getByText("SPARTA Sosnová B").parentElement).toHaveTextContent(
-      "Obránce · Číslo dresu 4",
-    );
+      within(teamCGroup).queryByRole("link", { name: profileLinkName }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "SPARTA Sosnová A" })).getByText(
+        "Záložník · Číslo dresu 11",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "SPARTA Sosnová B" })).getByText(
+        "Obránce · Číslo dresu 4",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("uses an accessible fallback description for a public photo without alt text", () => {
