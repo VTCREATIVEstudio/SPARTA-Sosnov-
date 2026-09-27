@@ -4,11 +4,16 @@ import { getSiteUrl } from "@/lib/env";
 import { getClubAbout, getClubSettings } from "@/features/club/club-cache";
 import { hasReadableClubText } from "@/features/club/club-presentation";
 import { getPublicTeamsState } from "@/features/teams/teams-cache";
+import { getPublicPlayersState } from "@/features/players/players-cache";
 
 export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [settings, teams] = await Promise.all([getClubSettings(), getPublicTeamsState()]);
+  const [settings, teams, players] = await Promise.all([
+    getClubSettings(),
+    getPublicTeamsState(),
+    getPublicPlayersState(),
+  ]);
   const hasSettings = settings.status === "ready";
   const about = hasSettings ? null : await getClubAbout();
   const hasAbout = about?.status === "ready" && hasReadableClubText(about.data);
@@ -47,6 +52,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             changeFrequency: "weekly" as const,
             priority: 0.7,
             url: new URL(`/tymy/${encodeURIComponent(team.slug)}`, getSiteUrl()).toString(),
+          })),
+        ]
+      : []),
+    ...(players.status === "ready" && players.data.length
+      ? [
+          {
+            changeFrequency: "weekly" as const,
+            priority: 0.8,
+            url: new URL("/hraci", getSiteUrl()).toString(),
+          },
+          ...players.data.map((player) => ({
+            changeFrequency: "weekly" as const,
+            priority: 0.7,
+            url: new URL(`/hraci/${encodeURIComponent(player.slug)}`, getSiteUrl()).toString(),
           })),
         ]
       : []),

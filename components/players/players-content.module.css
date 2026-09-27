@@ -1,0 +1,103 @@
+.page {
+  min-width: 0;
+}
+
+.heading,
+.detailHeader {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.heading h1,
+.detailHeader h1 {
+  margin: 0;
+}
+
+.eyebrow {
+  color: var(--color-brand-gold);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.grid,
+.membershipList {
+  display: grid;
+  gap: var(--space-6);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.card,
+.membership {
+  background: var(--color-surface-primary);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-large);
+  min-width: 0;
+  padding: var(--space-6);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.card h2,
+.membership h3 {
+  margin: 0;
+}
+
+.photo {
+  aspect-ratio: 4 / 5;
+  max-width: 16rem;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+
+.photo img {
+  object-fit: cover;
+}
+
+.teamList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.teamList li + li {
+  margin-top: var(--space-2);
+}
+
+.link,
+.membership a {
+  color: var(--color-brand-gold);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.link:focus-visible,
+.membership a:focus-visible {
+  outline: 3px solid var(--color-brand-gold);
+  outline-offset: 3px;
+}
+
+.membershipList {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+
+.membership p {
+  margin-bottom: 0;
+}
+
+@media (min-width: 48rem) {
+  .detailHeader {
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

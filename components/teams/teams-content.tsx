@@ -161,10 +161,14 @@ function Squad({ team }: { team: PublicTeamDetailDto }) {
                 <span className={styles.visuallyHidden}>Číslo dresu </span>
                 {player.jerseyNumber ?? "–"}
               </span>
-              <span className={styles.playerIdentity}>
+              <Link
+                className={styles.playerIdentity}
+                href={`/hraci/${player.slug}`}
+                prefetch={false}
+              >
                 <strong>{player.displayName}</strong>
                 <span>{getPlayerPositionLabel(player.position)}</span>
-              </span>
+              </Link>
               {player.isCaptain ? <span className={styles.captain}>Kapitán</span> : null}
             </li>
           ))}

@@ -2,14 +2,23 @@ import { render, cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { about, settings } from "@/tests/fixtures/club";
 import { teamListItem } from "@/tests/fixtures/teams";
+import { publicPlayer } from "@/tests/fixtures/players";
 
-const mocks = vi.hoisted(() => ({ settings: vi.fn(), about: vi.fn(), teams: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  settings: vi.fn(),
+  about: vi.fn(),
+  teams: vi.fn(),
+  players: vi.fn(),
+}));
 vi.mock("@/features/club/club-cache", () => ({
   getClubSettings: mocks.settings,
   getClubAbout: mocks.about,
 }));
 vi.mock("@/features/teams/teams-cache", () => ({
   getPublicTeamsState: mocks.teams,
+}));
+vi.mock("@/features/players/players-cache", () => ({
+  getPublicPlayersState: mocks.players,
 }));
 vi.mock("@/lib/env", () => ({ getSiteUrl: () => new URL("https://sparta.example/") }));
 
@@ -21,6 +30,7 @@ beforeEach(() => {
   mocks.settings.mockResolvedValue({ status: "ready", data: settings });
   mocks.about.mockResolvedValue({ status: "ready", data: about });
   mocks.teams.mockResolvedValue({ status: "ready", data: [teamListItem] });
+  mocks.players.mockResolvedValue({ status: "ready", data: [publicPlayer] });
 });
 afterEach(cleanup);
 
@@ -34,6 +44,8 @@ describe("public page orchestration and SEO", () => {
       "https://sparta.example/klub",
       "https://sparta.example/tymy",
       "https://sparta.example/tymy/a-tym",
+      "https://sparta.example/hraci",
+      "https://sparta.example/hraci/michal-podrouzek",
     ]);
     for (const body of [{}, { html: "unsupported" }]) {
       mocks.about.mockResolvedValue({ status: "ready", data: { ...about, body } });
@@ -42,6 +54,8 @@ describe("public page orchestration and SEO", () => {
         "https://sparta.example/",
         "https://sparta.example/tymy",
         "https://sparta.example/tymy/a-tym",
+        "https://sparta.example/hraci",
+        "https://sparta.example/hraci/michal-podrouzek",
       ]);
     }
   });
@@ -66,6 +80,8 @@ describe("public page orchestration and SEO", () => {
       "https://sparta.example/kontakt",
       "https://sparta.example/tymy",
       "https://sparta.example/tymy/a-tym",
+      "https://sparta.example/hraci",
+      "https://sparta.example/hraci/michal-podrouzek",
     ]);
   });
   it("renders safe noindex failure states and excludes them from sitemap", async () => {
@@ -82,6 +98,8 @@ describe("public page orchestration and SEO", () => {
       "https://sparta.example/",
       "https://sparta.example/tymy",
       "https://sparta.example/tymy/a-tym",
+      "https://sparta.example/hraci",
+      "https://sparta.example/hraci/michal-podrouzek",
     ]);
   });
 });
