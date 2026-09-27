@@ -106,6 +106,7 @@ describe("data-access integration contracts", () => {
           competition_edition: {
             display_name: "Testovací soutěž 2026/27",
             id: "55555555-5555-4555-8555-555555555555",
+            season: { name: "2026/27", slug: "2026-27" },
           },
           home_score: 2,
           id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -140,6 +141,7 @@ describe("data-access integration contracts", () => {
       awayTeam: "Testovací soupeř",
       homeTeam: "SPARTA Sosnová A",
       result: "win",
+      season: { name: "2026/27", slug: "2026-27" },
       scoreLabel: "2:1",
     });
     expect(result.items[0]).not.toHaveProperty("created_at");

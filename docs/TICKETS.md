@@ -42,6 +42,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T021 | F4-D | Veřejné týmové stránky | DONE |
 | T022 | Security | Next.js 16.3.3 a sharp 0.35.4 — bezpečnostní patch | DONE |
 | T023 | F4-E | Veřejné hráčské stránky | DONE |
+| T024 | F4-F | Veřejné zápasové stránky | IN PROGRESS |
 
 T020 bylo přes PR #16 po explicitním schválení vlastníka squash-mergeováno jako
 `289a66a`; finální PR CI `35399090253` a post-merge CI `35399629897` na přesném
@@ -65,6 +66,11 @@ příslušných týmech. Číslo a pozice pocházejí z platného membership. Ov
 touch targety, zalamování dlouhých jmen, SEO, sitemap, 404, responzivita a
 accessibility. Databáze, RLS, seed ani dependencies se nezměnily. Detail a
 acceptance evidence jsou v `docs/T023_PUBLIC_PLAYERS.md`.
+
+T024 zpřístupní `/zapasy`, `/zapasy/[match-slug]` a stránkovaný
+`/zapasy/archiv` nad stávajícím `matches` modelem bez změny DB/RLS/seed.
+Bezpečný veřejný prezentační kontrakt, scope a acceptance criteria jsou v
+`docs/T024_PUBLIC_MATCHES.md`.
 
 ## F2 acceptance evidence
 

@@ -52,7 +52,16 @@ const publicMatchRecordSchema = z
   .object({
     away_score: z.number().int().nonnegative().nullable(),
     club_side: z.enum(["home", "away"]),
-    competition_edition: z.object({ display_name: z.string().min(1), id: uuidSchema }).strict(),
+    competition_edition: z
+      .object({
+        display_name: z.string().min(1),
+        id: uuidSchema,
+        season: z
+          .object({ name: z.string().min(1), slug: slugSchema })
+          .strict()
+          .nullable(),
+      })
+      .strict(),
     home_score: z.number().int().nonnegative().nullable(),
     id: uuidSchema,
     kickoff_at: isoDateTimeSchema,
@@ -91,7 +100,11 @@ const publicMatchSelection = `
     team:teams!inner (id, name, slug)
   ),
   opponent:opponents!inner (id, name),
-  competition_edition:competition_editions!inner (id, display_name),
+  competition_edition:competition_editions!inner (
+    id,
+    display_name,
+    season:seasons (name, slug)
+  ),
   venue:venues (id, name, city)
 `;
 
@@ -107,6 +120,7 @@ export type PublicMatchDto = Readonly<{
   kickoffAt: string;
   opponentId: string;
   publicNote: string | null;
+  season: Readonly<{ name: string; slug: string }> | null;
   result: ClubResult;
   scoreLabel: string | null;
   slug: string;
@@ -139,6 +153,7 @@ export function toPublicMatchDto(record: z.infer<typeof publicMatchRecordSchema>
     kickoffAt: record.kickoff_at,
     opponentId: record.opponent.id,
     publicNote: record.public_note,
+    season: record.competition_edition.season,
     result: presentation.result,
     scoreLabel: presentation.scoreLabel,
     slug: record.slug,
