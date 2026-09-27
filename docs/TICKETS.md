@@ -39,7 +39,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T018 | F4-B | Post-merge hardening veřejné homepage | DONE |
 | T019 | Git / CI | GitHub & CI hardening | DONE |
 | T020 | F4-C | Klubové a kontaktní stránky | DONE |
-| T021 | F4-D | Veřejné týmové stránky | REVIEW |
+| T021 | F4-D | Veřejné týmové stránky | DONE |
 | T022 | Security | Next.js 16.3.3 a sharp 0.35.4 — bezpečnostní patch | DONE |
 
 T020 bylo přes PR #16 po explicitním schválení vlastníka squash-mergeováno jako
@@ -49,6 +49,10 @@ merge SHA jsou **PASS**. Scope, kontrakty a acceptance evidence:
 
 T022 byl přes PR #17 squash-mergeován jako `436c580`; PR CI `34285615311` a
 post-merge CI `35397772960` jsou **PASS**. Detail: `docs/T022_NEXT_SECURITY.md`.
+
+T021 bylo přes PR #19 squash-mergeováno jako `d3e907d`; finální PR CI
+`35463281598` a post-merge CI `35467354037` na přesném merge SHA jsou **PASS**.
+Detail: `docs/T021_PUBLIC_TEAMS.md`.
 
 ## F2 acceptance evidence
 
@@ -106,6 +110,23 @@ post-merge CI `35397772960` jsou **PASS**. Detail: `docs/T022_NEXT_SECURITY.md`.
   databázového lint/advisors, pgTAP/RLS a E2E;
 - T020 nepřidalo závislosti a nezměnilo databázi, RLS, Storage, seed, CMS ani
   kontaktní formulář.
+
+## T021 acceptance evidence
+
+- veřejný seznam `/tymy` a detail `/tymy/[team-slug]` jsou v `main`;
+- veřejná data respektují aktivní sezonu, publication filtry, časovou platnost
+  membership, cookie-free public klient a existující RLS;
+- route-specific metadata, canonical, sitemap, 404/error/empty stavy, týmové
+  obrázky, responzivita a keyboard flow jsou ověřené;
+- finální PR head `188e9005c5163f5d062cc05fb79d8e6a6910d395` ověřilo CI
+  `35463281598`: **PASS**;
+- Pull Request #19 byl squash-mergeován jako
+  `d3e907d8edb36c47687145ae2922e0ee2b43dc21`;
+- post-merge CI `35467354037` na přesném merge SHA je **PASS**, včetně obou
+  buildů, bezpečnostních kontrol, čistého Supabase, Storage smoke,
+  databázového lint/advisors, pgTAP/RLS a E2E;
+- všechna review vlákna jsou vyřešená;
+- T021 nezměnilo databázi, RLS, Storage, seed ani dependencies.
 
 ## T015 acceptance evidence
 

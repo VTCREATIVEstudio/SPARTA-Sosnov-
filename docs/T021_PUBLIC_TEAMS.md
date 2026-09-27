@@ -1,6 +1,6 @@
 # T021 — Public Teams
 
-**Stav:** REVIEW
+**Stav:** DONE
 **Větev:** `codex/t021-public-teams`
 
 ## Rozsah
@@ -38,5 +38,14 @@
 - TypeScript: PASS;
 - ESLint: PASS;
 - produkční build bez public Supabase konfigurace: PASS;
-- kompletní gate, Playwright se skutečným lokálním Supabase a CI evidence budou
-  doplněny před označením ticketu DONE.
+- finální PR head `188e9005c5163f5d062cc05fb79d8e6a6910d395`: **PASS** v PR CI
+  `35463281598`;
+- čistý Supabase, Storage public/private smoke, database lint, Advisors,
+  pgTAP/RLS a Playwright E2E: **PASS** v PR CI;
+- Playwright ověřil seznam, detail, canonical, sitemap, 404, klávesnici a viewporty
+  320, 390, 768 a 1440 px;
+- všechna review vlákna jsou vyřešená;
+- Pull Request #19 byl squash-mergeován jako
+  `d3e907d8edb36c47687145ae2922e0ee2b43dc21`;
+- post-merge CI `35467354037` na přesném merge SHA: **PASS** ve všech krocích;
+- vlastník merge výslovně potvrdil 21. 9. 2026.
