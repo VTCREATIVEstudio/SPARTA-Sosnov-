@@ -91,8 +91,8 @@ test("scheduled and played details have correct links, score, canonical and robo
   response = await page.goto("/zapasy/t024-e2e-played");
   expect(response?.status()).toBe(200);
   await expect(page.getByLabel("Skóre 2:1")).toBeVisible();
-  await expect(page.getByText("Poločas")).toBeVisible();
-  await expect(page.getByText("1:0")).toBeVisible();
+  const halftimeRow = page.getByText("Poločas", { exact: true }).locator("..");
+  await expect(halftimeRow.getByText("1:0", { exact: true })).toBeVisible();
 });
 
 test("unknown match has a real HTTP 404 response", async ({ page, request }) => {
@@ -134,10 +134,11 @@ test("archive uses bounded pagination, stable page URLs and safe metadata", asyn
   await page.getByRole("link", { name: "Další" }).click();
   await expect(page).toHaveURL("/zapasy/archiv?page=2");
   await expect(page.getByRole("article")).toHaveCount(2);
-  await expect(page.locator("link[rel='canonical']")).toHaveAttribute(
-    "href",
-    "http://127.0.0.1:3000/zapasy/archiv?page=2",
+  const pageTwoCanonical = page.locator(
+    "link[rel='canonical'][href='http://127.0.0.1:3000/zapasy/archiv?page=2']",
   );
+  await expect(pageTwoCanonical).toHaveCount(1);
+  await expect(page.locator("link[rel='canonical']")).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Předchozí" })).toHaveAttribute(
     "href",
     "/zapasy/archiv",
