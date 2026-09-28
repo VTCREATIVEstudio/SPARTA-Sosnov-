@@ -4,21 +4,16 @@ import type {
   PublicMatchDetailState,
   PublicMatchArchiveState,
   PublicMatchOverview,
-  PublicMatchSection,
 } from "./matches-data";
 
 const title = "Zápasy | SPARTA Sosnová";
 const description =
   "Program nadcházejících zápasů a poslední ověřené výsledky fotbalového klubu SPARTA Sosnová.";
 
-function hasMatch(section: PublicMatchSection<unknown>) {
-  return section.status === "ready" && section.data !== null;
-}
-
 export function hasPublicMatchContent(state: PublicMatchOverview) {
   return (
     (state.upcomingMatches.status === "ready" && state.upcomingMatches.data.length > 0) ||
-    hasMatch(state.latestResult)
+    (state.recentResults.status === "ready" && state.recentResults.data.length > 0)
   );
 }
 

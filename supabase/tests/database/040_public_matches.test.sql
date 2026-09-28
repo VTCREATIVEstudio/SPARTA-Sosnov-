@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(11);
+select plan(12);
 
 insert into public.matches (
   id,
@@ -122,6 +122,11 @@ select is(
   public.get_public_matches('t024-historicky-deaktivovany')->'items'->0->>'competition_display_name',
   'MACRON 8. liga — Českolipská 2026/27'::text,
   'historický zápas zachová název deaktivovaného soutěžního ročníku'
+);
+select is(
+  public.get_public_matches('t024-historicky-deaktivovany')->'items'->0->>'team_is_publicly_linkable',
+  'false'::text,
+  'read model označí archivovaný tým jako nelinkovatelný'
 );
 select is(
   (public.get_public_matches()->>'total')::integer,

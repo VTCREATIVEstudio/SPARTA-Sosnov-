@@ -10,7 +10,9 @@ test("matches overview links to a scheduled detail and exposes only verified sco
   await expect(page.getByText("Naplánováno")).toBeVisible();
   await expect(page.locator("a[href='/zapasy/t024-e2e-postponed-upcoming']")).toBeVisible();
   await expect(page.locator("a[href='/zapasy/t024-e2e-cancelled-upcoming']")).toBeVisible();
-  await expect(page.getByLabel("Skóre 2:1")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Poslední výsledky" })).toBeVisible();
+  await expect(page.getByLabel("Skóre 2:1")).toHaveCount(5);
+  await expect(page.getByLabel("Skóre 2:1").first()).toBeVisible();
   await expect(page.locator("link[rel='canonical']")).toHaveAttribute(
     "href",
     "http://127.0.0.1:3000/zapasy",

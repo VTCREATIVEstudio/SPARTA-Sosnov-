@@ -19,6 +19,8 @@ export type PublicMatchPresentationSource = Pick<
   | "slug"
   | "status"
   | "teamSlug"
+  | "teamIsPubliclyLinkable"
+  | "publicNote"
   | "venue"
 >;
 
@@ -32,7 +34,8 @@ export type PublicMatchPresentationDto = Readonly<{
   season: Readonly<{ name: string; slug: string }> | null;
   slug: string;
   status: MatchStatus;
-  team: Readonly<{ name: string; slug: string }>;
+  publicNote: string | null;
+  team: Readonly<{ isPubliclyLinkable: boolean; name: string; slug: string }>;
   venue: Readonly<{ city: string | null; name: string }> | null;
 }>;
 
@@ -46,6 +49,7 @@ export function toPublicMatchPresentationDto(
     match.awayScore !== null
       ? { away: match.awayScore, home: match.homeScore }
       : null;
+  const publicNote = match.publicNote?.trim() || null;
 
   return {
     away: { isClub: match.awayIsClub, name: match.awayTeam },
@@ -58,11 +62,16 @@ export function toPublicMatchPresentationDto(
         ? { away: match.halftimeAwayScore, home: match.halftimeHomeScore }
         : null,
     kickoffAt: match.kickoffAt,
+    publicNote,
     score,
     season: match.season,
     slug: match.slug,
     status: match.status,
-    team: { name: match.clubTeamName, slug: match.teamSlug },
+    team: {
+      isPubliclyLinkable: match.teamIsPubliclyLinkable,
+      name: match.clubTeamName,
+      slug: match.teamSlug,
+    },
     venue: match.venue ? { city: match.venue.city, name: match.venue.name } : null,
   };
 }

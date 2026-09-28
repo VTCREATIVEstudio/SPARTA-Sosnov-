@@ -16,7 +16,7 @@ const siteUrl = new URL("https://sparta.example/");
 describe("matches metadata", () => {
   it("keeps an empty matches listing out of the index", () => {
     const state: PublicMatchOverview = {
-      latestResult: { status: "ready", data: null },
+      recentResults: { status: "ready", data: [] },
       upcomingMatches: { status: "ready", data: [] },
     };
 
@@ -30,7 +30,7 @@ describe("matches metadata", () => {
 
   it("indexes the matches listing only when an actual public match is present", () => {
     const state: PublicMatchOverview = {
-      latestResult: { status: "ready", data: null },
+      recentResults: { status: "ready", data: [] },
       upcomingMatches: {
         status: "ready",
         data: [
@@ -40,11 +40,12 @@ describe("matches metadata", () => {
             halftimeScore: null,
             home: { isClub: true, name: "SPARTA Sosnová A" },
             kickoffAt: "2026-09-28T15:00:00Z",
+            publicNote: null,
             score: null,
             season: null,
             slug: "sparta-sosnova-souper",
             status: "scheduled",
-            team: { name: "SPARTA Sosnová A", slug: "a-tym" },
+            team: { isPubliclyLinkable: true, name: "SPARTA Sosnová A", slug: "a-tym" },
             venue: null,
           },
         ],
@@ -58,7 +59,7 @@ describe("matches metadata", () => {
 
   it("does not index when public match data cannot be read", () => {
     const state: PublicMatchOverview = {
-      latestResult: { status: "error" },
+      recentResults: { status: "error" },
       upcomingMatches: { status: "error" },
     };
 
@@ -76,11 +77,12 @@ describe("matches metadata", () => {
         home: { isClub: false, name: "Soupeř FC" },
         halftimeScore: null,
         kickoffAt: "2026-09-28T15:00:00Z",
+        publicNote: null,
         score: null,
         season: null,
         slug: "sparta-sosnova-souper",
         status: "scheduled",
-        team: { name: "SPARTA Sosnová A", slug: "a-tym" },
+        team: { isPubliclyLinkable: true, name: "SPARTA Sosnová A", slug: "a-tym" },
         venue: null,
       },
     };

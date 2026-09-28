@@ -30,6 +30,7 @@ const match = (overrides: Partial<PublicMatchDto> = {}): PublicMatchDto => {
     id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     kickoffAt: "2026-09-28T15:00:00Z",
     opponentId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    teamIsPubliclyLinkable: true,
     publicNote: null,
     season: { name: "2026/27", slug: "2026-27" },
     slug: "sparta-sosnova-soupe-rez",
@@ -54,11 +55,13 @@ const presentationSource = (dto: PublicMatchDto): PublicMatchPresentationSource 
   halftimeHomeScore: dto.halftimeHomeScore,
   homeTeam: dto.homeTeam,
   kickoffAt: dto.kickoffAt,
+  publicNote: dto.publicNote,
   scoreLabel: dto.scoreLabel,
   season: dto.season,
   slug: dto.slug,
   status: dto.status,
   teamSlug: dto.teamSlug,
+  teamIsPubliclyLinkable: dto.teamIsPubliclyLinkable,
   venue: dto.venue,
 });
 
@@ -125,6 +128,24 @@ describe("toPublicMatchPresentationDto", () => {
     expect(awaySource).not.toHaveProperty("clubSide");
   });
 
+  it("propaguje pouze oříznutou veřejnou poznámku a stav linkovatelnosti týmu", () => {
+    const dto = toPublicMatchPresentationDto(
+      presentationSource(
+        match({
+          publicNote: "  Výkop byl přesunut.  ",
+          teamIsPubliclyLinkable: false,
+        }),
+      ),
+    );
+    const emptyNote = toPublicMatchPresentationDto(
+      presentationSource(match({ publicNote: "   " })),
+    );
+
+    expect(dto.publicNote).toBe("Výkop byl přesunut.");
+    expect(dto.team.isPubliclyLinkable).toBe(false);
+    expect(emptyNote.publicNote).toBeNull();
+  });
+
   it("vydává pouze veřejná prezentační pole bez interních UUID a clubSide", () => {
     const dto: PublicMatchPresentationDto = toPublicMatchPresentationDto(
       presentationSource(match()),
@@ -136,11 +157,12 @@ describe("toPublicMatchPresentationDto", () => {
       halftimeScore: null,
       home: { isClub: true, name: "SPARTA Sosnová A" },
       kickoffAt: "2026-09-28T15:00:00Z",
+      publicNote: null,
       score: null,
       season: { name: "2026/27", slug: "2026-27" },
       slug: "sparta-sosnova-soupe-rez",
       status: "scheduled",
-      team: { name: "SPARTA Sosnová A", slug: "a-tym" },
+      team: { isPubliclyLinkable: true, name: "SPARTA Sosnová A", slug: "a-tym" },
       venue: { city: "Sosnová", name: "Hřiště" },
     });
     expect(JSON.stringify(dto)).not.toMatch(/[0-9a-f]{8}-[0-9a-f-]{27}/i);
@@ -149,20 +171,36 @@ describe("toPublicMatchPresentationDto", () => {
 });
 
 describe("getPublicMatchOverviewAt", () => {
-  it("loads bounded upcoming matches and latest result with injected time", async () => {
+  it("loads bounded upcoming matches and recent results with injected time", async () => {
     const readMatches = vi.fn(async (input: unknown) => {
       const filters = input as { status?: "played" | "scheduled"; pageSize: number };
-      const item =
+      const items =
         filters.status === "played"
-          ? match({
-              awayScore: 0,
-              homeScore: 1,
-              result: "win",
-              scoreLabel: "1:0",
-              status: "played",
-            })
-          : match({ status: "postponed" });
-      return { items: [item], page: 1, pageSize: filters.pageSize, total: 1, totalPages: 1 };
+          ? [
+              match({
+                awayScore: 0,
+                homeScore: 1,
+                result: "win",
+                scoreLabel: "1:0",
+                status: "played",
+              }),
+              match({
+                awayScore: 2,
+                homeScore: 2,
+                result: "draw",
+                scoreLabel: "2:2",
+                slug: "dalsi-zapas",
+                status: "played",
+              }),
+            ]
+          : [match({ status: "postponed" })];
+      return {
+        items,
+        page: 1,
+        pageSize: filters.pageSize,
+        total: items.length,
+        totalPages: 1,
+      };
     });
 
     const result = await getPublicMatchOverviewAt("2026-09-27T12:00:00Z", readMatches);
@@ -175,7 +213,7 @@ describe("getPublicMatchOverviewAt", () => {
     });
     expect(readMatches).toHaveBeenNthCalledWith(2, {
       page: 1,
-      pageSize: 1,
+      pageSize: 5,
       sortDirection: "desc",
       status: "played",
       to: "2026-09-27T12:00:00Z",
@@ -184,9 +222,9 @@ describe("getPublicMatchOverviewAt", () => {
       status: "ready",
       data: [{ status: "postponed" }],
     });
-    expect(result.latestResult).toMatchObject({
+    expect(result.recentResults).toMatchObject({
       status: "ready",
-      data: { score: { away: 0, home: 1 } },
+      data: [{ score: { away: 0, home: 1 } }, { score: { away: 2, home: 2 } }],
     });
   });
 
@@ -207,9 +245,9 @@ describe("getPublicMatchOverviewAt", () => {
     const result = await getPublicMatchOverviewAt("2026-09-27T12:00:00Z", readMatches);
 
     expect(result.upcomingMatches).toEqual({ status: "error" });
-    expect(result.latestResult).toMatchObject({
+    expect(result.recentResults).toMatchObject({
       status: "ready",
-      data: { score: { away: 0, home: 1 } },
+      data: [{ score: { away: 0, home: 1 } }],
     });
   });
 });

@@ -109,35 +109,31 @@ function MatchCard({ match }: { match: PublicMatchPresentationDto }) {
   );
 }
 
-function MatchSection({
-  heading,
+function RecentResultsSection({
   section,
-  type,
 }: {
-  heading: string;
-  section: PublicMatchSection<PublicMatchPresentationDto | null>;
-  type: "latest-result" | "next-match";
+  section: PublicMatchSection<readonly PublicMatchPresentationDto[]>;
 }) {
   return (
-    <section aria-labelledby={`${type}-heading`} className={styles.matchSection}>
-      <h2 id={`${type}-heading`}>{heading}</h2>
+    <section aria-labelledby="recent-results-heading" className={styles.matchSection}>
+      <h2 id="recent-results-heading">Poslední výsledky</h2>
       {section.status === "error" ? (
         <ErrorState
           title="Zápasová data jsou dočasně nedostupná"
           message="Zkuste stránku načíst později."
         />
-      ) : section.data ? (
-        <MatchCard match={section.data} />
+      ) : section.data.length > 0 ? (
+        <ul className={styles.archiveList}>
+          {section.data.map((match) => (
+            <li key={match.slug}>
+              <MatchCard match={match} />
+            </li>
+          ))}
+        </ul>
       ) : (
         <EmptyState
-          title={
-            type === "next-match" ? "Další termín není zveřejněn" : "Výsledek není k dispozici"
-          }
-          message={
-            type === "next-match"
-              ? "Ověřený termín dalšího zápasu zde zveřejníme, jakmile bude k dispozici."
-              : "Ověřený výsledek posledního zápasu zatím není dostupný."
-          }
+          title="Výsledek není k dispozici"
+          message="Ověřené výsledky posledních zápasů zatím nejsou dostupné."
         />
       )}
     </section>
@@ -150,7 +146,7 @@ export function MatchesContent({ state }: { state: PublicMatchOverview }) {
       <header className={styles.heading}>
         <p className={styles.eyebrow}>SPARTA Sosnová</p>
         <h1>Zápasy</h1>
-        <p className={styles.lead}>Nadcházející program a poslední ověřený výsledek klubu.</p>
+        <p className={styles.lead}>Nadcházející program a poslední ověřené výsledky klubu.</p>
       </header>
       <div className={styles.matchGrid}>
         <section aria-labelledby="upcoming-matches-heading" className={styles.matchSection}>
@@ -175,11 +171,7 @@ export function MatchesContent({ state }: { state: PublicMatchOverview }) {
             />
           )}
         </section>
-        <MatchSection
-          heading="Poslední výsledek"
-          section={state.latestResult}
-          type="latest-result"
-        />
+        <RecentResultsSection section={state.recentResults} />
       </div>
       <Link className={styles.detailLink} href="/zapasy/archiv">
         Archiv zápasů
@@ -305,15 +297,25 @@ export function MatchDetailContent({
               <dd>{[match.venue.name, match.venue.city].filter(Boolean).join(", ")}</dd>
             </div>
           ) : null}
+          {match.publicNote ? (
+            <div>
+              <dt>Informace</dt>
+              <dd>{match.publicNote}</dd>
+            </div>
+          ) : null}
           <div>
             <dt>Tým</dt>
             <dd>
-              <Link
-                className={styles.detailLink}
-                href={`/tymy/${encodeURIComponent(match.team.slug)}`}
-              >
-                {match.team.name}
-              </Link>
+              {match.team.isPubliclyLinkable ? (
+                <Link
+                  className={styles.detailLink}
+                  href={`/tymy/${encodeURIComponent(match.team.slug)}`}
+                >
+                  {match.team.name}
+                </Link>
+              ) : (
+                match.team.name
+              )}
             </dd>
           </div>
         </dl>

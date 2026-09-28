@@ -36,9 +36,10 @@ export type PublicMatchDetailState =
 export type PublicMatchSection<T> =
   Readonly<{ data: T; status: "ready" }> | Readonly<{ status: "error" }>;
 export const PUBLIC_MATCH_UPCOMING_PAGE_SIZE = 20;
+export const PUBLIC_MATCH_RECENT_RESULTS_PAGE_SIZE = 5;
 
 export type PublicMatchOverview = Readonly<{
-  latestResult: PublicMatchSection<PublicMatchPresentationDto | null>;
+  recentResults: PublicMatchSection<readonly PublicMatchPresentationDto[]>;
   upcomingMatches: PublicMatchSection<readonly PublicMatchPresentationDto[]>;
 }>;
 
@@ -107,7 +108,7 @@ export async function getPublicMatchOverviewAt(
   readMatches: PublicMatchReader = getPublicMatches,
 ): Promise<PublicMatchOverview> {
   const nowIso = parseApplicationInput(isoDateTimeSchema, now);
-  const [upcomingMatches, latestResult] = await Promise.all([
+  const [upcomingMatches, recentResults] = await Promise.all([
     readMatchSection<readonly PublicMatchPresentationDto[]>(async () => {
       const result = await readMatches({
         from: nowIso,
@@ -117,19 +118,19 @@ export async function getPublicMatchOverviewAt(
       });
       return result.items.map(toPublicMatchPresentationDto);
     }),
-    readMatchSection(async () => {
+    readMatchSection<readonly PublicMatchPresentationDto[]>(async () => {
       const result = await readMatches({
         page: 1,
-        pageSize: 1,
+        pageSize: PUBLIC_MATCH_RECENT_RESULTS_PAGE_SIZE,
         sortDirection: "desc",
         status: "played",
         to: nowIso,
       });
-      return result.items[0] ? toPublicMatchPresentationDto(result.items[0]) : null;
+      return result.items.map(toPublicMatchPresentationDto);
     }),
   ]);
 
-  return { latestResult, upcomingMatches };
+  return { recentResults, upcomingMatches };
 }
 
 export function mapPublicMatchPresentationPage(

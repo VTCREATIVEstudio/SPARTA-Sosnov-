@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 
 import { ActionLink } from "@/components/ui/action";
@@ -53,21 +54,27 @@ function MatchPanel({
   const match = section.data;
 
   return (
-    <article className={styles.matchCard}>
-      <p className={styles.eyebrow}>{label}</p>
-      <p className={styles.competition}>{match.competitionName}</p>
-      <div className={styles.scoreLine} aria-label={`${match.homeTeam} proti ${match.awayTeam}`}>
-        <strong>{match.homeTeam}</strong>
-        <span className={styles.score} aria-label={match.scoreLabel ?? "čas utkání"}>
-          {match.scoreLabel ?? "vs."}
-        </span>
-        <strong>{match.awayTeam}</strong>
-      </div>
-      <p className={styles.matchMeta}>
-        <time dateTime={match.kickoffAt}>{formatDateTime(match.kickoffAt)}</time>
-        {match.venue ? ` · ${match.venue.name}` : null}
-      </p>
-    </article>
+    <Link
+      aria-label={`Detail zápasu ${match.homeTeam} – ${match.awayTeam}`}
+      className={styles.matchCardLink}
+      href={`/zapasy/${encodeURIComponent(match.slug)}`}
+    >
+      <article className={styles.matchCard}>
+        <p className={styles.eyebrow}>{label}</p>
+        <p className={styles.competition}>{match.competitionName}</p>
+        <div className={styles.scoreLine} aria-label={`${match.homeTeam} proti ${match.awayTeam}`}>
+          <strong>{match.homeTeam}</strong>
+          <span className={styles.score} aria-label={match.scoreLabel ?? "čas utkání"}>
+            {match.scoreLabel ?? "vs."}
+          </span>
+          <strong>{match.awayTeam}</strong>
+        </div>
+        <p className={styles.matchMeta}>
+          <time dateTime={match.kickoffAt}>{formatDateTime(match.kickoffAt)}</time>
+          {match.venue ? ` · ${match.venue.name}` : null}
+        </p>
+      </article>
+    </Link>
   );
 }
 

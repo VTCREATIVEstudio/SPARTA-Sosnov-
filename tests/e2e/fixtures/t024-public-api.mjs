@@ -25,6 +25,7 @@ function fixtureMatch({ index, kickoffAt, slug, status, clubSide = "home", longT
     slug,
     status,
     team_id: uuid(4),
+    team_is_publicly_linkable: true,
     team_name: "SPARTA Sosnová A",
     team_season_id: uuid(3),
     team_season_name_override: null,

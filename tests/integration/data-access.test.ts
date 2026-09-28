@@ -121,6 +121,7 @@ describe("data-access integration contracts", () => {
             slug: "testovaci-zapas",
             status: "played",
             team_id: "22222222-2222-4222-8222-222222222222",
+            team_is_publicly_linkable: true,
             team_name: "SPARTA Sosnová A",
             team_season_id: "33333333-3333-4333-8333-333333333333",
             team_season_name_override: null,
@@ -161,6 +162,7 @@ describe("data-access integration contracts", () => {
       result: "win",
       season: { name: "2026/27", slug: "2026-27" },
       scoreLabel: "2:1",
+      teamIsPubliclyLinkable: true,
     });
     expect(result.items[0]).not.toHaveProperty("created_at");
   });

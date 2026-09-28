@@ -27,6 +27,7 @@ function match(status: PublicMatchDto["status"] = "scheduled"): PublicMatchDto {
     slug: "sparta-sosnova-souper",
     status,
     teamId: "22222222-2222-4222-8222-222222222222",
+    teamIsPubliclyLinkable: true,
     teamSeasonId: "33333333-3333-4333-8333-333333333333",
     teamSlug: "a-tym",
     venue: { city: "Sosnová", id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", name: "Hřiště" },

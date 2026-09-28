@@ -109,6 +109,12 @@
   padding: var(--space-6);
 }
 
+.matchCardLink {
+  color: inherit;
+  display: block;
+  text-decoration: none;
+}
+
 .competition,
 .cardMeta,
 .matchMeta,

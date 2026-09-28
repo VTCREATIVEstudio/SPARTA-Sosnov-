@@ -3,7 +3,9 @@ import type { ImageProps } from "next/image";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { HomepageContent } from "@/components/homepage/homepage-content";
+import type { PublicMatchDto } from "@/data-access/matches";
 import type { HomepageData } from "@/features/homepage/homepage-data";
+import { createMatchPresentation } from "@/features/matches/match-presentation";
 
 vi.mock("next/image", async () => {
   const { createElement } = await import("react");
@@ -62,6 +64,37 @@ const baseData: HomepageData = {
     socialLinks: [],
   },
 };
+
+function publicMatch(slug: string, status: "played" | "scheduled"): PublicMatchDto {
+  const presentation = createMatchPresentation({
+    awayScore: status === "played" ? 1 : null,
+    clubSide: "home",
+    clubTeamName: "SPARTA Sosnová A",
+    homeScore: status === "played" ? 2 : null,
+    opponentName: "Soupeř FC",
+    status,
+  });
+
+  return {
+    ...presentation,
+    competitionEditionId: "55555555-5555-4555-8555-555555555555",
+    competitionName: "Okresní přebor",
+    halftimeAwayScore: null,
+    halftimeHomeScore: null,
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    kickoffAt: "2026-09-28T15:00:00Z",
+    opponentId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    publicNote: null,
+    season: null,
+    slug,
+    status,
+    teamId: "22222222-2222-4222-8222-222222222222",
+    teamIsPubliclyLinkable: true,
+    teamSeasonId: "33333333-3333-4333-8333-333333333333",
+    teamSlug: "a-tym",
+    venue: null,
+  };
+}
 
 describe("veřejná homepage", () => {
   it("zobrazí schválený hero a věcné české empty stavy", () => {
@@ -139,6 +172,27 @@ describe("veřejná homepage", () => {
       "noopener noreferrer",
     );
     expect(screen.queryByRole("link", { name: /VT CREATIVE/ })).not.toBeInTheDocument();
+  });
+
+  it("links the next match and latest result cards to their public details", () => {
+    render(
+      <HomepageContent
+        data={{
+          ...baseData,
+          nextMatch: { data: publicMatch("nasledujici-zapas", "scheduled"), status: "ready" },
+          latestResult: { data: publicMatch("posledni-vysledek", "played"), status: "ready" },
+        }}
+      />,
+    );
+
+    expect(
+      screen.getAllByRole("link", { name: "Detail zápasu SPARTA Sosnová A – Soupeř FC" }),
+    ).toHaveLength(2);
+    expect(
+      screen
+        .getAllByRole("link", { name: "Detail zápasu SPARTA Sosnová A – Soupeř FC" })
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["/zapasy/nasledujici-zapas", "/zapasy/posledni-vysledek"]);
   });
 
   it("izoluje chybu novinek a zachová ostatní dostupné sekce", () => {

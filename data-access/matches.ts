@@ -70,6 +70,7 @@ const publicMatchRecordSchema = z
     slug: matchSlugSchema,
     status: matchStatusSchema,
     team_id: uuidSchema,
+    team_is_publicly_linkable: z.boolean(),
     team_name: z.string().min(1),
     team_season_id: uuidSchema,
     team_season_name_override: z.string().nullable(),
@@ -109,6 +110,7 @@ export type PublicMatchDto = Readonly<{
   slug: string;
   status: MatchStatus;
   teamId: string;
+  teamIsPubliclyLinkable: boolean;
   teamSeasonId: string;
   teamSlug: string;
   venue: Readonly<{ city: string | null; id: string; name: string }> | null;
@@ -150,6 +152,7 @@ export function toPublicMatchDto(record: z.infer<typeof publicMatchRecordSchema>
     slug: record.slug,
     status: record.status,
     teamId: record.team_id,
+    teamIsPubliclyLinkable: record.team_is_publicly_linkable,
     teamSeasonId: record.team_season_id,
     teamSlug: record.team_slug,
     venue:

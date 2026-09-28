@@ -8,8 +8,8 @@
 Zpřístupnit veřejný program a výsledky zápasů nad jediným autoritativním
 modelem `matches`:
 
-- `/zapasy` — omezený seznam všech nadcházejících veřejných zápasů a poslední
-  ověřený výsledek;
+- `/zapasy` — omezený seznam všech nadcházejících veřejných zápasů a posledních
+  ověřených výsledků;
 - `/zapasy/[match-slug]` — detail jednoho veřejného zápasu;
 - `/zapasy/archiv` — historické zápasy se server-side stránkováním.
 
@@ -25,6 +25,10 @@ zdroj výsledků ani duplicitní sportovní model.
 - Omezené a deterministicky řazené dotazy, 300s cache a explicitní cache tags.
 - Route-specific metadata, canonical, indexace/sitemap podle ověřené veřejné
   dostupnosti a skutečných dat.
+- Nejvýše 5 posledních výsledků v oddělené sekci a odkazy z veřejných match
+  panelů na detail zápasu.
+- Veřejná poznámka pouze v detailu; veřejný odkaz na tým pouze tehdy, pokud jeho
+  stránka existuje pro aktuální aktivní týmovou sezonu.
 - Cílené unit, data-access, component a Playwright testy pro stavy, SEO,
   přístupnost a responzivitu.
 
@@ -34,7 +38,12 @@ CMS, administrace a editace zápasů; změny RLS politik a seed; tabulka,
 statistiky hráčů, sestavy, match events, galerie či články; externí sportovní
 API; nové dependencies; kontaktní formulář a analytics. Pro zachování historie
 je výslovně schválená jedna úzce omezená DB migrace: anonymní read RPC a check
-constraint rezervovaného match slugu. RLS tabulkové politiky se nerozšiřují.
+constraint rezervovaného match slugu. Migrace před omezením přejmenuje případný
+existující slug `archiv` na `zapas-<32 hex znaků UUID>` s deterministickým
+číselným suffixem pouze při kolizi. Zápas ani jeho data nemaže. Původní URL
+`/zapasy/archiv` nelze přesměrovat na detail, protože ji obsazuje statická routa
+archivu; dotčený zápas zůstává dostupný pod novým slugem v seznamu/archivu.
+RLS tabulkové politiky se nerozšiřují.
 
 ## Znovupoužitelná architektura
 
@@ -44,7 +53,8 @@ constraint rezervovaného match slugu. RLS tabulkové politiky se nerozšiřují
 - `features/matches/match-presentation.ts`: `MatchPresentation` a
   `createMatchPresentation()`.
 - `features/matches/match-public-presentation.ts`: veřejné prezentační DTO bez
-  UUID, `clubSide`, interních ID, `public_note` a databázového payloadu.
+  UUID, `clubSide`, interních ID a databázového payloadu; přenáší pouze
+  `public_note` jako veřejnou poznámku zápasu.
 - `features/matches/matches-data.ts` a `matches-cache.ts`: server-only
   orchestrace, deterministické časové vstupy a 300s cache základ.
 - Anonymní cookie-free Supabase client, existující RLS, public shell, UI stavy,
@@ -106,8 +116,8 @@ zápas s tímto slugem.
 - Cache revaliduje po 300 sekundách, s explicitními klíči a tagy pro zápasy,
   soutěže a týmové sezony.
 - Přehled přijímá deterministický `now` vstup; načítá nejvýše 20 budoucích
-  zápasů bez status filtru (včetně odložených a zrušených) a poslední výsledek
-  paralelně.
+  zápasů bez status filtru (včetně odložených a zrušených) a nejvýše 5 posledních
+  výsledků paralelně.
 - Každý list má validované stránkování a stabilní pořadí. Archiv nepoužívá
   neomezené načtení ani klientskou paginaci.
 - Používá se současný projektový `unstable_cache` 300s vzor. Lokální Next.js
@@ -149,7 +159,7 @@ zápas s tímto slugem.
 
 ## Acceptance criteria
 
-- [x] Všechny tři routy používají existující server-only veřejný datový model.
+- [x] Všechny tři routy používají server-only veřejný datový model.
 - [x] UI používá výhradně `MatchPresentation` výsledné home/away a score.
 - [x] Prezentační DTO neobsahuje UUID ani neveřejné databázové hodnoty.
 - [x] Skóre je zobrazeno jen pro validní `played`; jiné statusy mají `null`.
@@ -164,7 +174,10 @@ zápas s tímto slugem.
 - [x] SEO metadata, canonical, sitemap a indexace jsou ověřené na routách.
 - [x] 320/390/768/1440 px, keyboard/focus, touch targety, dlouhé texty a overflow
   projdou cíleným QA.
-- [x] Nevznikla migrace, změna RLS/seed, nová dependency ani scope mimo ticket.
+- [x] T024 obsahuje databázovou migraci pro omezený veřejný read model,
+  rezervovaný slug a bezpečné přejmenování případného staršího `archiv` slugu.
+- [x] Před aplikačním rolloutem musí být databázová migrace nasazena a její
+  výsledek ověřen; tabulkové RLS politiky a seed se nemění.
 
 ## Testovací plán
 

@@ -68,9 +68,13 @@ accessibility. Databáze, RLS, seed ani dependencies se nezměnily. Detail a
 acceptance evidence jsou v `docs/T023_PUBLIC_PLAYERS.md`.
 
 T024 zpřístupní `/zapasy`, `/zapasy/[match-slug]` a stránkovaný
-`/zapasy/archiv` nad stávajícím `matches` modelem bez změny DB/RLS/seed.
-Bezpečný veřejný prezentační kontrakt, scope a acceptance criteria jsou v
-`docs/T024_PUBLIC_MATCHES.md`.
+`/zapasy/archiv` nad autoritativním `matches` modelem. Pro bezpečný historický
+veřejný read model a rezervaci statického slugu obsahuje databázovou migraci,
+která musí být nasazena před aplikačním rolloutem. Migrace zachovává případný
+starší zápas se slugem `archiv` pod deterministickým novým slugem; změnu URL
+popisuje `docs/T024_PUBLIC_MATCHES.md`. Tabulkové RLS politiky ani seed se
+nemění. Bezpečný veřejný prezentační kontrakt, scope a acceptance criteria jsou
+v `docs/T024_PUBLIC_MATCHES.md`.
 
 ## F2 acceptance evidence
 

@@ -32,7 +32,7 @@ beforeEach(() => {
 describe("public matches cache state", () => {
   it("returns safe unavailable states without public Supabase configuration", async () => {
     await expect(getCachedPublicMatchOverview()).resolves.toEqual({
-      latestResult: { status: "error" },
+      recentResults: { status: "error" },
       upcomingMatches: { status: "error" },
     });
     await expect(getPublicMatchState("sparta-sosnova-souper")).resolves.toEqual({

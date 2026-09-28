@@ -23,11 +23,12 @@ const makeMatch = (
   halftimeScore: null,
   home: { isClub: true, name: "SPARTA Sosnová A" },
   kickoffAt: "2026-09-28T15:00:00Z",
+  publicNote: null,
   score: null,
   season: { name: "2026/27", slug: "2026-27" },
   slug: "sparta-sosnova-souper",
   status: "scheduled",
-  team: { name: "SPARTA Sosnová A", slug: "a-tym" },
+  team: { isPubliclyLinkable: true, name: "SPARTA Sosnová A", slug: "a-tym" },
   venue: { city: "Sosnová", name: "Hřiště" },
   ...overrides,
 });
@@ -45,8 +46,14 @@ describe("matches content", () => {
       slug: "sparta-sosnova-tj-dlouhy-nazev",
       status: "played",
     });
+    const olderResult = makeMatch({
+      away: { isClub: false, name: "TJ Starší" },
+      score: { away: 0, home: 2 },
+      slug: "sparta-sosnova-tj-starsi",
+      status: "played",
+    });
     const state: PublicMatchOverview = {
-      latestResult: ready(latestResult),
+      recentResults: ready([latestResult, olderResult]),
       upcomingMatches: ready([nextMatch]),
     };
 
@@ -54,15 +61,16 @@ describe("matches content", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Zápasy" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Nadcházející zápasy" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Poslední výsledek" })).toBeInTheDocument();
-    expect(screen.getByText("Okresní přebor")).toBeInTheDocument();
-    expect(screen.getAllByText("2026/27")).toHaveLength(2);
-    expect(screen.getAllByText("Hřiště, Sosnová")).toHaveLength(2);
+    expect(screen.getByRole("heading", { name: "Poslední výsledky" })).toBeInTheDocument();
+    expect(screen.getAllByText("Okresní přebor")).toHaveLength(2);
+    expect(screen.getAllByText("2026/27")).toHaveLength(3);
+    expect(screen.getAllByText("Hřiště, Sosnová")).toHaveLength(3);
     expect(screen.getByText("3:1").closest("p")).toHaveAttribute("aria-label", "Skóre 3:1");
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/",
       "/zapasy/sparta-sosnova-souper",
       "/zapasy/sparta-sosnova-tj-dlouhy-nazev",
+      "/zapasy/sparta-sosnova-tj-starsi",
       "/zapasy/archiv",
     ]);
     expect(
@@ -119,6 +127,21 @@ describe("matches content", () => {
     expect(screen.getByText("Poločas").parentElement).toHaveTextContent("1:0");
   });
 
+  it("shows only an active public team as a team link and includes public notes", () => {
+    const match = makeMatch({
+      publicNote: " Výkop byl přesunut na 18:00. ",
+      team: { isPubliclyLinkable: false, name: "SPARTA Sosnová A", slug: "a-tym" },
+    });
+
+    render(<MatchDetailContent state={{ data: match, status: "ready" }} />);
+
+    expect(screen.getByText("Informace").parentElement).toHaveTextContent(
+      "Výkop byl přesunut na 18:00.",
+    );
+    expect(screen.getAllByText("SPARTA Sosnová A")).toHaveLength(2);
+    expect(screen.queryByRole("link", { name: "SPARTA Sosnová A" })).not.toBeInTheDocument();
+  });
+
   it("shows safe temporary error UI without displaying technical details", () => {
     render(<MatchDetailContent state={{ status: "error" }} />);
 
@@ -151,7 +174,7 @@ describe("matches content", () => {
 
   it("renders a truthful empty state for one section while the other remains available", () => {
     const state: PublicMatchOverview = {
-      latestResult: ready(null),
+      recentResults: ready([]),
       upcomingMatches: ready([makeMatch()]),
     };
 
@@ -167,7 +190,7 @@ describe("matches content", () => {
 
   it("shows safe independent errors and empty states without inventing matches", () => {
     const state: PublicMatchOverview = {
-      latestResult: { status: "error" },
+      recentResults: { status: "error" },
       upcomingMatches: ready([]),
     };
 
@@ -179,7 +202,7 @@ describe("matches content", () => {
   });
 
   it("renders empty states for both sections when there are no public matches", () => {
-    render(<MatchesContent state={{ latestResult: ready(null), upcomingMatches: ready([]) }} />);
+    render(<MatchesContent state={{ recentResults: ready([]), upcomingMatches: ready([]) }} />);
 
     expect(screen.getByText("Další termín není zveřejněn")).toBeInTheDocument();
     expect(screen.getByText("Výsledek není k dispozici")).toBeInTheDocument();

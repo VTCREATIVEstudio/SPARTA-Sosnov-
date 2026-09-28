@@ -21,7 +21,7 @@ import sitemap from "@/app/sitemap";
 
 beforeEach(() => {
   mocks.matches.mockResolvedValue({
-    latestResult: { status: "ready", data: null },
+    recentResults: { status: "ready", data: [] },
     upcomingMatches: { status: "ready", data: [] },
   });
 });
@@ -29,7 +29,7 @@ beforeEach(() => {
 describe("matches sitemap entry", () => {
   it("includes only the matches landing page when a real match exists", async () => {
     mocks.matches.mockResolvedValue({
-      latestResult: { status: "ready", data: null },
+      recentResults: { status: "ready", data: [] },
       upcomingMatches: {
         status: "ready",
         data: [{ slug: "sparta-sosnova-souper" }],
