@@ -17,7 +17,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: "npm run dev -- --hostname 127.0.0.1 --port 3000",
+      command: "node scripts/start-t024-dev.mjs",
       url: "http://127.0.0.1:3000/foundation",
       reuseExistingServer: false,
       env: {

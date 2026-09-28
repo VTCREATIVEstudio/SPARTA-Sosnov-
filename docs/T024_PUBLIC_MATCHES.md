@@ -232,8 +232,9 @@ zápas s tímto slugem.
   zpřístupňuje i budoucí odložené a zrušené zápasy.
 - P2: detail zobrazuje validní poločasové skóre, pokud je zápas odehraný a obě
   hodnoty jsou k dispozici.
-- P2: T024 fixture používá standardní `.next` adresář bez náhodného `distDir`,
-  takže testovací běh negeneruje stále nové položky v `tsconfig.json`.
+- P2: T024 fixture před startem smaže sdílený `.next` výstup vytvořený předchozím
+  CI buildem, aby test nečetl jeho zastaralou cache. Pomocný startovací proces
+  po skončení obnoví původní soubory generovaných typů.
 - Verze veřejných match cache jsou zvýšeny, aby starý serializovaný tvar
   `nextMatch` nemohl po této změně vyvolat chybu v overview ani sitemap.
 - CI run `36423208320` je ověřen jako SUCCESS včetně obou dedikovaných T024 E2E
