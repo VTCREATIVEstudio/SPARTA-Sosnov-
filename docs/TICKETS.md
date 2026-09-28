@@ -43,7 +43,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T022 | Security | Next.js 16.3.3 a sharp 0.35.4 — bezpečnostní patch | DONE |
 | T023 | F4-E | Veřejné hráčské stránky | DONE |
 | T024 | F4-F | Veřejné zápasové stránky | DONE |
-| T025 | F4-G | Veřejná tabulka a statistiky | BLOCKED |
+| T025 | F4-G | Veřejná tabulka a statistiky | READY |
 
 T020 bylo přes PR #16 po explicitním schválení vlastníka squash-mergeováno jako
 `289a66a`; finální PR CI `35399090253` a post-merge CI `35399629897` na přesném
@@ -100,12 +100,15 @@ a výslovném souhlasu vlastníka dokončeno přes PR #23.
 
 ## Stav po T024 a další pořadí
 
-- Dalším plánovaným krokem je F5 **CMS foundation**. T026 veřejné novinky nesmí
-  předbíhat autentizaci, serverovou autorizaci/capability guard, bezpečný
-  článkový kontrakt a schválený renderer strukturovaného obsahu.
-- T025 `/tabulka` a `/statistiky` je **BLOCKED**, dokud nebude samostatně
-  rozhodnut autoritativní zdroj statistik. Implementace nesmí vyrábět ani
-  odvozovat neověřená čísla.
+- Pokračujeme dokončením F4 **Public MVP**. CMS/admin, upload UI, kontaktní
+  formulář a analytika zůstávají odloženy až po public MVP launchi.
+- T025 je **READY** se schváleným datovým kontraktem: `standing_entries.position`
+  je autoritativní pořadí, `standing_entries.points` jsou oficiální body a
+  `goal_difference` generuje DB jako `goals_for - goals_against`. Tabulka se
+  nesmí rekonstruovat z `matches`.
+- Statistiky se zobrazí pouze z ověřeného autoritativního zdroje; pokud není k
+  dispozici, `/statistiky` zobrazí pravdivý empty state. Nový statistický model
+  vyžaduje samostatné schválení.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se
   nepřidává; budoucí T026 smí využít pouze existující vazby článku na tým a
   zápas. Galerie–článek je odložena jako budoucí rozšíření.
