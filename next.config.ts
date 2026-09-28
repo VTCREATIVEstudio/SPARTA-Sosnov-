@@ -28,6 +28,7 @@ const allowLoopbackImagesInDevelopment =
   );
 
 const nextConfig: NextConfig = {
+  distDir: process.env.SPARTA_T024_NEXT_DIST_DIR ?? ".next",
   redirects() {
     return [{ source: "/klub/kontakt", destination: "/kontakt", permanent: true }];
   },
