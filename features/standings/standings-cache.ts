@@ -45,17 +45,22 @@ export const getPublicStandingsState = cache(async (competitionSlug?: unknown) =
   });
 });
 
-export const hasPublicStandingsForSitemap = cache(async () => {
-  if (!hasPublicSupabaseEnvironment()) return false;
+export const getPublicStandingsSitemapSlugs = cache(async () => {
+  if (!hasPublicSupabaseEnvironment()) return [] as string[];
 
   try {
     const context = await getStandingsContext();
-    const editions = await Promise.all(
-      context.editions.map((edition) => getStandingsRows(edition.id)),
+    const editionsWithRows = await Promise.all(
+      context.editions.map(async (edition) => ({
+        hasRows: (await getStandingsRows(edition.id)).length > 0,
+        slug: edition.slug,
+      })),
     );
-    return editions.some((rows) => rows.length > 0);
+    return [
+      ...new Set(editionsWithRows.filter((edition) => edition.hasRows).map(({ slug }) => slug)),
+    ];
   } catch {
-    return false;
+    return [] as string[];
   }
 });
 

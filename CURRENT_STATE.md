@@ -23,9 +23,9 @@
   finálním PR CI i post-merge CI; schválené T018 a T024 databázové změny jsou
   vzdáleně nasazené a ověřené.
 - Pokračujeme dokončením F4 **Public MVP**. T025 `/tabulka` a `/statistiky` je
-  **PLANNING**; kompletní specifikace s cílem, scope, acceptance criteria a
-  required gates zatím nebyla vytvořena a schválena vlastníkem. CMS/admin, upload
-  UI, kontaktní formulář a analytika zůstávají odloženy až po public MVP launchi.
+  **IN PROGRESS** na feature větvi podle schváleného zadání; stav PR a ověření je
+  veden v `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`. CMS/admin, upload UI,
+  kontaktní formulář a analytika zůstávají odloženy až po public MVP launchi.
 - T025 používá `standing_entries.position` jako autoritativní pořadí a
   `standing_entries.points` jako oficiální body. `goal_difference` generuje DB
   jako `goals_for - goals_against`; tabulka se nesmí rekonstruovat z `matches`.

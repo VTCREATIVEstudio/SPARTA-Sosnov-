@@ -7,17 +7,17 @@ import { getPublicTeamsState } from "@/features/teams/teams-cache";
 import { getPublicPlayersState } from "@/features/players/players-cache";
 import { getCachedPublicMatchOverview } from "@/features/matches/matches-cache";
 import { hasPublicMatchContent } from "@/features/matches/matches-seo";
-import { hasPublicStandingsForSitemap } from "@/features/standings/standings-cache";
+import { getPublicStandingsSitemapSlugs } from "@/features/standings/standings-cache";
 
 export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [settings, teams, players, matches, hasStandings] = await Promise.all([
+  const [settings, teams, players, matches, standingsSlugs] = await Promise.all([
     getClubSettings(),
     getPublicTeamsState(),
     getPublicPlayersState(),
     getCachedPublicMatchOverview(),
-    hasPublicStandingsForSitemap(),
+    getPublicStandingsSitemapSlugs(),
   ]);
   const hasSettings = settings.status === "ready";
   const about = hasSettings ? null : await getClubAbout();
@@ -37,15 +37,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           },
         ]
       : []),
-    ...(hasStandings
-      ? [
-          {
-            changeFrequency: "weekly" as const,
-            priority: 0.7,
-            url: new URL("/tabulka", getSiteUrl()).toString(),
-          },
-        ]
-      : []),
+    ...standingsSlugs.map((slug) => ({
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+      url: new URL(`/tabulka?soutez=${encodeURIComponent(slug)}`, getSiteUrl()).toString(),
+    })),
     ...(hasSettings || hasAbout
       ? [
           {

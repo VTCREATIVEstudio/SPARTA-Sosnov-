@@ -39,7 +39,7 @@ vi.mock("@/features/standings/standings-data", () => ({
 import {
   getPublicStandingsState,
   getPublicStatisticsState,
-  hasPublicStandingsForSitemap,
+  getPublicStandingsSitemapSlugs,
 } from "@/features/standings/standings-cache";
 
 const edition = {
@@ -127,10 +127,19 @@ describe("public standings cache boundary", () => {
     expect(mocks.cacheEntries[1].size).toBe(0);
   });
 
-  it("reports a published table for the sitemap when any relevant edition has rows", async () => {
-    mocks.rows.mockResolvedValue([{ position: 1 }]);
+  it("returns only populated competition slugs for sitemap entries", async () => {
+    const anotherEdition = {
+      ...edition,
+      id: "22222222-2222-4222-8222-222222222222",
+      slug: "soutez-b",
+    };
+    mocks.context.mockResolvedValue({ editions: [edition, anotherEdition], teamSeasonIds: [] });
+    mocks.rows.mockImplementation(async (editionId: string) =>
+      editionId === anotherEdition.id ? [{ position: 1 }] : [],
+    );
 
-    await expect(hasPublicStandingsForSitemap()).resolves.toBe(true);
+    await expect(getPublicStandingsSitemapSlugs()).resolves.toEqual(["soutez-b"]);
     expect(mocks.rows).toHaveBeenCalledWith(edition.id);
+    expect(mocks.rows).toHaveBeenCalledWith(anotherEdition.id);
   });
 });

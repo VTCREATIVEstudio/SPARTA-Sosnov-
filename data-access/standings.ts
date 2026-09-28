@@ -128,9 +128,17 @@ export async function getPublicStandings(input: unknown) {
     throw createDataAccessError("standings.list_public", error);
   }
 
+  const selectedRows = parseDatabaseResponse(z.unknown().array(), data, "standings.list_public");
+  const visibleRows = selectedRows.filter((row) => {
+    if (typeof row !== "object" || row === null || Array.isArray(row)) return true;
+    const relations = row as Record<string, unknown>;
+    // RLS can hide an archived opponent embedded in an otherwise public standing row.
+    // The DB check guarantees exactly one FK, so both null relations means no safe public name.
+    return !(relations.team_season === null && relations.opponent === null);
+  });
   const records = parseDatabaseResponse(
     standingRecordSchema.array(),
-    data,
+    visibleRows,
     "standings.list_public",
   );
   const total = parseDatabaseResponse(
@@ -139,5 +147,9 @@ export async function getPublicStandings(input: unknown) {
     "standings.count_public",
   );
 
-  return createPaginatedResult(records.map(toPublicStandingDto), total, filters);
+  return createPaginatedResult(
+    records.map(toPublicStandingDto),
+    Math.max(total - (selectedRows.length - visibleRows.length), 0),
+    filters,
+  );
 }

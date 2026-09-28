@@ -51,7 +51,7 @@ test("published standings render stored public rows in database position order",
   await expect(page.locator("link[rel='canonical']")).toHaveCount(1);
   await expect(page.locator("link[rel='canonical']")).toHaveAttribute(
     "href",
-    "http://127.0.0.1:3000/tabulka",
+    "http://127.0.0.1:3000/tabulka?soutez=t025-fixture-league",
   );
   await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "index, follow");
 });

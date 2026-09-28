@@ -24,8 +24,8 @@ describe("public standings and statistics SEO", () => {
     );
 
     expect(metadata).toMatchObject({
-      alternates: { canonical: "https://sparta.example/tabulka" },
-      openGraph: { url: "https://sparta.example/tabulka" },
+      alternates: { canonical: "https://sparta.example/tabulka?soutez=macron-8-liga" },
+      openGraph: { url: "https://sparta.example/tabulka?soutez=macron-8-liga" },
       robots: { index: true },
     });
     expect(

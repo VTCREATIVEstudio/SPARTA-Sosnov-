@@ -22,8 +22,13 @@ function openGraph(title: string, description: string, canonical: string, siteUr
 }
 
 export function createStandingsMetadata(state: PublicStandingsState, siteUrl: URL): Metadata {
-  const canonical = new URL("/tabulka", siteUrl).toString();
   const ready = state.status === "ready";
+  const canonical = ready
+    ? new URL(
+        `/tabulka?soutez=${encodeURIComponent(state.data.competitionSlug)}`,
+        siteUrl,
+      ).toString()
+    : new URL("/tabulka", siteUrl).toString();
   const title = ready
     ? `Tabulka ${state.data.competitionName} | SPARTA Sosnová`
     : "Tabulka | SPARTA Sosnová";
