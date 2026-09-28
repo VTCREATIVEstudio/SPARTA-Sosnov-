@@ -1,7 +1,4 @@
-import { randomUUID } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
-
-const t024DistDir = `.next/t024-${randomUUID()}`;
 
 export default defineConfig({
   testDir: "./tests/t024-e2e",
@@ -26,7 +23,6 @@ export default defineConfig({
       env: {
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "t024-local-fixture-key",
         NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54330",
-        SPARTA_T024_NEXT_DIST_DIR: t024DistDir,
         SITE_URL: "http://127.0.0.1:3000",
       },
     },

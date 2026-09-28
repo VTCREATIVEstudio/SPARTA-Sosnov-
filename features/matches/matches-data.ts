@@ -1,10 +1,14 @@
 import "server-only";
 
-import { getPublicMatchBySlug, getPublicMatches, type PublicMatchDto } from "@/data-access/matches";
+import {
+  getPublicMatchBySlug,
+  getPublicMatches,
+  matchSlugSchema,
+  type PublicMatchDto,
+} from "@/data-access/matches";
 import {
   isoDateTimeSchema,
   paginationInputSchema,
-  slugSchema,
   type PaginatedResult,
 } from "@/lib/application/contracts";
 import { ApplicationError, parseApplicationInput } from "@/lib/application/errors";
@@ -31,10 +35,11 @@ export type PublicMatchDetailState =
 
 export type PublicMatchSection<T> =
   Readonly<{ data: T; status: "ready" }> | Readonly<{ status: "error" }>;
+export const PUBLIC_MATCH_UPCOMING_PAGE_SIZE = 20;
 
 export type PublicMatchOverview = Readonly<{
   latestResult: PublicMatchSection<PublicMatchPresentationDto | null>;
-  nextMatch: PublicMatchSection<PublicMatchPresentationDto | null>;
+  upcomingMatches: PublicMatchSection<readonly PublicMatchPresentationDto[]>;
 }>;
 
 export type PublicMatchReader = (input: unknown) => Promise<PaginatedResult<PublicMatchDto>>;
@@ -76,7 +81,7 @@ export async function readPublicMatchDetail(
   slug: unknown,
   read: PublicMatchDetailReader = getPublicMatchBySlug,
 ): Promise<PublicMatchDetailState> {
-  const parsedSlug = slugSchema.safeParse(slug);
+  const parsedSlug = matchSlugSchema.safeParse(slug);
   if (!parsedSlug.success) return { status: "not-found" };
 
   try {
@@ -89,9 +94,7 @@ export async function readPublicMatchDetail(
   }
 }
 
-async function readMatchSection(
-  read: () => Promise<PublicMatchPresentationDto | null>,
-): Promise<PublicMatchSection<PublicMatchPresentationDto | null>> {
+async function readMatchSection<T>(read: () => Promise<T>): Promise<PublicMatchSection<T>> {
   try {
     return { data: await read(), status: "ready" };
   } catch {
@@ -104,16 +107,15 @@ export async function getPublicMatchOverviewAt(
   readMatches: PublicMatchReader = getPublicMatches,
 ): Promise<PublicMatchOverview> {
   const nowIso = parseApplicationInput(isoDateTimeSchema, now);
-  const [nextMatch, latestResult] = await Promise.all([
-    readMatchSection(async () => {
+  const [upcomingMatches, latestResult] = await Promise.all([
+    readMatchSection<readonly PublicMatchPresentationDto[]>(async () => {
       const result = await readMatches({
         from: nowIso,
         page: 1,
-        pageSize: 1,
+        pageSize: PUBLIC_MATCH_UPCOMING_PAGE_SIZE,
         sortDirection: "asc",
-        status: "scheduled",
       });
-      return result.items[0] ? toPublicMatchPresentationDto(result.items[0]) : null;
+      return result.items.map(toPublicMatchPresentationDto);
     }),
     readMatchSection(async () => {
       const result = await readMatches({
@@ -127,7 +129,7 @@ export async function getPublicMatchOverviewAt(
     }),
   ]);
 
-  return { latestResult, nextMatch };
+  return { latestResult, upcomingMatches };
 }
 
 export function mapPublicMatchPresentationPage(

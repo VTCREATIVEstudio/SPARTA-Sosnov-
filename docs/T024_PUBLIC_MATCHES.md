@@ -8,7 +8,8 @@
 Zpřístupnit veřejný program a výsledky zápasů nad jediným autoritativním
 modelem `matches`:
 
-- `/zapasy` — nejbližší zápasy a poslední ověřené výsledky;
+- `/zapasy` — omezený seznam všech nadcházejících veřejných zápasů a poslední
+  ověřený výsledek;
 - `/zapasy/[match-slug]` — detail jednoho veřejného zápasu;
 - `/zapasy/archiv` — historické zápasy se server-side stránkováním.
 
@@ -29,17 +30,17 @@ zdroj výsledků ani duplicitní sportovní model.
 
 ## Mimo rozsah
 
-CMS, administrace a editace zápasů; DB migrace, změny RLS nebo seed; tabulka,
+CMS, administrace a editace zápasů; změny RLS politik a seed; tabulka,
 statistiky hráčů, sestavy, match events, galerie či články; externí sportovní
-API; nové dependencies; kontaktní formulář a analytics. Případná prokázaná
-launch-critical potřeba se popíše a oddělí; v rámci tohoto scope se neschvaluje
-databázová ani bezpečnostní změna.
+API; nové dependencies; kontaktní formulář a analytics. Pro zachování historie
+je výslovně schválená jedna úzce omezená DB migrace: anonymní read RPC a check
+constraint rezervovaného match slugu. RLS tabulkové politiky se nerozšiřují.
 
 ## Znovupoužitelná architektura
 
 - `data-access/matches.ts`: `getPublicMatches()` a `getPublicMatchBySlug()`;
-  validované vstupy, explicitní select, veřejné filtry, bezpečné chyby a
-  stránkování.
+  validované vstupy, omezený `get_public_matches` RPC read contract, veřejné
+  filtry, bezpečné chyby a stránkování.
 - `features/matches/match-presentation.ts`: `MatchPresentation` a
   `createMatchPresentation()`.
 - `features/matches/match-public-presentation.ts`: veřejné prezentační DTO bez
@@ -85,11 +86,18 @@ DTO neobsahuje match/team/team-season/opponent/competition-edition/venue UUID,
 sloupce. UUID zůstávají uvnitř serverového data-access DTO a nikdy se
 nepředávají prezentačním komponentám.
 
-Sezonní název a slug se načítají v rámci stejného relačního selectu přes
-`competition_edition → season`; nevzniká N+1 query. Pokud veřejná RLS skryje
-archivní sezonu, hodnota zůstane `null` a nesmí se odvozovat z názvu soutěže.
-Přístupnost takových historických zápasů přes současné RLS je ověřovací riziko
-před archivní routou.
+`get_public_matches` vrací jen explicitní allowlist prezentačních sloupců z
+veřejného zápasu a jeho souvisejících řádků. Filtruje `matches.is_public` a
+běží jako `SECURITY DEFINER` s prázdným `search_path`; `EXECUTE` dostává pouze
+role `anon`. Přímé RLS politiky a čtení deaktivovaných entit se nemění. Proto
+historický zápas zachová název sezony, soupeře a soutěžního ročníku i po jejich
+deaktivaci. Sezona/venue zůstávají nullable jen při chybějící relaci.
+RPC vrací serverem oříznutou stránku nejvýše 100 záznamů a přesný celkový
+počet; stránkovací offset je omezen na jeden milion řádků.
+
+Slug `archiv` je rezervovaný na dvou hranicích: match-specific Zod validace
+odmítne detailní vstup a DB check constraint odmítne vytvořit nebo publikovat
+zápas s tímto slugem.
 
 ## Cache a orchestrace
 
@@ -97,8 +105,9 @@ před archivní routou.
 - Primární zdroj je serverový Supabase query; browser fetch se nepoužívá.
 - Cache revaliduje po 300 sekundách, s explicitními klíči a tagy pro zápasy,
   soutěže a týmové sezony.
-- Přehled přijímá deterministický `now` vstup; nejbližší zápas a poslední
-  výsledek načítá paralelně s limitem jednoho řádku pro každý řez.
+- Přehled přijímá deterministický `now` vstup; načítá nejvýše 20 budoucích
+  zápasů bez status filtru (včetně odložených a zrušených) a poslední výsledek
+  paralelně.
 - Každý list má validované stránkování a stabilní pořadí. Archiv nepoužívá
   neomezené načtení ani klientskou paginaci.
 - Používá se současný projektový `unstable_cache` 300s vzor. Lokální Next.js
@@ -200,9 +209,8 @@ před archivní routou.
 - `npm run security:secrets` a produkční dependency audit: PASS, 0 zranitelností.
   Kompletní audit vývojových závislostí hlásí 1 existující high advisory
   `js-yaml` (`GHSA-2883-xcg3-v3hh`); změna závislostí je mimo schválený scope.
-- Živý Supabase/RLS přístup nebyl ověřen: v prostředí není Supabase konfigurace;
-  Docker/Supabase testy nebyly spuštěny. Dostupnost historických season vztahů
-  proto zůstává výše uvedeným integračním rizikem.
+- V původním Phase 2E nebyl živý Supabase/RLS přístup ověřen; následný review
+  odhalil blokující historické relace a jejich oprava je součástí této revize.
 - Detailní URL zůstávají mimo sitemap, dokud nebude navržen omezený slug-only
   datový kontrakt. `SportsEvent` JSON-LD zůstává vynecháno bez ověřených dat.
 - Odstraněn route-level loading boundary, který mohl předčasně streamovat detail
@@ -216,15 +224,20 @@ před archivní routou.
   design-system stylem a minimální dotykovou výškou.
 - P2: povinný CI workflow musí spouštět T024 fixture i missing-env Playwright
   konfigurace vedle výchozí E2E sady.
-- P1: nevyřešeno bez rozhodnutí vlastníka. Bezpečné varianty jsou úzce
-  allow-listovaný, paginovaný RPC read contract s explicitním `is_public`
-  filtrem a omezeným `EXECUTE` grantem, nebo uložené snapshoty veřejných názvů
-  v samostatném read modelu s migrací, backfillem a definovanou synchronizací.
-  Přímé rozšíření anonymního čtení archivních tabulek by vystavilo více sloupců
-  a není doporučenou variantou. Regresní DB test musí v transakci archivovat
-  sezonu/edition/soupeře u `is_public` zápasu a ověřit, že veřejný read contract
-  zachová jen schválená prezentační pole; současná relace nesmí být označena
-  jako průchozí pro historický záznam.
+- P1: oprava nyní používá úzce allow-listovaný RPC read contract s explicitním
+  `is_public` filtrem, prázdným `search_path` a omezeným `EXECUTE` grantem.
+  Regresní pgTAP test deaktivuje týmovou sezonu, tým, sezonu, soupeře, soutěžní
+  ročník i venue a ověřuje zachování historického zápasu i přímého RLS omezení.
+- P2: budoucí seznam je omezen na 20 záznamů, ale zahrnuje každý status; UI tak
+  zpřístupňuje i budoucí odložené a zrušené zápasy.
+- P2: detail zobrazuje validní poločasové skóre, pokud je zápas odehraný a obě
+  hodnoty jsou k dispozici.
+- P2: T024 fixture používá standardní `.next` adresář bez náhodného `distDir`,
+  takže testovací běh negeneruje stále nové položky v `tsconfig.json`.
+- Verze veřejných match cache jsou zvýšeny, aby starý serializovaný tvar
+  `nextMatch` nemohl po této změně vyvolat chybu v overview ani sitemap.
+- CI run `36423208320` je ověřen jako SUCCESS včetně obou dedikovaných T024 E2E
+  kroků; tato změna nadále zachovává oba samostatné Playwright configy.
 
 ## Rozdělení práce
 

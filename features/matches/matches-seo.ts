@@ -16,7 +16,10 @@ function hasMatch(section: PublicMatchSection<unknown>) {
 }
 
 export function hasPublicMatchContent(state: PublicMatchOverview) {
-  return hasMatch(state.nextMatch) || hasMatch(state.latestResult);
+  return (
+    (state.upcomingMatches.status === "ready" && state.upcomingMatches.data.length > 0) ||
+    hasMatch(state.latestResult)
+  );
 }
 
 export function createMatchesMetadata(state: PublicMatchOverview, siteUrl: URL): Metadata {

@@ -8,6 +8,8 @@ test("matches overview links to a scheduled detail and exposes only verified sco
   await expect(page.getByRole("heading", { level: 1, name: "Zápasy" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(page.getByText("Naplánováno")).toBeVisible();
+  await expect(page.locator("a[href='/zapasy/t024-e2e-postponed-upcoming']")).toBeVisible();
+  await expect(page.locator("a[href='/zapasy/t024-e2e-cancelled-upcoming']")).toBeVisible();
   await expect(page.getByLabel("Skóre 2:1")).toBeVisible();
   await expect(page.locator("link[rel='canonical']")).toHaveAttribute(
     "href",
@@ -87,6 +89,8 @@ test("scheduled and played details have correct links, score, canonical and robo
   response = await page.goto("/zapasy/t024-e2e-played");
   expect(response?.status()).toBe(200);
   await expect(page.getByLabel("Skóre 2:1")).toBeVisible();
+  await expect(page.getByText("Poločas")).toBeVisible();
+  await expect(page.getByText("1:0")).toBeVisible();
 });
 
 test("unknown match has a real HTTP 404 response", async ({ page, request }) => {

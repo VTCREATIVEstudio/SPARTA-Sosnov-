@@ -19,7 +19,7 @@ vi.mock("@/lib/supabase/public", () => ({
 import { getPublicArticleBySlug } from "@/data-access/articles";
 import { writeAuditEntry } from "@/data-access/audit";
 import { getPublicCompetitionEditions } from "@/data-access/competitions";
-import { getPublicMatches } from "@/data-access/matches";
+import { getPublicMatchBySlug, getPublicMatches } from "@/data-access/matches";
 import { getPublicClubPageByKey, getPublicClubPageBySlug } from "@/data-access/site";
 import { getPublicTeamBySlug, getPublicTeams } from "@/data-access/teams";
 import { ApplicationError, toSafeErrorDto } from "@/lib/application/errors";
@@ -43,9 +43,11 @@ function createQueryBuilder(response: QueryResponse) {
     order: vi.fn(),
     or: vi.fn(),
     range: vi.fn(),
+    rpc: vi.fn(),
     select: vi.fn(),
     single: vi.fn(),
     update: vi.fn(),
+    result: response,
   };
 
   for (const method of [
@@ -57,6 +59,7 @@ function createQueryBuilder(response: QueryResponse) {
     builder.lte,
     builder.order,
     builder.or,
+    builder.rpc,
     builder.select,
     builder.update,
   ]) {
@@ -98,53 +101,63 @@ describe("data-access integration contracts", () => {
 
   it("načte omezenou stránku zápasů a vrátí pouze veřejný DTO", async () => {
     const query = createQueryBuilder({
-      count: 1,
-      data: [
-        {
-          away_score: 1,
-          club_side: "home",
-          competition_edition: {
-            display_name: "Testovací soutěž 2026/27",
-            id: "55555555-5555-4555-8555-555555555555",
-            season: { name: "2026/27", slug: "2026-27" },
+      data: {
+        items: [
+          {
+            away_score: 1,
+            halftime_away_score: 0,
+            club_side: "home",
+            competition_display_name: "Testovací soutěž 2026/27",
+            competition_edition_id: "55555555-5555-4555-8555-555555555555",
+            home_score: 2,
+            halftime_home_score: 1,
+            id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            kickoff_at: "2026-09-01T15:00:00Z",
+            opponent_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            opponent_name: "Testovací soupeř",
+            public_note: null,
+            season_name: "2026/27",
+            season_slug: "2026-27",
+            slug: "testovaci-zapas",
+            status: "played",
+            team_id: "22222222-2222-4222-8222-222222222222",
+            team_name: "SPARTA Sosnová A",
+            team_season_id: "33333333-3333-4333-8333-333333333333",
+            team_season_name_override: null,
+            team_slug: "a-tym",
+            venue_city: null,
+            venue_id: null,
+            venue_name: null,
           },
-          home_score: 2,
-          id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-          kickoff_at: "2026-09-01T15:00:00Z",
-          opponent: { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", name: "Testovací soupeř" },
-          public_note: null,
-          slug: "testovaci-zapas",
-          status: "played",
-          team_season: {
-            id: "33333333-3333-4333-8333-333333333333",
-            name_override: null,
-            team: {
-              id: "22222222-2222-4222-8222-222222222222",
-              name: "SPARTA Sosnová A",
-              slug: "a-tym",
-            },
-          },
-          venue: null,
-        },
-      ],
+        ],
+        total: 2,
+      },
       error: null,
     });
-    clientMocks.createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
+    const rpc = vi.fn().mockResolvedValue(query.result);
+    clientMocks.createPublicClient.mockReturnValue({ rpc });
 
     const result = await getPublicMatches({ page: "2", pageSize: "1", status: "played" });
 
-    expect(query.eq).toHaveBeenCalledWith("is_public", true);
-    expect(query.eq).toHaveBeenCalledWith("status", "played");
-    expect(query.order).toHaveBeenNthCalledWith(1, "kickoff_at", { ascending: false });
-    expect(query.order).toHaveBeenNthCalledWith(2, "id", { ascending: true });
-    expect(query.range).toHaveBeenCalledWith(1, 1);
-    expect(result).toMatchObject({ page: 2, pageSize: 1, total: 1, totalPages: 1 });
+    expect(rpc).toHaveBeenCalledWith(
+      "get_public_matches",
+      expect.objectContaining({
+        p_match_slug: null,
+        p_offset: 1,
+        p_page_size: 1,
+        p_sort_direction: "desc",
+        p_status: "played",
+      }),
+    );
+    expect(result).toMatchObject({ page: 2, pageSize: 1, total: 2, totalPages: 2 });
     expect(result.items[0]).toMatchObject({
       awayIsClub: false,
       awayTeam: "Testovací soupeř",
       clubTeamName: "SPARTA Sosnová A",
       homeIsClub: true,
       homeTeam: "SPARTA Sosnová A",
+      halftimeAwayScore: 0,
+      halftimeHomeScore: 1,
       result: "win",
       season: { name: "2026/27", slug: "2026-27" },
       scoreLabel: "2:1",
@@ -237,7 +250,9 @@ describe("data-access integration contracts", () => {
       data: null,
       error: { code: "42501", hint: "internal grant detail", message: "permission denied" },
     });
-    clientMocks.createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
+    clientMocks.createPublicClient.mockReturnValue({
+      rpc: vi.fn().mockResolvedValue(query.result),
+    });
 
     const promise = getPublicMatches({});
 
@@ -251,6 +266,11 @@ describe("data-access integration contracts", () => {
 
   it("odmítne neplatný slug před vytvořením databázového klienta", async () => {
     await expect(getPublicArticleBySlug("NEPLATNÝ SLUG")).rejects.toBeInstanceOf(ApplicationError);
+    expect(clientMocks.createPublicClient).not.toHaveBeenCalled();
+  });
+
+  it("odmítne archivní route slug na match write/read boundary před dotazem", async () => {
+    await expect(getPublicMatchBySlug("archiv")).rejects.toMatchObject({ code: "INVALID_INPUT" });
     expect(clientMocks.createPublicClient).not.toHaveBeenCalled();
   });
 

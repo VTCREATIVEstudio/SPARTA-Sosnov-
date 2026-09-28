@@ -17,6 +17,8 @@ function match(status: PublicMatchDto["status"] = "scheduled"): PublicMatchDto {
     }),
     competitionEditionId: "55555555-5555-4555-8555-555555555555",
     competitionName: "Okresní přebor",
+    halftimeAwayScore: null,
+    halftimeHomeScore: null,
     id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     kickoffAt: "2026-09-28T15:00:00Z",
     opponentId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
@@ -55,6 +57,13 @@ describe("readPublicMatchDetail", () => {
     await expect(readPublicMatchDetail("Bad slug", read)).resolves.toEqual({
       status: "not-found",
     });
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("rejects the reserved archive route slug before querying", async () => {
+    const read = vi.fn(async () => match());
+
+    await expect(readPublicMatchDetail("archiv", read)).resolves.toEqual({ status: "not-found" });
     expect(read).not.toHaveBeenCalled();
   });
 

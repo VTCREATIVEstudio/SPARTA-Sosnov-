@@ -9,27 +9,29 @@ function fixtureMatch({ index, kickoffAt, slug, status, clubSide = "home", longT
   const longOpponent = longText ? "Soupeř " + "M".repeat(140) : "Soupeř FC";
   return {
     away_score: played ? 1 : null,
+    halftime_away_score: played && status === "played" ? 0 : null,
     club_side: clubSide,
-    competition_edition: {
-      display_name: longText ? "Soutěž " + "N".repeat(100) : "Okresní přebor",
-      id: uuid(1),
-      season: longText ? null : { name: "2026/27", slug: "2026-27" },
-    },
+    competition_display_name: longText ? "Soutěž " + "N".repeat(100) : "Okresní přebor",
+    competition_edition_id: uuid(1),
     home_score: played ? 2 : null,
+    halftime_home_score: played && status === "played" ? 1 : null,
     id: uuid(index + 10),
     kickoff_at: kickoffAt,
-    opponent: { id: uuid(2), name: longOpponent },
+    opponent_id: uuid(2),
+    opponent_name: longOpponent,
     public_note: null,
+    season_name: longText ? null : "2026/27",
+    season_slug: longText ? null : "2026-27",
     slug,
     status,
-    team_season: {
-      id: uuid(3),
-      name_override: null,
-      team: { id: uuid(4), name: "SPARTA Sosnová A", slug: "a-tym" },
-    },
-    venue: longText
-      ? { city: null, id: uuid(5), name: "Hřiště " + "V".repeat(100) }
-      : { city: "Sosnová", id: uuid(5), name: "Hřiště" },
+    team_id: uuid(4),
+    team_name: "SPARTA Sosnová A",
+    team_season_id: uuid(3),
+    team_season_name_override: null,
+    team_slug: "a-tym",
+    venue_city: longText ? null : "Sosnová",
+    venue_id: longText ? null : uuid(5),
+    venue_name: longText ? null : "Hřiště",
   };
 }
 
@@ -46,6 +48,18 @@ const played = fixtureMatch({
   slug: "t024-e2e-played",
   status: "played",
 });
+const postponedUpcoming = fixtureMatch({
+  index: 30,
+  kickoffAt: new Date(now + 8 * day).toISOString(),
+  slug: "t024-e2e-postponed-upcoming",
+  status: "postponed",
+});
+const cancelledUpcoming = fixtureMatch({
+  index: 31,
+  kickoffAt: new Date(now + 9 * day).toISOString(),
+  slug: "t024-e2e-cancelled-upcoming",
+  status: "cancelled",
+});
 const archive = Array.from({ length: 21 }, (_, index) =>
   fixtureMatch({
     clubSide: index % 2 === 0 ? "home" : "away",
@@ -56,58 +70,55 @@ const archive = Array.from({ length: 21 }, (_, index) =>
     status: ["played", "postponed", "cancelled", "abandoned"][index % 4],
   }),
 );
-const matches = [scheduled, played, ...archive];
-
-function filterValue(url, key, prefix) {
-  const value = url.searchParams.get(key);
-  return value && value.startsWith(prefix) ? value.slice(prefix.length) : undefined;
-}
+const matches = [scheduled, postponedUpcoming, cancelledUpcoming, played, ...archive];
 
 function sendJson(response, status, body, headers = {}) {
   response.writeHead(status, { "content-type": "application/json", ...headers });
   response.end(JSON.stringify(body));
 }
 
-const server = createServer((request, response) => {
+const server = createServer(async (request, response) => {
   const url = new URL(request.url || "/", "http://127.0.0.1:54330");
   if (url.pathname === "/health") {
     response.writeHead(204);
     response.end();
     return;
   }
-  if (url.pathname !== "/rest/v1/matches" || request.method !== "GET") {
+  if (url.pathname !== "/rest/v1/rpc/get_public_matches" || request.method !== "POST") {
     sendJson(response, 404, { message: "Fixture endpoint not found" });
     return;
   }
 
-  const slug = filterValue(url, "slug", "eq.");
+  let body = "";
+  for await (const chunk of request) body += chunk;
+  const parameters = body ? JSON.parse(body) : {};
+  const slug = parameters.p_match_slug;
   let rows = slug ? matches.filter((match) => match.slug === slug) : [...matches];
-  const status = filterValue(url, "status", "eq.");
-  const from = filterValue(url, "kickoff_at", "gte.");
-  const to = filterValue(url, "kickoff_at", "lte.");
+  const status = parameters.p_status;
+  const from = parameters.p_from;
+  const to = parameters.p_to;
+  const teamSeasonId = parameters.p_team_season_id;
+  const competitionEditionId = parameters.p_competition_edition_id;
   if (status) rows = rows.filter((match) => match.status === status);
   if (from) rows = rows.filter((match) => Date.parse(match.kickoff_at) >= Date.parse(from));
   if (to) rows = rows.filter((match) => Date.parse(match.kickoff_at) <= Date.parse(to));
+  if (teamSeasonId) rows = rows.filter((match) => match.team_season_id === teamSeasonId);
+  if (competitionEditionId) {
+    rows = rows.filter((match) => match.competition_edition_id === competitionEditionId);
+  }
 
-  const order = url.searchParams.get("order") || "kickoff_at.desc,id.asc";
-  const ascending = order.split(",")[0].endsWith(".asc");
+  const ascending = parameters.p_sort_direction === "asc";
   rows.sort((left, right) => {
     const direction = ascending ? 1 : -1;
-    return direction * (Date.parse(left.kickoff_at) - Date.parse(right.kickoff_at));
+    return (
+      direction * (Date.parse(left.kickoff_at) - Date.parse(right.kickoff_at)) ||
+      left.id.localeCompare(right.id)
+    );
   });
 
-  const range = /^(\d+)-(\d+)$/.exec(request.headers.range || "");
-  const start = range
-    ? Number.parseInt(range[1], 10)
-    : Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0;
-  const end = range
-    ? Number.parseInt(range[2], 10)
-    : start + (Number.parseInt(url.searchParams.get("limit") || "20", 10) || 20) - 1;
-  const pageRows = rows.slice(start, end + 1);
-  const contentRange = pageRows.length
-    ? start + "-" + (start + pageRows.length - 1) + "/" + rows.length
-    : "*/" + rows.length;
-  sendJson(response, 200, pageRows, { "content-range": contentRange });
+  const start = Math.min(Math.max(Number(parameters.p_offset) || 0, 0), 1_000_000);
+  const pageSize = Math.min(Math.max(Number(parameters.p_page_size) || 20, 1), 100);
+  sendJson(response, 200, { items: rows.slice(start, start + pageSize), total: rows.length });
 });
 
 server.listen(54330, "127.0.0.1");

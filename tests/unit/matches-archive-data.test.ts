@@ -20,6 +20,8 @@ function match(slug: string, status: PublicMatchDto["status"] = "played"): Publi
     }),
     competitionEditionId: "55555555-5555-4555-8555-555555555555",
     competitionName: "Okresní přebor",
+    halftimeAwayScore: null,
+    halftimeHomeScore: null,
     id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     kickoffAt: "2026-09-20T15:00:00Z",
     opponentId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",

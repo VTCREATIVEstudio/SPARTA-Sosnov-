@@ -1501,6 +1501,20 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      get_public_matches: {
+        Args: {
+          p_competition_edition_id?: string | null;
+          p_from?: string | null;
+          p_match_slug?: string | null;
+          p_offset?: number;
+          p_page_size?: number;
+          p_sort_direction?: string;
+          p_status?: Database["public"]["Enums"]["match_status"] | null;
+          p_team_season_id?: string | null;
+          p_to?: string | null;
+        };
+        Returns: Json;
+      };
       is_valid_slug: { Args: { value: string }; Returns: boolean };
     };
     Enums: {

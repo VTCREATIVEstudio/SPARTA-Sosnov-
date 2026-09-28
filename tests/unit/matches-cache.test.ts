@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApplicationError } from "@/lib/application/errors";
+import { slugSchema } from "@/lib/application/contracts";
 
 const mocks = vi.hoisted(() => ({
   hasPublicEnvironment: vi.fn(),
@@ -14,6 +15,7 @@ vi.mock("@/lib/env", () => ({ hasPublicSupabaseEnvironment: mocks.hasPublicEnvir
 vi.mock("@/data-access/matches", () => ({
   getPublicMatchBySlug: mocks.readMatchBySlug,
   getPublicMatches: mocks.readMatches,
+  matchSlugSchema: slugSchema.refine((slug) => slug !== "archiv"),
 }));
 
 import {
@@ -31,7 +33,7 @@ describe("public matches cache state", () => {
   it("returns safe unavailable states without public Supabase configuration", async () => {
     await expect(getCachedPublicMatchOverview()).resolves.toEqual({
       latestResult: { status: "error" },
-      nextMatch: { status: "error" },
+      upcomingMatches: { status: "error" },
     });
     await expect(getPublicMatchState("sparta-sosnova-souper")).resolves.toEqual({
       status: "error",

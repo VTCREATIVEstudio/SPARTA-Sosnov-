@@ -20,6 +20,7 @@ const makeMatch = (
 ): PublicMatchPresentationDto => ({
   away: { isClub: false, name: "Soupeř FC" },
   competition: "Okresní přebor",
+  halftimeScore: null,
   home: { isClub: true, name: "SPARTA Sosnová A" },
   kickoffAt: "2026-09-28T15:00:00Z",
   score: null,
@@ -46,13 +47,13 @@ describe("matches content", () => {
     });
     const state: PublicMatchOverview = {
       latestResult: ready(latestResult),
-      nextMatch: ready(nextMatch),
+      upcomingMatches: ready([nextMatch]),
     };
 
     render(<MatchesContent state={state} />);
 
     expect(screen.getByRole("heading", { level: 1, name: "Zápasy" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Nejbližší zápas" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Nadcházející zápasy" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Poslední výsledek" })).toBeInTheDocument();
     expect(screen.getByText("Okresní přebor")).toBeInTheDocument();
     expect(screen.getAllByText("2026/27")).toHaveLength(2);
@@ -106,6 +107,18 @@ describe("matches content", () => {
     }
   });
 
+  it("renders a verified half-time score as semantic match information", () => {
+    const match = makeMatch({
+      halftimeScore: { away: 0, home: 1 },
+      score: { away: 1, home: 2 },
+      status: "played",
+    });
+
+    render(<MatchDetailContent state={{ data: match, status: "ready" }} />);
+
+    expect(screen.getByText("Poločas").parentElement).toHaveTextContent("1:0");
+  });
+
   it("shows safe temporary error UI without displaying technical details", () => {
     render(<MatchDetailContent state={{ status: "error" }} />);
 
@@ -139,7 +152,7 @@ describe("matches content", () => {
   it("renders a truthful empty state for one section while the other remains available", () => {
     const state: PublicMatchOverview = {
       latestResult: ready(null),
-      nextMatch: ready(makeMatch()),
+      upcomingMatches: ready([makeMatch()]),
     };
 
     render(<MatchesContent state={state} />);
@@ -155,7 +168,7 @@ describe("matches content", () => {
   it("shows safe independent errors and empty states without inventing matches", () => {
     const state: PublicMatchOverview = {
       latestResult: { status: "error" },
-      nextMatch: ready(null),
+      upcomingMatches: ready([]),
     };
 
     render(<MatchesContent state={state} />);
@@ -166,7 +179,7 @@ describe("matches content", () => {
   });
 
   it("renders empty states for both sections when there are no public matches", () => {
-    render(<MatchesContent state={{ latestResult: ready(null), nextMatch: ready(null) }} />);
+    render(<MatchesContent state={{ latestResult: ready(null), upcomingMatches: ready([]) }} />);
 
     expect(screen.getByText("Další termín není zveřejněn")).toBeInTheDocument();
     expect(screen.getByText("Výsledek není k dispozici")).toBeInTheDocument();

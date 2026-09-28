@@ -17,7 +17,7 @@ describe("matches metadata", () => {
   it("keeps an empty matches listing out of the index", () => {
     const state: PublicMatchOverview = {
       latestResult: { status: "ready", data: null },
-      nextMatch: { status: "ready", data: null },
+      upcomingMatches: { status: "ready", data: [] },
     };
 
     expect(createMatchesMetadata(state, siteUrl)).toMatchObject({
@@ -31,20 +31,23 @@ describe("matches metadata", () => {
   it("indexes the matches listing only when an actual public match is present", () => {
     const state: PublicMatchOverview = {
       latestResult: { status: "ready", data: null },
-      nextMatch: {
+      upcomingMatches: {
         status: "ready",
-        data: {
-          away: { isClub: false, name: "Soupeř FC" },
-          competition: "Okresní přebor",
-          home: { isClub: true, name: "SPARTA Sosnová A" },
-          kickoffAt: "2026-09-28T15:00:00Z",
-          score: null,
-          season: null,
-          slug: "sparta-sosnova-souper",
-          status: "scheduled",
-          team: { name: "SPARTA Sosnová A", slug: "a-tym" },
-          venue: null,
-        },
+        data: [
+          {
+            away: { isClub: false, name: "Soupeř FC" },
+            competition: "Okresní přebor",
+            halftimeScore: null,
+            home: { isClub: true, name: "SPARTA Sosnová A" },
+            kickoffAt: "2026-09-28T15:00:00Z",
+            score: null,
+            season: null,
+            slug: "sparta-sosnova-souper",
+            status: "scheduled",
+            team: { name: "SPARTA Sosnová A", slug: "a-tym" },
+            venue: null,
+          },
+        ],
       },
     };
     expect(createMatchesMetadata(state, siteUrl).robots).toMatchObject({
@@ -56,7 +59,7 @@ describe("matches metadata", () => {
   it("does not index when public match data cannot be read", () => {
     const state: PublicMatchOverview = {
       latestResult: { status: "error" },
-      nextMatch: { status: "error" },
+      upcomingMatches: { status: "error" },
     };
 
     expect(createMatchesMetadata(state, siteUrl)).toMatchObject({
@@ -71,6 +74,7 @@ describe("matches metadata", () => {
         away: { isClub: true, name: "SPARTA Sosnová A" },
         competition: "Okresní přebor",
         home: { isClub: false, name: "Soupeř FC" },
+        halftimeScore: null,
         kickoffAt: "2026-09-28T15:00:00Z",
         score: null,
         season: null,

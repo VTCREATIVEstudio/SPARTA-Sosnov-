@@ -25,6 +25,8 @@ const match = (overrides: Partial<PublicMatchDto> = {}): PublicMatchDto => {
     ...presentation,
     competitionEditionId: "55555555-5555-4555-8555-555555555555",
     competitionName: "Okresní přebor",
+    halftimeAwayScore: overrides.halftimeAwayScore ?? null,
+    halftimeHomeScore: overrides.halftimeHomeScore ?? null,
     id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     kickoffAt: "2026-09-28T15:00:00Z",
     opponentId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
@@ -48,6 +50,8 @@ const presentationSource = (dto: PublicMatchDto): PublicMatchPresentationSource 
   competitionName: dto.competitionName,
   homeIsClub: dto.homeIsClub,
   homeScore: dto.homeScore,
+  halftimeAwayScore: dto.halftimeAwayScore,
+  halftimeHomeScore: dto.halftimeHomeScore,
   homeTeam: dto.homeTeam,
   kickoffAt: dto.kickoffAt,
   scoreLabel: dto.scoreLabel,
@@ -86,6 +90,28 @@ describe("toPublicMatchPresentationDto", () => {
     expect(dto.score).toEqual({ away: 1, home: 2 });
   });
 
+  it("zobrazí poločas pouze u odehraného zápasu s oběma hodnotami", () => {
+    const played = toPublicMatchPresentationDto(
+      presentationSource(
+        match({
+          awayScore: 1,
+          halftimeAwayScore: 0,
+          halftimeHomeScore: 1,
+          homeScore: 2,
+          status: "played",
+        }),
+      ),
+    );
+    const scheduled = toPublicMatchPresentationDto(
+      presentationSource(
+        match({ halftimeAwayScore: 0, halftimeHomeScore: 1, status: "scheduled" }),
+      ),
+    );
+
+    expect(played.halftimeScore).toEqual({ away: 0, home: 1 });
+    expect(scheduled.halftimeScore).toBeNull();
+  });
+
   it("správně umístí klub na domácí i hostující stranu", () => {
     const home = toPublicMatchPresentationDto(presentationSource(match()));
     const awaySource = presentationSource(match({ clubSide: "away" }));
@@ -107,6 +133,7 @@ describe("toPublicMatchPresentationDto", () => {
     expect(dto).toEqual({
       away: { isClub: false, name: "Soupeř FC" },
       competition: "Okresní přebor",
+      halftimeScore: null,
       home: { isClub: true, name: "SPARTA Sosnová A" },
       kickoffAt: "2026-09-28T15:00:00Z",
       score: null,
@@ -122,9 +149,9 @@ describe("toPublicMatchPresentationDto", () => {
 });
 
 describe("getPublicMatchOverviewAt", () => {
-  it("uses the injected current time and bounded readers for both overview slices", async () => {
+  it("loads bounded upcoming matches and latest result with injected time", async () => {
     const readMatches = vi.fn(async (input: unknown) => {
-      const filters = input as { status: "played" | "scheduled" };
+      const filters = input as { status?: "played" | "scheduled"; pageSize: number };
       const item =
         filters.status === "played"
           ? match({
@@ -134,8 +161,8 @@ describe("getPublicMatchOverviewAt", () => {
               scoreLabel: "1:0",
               status: "played",
             })
-          : match();
-      return { items: [item], page: 1, pageSize: 1, total: 1, totalPages: 1 };
+          : match({ status: "postponed" });
+      return { items: [item], page: 1, pageSize: filters.pageSize, total: 1, totalPages: 1 };
     });
 
     const result = await getPublicMatchOverviewAt("2026-09-27T12:00:00Z", readMatches);
@@ -143,9 +170,8 @@ describe("getPublicMatchOverviewAt", () => {
     expect(readMatches).toHaveBeenNthCalledWith(1, {
       from: "2026-09-27T12:00:00Z",
       page: 1,
-      pageSize: 1,
+      pageSize: 20,
       sortDirection: "asc",
-      status: "scheduled",
     });
     expect(readMatches).toHaveBeenNthCalledWith(2, {
       page: 1,
@@ -154,7 +180,10 @@ describe("getPublicMatchOverviewAt", () => {
       status: "played",
       to: "2026-09-27T12:00:00Z",
     });
-    expect(result.nextMatch).toMatchObject({ status: "ready", data: { status: "scheduled" } });
+    expect(result.upcomingMatches).toMatchObject({
+      status: "ready",
+      data: [{ status: "postponed" }],
+    });
     expect(result.latestResult).toMatchObject({
       status: "ready",
       data: { score: { away: 0, home: 1 } },
@@ -163,8 +192,8 @@ describe("getPublicMatchOverviewAt", () => {
 
   it("keeps one available section when the other public query fails", async () => {
     const readMatches = vi.fn(async (input: unknown) => {
-      const filters = input as { status: "played" | "scheduled" };
-      if (filters.status === "scheduled") throw new Error("private database detail");
+      const filters = input as { from?: string; pageSize: number };
+      if (filters.from) throw new Error("private database detail");
       const item = match({
         awayScore: 0,
         homeScore: 1,
@@ -172,12 +201,12 @@ describe("getPublicMatchOverviewAt", () => {
         scoreLabel: "1:0",
         status: "played",
       });
-      return { items: [item], page: 1, pageSize: 1, total: 1, totalPages: 1 };
+      return { items: [item], page: 1, pageSize: filters.pageSize, total: 1, totalPages: 1 };
     });
 
     const result = await getPublicMatchOverviewAt("2026-09-27T12:00:00Z", readMatches);
 
-    expect(result.nextMatch).toEqual({ status: "error" });
+    expect(result.upcomingMatches).toEqual({ status: "error" });
     expect(result.latestResult).toMatchObject({
       status: "ready",
       data: { score: { away: 0, home: 1 } },

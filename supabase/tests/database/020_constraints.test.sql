@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(6);
+select plan(7);
 
 select throws_ok(
   $$insert into public.seasons (name, slug, starts_on, ends_on, is_current) values ('Test 1', 'test-1', '2026-01-02', '2026-01-01', false)$$,
@@ -23,6 +23,22 @@ select throws_ok(
   '23514',
   null,
   'veřejný slug musí být normalizovaný'
+);
+
+select throws_ok(
+  $$insert into public.matches (
+    slug, team_season_id, opponent_id, competition_edition_id,
+    kickoff_at, club_side, status
+  ) values (
+    'archiv',
+    '33333333-3333-4333-8333-333333333333',
+    'cccccccc-cccc-4ccc-8ccc-ccccccccccc1',
+    '55555555-5555-4555-8555-555555555555',
+    now(), 'home', 'scheduled'
+  )$$,
+  '23514',
+  null,
+  'zápas odmítne slug rezervovaný statickou routou archivu'
 );
 
 select throws_ok(

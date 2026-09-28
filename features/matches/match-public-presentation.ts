@@ -10,6 +10,8 @@ export type PublicMatchPresentationSource = Pick<
   | "competitionName"
   | "homeIsClub"
   | "homeScore"
+  | "halftimeAwayScore"
+  | "halftimeHomeScore"
   | "homeTeam"
   | "kickoffAt"
   | "scoreLabel"
@@ -24,6 +26,7 @@ export type PublicMatchPresentationDto = Readonly<{
   away: Readonly<{ isClub: boolean; name: string }>;
   competition: string;
   home: Readonly<{ isClub: boolean; name: string }>;
+  halftimeScore: Readonly<{ away: number; home: number }> | null;
   kickoffAt: string;
   score: Readonly<{ away: number; home: number }> | null;
   season: Readonly<{ name: string; slug: string }> | null;
@@ -48,6 +51,12 @@ export function toPublicMatchPresentationDto(
     away: { isClub: match.awayIsClub, name: match.awayTeam },
     competition: match.competitionName,
     home: { isClub: match.homeIsClub, name: match.homeTeam },
+    halftimeScore:
+      match.status === "played" &&
+      match.halftimeHomeScore !== null &&
+      match.halftimeAwayScore !== null
+        ? { away: match.halftimeAwayScore, home: match.halftimeHomeScore }
+        : null,
     kickoffAt: match.kickoffAt,
     score,
     season: match.season,

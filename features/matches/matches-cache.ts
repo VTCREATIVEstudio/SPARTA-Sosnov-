@@ -18,14 +18,14 @@ import {
 export const MATCHES_REVALIDATE_SECONDS = 300;
 const matchTags = ["matches", "team-seasons", "competitions"];
 
-const getCachedMatchRows = unstable_cache(getPublicMatches, ["public-matches-v1"], {
+const getCachedMatchRows = unstable_cache(getPublicMatches, ["public-matches-v2"], {
   revalidate: MATCHES_REVALIDATE_SECONDS,
   tags: matchTags,
 });
 
 const getCachedPublicMatchBySlug = unstable_cache(
   getPublicMatchBySlug,
-  ["public-match-detail-v1"],
+  ["public-match-detail-v2"],
   { revalidate: MATCHES_REVALIDATE_SECONDS, tags: matchTags },
 );
 
@@ -37,13 +37,13 @@ const getCachedPublicMatchArchiveRows = unstable_cache(
       sortDirection: "desc",
       to: new Date().toISOString(),
     }),
-  ["public-match-archive-v1"],
+  ["public-match-archive-v2"],
   { revalidate: MATCHES_REVALIDATE_SECONDS, tags: matchTags },
 );
 
 const getCachedMatchOverview = unstable_cache(
   () => getPublicMatchOverviewAt(new Date().toISOString()),
-  ["public-match-overview-v1"],
+  ["public-match-overview-v2"],
   { revalidate: MATCHES_REVALIDATE_SECONDS, tags: matchTags },
 );
 
@@ -55,7 +55,7 @@ export const getCachedPublicMatchOverview = cache(async (): Promise<PublicMatchO
   if (!hasPublicSupabaseEnvironment()) {
     return {
       latestResult: { status: "error" },
-      nextMatch: { status: "error" },
+      upcomingMatches: { status: "error" },
     };
   }
 
@@ -64,7 +64,7 @@ export const getCachedPublicMatchOverview = cache(async (): Promise<PublicMatchO
   } catch {
     return {
       latestResult: { status: "error" },
-      nextMatch: { status: "error" },
+      upcomingMatches: { status: "error" },
     };
   }
 });

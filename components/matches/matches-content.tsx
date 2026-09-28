@@ -150,10 +150,31 @@ export function MatchesContent({ state }: { state: PublicMatchOverview }) {
       <header className={styles.heading}>
         <p className={styles.eyebrow}>SPARTA Sosnová</p>
         <h1>Zápasy</h1>
-        <p className={styles.lead}>Nejbližší ověřený zápas a poslední výsledek klubu.</p>
+        <p className={styles.lead}>Nadcházející program a poslední ověřený výsledek klubu.</p>
       </header>
       <div className={styles.matchGrid}>
-        <MatchSection heading="Nejbližší zápas" section={state.nextMatch} type="next-match" />
+        <section aria-labelledby="upcoming-matches-heading" className={styles.matchSection}>
+          <h2 id="upcoming-matches-heading">Nadcházející zápasy</h2>
+          {state.upcomingMatches.status === "error" ? (
+            <ErrorState
+              title="Zápasová data jsou dočasně nedostupná"
+              message="Zkuste stránku načíst později."
+            />
+          ) : state.upcomingMatches.data.length > 0 ? (
+            <ul className={styles.archiveList}>
+              {state.upcomingMatches.data.map((match) => (
+                <li key={match.slug}>
+                  <MatchCard match={match} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              title="Další termín není zveřejněn"
+              message="Ověřené nadcházející zápasy zde zveřejníme, jakmile budou k dispozici."
+            />
+          )}
+        </section>
         <MatchSection
           heading="Poslední výsledek"
           section={state.latestResult}
@@ -268,6 +289,14 @@ export function MatchDetailContent({
             <div>
               <dt>Sezona</dt>
               <dd>{match.season.name}</dd>
+            </div>
+          ) : null}
+          {match.halftimeScore ? (
+            <div>
+              <dt>Poločas</dt>
+              <dd>
+                {match.halftimeScore.home}:{match.halftimeScore.away}
+              </dd>
             </div>
           ) : null}
           {match.venue ? (
