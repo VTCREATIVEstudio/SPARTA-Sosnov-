@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(18);
+select plan(32);
 
 update public.team_seasons
 set name_override = 'SPARTA A historický název'
@@ -93,13 +93,39 @@ update public.matches
 set status = 'played', home_score = 3, away_score = 1
 where slug = 't024-snapshot-contract';
 
+update public.team_seasons set name_override = '   '
+where id = '33333333-3333-4333-8333-333333333333';
+insert into public.matches (
+  slug, team_season_id, opponent_id, competition_edition_id,
+  kickoff_at, club_side, status, is_public
+) values (
+  't024-whitespace-override',
+  '33333333-3333-4333-8333-333333333333',
+  'cccccccc-cccc-4ccc-8ccc-ccccccccccc1',
+  '55555555-5555-4555-8555-555555555555',
+  '2025-09-04T15:00:00Z', 'home', 'scheduled', true
+);
+update public.team_seasons set name_override = 'SPARTA A renamed override'
+where id = '33333333-3333-4333-8333-333333333333';
+
+insert into public.matches (
+  slug, team_season_id, opponent_id, competition_edition_id,
+  kickoff_at, club_side, status, is_public
+) values (
+  't024-abandoned',
+  '33333333-3333-4333-8333-333333333333',
+  'cccccccc-cccc-4ccc-8ccc-ccccccccccc1',
+  '55555555-5555-4555-8555-555555555555',
+  '2025-09-05T15:00:00Z', 'home', 'abandoned', true
+);
+
 update public.teams set name = 'SPARTA Sosnová renamed'
 where id = '22222222-2222-4222-8222-222222222222';
 update public.team_seasons set name_override = 'SPARTA A renamed override'
 where id = '33333333-3333-4333-8333-333333333333';
 update public.opponents
 set name = 'Brniště renamed', normalized_name = 'brniště renamed'
-where id = 'cccccccc-4ccc-4ccc-8ccc-ccccccccccc1';
+where id = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1';
 update public.seasons set name = '2025/26'
 where id = '11111111-1111-4111-8111-111111111111';
 update public.competition_editions set display_name = 'Soutěž renamed'
@@ -111,6 +137,18 @@ select throws_ok(
   'Terminal historical match name snapshots are immutable',
   'terminální snapshot nelze přepsat přímým UPDATE'
 );
+select throws_ok($$update public.matches set team_season_id = null where slug = 't024-snapshot-contract'$$, 'P0001', 'Terminal historical match relationships and club side are immutable', 'odehraný zápas nemůže změnit team_season_id');
+select throws_ok($$update public.matches set opponent_id = null where slug = 't024-snapshot-contract'$$, 'P0001', 'Terminal historical match relationships and club side are immutable', 'odehraný zápas nemůže změnit opponent_id');
+select throws_ok($$update public.matches set competition_edition_id = null where slug = 't024-snapshot-contract'$$, 'P0001', 'Terminal historical match relationships and club side are immutable', 'odehraný zápas nemůže změnit competition_edition_id');
+select throws_ok($$update public.matches set club_side = 'away' where slug = 't024-snapshot-contract'$$, 'P0001', 'Terminal historical match relationships and club side are immutable', 'odehraný zápas nemůže změnit interpretaci home/away skóre');
+select throws_ok($$update public.matches set team_season_id = null where slug = 't024-bound-1'$$, 'P0001', 'Terminal historical match relationships and club side are immutable', 'zrušený zápas nemůže změnit team_season_id');
+select throws_ok($$update public.matches set opponent_id = null where slug = 't024-bound-1'$$, 'P0001', 'Terminal historical match relationships and club side are immutable', 'zrušený zápas nemůže změnit opponent_id');
+select throws_ok($$update public.matches set competition_edition_id = null where slug = 't024-bound-1'$$, 'P0001', 'Terminal historical match relationships and club side are immutable', 'zrušený zápas nemůže změnit competition_edition_id');
+select throws_ok($$update public.matches set club_side = 'away' where slug = 't024-bound-1'$$, 'P0001', 'Terminal historical match relationships and club side are immutable', 'zrušený zápas nemůže změnit club_side');
+select throws_ok($$update public.matches set team_season_id = null where slug = 't024-abandoned'$$, 'P0001', 'Terminal historical match relationships and club side are immutable', 'nedohraný zápas nemůže změnit team_season_id');
+select throws_ok($$update public.matches set opponent_id = null where slug = 't024-abandoned'$$, 'P0001', 'Terminal historical match relationships and club side are immutable', 'nedohraný zápas nemůže změnit opponent_id');
+select throws_ok($$update public.matches set competition_edition_id = null where slug = 't024-abandoned'$$, 'P0001', 'Terminal historical match relationships and club side are immutable', 'nedohraný zápas nemůže změnit competition_edition_id');
+select throws_ok($$update public.matches set club_side = 'away' where slug = 't024-abandoned'$$, 'P0001', 'Terminal historical match relationships and club side are immutable', 'nedohraný zápas nemůže změnit club_side');
 
 update public.seasons set status = 'archived'
 where id = '11111111-1111-4111-8111-111111111111';
@@ -150,17 +188,17 @@ select is(
   'veřejný archiv zachová zápas po deaktivaci navázaných entit'
 );
 select is(
-  public.get_public_matches('t024-historicky-deaktivovany')->'items'->0->>'season_name',
+  public.get_public_matches('t024-historicky-deaktivovany')->'items'->0->>'season_name_snapshot',
   '2026/27'::text,
   'historický zápas zachová název deaktivované sezony'
 );
 select is(
-  public.get_public_matches('t024-historicky-deaktivovany')->'items'->0->>'opponent_name',
+  public.get_public_matches('t024-historicky-deaktivovany')->'items'->0->>'opponent_name_snapshot',
   'Brniště'::text,
   'historický zápas zachová název deaktivovaného soupeře'
 );
 select is(
-  public.get_public_matches('t024-historicky-deaktivovany')->'items'->0->>'competition_display_name',
+  public.get_public_matches('t024-historicky-deaktivovany')->'items'->0->>'competition_name_snapshot',
   'MACRON 8. liga — Českolipská 2026/27'::text,
   'historický zápas zachová název deaktivovaného soutěžního ročníku'
 );
@@ -171,13 +209,18 @@ select is(
 );
 select is(
   (public.get_public_matches()->>'total')::integer,
-  103,
+  105,
   'read model nevrací neveřejný zápas'
 );
 select is(
   public.get_public_matches('t024-snapshot-contract')->'items'->0->>'team_name_snapshot',
   'SPARTA A historický název'::text,
   'public RPC zachová sezónní název týmu při rename'
+);
+select is(
+  public.get_public_matches('t024-whitespace-override')->'items'->0->>'team_name_snapshot',
+  'SPARTA Sosnová A'::text,
+  'whitespace-only override použije autoritativní název týmu'
 );
 select is(
   public.get_public_matches('t024-snapshot-contract')->'items'->0->>'opponent_name_snapshot',
@@ -193,6 +236,13 @@ select is(
   public.get_public_matches('t024-snapshot-contract')->'items'->0->>'competition_name_snapshot',
   'MACRON 8. liga — Českolipská 2026/27'::text,
   'public RPC zachová název soutěžního ročníku při rename'
+);
+select ok(
+  (public.get_public_matches('t024-snapshot-contract')->'items'->0)
+    ?& array['team_name_snapshot', 'opponent_name_snapshot', 'season_name_snapshot', 'competition_name_snapshot']
+  and not ((public.get_public_matches('t024-snapshot-contract')->'items'->0)
+    ?| array['opponent_name', 'season_name', 'competition_display_name']),
+  'RPC vrací přesně klíče snapshotů očekávané strict application schema'
 );
 select is(
   public.get_public_matches('t024-snapshot-contract')->'total',

@@ -80,6 +80,13 @@ snapshot je odložený známý risk. Backfill zachycuje aktuální dostupné ná
 nedokáže rekonstruovat dřívější přepsané hodnoty. Obě T024 migrace musí být
 nasazeny před aplikací. Podrobnosti jsou v `docs/T024_PUBLIC_MATCHES.md`.
 
+T024-F2 strict RPC snapshot kontrakt musí odpovídat klíčům
+`publicMatchPageSchema`; backfill i trigger odmítají prázdný/whitespace-only
+override ve prospěch názvu týmu. Terminální zápasy uzamykají své tři vztahové FK
+a `club_side`, aby snapshoty zůstaly svázané se správným kontextem a skóre si
+zachovalo home/away orientaci. T024 zůstává `REVIEW` do zeleného CI, vyřešení
+review blockerů a výslovného souhlasu vlastníka.
+
 ## F2 acceptance evidence
 
 - PR #4 obsahuje šest databázových migrací a kompletní F2 implementaci.

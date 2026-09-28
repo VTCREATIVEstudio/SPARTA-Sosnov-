@@ -101,9 +101,10 @@ nepředávají prezentačním komponentám.
 `get_public_matches` vrací jen explicitní allowlist prezentačních sloupců z
 veřejného zápasu a jeho souvisejících řádků. Filtruje `matches.is_public` a
 běží jako `SECURITY DEFINER` s prázdným `search_path`; `EXECUTE` dostává pouze
-role `anon`. Přímé RLS politiky se nemění. RPC vrací uložené názvy týmu,
-soupeře, sezony a soutěžní edice; veřejné DTO z nich obdrží pouze výsledné
-prezentační názvy. Snapshot názvu sezony je povinný; season slug a venue
+role `anon`. Přímé RLS politiky se nemění. RPC vrací snapshotové klíče
+`team_name_snapshot`, `opponent_name_snapshot`, `season_name_snapshot` a
+`competition_name_snapshot`, které odpovídají strict Zod kontraktu v
+`data-access/matches.ts`. Snapshot názvu sezony je povinný; season slug a venue
 kontext zůstávají samostatnými relačními údaji.
 RPC vrací serverem oříznutou stránku nejvýše 100 záznamů a přesný celkový
 počet; stránkovací offset je omezen na jeden milion řádků.
@@ -205,9 +206,15 @@ zápas s tímto slugem.
   synchronizuje při editaci zápasu ve stavu `scheduled`/`postponed`; přechod do
   `played`, `cancelled` nebo `abandoned` hodnoty uzamkne. Pozdější přejmenování
   relačních entit je nemění.
+- Terminální zápasy (`played`, `cancelled`, `abandoned`) také uzamknou
+  `team_season_id`, `opponent_id`, `competition_edition_id` a `club_side`.
+  Změna vztahů by spárovala původní snapshot se současným cizím kontextem;
+  změna `club_side` by prohodila význam uloženého home/away skóre.
 - **Omezení backfillu:** existující snapshoty se plní z aktuálně dostupných
-  autoritativních relací, včetně `coalesce(team_seasons.name_override,
-  teams.name)`. Jde o nejlepší nyní dostupný stav; migrace nemůže obnovit název,
+  autoritativních relací, včetně
+  `coalesce(nullif(btrim(team_seasons.name_override), ''), teams.name)`, stejně
+  jako trigger při vytvoření či změně neterminálního zápasu. Jde o nejlepší nyní
+  dostupný stav; migrace nemůže obnovit název,
   který byl přepsán před zavedením snapshotu. Chybějící FK zdroj migraci zastaví
   a uvede ID dotčených zápasů.
 - **DEFERRED / KNOWN RISK:** `venue.name` zůstává aktuální relační hodnota a po
@@ -264,6 +271,20 @@ zápas s tímto slugem.
   `nextMatch` nemohl po této změně vyvolat chybu v overview ani sitemap.
 - CI run `36423208320` je ověřen jako SUCCESS včetně obou dedikovaných T024 E2E
   kroků; tato změna nadále zachovává oba samostatné Playwright configy.
+
+## Phase 3.2 — snapshot contract a terminální vztahy
+
+- RPC klíče všech čtyř názvových snapshotů odpovídají strict
+  `publicMatchPageSchema`; pgTAP hlídá přítomnost správných a absenci starých
+  aliasů a integrační test vede odpovídající payload parserem a mapperem.
+- Rename regression fixture mění skutečného soupeře připojeného k
+  `t024-snapshot-contract`.
+- Backfill i trigger používají `nullif(btrim(name_override), '')`; pgTAP ověřuje
+  fallback pro whitespace-only override.
+- pgTAP ověřuje neměnnost tří vztahových FK a `club_side` pro `played`,
+  `cancelled` i `abandoned`.
+- T024 zůstává `REVIEW`; tento kód sám o sobě ticket neuzavírá ani nepovoluje
+  merge.
 
 ## Rozdělení práce
 

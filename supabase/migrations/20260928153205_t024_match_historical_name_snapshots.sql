@@ -32,7 +32,7 @@ $$;
 -- cannot reconstruct names overwritten before this migration existed.
 update public.matches as m
 set team_name_snapshot = (
-      select coalesce(ts.name_override, t.name)
+      select coalesce(nullif(btrim(ts.name_override), ''), t.name)
       from public.team_seasons as ts
       join public.teams as t on t.id = ts.team_id
       where ts.id = m.team_season_id
@@ -81,10 +81,17 @@ begin
       raise exception 'Terminal historical match name snapshots are immutable';
     end if;
 
+    if new.team_season_id is distinct from old.team_season_id
+      or new.opponent_id is distinct from old.opponent_id
+      or new.competition_edition_id is distinct from old.competition_edition_id
+      or new.club_side is distinct from old.club_side then
+      raise exception 'Terminal historical match relationships and club side are immutable';
+    end if;
+
     return new;
   end if;
 
-  select coalesce(ts.name_override, t.name), o.name, s.name, ce.display_name
+  select coalesce(nullif(btrim(ts.name_override), ''), t.name), o.name, s.name, ce.display_name
   into new.team_name_snapshot,
        new.opponent_name_snapshot,
        new.season_name_snapshot,
@@ -155,10 +162,10 @@ as $$
         )
       ) as team_is_publicly_linkable,
       o.id as opponent_id,
-      m.opponent_name_snapshot as opponent_name,
+      m.opponent_name_snapshot,
       ce.id as competition_edition_id,
-      m.competition_name_snapshot as competition_display_name,
-      m.season_name_snapshot as season_name,
+      m.competition_name_snapshot,
+      m.season_name_snapshot,
       s.slug as season_slug,
       v.id as venue_id,
       v.name as venue_name,
