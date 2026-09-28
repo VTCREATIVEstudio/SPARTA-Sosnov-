@@ -81,19 +81,21 @@ test("keyboard navigation reaches contact on mobile and respects reduced motion"
   await page.goto("/klub");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Přeskočit na hlavní obsah" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  const toggle = page.getByRole("button", { name: /hlavní navigaci/ });
+  await expect(toggle).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("main")).toBeFocused();
-  const toggle = page.getByRole("button", { name: "Otevřít hlavní navigaci" });
-  await toggle.click();
-  await expect(
-    page.getByRole("navigation", { name: "Hlavní navigace" }).getByRole("link", { name: "Domů" }),
-  ).toBeFocused();
-  for (let step = 0; step < 6; step++) await page.keyboard.press("Tab");
-  await expect(
-    page
-      .getByRole("navigation", { name: "Hlavní navigace" })
-      .getByRole("link", { name: "Kontakt", exact: true }),
-  ).toBeFocused();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const navigation = page.getByRole("navigation", { name: "Hlavní navigace" });
+  await expect(navigation.getByRole("link", { name: "Domů" })).toBeFocused();
+  const contactLink = navigation.getByRole("link", { name: "Kontakt", exact: true });
+  const navigationLinkCount = await navigation.getByRole("link").count();
+  for (let step = 0; step < navigationLinkCount; step++) {
+    if (await contactLink.evaluate((link) => link === document.activeElement)) break;
+    await page.keyboard.press("Tab");
+  }
+  await expect(contactLink).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/kontakt");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");

@@ -14,8 +14,11 @@ describe("createMatchPresentation", () => {
         awayScore: 2,
       }),
     ).toEqual({
+      awayIsClub: false,
       homeTeam: "SPARTA Sosnová",
+      homeIsClub: true,
       awayTeam: "Testovací soupeř",
+      clubTeamName: "SPARTA Sosnová",
       homeScore: 4,
       awayScore: 2,
       clubSide: "home",
@@ -35,6 +38,9 @@ describe("createMatchPresentation", () => {
     });
 
     expect(presentation.awayTeam).toBe("SPARTA Sosnová");
+    expect(presentation.awayIsClub).toBe(true);
+    expect(presentation.homeIsClub).toBe(false);
+    expect(presentation.clubTeamName).toBe("SPARTA Sosnová");
     expect(presentation.result).toBe("win");
   });
 

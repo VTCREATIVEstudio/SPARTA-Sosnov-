@@ -530,6 +530,7 @@ export type Database = {
           away_score: number | null;
           club_side: Database["public"]["Enums"]["club_side"];
           competition_edition_id: string;
+          competition_name_snapshot: string;
           created_at: string;
           external_id: string | null;
           halftime_away_score: number | null;
@@ -539,10 +540,13 @@ export type Database = {
           is_public: boolean;
           kickoff_at: string;
           opponent_id: string;
+          opponent_name_snapshot: string;
           public_note: string | null;
           slug: string;
+          season_name_snapshot: string;
           status: Database["public"]["Enums"]["match_status"];
           team_season_id: string;
+          team_name_snapshot: string;
           updated_at: string;
           venue_id: string | null;
         };
@@ -550,6 +554,7 @@ export type Database = {
           away_score?: number | null;
           club_side: Database["public"]["Enums"]["club_side"];
           competition_edition_id: string;
+          competition_name_snapshot?: string;
           created_at?: string;
           external_id?: string | null;
           halftime_away_score?: number | null;
@@ -559,10 +564,13 @@ export type Database = {
           is_public?: boolean;
           kickoff_at: string;
           opponent_id: string;
+          opponent_name_snapshot?: string;
           public_note?: string | null;
           slug: string;
+          season_name_snapshot?: string;
           status?: Database["public"]["Enums"]["match_status"];
           team_season_id: string;
+          team_name_snapshot?: string;
           updated_at?: string;
           venue_id?: string | null;
         };
@@ -570,6 +578,7 @@ export type Database = {
           away_score?: number | null;
           club_side?: Database["public"]["Enums"]["club_side"];
           competition_edition_id?: string;
+          competition_name_snapshot?: string;
           created_at?: string;
           external_id?: string | null;
           halftime_away_score?: number | null;
@@ -579,10 +588,13 @@ export type Database = {
           is_public?: boolean;
           kickoff_at?: string;
           opponent_id?: string;
+          opponent_name_snapshot?: string;
           public_note?: string | null;
           slug?: string;
+          season_name_snapshot?: string;
           status?: Database["public"]["Enums"]["match_status"];
           team_season_id?: string;
+          team_name_snapshot?: string;
           updated_at?: string;
           venue_id?: string | null;
         };
@@ -1501,6 +1513,20 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      get_public_matches: {
+        Args: {
+          p_competition_edition_id?: string | null;
+          p_from?: string | null;
+          p_match_slug?: string | null;
+          p_offset?: number;
+          p_page_size?: number;
+          p_sort_direction?: string;
+          p_status?: Database["public"]["Enums"]["match_status"] | null;
+          p_team_season_id?: string | null;
+          p_to?: string | null;
+        };
+        Returns: Json;
+      };
       is_valid_slug: { Args: { value: string }; Returns: boolean };
     };
     Enums: {

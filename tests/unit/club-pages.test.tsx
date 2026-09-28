@@ -20,7 +20,10 @@ vi.mock("@/features/teams/teams-cache", () => ({
 vi.mock("@/features/players/players-cache", () => ({
   getPublicPlayersState: mocks.players,
 }));
-vi.mock("@/lib/env", () => ({ getSiteUrl: () => new URL("https://sparta.example/") }));
+vi.mock("@/lib/env", () => ({
+  getSiteUrl: () => new URL("https://sparta.example/"),
+  hasPublicSupabaseEnvironment: () => false,
+}));
 
 import ClubPage, { generateMetadata as clubMetadata } from "@/app/(public)/klub/page";
 import ContactPage, { generateMetadata as contactMetadata } from "@/app/(public)/kontakt/page";

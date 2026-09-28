@@ -4,6 +4,7 @@ export const PUBLIC_NAVIGATION: readonly PublicNavigationItem[] = [
   { href: "/", label: "Domů" },
   { href: "/klub", label: "Klub" },
   { href: "/tymy", label: "Týmy" },
+  { href: "/zapasy", label: "Zápasy" },
   { href: "/#aktualne", label: "Aktuálně" },
   { href: "/#novinky", label: "Novinky" },
   { href: "/#partneri", label: "Partneři" },

@@ -27,6 +27,9 @@ import {
 } from "@/features/matches/match-presentation";
 
 const matchStatusSchema = z.enum(["scheduled", "postponed", "cancelled", "played", "abandoned"]);
+export const matchSlugSchema = slugSchema.refine((slug) => slug !== "archiv", {
+  message: "Slug je vyhrazen statické routě archivu zápasů.",
+});
 
 export const publicMatchListInputSchema = paginationInputSchema
   .extend({
@@ -52,66 +55,61 @@ const publicMatchRecordSchema = z
   .object({
     away_score: z.number().int().nonnegative().nullable(),
     club_side: z.enum(["home", "away"]),
-    competition_edition: z.object({ display_name: z.string().min(1), id: uuidSchema }).strict(),
+    competition_name_snapshot: z.string().min(1),
+    competition_edition_id: uuidSchema,
+    halftime_away_score: z.number().int().nonnegative().nullable(),
+    halftime_home_score: z.number().int().nonnegative().nullable(),
     home_score: z.number().int().nonnegative().nullable(),
     id: uuidSchema,
     kickoff_at: isoDateTimeSchema,
-    opponent: z.object({ id: uuidSchema, name: z.string().min(1) }).strict(),
+    opponent_id: uuidSchema,
+    opponent_name_snapshot: z.string().min(1),
     public_note: z.string().nullable(),
-    slug: z.string().min(1),
+    season_name_snapshot: z.string().min(1),
+    season_slug: slugSchema.nullable(),
+    slug: matchSlugSchema,
     status: matchStatusSchema,
-    team_season: z
-      .object({
-        id: uuidSchema,
-        name_override: z.string().nullable(),
-        team: z
-          .object({ id: uuidSchema, name: z.string().min(1), slug: z.string().min(1) })
-          .strict(),
-      })
-      .strict(),
-    venue: z
-      .object({ city: z.string().nullable(), id: uuidSchema, name: z.string().min(1) })
-      .strict()
-      .nullable(),
+    team_id: uuidSchema,
+    team_is_publicly_linkable: z.boolean(),
+    team_name_snapshot: z.string().min(1),
+    team_season_id: uuidSchema,
+    team_slug: slugSchema,
+    venue_city: z.string().nullable(),
+    venue_id: uuidSchema.nullable(),
+    venue_name: z.string().min(1).nullable(),
+  })
+  .strict();
+const publicMatchPageSchema = z
+  .object({
+    items: publicMatchRecordSchema.array(),
+    total: z.number().int().nonnegative(),
   })
   .strict();
 
-const publicMatchSelection = `
-  id,
-  slug,
-  kickoff_at,
-  club_side,
-  status,
-  home_score,
-  away_score,
-  public_note,
-  team_season:team_seasons!inner (
-    id,
-    name_override,
-    team:teams!inner (id, name, slug)
-  ),
-  opponent:opponents!inner (id, name),
-  competition_edition:competition_editions!inner (id, display_name),
-  venue:venues (id, name, city)
-`;
-
 export type PublicMatchDto = Readonly<{
+  awayIsClub: boolean;
   awayScore: number | null;
   awayTeam: string;
   clubSide: ClubSide;
+  clubTeamName: string;
   competitionEditionId: string;
   competitionName: string;
+  halftimeAwayScore: number | null;
+  halftimeHomeScore: number | null;
   homeScore: number | null;
   homeTeam: string;
+  homeIsClub: boolean;
   id: string;
   kickoffAt: string;
   opponentId: string;
   publicNote: string | null;
+  season: Readonly<{ name: string; slug: string }> | null;
   result: ClubResult;
   scoreLabel: string | null;
   slug: string;
   status: MatchStatus;
   teamId: string;
+  teamIsPubliclyLinkable: boolean;
   teamSeasonId: string;
   teamSlug: string;
   venue: Readonly<{ city: string | null; id: string; name: string }> | null;
@@ -120,107 +118,98 @@ export type PublicMatchDto = Readonly<{
 export function toPublicMatchDto(record: z.infer<typeof publicMatchRecordSchema>): PublicMatchDto {
   const presentation = createMatchPresentation({
     clubSide: record.club_side,
-    clubTeamName: record.team_season.name_override ?? record.team_season.team.name,
-    opponentName: record.opponent.name,
+    clubTeamName: record.team_name_snapshot,
+    opponentName: record.opponent_name_snapshot,
     status: record.status,
     homeScore: record.home_score,
     awayScore: record.away_score,
   });
 
   return {
+    awayIsClub: presentation.awayIsClub,
     awayScore: presentation.awayScore,
     awayTeam: presentation.awayTeam,
     clubSide: presentation.clubSide,
-    competitionEditionId: record.competition_edition.id,
-    competitionName: record.competition_edition.display_name,
+    clubTeamName: presentation.clubTeamName,
+    competitionEditionId: record.competition_edition_id,
+    competitionName: record.competition_name_snapshot,
+    halftimeAwayScore: record.halftime_away_score,
+    halftimeHomeScore: record.halftime_home_score,
     homeScore: presentation.homeScore,
     homeTeam: presentation.homeTeam,
+    homeIsClub: presentation.homeIsClub,
     id: record.id,
     kickoffAt: record.kickoff_at,
-    opponentId: record.opponent.id,
+    opponentId: record.opponent_id,
     publicNote: record.public_note,
+    season: record.season_slug
+      ? { name: record.season_name_snapshot, slug: record.season_slug }
+      : null,
     result: presentation.result,
     scoreLabel: presentation.scoreLabel,
     slug: record.slug,
     status: record.status,
-    teamId: record.team_season.team.id,
-    teamSeasonId: record.team_season.id,
-    teamSlug: record.team_season.team.slug,
-    venue: record.venue,
+    teamId: record.team_id,
+    teamIsPubliclyLinkable: record.team_is_publicly_linkable,
+    teamSeasonId: record.team_season_id,
+    teamSlug: record.team_slug,
+    venue:
+      record.venue_id && record.venue_name
+        ? { city: record.venue_city, id: record.venue_id, name: record.venue_name }
+        : null,
   };
 }
 
 export async function getPublicMatches(input: unknown = {}) {
   const filters = parseApplicationInput(publicMatchListInputSchema, input);
-  const { from, to } = getPaginationRange(filters);
+  const { from } = getPaginationRange(filters);
   const supabase = createSupabasePublicClient();
-  let query = supabase
-    .from("matches")
-    .select(publicMatchSelection, { count: "exact" })
-    .eq("is_public", true);
-
-  if (filters.status) {
-    query = query.eq("status", filters.status);
-  }
-
-  if (filters.teamSeasonId) {
-    query = query.eq("team_season_id", filters.teamSeasonId);
-  }
-
-  if (filters.competitionEditionId) {
-    query = query.eq("competition_edition_id", filters.competitionEditionId);
-  }
-
-  if (filters.from) {
-    query = query.gte("kickoff_at", filters.from);
-  }
-
-  if (filters.to) {
-    query = query.lte("kickoff_at", filters.to);
-  }
-
-  const { data, error, count } = await query
-    .order("kickoff_at", { ascending: filters.sortDirection === "asc" })
-    .order("id", { ascending: true })
-    .range(from, to);
+  const { data, error } = await supabase.rpc("get_public_matches", {
+    p_competition_edition_id: filters.competitionEditionId ?? null,
+    p_from: filters.from ?? null,
+    p_match_slug: null,
+    p_offset: from,
+    p_page_size: filters.pageSize,
+    p_sort_direction: filters.sortDirection,
+    p_status: filters.status ?? null,
+    p_team_season_id: filters.teamSeasonId ?? null,
+    p_to: filters.to ?? null,
+  });
 
   if (error) {
     throw createDataAccessError("matches.list_public", error);
   }
 
-  const records = parseDatabaseResponse(
-    publicMatchRecordSchema.array(),
-    data,
-    "matches.list_public",
-  );
-  const total = parseDatabaseResponse(
-    z.number().int().nonnegative(),
-    count,
-    "matches.count_public",
-  );
+  const page = parseDatabaseResponse(publicMatchPageSchema, data, "matches.list_public");
 
-  return createPaginatedResult(records.map(toPublicMatchDto), total, filters);
+  return createPaginatedResult(page.items.map(toPublicMatchDto), page.total, filters);
 }
 
 export async function getPublicMatchBySlug(input: unknown) {
-  const slug = parseApplicationInput(slugSchema, input);
+  const slug = parseApplicationInput(matchSlugSchema, input);
   const supabase = createSupabasePublicClient();
-  const { data, error } = await supabase
-    .from("matches")
-    .select(publicMatchSelection)
-    .eq("slug", slug)
-    .eq("is_public", true)
-    .maybeSingle();
+  const { data, error } = await supabase.rpc("get_public_matches", {
+    p_competition_edition_id: null,
+    p_from: null,
+    p_match_slug: slug,
+    p_offset: 0,
+    p_page_size: 1,
+    p_sort_direction: "desc",
+    p_status: null,
+    p_team_season_id: null,
+    p_to: null,
+  });
 
   if (error) {
     throw createDataAccessError("matches.get_public_by_slug", error);
   }
 
-  if (!data) {
+  const page = parseDatabaseResponse(publicMatchPageSchema, data, "matches.get_public_by_slug");
+  const record = page.items[0];
+
+  if (!record) {
     throw createNotFoundError("Zápas nebyl nalezen.");
   }
-
-  const record = parseDatabaseResponse(publicMatchRecordSchema, data, "matches.get_public_by_slug");
 
   return toPublicMatchDto(record);
 }

@@ -12,8 +12,11 @@ export type MatchPresentationInput = Readonly<{
 }>;
 
 export type MatchPresentation = Readonly<{
+  awayIsClub: boolean;
   homeTeam: string;
+  homeIsClub: boolean;
   awayTeam: string;
+  clubTeamName: string;
   homeScore: number | null;
   awayScore: number | null;
   clubSide: ClubSide;
@@ -41,15 +44,20 @@ function assertValidPlayedScore(input: MatchPresentationInput) {
 export function createMatchPresentation(input: MatchPresentationInput): MatchPresentation {
   assertValidPlayedScore(input);
 
-  const homeTeam = input.clubSide === "home" ? input.clubTeamName : input.opponentName;
-  const awayTeam = input.clubSide === "away" ? input.clubTeamName : input.opponentName;
+  const homeIsClub = input.clubSide === "home";
+  const awayIsClub = input.clubSide === "away";
+  const homeTeam = homeIsClub ? input.clubTeamName : input.opponentName;
+  const awayTeam = awayIsClub ? input.clubTeamName : input.opponentName;
   const hasPublicScore =
     input.status === "played" && input.homeScore !== null && input.awayScore !== null;
 
   if (!hasPublicScore) {
     return {
+      awayIsClub,
       homeTeam,
+      homeIsClub,
       awayTeam,
+      clubTeamName: input.clubTeamName,
       homeScore: null,
       awayScore: null,
       clubSide: input.clubSide,
@@ -64,8 +72,11 @@ export function createMatchPresentation(input: MatchPresentationInput): MatchPre
     clubScore > opponentScore ? "win" : clubScore < opponentScore ? "loss" : "draw";
 
   return {
+    awayIsClub,
     homeTeam,
+    homeIsClub,
     awayTeam,
+    clubTeamName: input.clubTeamName,
     homeScore: input.homeScore,
     awayScore: input.awayScore,
     clubSide: input.clubSide,

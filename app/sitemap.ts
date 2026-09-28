@@ -5,14 +5,17 @@ import { getClubAbout, getClubSettings } from "@/features/club/club-cache";
 import { hasReadableClubText } from "@/features/club/club-presentation";
 import { getPublicTeamsState } from "@/features/teams/teams-cache";
 import { getPublicPlayersState } from "@/features/players/players-cache";
+import { getCachedPublicMatchOverview } from "@/features/matches/matches-cache";
+import { hasPublicMatchContent } from "@/features/matches/matches-seo";
 
 export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [settings, teams, players] = await Promise.all([
+  const [settings, teams, players, matches] = await Promise.all([
     getClubSettings(),
     getPublicTeamsState(),
     getPublicPlayersState(),
+    getCachedPublicMatchOverview(),
   ]);
   const hasSettings = settings.status === "ready";
   const about = hasSettings ? null : await getClubAbout();
@@ -23,6 +26,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 1,
       url: new URL("/", getSiteUrl()).toString(),
     },
+    ...(hasPublicMatchContent(matches)
+      ? [
+          {
+            changeFrequency: "daily" as const,
+            priority: 0.8,
+            url: new URL("/zapasy", getSiteUrl()).toString(),
+          },
+        ]
+      : []),
     ...(hasSettings || hasAbout
       ? [
           {

@@ -42,6 +42,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T021 | F4-D | Veřejné týmové stránky | DONE |
 | T022 | Security | Next.js 16.3.3 a sharp 0.35.4 — bezpečnostní patch | DONE |
 | T023 | F4-E | Veřejné hráčské stránky | DONE |
+| T024 | F4-F | Veřejné zápasové stránky | REVIEW |
 
 T020 bylo přes PR #16 po explicitním schválení vlastníka squash-mergeováno jako
 `289a66a`; finální PR CI `35399090253` a post-merge CI `35399629897` na přesném
@@ -65,6 +66,26 @@ příslušných týmech. Číslo a pozice pocházejí z platného membership. Ov
 touch targety, zalamování dlouhých jmen, SEO, sitemap, 404, responzivita a
 accessibility. Databáze, RLS, seed ani dependencies se nezměnily. Detail a
 acceptance evidence jsou v `docs/T023_PUBLIC_PLAYERS.md`.
+
+T024 zpřístupní `/zapasy`, `/zapasy/[match-slug]` a stránkovaný
+`/zapasy/archiv` nad autoritativním `matches` modelem. Pro bezpečný historický
+veřejný read model a rezervaci statického slugu obsahuje databázovou migraci,
+která musí být nasazena před aplikačním rolloutem. Migrace zachovává případný
+starší zápas se slugem `archiv` pod deterministickým novým slugem; změnu URL
+popisuje `docs/T024_PUBLIC_MATCHES.md`. T024-F2 přidává další navazující
+migraci: historické snapshoty názvů týmu, soupeře, sezony a soutěžní edice na
+`matches`. Veřejná dostupnost po deaktivaci a neměnnost názvů po přejmenování
+jsou samostatné vlastnosti. Tabulkové RLS politiky ani seed se nemění; venue
+snapshot je odložený známý risk. Backfill zachycuje aktuální dostupné názvy a
+nedokáže rekonstruovat dřívější přepsané hodnoty. Obě T024 migrace musí být
+nasazeny před aplikací. Podrobnosti jsou v `docs/T024_PUBLIC_MATCHES.md`.
+
+T024-F2 strict RPC snapshot kontrakt musí odpovídat klíčům
+`publicMatchPageSchema`; backfill i trigger odmítají prázdný/whitespace-only
+override ve prospěch názvu týmu. Terminální zápasy uzamykají své tři vztahové FK
+a `club_side`, aby snapshoty zůstaly svázané se správným kontextem a skóre si
+zachovalo home/away orientaci. T024 zůstává `REVIEW` do zeleného CI, vyřešení
+review blockerů a výslovného souhlasu vlastníka.
 
 ## F2 acceptance evidence
 
