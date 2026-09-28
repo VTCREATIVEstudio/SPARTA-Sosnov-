@@ -13,7 +13,7 @@ export default defineConfig({
   webServer: [
     {
       command: "node tests/e2e/fixtures/t024-public-api.mjs",
-      url: "http://127.0.0.1:54321/health",
+      url: "http://127.0.0.1:54324/health",
       reuseExistingServer: false,
     },
     {
@@ -22,7 +22,7 @@ export default defineConfig({
       reuseExistingServer: false,
       env: {
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "t024-local-fixture-key",
-        NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+        NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54324",
         SITE_URL: "http://127.0.0.1:3000",
       },
     },
