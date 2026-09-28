@@ -42,7 +42,8 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T021 | F4-D | Veřejné týmové stránky | DONE |
 | T022 | Security | Next.js 16.3.3 a sharp 0.35.4 — bezpečnostní patch | DONE |
 | T023 | F4-E | Veřejné hráčské stránky | DONE |
-| T024 | F4-F | Veřejné zápasové stránky | REVIEW |
+| T024 | F4-F | Veřejné zápasové stránky | DONE |
+| T025 | F4-G | Veřejná tabulka a statistiky | PLANNING |
 
 T020 bylo přes PR #16 po explicitním schválení vlastníka squash-mergeováno jako
 `289a66a`; finální PR CI `35399090253` a post-merge CI `35399629897` na přesném
@@ -84,8 +85,41 @@ T024-F2 strict RPC snapshot kontrakt musí odpovídat klíčům
 `publicMatchPageSchema`; backfill i trigger odmítají prázdný/whitespace-only
 override ve prospěch názvu týmu. Terminální zápasy uzamykají své tři vztahové FK
 a `club_side`, aby snapshoty zůstaly svázané se správným kontextem a skóre si
-zachovalo home/away orientaci. T024 zůstává `REVIEW` do zeleného CI, vyřešení
-review blockerů a výslovného souhlasu vlastníka.
+zachovalo home/away orientaci. T024 bylo po vyřešení review vláken, zeleném CI
+a výslovném souhlasu vlastníka dokončeno přes PR #23.
+
+## T024 acceptance evidence
+
+- Pull Request #23 byl po explicitním schválení vlastníka squash-mergeován jako
+  `6d547d8f2032ffa9bc3eb2e4fbbb644b85ffa316`.
+- Post-merge CI `36466056473` na přesném merge SHA skončilo **SUCCESS**.
+- Fresh Codex review aktuálního HEAD neoznámilo nové major issues.
+- Všechna review vlákna jsou vyřešená; unresolved review threads: **0**.
+- T024 je **DONE**; databáze, RLS, seed ani dependencies se v dokumentačním
+  closeoutu neměnily.
+
+## Stav po T024 a další pořadí
+
+- Pokračujeme dokončením F4 **Public MVP** v pořadí T025 → T026 Public News →
+  T027 Gallery → T028 Partners → F4 Public MVP Final Quality Gate → launch.
+  CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
+  Public MVP launchi.
+- T025 je **PLANNING**. Kompletní specifikace s cílem, scope, acceptance criteria
+  a required gates zatím nebyla vytvořena a schválena vlastníkem. Zachovaný
+  datový kontrakt stanoví, že `standing_entries.position`
+  je autoritativní pořadí, `standing_entries.points` jsou oficiální body a
+  `goal_difference` generuje DB jako `goals_for - goals_against`. Tabulka se
+  nesmí rekonstruovat z `matches`.
+- Statistiky se zobrazí pouze z ověřeného autoritativního zdroje; pokud není k
+  dispozici, `/statistiky` zobrazí pravdivý empty state. Nový statistický model
+  vyžaduje samostatné schválení.
+- T026 Public News je součástí předlaunchového F4 Public MVP po T025; jeho
+  dokončení není odloženo za F5 CMS foundation. Veřejné novinky musí respektovat
+  bezpečný obsahový workflow, server-side authorization/capability guard a
+  schválený renderer strukturovaného obsahu.
+- Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se
+  nepřidává; budoucí T026 smí využít pouze existující vazby článku na tým a
+  zápas. Galerie–článek je odložena jako budoucí rozšíření.
 
 ## F2 acceptance evidence
 

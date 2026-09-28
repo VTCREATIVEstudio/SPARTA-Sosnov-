@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019, T020, T021, T022 a T023 DONE
-**Poslední kontrola:** 27. 9. 2026
+**Stav:** T019, T020, T021, T022, T023 a T024 DONE; T025 PLANNING
+**Poslední kontrola:** 28. 9. 2026
 
 ## 1. Aktuální fáze
 
@@ -18,9 +18,30 @@
 - Administrace/CMS, upload médií, kontaktní formulář, analytika a pokročilé funkce
   jsou odloženy po zrychleném veřejném MVP launchi.
 - F4: **IN PROGRESS** — T017 homepage, T018 post-merge hardening, T020 klubové
-  a kontaktní stránky, T021 veřejné týmové stránky a T023 veřejné hráčské stránky
-  jsou dokončené a součástí `main`. T023 prošlo finálním PR CI i post-merge CI;
-  schválená T018 Storage migrace je vzdáleně nasazená a ověřená.
+  a kontaktní stránky, T021 veřejné týmové stránky, T023 veřejné hráčské stránky
+  a T024 veřejné zápasové stránky jsou dokončené a součástí `main`. T024 prošlo
+  finálním PR CI i post-merge CI; schválené T018 a T024 databázové změny jsou
+  vzdáleně nasazené a ověřené.
+- Pokračujeme dokončením F4 **Public MVP**. T025 `/tabulka` a `/statistiky` je
+  **PLANNING**; kompletní specifikace s cílem, scope, acceptance criteria a
+  required gates zatím nebyla vytvořena a schválena vlastníkem. CMS/admin, upload
+  UI, kontaktní formulář a analytika zůstávají odloženy až po public MVP launchi.
+- T025 používá `standing_entries.position` jako autoritativní pořadí a
+  `standing_entries.points` jako oficiální body. `goal_difference` generuje DB
+  jako `goals_for - goals_against`; tabulka se nesmí rekonstruovat z `matches`.
+  Statistiky se zobrazí pouze z ověřeného autoritativního zdroje, jinak stránka
+  `/statistiky` použije pravdivý empty state. Nový statistický model vyžaduje
+  samostatné schválení.
+- Další pořadí F4 Public MVP je T025 → T026 Public News → T027 Gallery →
+  T028 Partners → F4 Public MVP Final Quality Gate → launch. T026 je součástí
+  předlaunchového F4 a není podmíněno dokončením F5 CMS foundation. Veřejné
+  novinky musí respektovat bezpečný obsahový workflow, server-side
+  authorization/capability guard a schválený renderer strukturovaného obsahu.
+- CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
+  Public MVP launchi.
+- Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se
+  nyní nepřidává; budoucí T026 smí použít pouze existující vazby článku na tým
+  a zápas. Galerie–článek je evidována jako budoucí rozšíření.
 - Git / CI / T019: **DONE** — Pull Request #14 byl schváleně squash-mergeován
   jako `02343e2b3a5c147ce8c08fa0080e0338b8b8d236`; post-merge CI
   `34111617820` na `main` je **PASS**. SHA pinning je zapnutý a ruleset
@@ -45,6 +66,9 @@
   `d3e907d8edb36c47687145ae2922e0ee2b43dc21`.
 - T023 bylo dodáno přes Pull Request #21 a je součástí `main` od merge commitu
   `55789e93c0813075e35d491aebca4105a707d433`.
+- T024 bylo dodáno přes Pull Request #23 a je součástí `main` od merge commitu
+  `6d547d8f2032ffa9bc3eb2e4fbbb644b85ffa316`; post-merge CI
+  `36466056473` na přesném merge SHA je **PASS**.
 - Sites zůstává pouze referenčním vizuálním prototypem.
 - Produkční implementace se vyvíjí výhradně v tomto GitHub repozitáři.
 
@@ -150,8 +174,9 @@ Vzdálený Supabase audit:
 - Cílová databáze zatím neobsahuje publikované články ani galerie. Jejich
   neprázdný detail proto nelze read-only ověřit bez vložení umělých dat; seznamové
   kontrakty a nasazené FK byly ověřeny.
-- Lokální Docker runtime není dostupný. T014 nemění databázi, proto se opírá o
-  poslední F2 databázový CI důkaz a read-only vzdálené dotazy.
+- Docker i Supabase CLI jsou lokálně dostupné a byly použity pro T024 databázové
+  testy. T014 samo databázi neměnilo a jeho tehdejší kontrola se opírala o F2 CI
+  důkazy a read-only vzdálené dotazy.
 
 ## 9. Implementovaný T015 základ
 
@@ -256,8 +281,8 @@ aktualizace actions je samostatný provozní follow-up, nikoli součást T016 an
 - public bundle secret/admin scan: **PASS**;
 - viewporty 320, 390, 768 a 1440 px, screenshot review, keyboard/focus,
   reduced-motion, SEO HTML a page-level overflow: **PASS**;
-- skutečný lokální Supabase/RLS běh: **NOT VERIFIED — environment limitation**;
-  Docker ani Podman nejsou dostupné.
+- skutečný lokální Supabase/RLS běh v rámci T017: **NOT VERIFIED**; Docker i
+  Supabase CLI jsou nyní dostupné a byly použity pro T024 databázové testy.
 
 ## 15. T017 Quality Gate a merge evidence
 
