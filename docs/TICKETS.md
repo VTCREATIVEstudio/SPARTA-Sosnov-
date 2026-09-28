@@ -100,8 +100,10 @@ a výslovném souhlasu vlastníka dokončeno přes PR #23.
 
 ## Stav po T024 a další pořadí
 
-- Pokračujeme dokončením F4 **Public MVP**. CMS/admin, upload UI, kontaktní
-  formulář a analytika zůstávají odloženy až po public MVP launchi.
+- Pokračujeme dokončením F4 **Public MVP** v pořadí T025 → T026 Public News →
+  T027 Gallery → T028 Partners → F4 Public MVP Final Quality Gate → launch.
+  CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
+  Public MVP launchi.
 - T025 je **PLANNING**. Kompletní specifikace s cílem, scope, acceptance criteria
   a required gates zatím nebyla vytvořena a schválena vlastníkem. Zachovaný
   datový kontrakt stanoví, že `standing_entries.position`
@@ -111,10 +113,10 @@ a výslovném souhlasu vlastníka dokončeno přes PR #23.
 - Statistiky se zobrazí pouze z ověřeného autoritativního zdroje; pokud není k
   dispozici, `/statistiky` zobrazí pravdivý empty state. Nový statistický model
   vyžaduje samostatné schválení.
-- T026 Public News není součástí předlaunchového F4 Public MVP a zůstává
-  odloženo do dokončení F5 CMS foundation. Veřejné novinky nesmí vzniknout bez
-  bezpečného CMS workflow, server-side authorization/capability guardu a
-  rendereru strukturovaného obsahu.
+- T026 Public News je součástí předlaunchového F4 Public MVP po T025; jeho
+  dokončení není odloženo za F5 CMS foundation. Veřejné novinky musí respektovat
+  bezpečný obsahový workflow, server-side authorization/capability guard a
+  schválený renderer strukturovaného obsahu.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se
   nepřidává; budoucí T026 smí využít pouze existující vazby článku na tým a
   zápas. Galerie–článek je odložena jako budoucí rozšíření.

@@ -32,10 +32,13 @@
   Statistiky se zobrazí pouze z ověřeného autoritativního zdroje, jinak stránka
   `/statistiky` použije pravdivý empty state. Nový statistický model vyžaduje
   samostatné schválení.
-- T026 Public News není součástí předlaunchového F4 Public MVP a zůstává
-  odloženo do dokončení F5 CMS foundation. Veřejné novinky nesmí vzniknout bez
-  bezpečného CMS workflow, server-side authorization/capability guardu a
-  rendereru strukturovaného obsahu.
+- Další pořadí F4 Public MVP je T025 → T026 Public News → T027 Gallery →
+  T028 Partners → F4 Public MVP Final Quality Gate → launch. T026 je součástí
+  předlaunchového F4 a není podmíněno dokončením F5 CMS foundation. Veřejné
+  novinky musí respektovat bezpečný obsahový workflow, server-side
+  authorization/capability guard a schválený renderer strukturovaného obsahu.
+- CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
+  Public MVP launchi.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se
   nyní nepřidává; budoucí T026 smí použít pouze existující vazby článku na tým
   a zápas. Galerie–článek je evidována jako budoucí rozšíření.
