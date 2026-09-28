@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019, T020, T021, T022 a T023 DONE
-**Poslední kontrola:** 27. 9. 2026
+**Stav:** T019, T020, T021, T022, T023 a T024 DONE; T025 BLOCKED
+**Poslední kontrola:** 28. 9. 2026
 
 ## 1. Aktuální fáze
 
@@ -18,9 +18,18 @@
 - Administrace/CMS, upload médií, kontaktní formulář, analytika a pokročilé funkce
   jsou odloženy po zrychleném veřejném MVP launchi.
 - F4: **IN PROGRESS** — T017 homepage, T018 post-merge hardening, T020 klubové
-  a kontaktní stránky, T021 veřejné týmové stránky a T023 veřejné hráčské stránky
-  jsou dokončené a součástí `main`. T023 prošlo finálním PR CI i post-merge CI;
-  schválená T018 Storage migrace je vzdáleně nasazená a ověřená.
+  a kontaktní stránky, T021 veřejné týmové stránky, T023 veřejné hráčské stránky
+  a T024 veřejné zápasové stránky jsou dokončené a součástí `main`. T024 prošlo
+  finálním PR CI i post-merge CI; schválené T018 a T024 databázové změny jsou
+  vzdáleně nasazené a ověřené.
+- Další plánovaný krok je F5 **CMS foundation**. T026 veřejné novinky nesmí
+  předbíhat autentizaci, serverovou autorizaci/capability guard, bezpečný
+  článkový kontrakt a schválený renderer strukturovaného obsahu.
+- T025 `/tabulka` a `/statistiky` je **BLOCKED**, dokud nebude samostatně
+  rozhodnut autoritativní zdroj statistik.
+- Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se
+  nyní nepřidává; budoucí T026 smí použít pouze existující vazby článku na tým
+  a zápas. Galerie–článek je evidována jako budoucí rozšíření.
 - Git / CI / T019: **DONE** — Pull Request #14 byl schváleně squash-mergeován
   jako `02343e2b3a5c147ce8c08fa0080e0338b8b8d236`; post-merge CI
   `34111617820` na `main` je **PASS**. SHA pinning je zapnutý a ruleset
@@ -45,6 +54,9 @@
   `d3e907d8edb36c47687145ae2922e0ee2b43dc21`.
 - T023 bylo dodáno přes Pull Request #21 a je součástí `main` od merge commitu
   `55789e93c0813075e35d491aebca4105a707d433`.
+- T024 bylo dodáno přes Pull Request #23 a je součástí `main` od merge commitu
+  `6d547d8f2032ffa9bc3eb2e4fbbb644b85ffa316`; post-merge CI
+  `36466056473` na přesném merge SHA je **PASS**.
 - Sites zůstává pouze referenčním vizuálním prototypem.
 - Produkční implementace se vyvíjí výhradně v tomto GitHub repozitáři.
 
