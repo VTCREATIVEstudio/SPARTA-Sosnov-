@@ -62,6 +62,7 @@ describe("matches content", () => {
       "/",
       "/zapasy/sparta-sosnova-souper",
       "/zapasy/sparta-sosnova-tj-dlouhy-nazev",
+      "/zapasy/archiv",
     ]);
     expect(
       screen.getByText("Mimořádně dlouhý název okresní fotbalové soutěže"),

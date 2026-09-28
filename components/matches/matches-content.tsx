@@ -160,6 +160,9 @@ export function MatchesContent({ state }: { state: PublicMatchOverview }) {
           type="latest-result"
         />
       </div>
+      <Link className={styles.detailLink} href="/zapasy/archiv">
+        Archiv zápasů
+      </Link>
     </MatchesPageFrame>
   );
 }

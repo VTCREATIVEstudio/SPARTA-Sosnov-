@@ -174,8 +174,12 @@ před archivní routou.
 - Aktuální databáze nemá ověřené zápasy; neprázdný produkční obsah nelze
   předstírat ani ověřit bez skutečných publikovaných dat.
 - `matches_public_read` dovoluje veřejné zápasy podle `is_public`, zatímco
-  související entity mají vlastní RLS. Historický season label může být
-  nedostupný; archivní přístup je třeba ověřit integračně a bez rozšíření RLS.
+  `team_seasons`, `teams`, `opponents` a `competition_editions` mají vlastní
+  active-only RLS. Archivní `!inner` relace proto mohou po archivaci závislého
+  záznamu odstranit veřejný zápas z výsledku. `matches` neukládá snapshoty
+  názvu týmu, soupeře, soutěže ani sezony. Oprava vyžaduje schválený public
+  historical read contract; samotná změna aplikačního selectu nemá z čeho
+  bezpečně sestavit chybějící názvy.
 - Starý `PublicMatchDto` stále obsahuje UUID pro interní data-access a homepage
   kompatibilitu. Nové routy musí používat výhradně nové prezentační DTO.
 - Next.js 16 nahrazuje `unstable_cache` direktivou `use cache`; migrace je
@@ -205,6 +209,22 @@ před archivní routou.
   před odpovědí 404; loading stav přehledu je nyní lokální pro jeho stránku.
   Navigace označuje aktivní zápasy i v podřízených routách a layout byl upraven
   podle ověřeného 768px overflow testu.
+
+## Phase 3.1 — PR review follow-up
+
+- P2: zápasový přehled nyní odkazuje na archiv přes přístupný odkaz s existujícím
+  design-system stylem a minimální dotykovou výškou.
+- P2: povinný CI workflow musí spouštět T024 fixture i missing-env Playwright
+  konfigurace vedle výchozí E2E sady.
+- P1: nevyřešeno bez rozhodnutí vlastníka. Bezpečné varianty jsou úzce
+  allow-listovaný, paginovaný RPC read contract s explicitním `is_public`
+  filtrem a omezeným `EXECUTE` grantem, nebo uložené snapshoty veřejných názvů
+  v samostatném read modelu s migrací, backfillem a definovanou synchronizací.
+  Přímé rozšíření anonymního čtení archivních tabulek by vystavilo více sloupců
+  a není doporučenou variantou. Regresní DB test musí v transakci archivovat
+  sezonu/edition/soupeře u `is_public` zápasu a ověřit, že veřejný read contract
+  zachová jen schválená prezentační pole; současná relace nesmí být označena
+  jako průchozí pro historický záznam.
 
 ## Rozdělení práce
 

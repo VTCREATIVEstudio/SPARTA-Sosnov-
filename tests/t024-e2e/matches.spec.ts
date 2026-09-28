@@ -14,11 +14,20 @@ test("matches overview links to a scheduled detail and exposes only verified sco
     "http://127.0.0.1:3000/zapasy",
   );
   await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "index, follow");
+  const archiveLink = page.getByRole("link", { name: "Archiv zápasů", exact: true });
+  await expect(archiveLink).toHaveAttribute("href", "/zapasy/archiv");
+  expect((await archiveLink.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await expect(
     page.getByRole("navigation", { name: "Hlavní navigace" }).getByRole("link", {
       name: "Zápasy",
     }),
   ).toHaveAttribute("aria-current", "page");
+
+  await archiveLink.click();
+  await expect(page).toHaveURL("/zapasy/archiv");
+  await expect(page.getByRole("heading", { level: 1, name: "Archiv zápasů" })).toBeVisible();
+  await page.getByRole("link", { name: "Zápasy", exact: true }).first().click();
+  await expect(page).toHaveURL("/zapasy");
 
   await page
     .getByRole("link", { name: /Detail zápasu/ })

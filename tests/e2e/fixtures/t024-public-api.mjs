@@ -96,9 +96,13 @@ const server = createServer((request, response) => {
     return direction * (Date.parse(left.kickoff_at) - Date.parse(right.kickoff_at));
   });
 
-  const start = Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0;
-  const limit = Number.parseInt(url.searchParams.get("limit") || "20", 10) || 20;
-  const end = start + limit - 1;
+  const range = /^(\d+)-(\d+)$/.exec(request.headers.range || "");
+  const start = range
+    ? Number.parseInt(range[1], 10)
+    : Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0;
+  const end = range
+    ? Number.parseInt(range[2], 10)
+    : start + (Number.parseInt(url.searchParams.get("limit") || "20", 10) || 20) - 1;
   const pageRows = rows.slice(start, end + 1);
   const contentRange = pageRows.length
     ? start + "-" + (start + pageRows.length - 1) + "/" + rows.length

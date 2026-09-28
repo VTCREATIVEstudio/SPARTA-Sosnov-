@@ -34,6 +34,7 @@ test("renders the public homepage with verified empty states and partners", asyn
       "/klub",
       "/kontakt",
       "/tymy",
+      "/zapasy",
       "/#aktualne",
       "/#novinky",
       "/#partneri",
