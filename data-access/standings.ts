@@ -14,7 +14,7 @@ import {
   parseApplicationInput,
   parseDatabaseResponse,
 } from "@/lib/application/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
 
 export const publicStandingListInputSchema = paginationInputSchema
   .extend({ competitionEditionId: uuidSchema })
@@ -82,6 +82,7 @@ export type PublicStandingDto = Readonly<{
   points: number;
   position: number;
   teamId: string;
+  teamSeasonId: string | null;
   teamSlug: string | null;
   won: number;
 }>;
@@ -104,6 +105,7 @@ function toPublicStandingDto(record: z.infer<typeof standingRecordSchema>): Publ
     points: record.points,
     position: record.position,
     teamId: record.team_season?.team.id ?? record.opponent!.id,
+    teamSeasonId: record.team_season?.id ?? null,
     teamSlug: record.team_season?.team.slug ?? null,
     won: record.won,
   };
@@ -112,7 +114,7 @@ function toPublicStandingDto(record: z.infer<typeof standingRecordSchema>): Publ
 export async function getPublicStandings(input: unknown) {
   const filters = parseApplicationInput(publicStandingListInputSchema, input);
   const range = getPaginationRange(filters);
-  const supabase = await createSupabaseServerClient();
+  const supabase = createSupabasePublicClient();
   const { data, error, count } = await supabase
     .from("standing_entries")
     .select(standingSelection, { count: "exact" })

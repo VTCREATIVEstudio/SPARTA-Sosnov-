@@ -22,6 +22,7 @@ import { getPublicCompetitionEditions } from "@/data-access/competitions";
 import { getPublicMatchBySlug, getPublicMatches } from "@/data-access/matches";
 import { getPublicClubPageByKey, getPublicClubPageBySlug } from "@/data-access/site";
 import { getPublicTeamBySlug, getPublicTeams } from "@/data-access/teams";
+import { getPublicStandings } from "@/data-access/standings";
 import { ApplicationError, toSafeErrorDto } from "@/lib/application/errors";
 
 type QueryResponse = Readonly<{
@@ -241,6 +242,48 @@ describe("data-access integration contracts", () => {
     expect(query.eq).toHaveBeenCalledWith("competition.status", "active");
     expect(query.eq).toHaveBeenCalledWith("season.status", "active");
     expect(query.eq).toHaveBeenCalledWith("season.is_current", true);
+    expect(clientMocks.createServerClient).not.toHaveBeenCalled();
+  });
+
+  it("reads only public standings with database position and stored points", async () => {
+    const query = createQueryBuilder({
+      count: 1,
+      data: [
+        {
+          drawn: 1,
+          goal_difference: 3,
+          goals_against: 2,
+          goals_for: 5,
+          id: "33333333-3333-4333-8333-333333333333",
+          lost: 1,
+          opponent: { id: "44444444-4444-4444-8444-444444444444", name: "TJ Soupeř" },
+          played: 4,
+          points: 99,
+          position: 7,
+          team_season: null,
+          won: 2,
+        },
+      ],
+      error: null,
+    });
+    clientMocks.createPublicClient.mockReturnValue(query);
+
+    await expect(
+      getPublicStandings({
+        competitionEditionId: "44444444-4444-4444-8444-444444444444",
+        pageSize: 100,
+      }),
+    ).resolves.toMatchObject({
+      items: [{ position: 7, points: 99, goalDifference: 3, goalsFor: 5, goalsAgainst: 2 }],
+      total: 1,
+    });
+
+    expect(query.eq).toHaveBeenCalledWith(
+      "competition_edition_id",
+      "44444444-4444-4444-8444-444444444444",
+    );
+    expect(query.eq).toHaveBeenCalledWith("is_public", true);
+    expect(query.order).toHaveBeenCalledWith("position", { ascending: true });
     expect(clientMocks.createServerClient).not.toHaveBeenCalled();
   });
 

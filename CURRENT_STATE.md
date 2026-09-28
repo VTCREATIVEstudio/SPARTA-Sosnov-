@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019, T020, T021, T022, T023 a T024 DONE; T025 PLANNING
+**Stav:** T019, T020, T021, T022, T023 a T024 DONE; T025 IN PROGRESS na feature větvi
 **Poslední kontrola:** 28. 9. 2026
 
 ## 1. Aktuální fáze
@@ -443,3 +443,12 @@ T021 je `DONE`. Podrobnosti jsou v `docs/T021_PUBLIC_TEAMS.md`.
 - T023 nezměnilo databázi, RLS, seed ani dependencies.
 
 T023 je `DONE`. Podrobnosti jsou v `docs/T023_PUBLIC_PLAYERS.md`.
+
+## 22. T025 — veřejná tabulka a statistiky
+
+- Implementace probíhá na `codex/t025-public-standings-statistics`, založené z
+  aktuálního `origin/main` SHA `c63ebf38cbf681effcf3ae60eef02abc37f4c8d6`.
+- Cíl tvoří `/tabulka` z veřejných `standing_entries` a `/statistiky` s
+  pravdivým prázdným stavem bez schváleného autoritativního modelu.
+- T025 zatím není mergeováno ani DONE; stav kontrol je v
+  `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`.

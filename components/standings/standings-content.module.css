@@ -1,0 +1,139 @@
+.page {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.heading {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.heading h1,
+.tableHeading h2 {
+  margin: 0;
+}
+
+.eyebrow {
+  color: var(--color-brand-gold);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lead,
+.tableHeading p {
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.standings {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.tableHeading {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  justify-content: space-between;
+}
+
+.editionLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.editionLinks a {
+  align-items: center;
+  color: var(--color-brand-gold);
+  display: inline-flex;
+  min-block-size: var(--touch-target-min);
+  text-underline-offset: 0.2em;
+}
+
+.editionLinks a:focus-visible,
+.tableScroll:focus-visible {
+  outline: 3px solid var(--color-brand-gold);
+  outline-offset: 3px;
+}
+
+.tableScroll {
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-medium);
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-gutter: stable;
+}
+
+.tableScroll table {
+  border-collapse: collapse;
+  min-width: 52rem;
+  text-align: right;
+  width: 100%;
+}
+
+.tableScroll caption {
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.tableScroll th,
+.tableScroll td {
+  border-bottom: var(--border-width) solid var(--color-border-default);
+  padding: var(--space-3) var(--space-4);
+  white-space: nowrap;
+}
+
+.tableScroll thead {
+  background: var(--color-surface-elevated);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.tableScroll thead th:nth-child(2),
+.tableScroll tbody td:nth-child(2) {
+  text-align: left;
+}
+
+.tableScroll tbody tr:last-child th,
+.tableScroll tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.clubRow {
+  background: var(--color-surface-elevated);
+  box-shadow: inset 4px 0 var(--color-brand-gold);
+  font-weight: 700;
+}
+
+.teamName {
+  margin-right: var(--space-2);
+}
+
+.clubBadge {
+  border: var(--border-width) solid var(--color-brand-gold);
+  border-radius: var(--radius-small);
+  color: var(--color-brand-gold);
+  font-size: var(--font-size-small);
+  padding: 0 var(--space-2);
+}
+
+.points {
+  font-weight: 700;
+}
+
+.scrollHint {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  margin: 0;
+}
