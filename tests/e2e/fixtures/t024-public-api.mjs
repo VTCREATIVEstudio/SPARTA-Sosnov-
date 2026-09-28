@@ -69,7 +69,7 @@ function sendJson(response, status, body, headers = {}) {
 }
 
 const server = createServer((request, response) => {
-  const url = new URL(request.url || "/", "http://127.0.0.1:54324");
+  const url = new URL(request.url || "/", "http://127.0.0.1:54330");
   if (url.pathname === "/health") {
     response.writeHead(204);
     response.end();
@@ -110,7 +110,7 @@ const server = createServer((request, response) => {
   sendJson(response, 200, pageRows, { "content-range": contentRange });
 });
 
-server.listen(54324, "127.0.0.1");
+server.listen(54330, "127.0.0.1");
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => server.close(() => process.exit(0)));
