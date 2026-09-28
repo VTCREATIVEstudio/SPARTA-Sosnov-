@@ -91,8 +91,8 @@ test("scheduled and played details have correct links, score, canonical and robo
   response = await page.goto("/zapasy/t024-e2e-played");
   expect(response?.status()).toBe(200);
   await expect(page.getByLabel("Skóre 2:1")).toBeVisible();
-  await expect(page.getByText("Poločas")).toBeVisible();
-  await expect(page.getByText("1:0")).toBeVisible();
+  const halftimeRow = page.getByText("Poločas", { exact: true }).locator("..");
+  await expect(halftimeRow.getByText("1:0", { exact: true })).toBeVisible();
 });
 
 test("unknown match has a real HTTP 404 response", async ({ page, request }) => {
