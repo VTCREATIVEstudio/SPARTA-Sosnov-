@@ -134,9 +134,11 @@ test("archive uses bounded pagination, stable page URLs and safe metadata", asyn
   await page.getByRole("link", { name: "Další" }).click();
   await expect(page).toHaveURL("/zapasy/archiv?page=2");
   await expect(page.getByRole("article")).toHaveCount(2);
-  await expect(
-    page.locator("link[rel='canonical'][href='http://127.0.0.1:3000/zapasy/archiv?page=2']"),
-  ).toHaveCount(1);
+  const pageTwoCanonical = page.locator(
+    "link[rel='canonical'][href='http://127.0.0.1:3000/zapasy/archiv?page=2']",
+  );
+  await expect(pageTwoCanonical).toHaveCount(1);
+  await expect(page.locator("link[rel='canonical']")).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Předchozí" })).toHaveAttribute(
     "href",
     "/zapasy/archiv",
