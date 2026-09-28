@@ -28,9 +28,9 @@ test("published standings render stored public rows in database position order",
 
   const scrollRegion = page.getByRole("region", { name: "Tabulka soutěže Okresní přebor" });
   await expect(scrollRegion).toBeVisible();
-  expect(
-    await scrollRegion.evaluate((region) => region.scrollWidth > region.clientWidth),
-  ).toBe(true);
+  expect(await scrollRegion.evaluate((region) => region.scrollWidth > region.clientWidth)).toBe(
+    true,
+  );
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,

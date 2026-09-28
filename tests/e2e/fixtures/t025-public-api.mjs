@@ -47,7 +47,16 @@ const editions = [
   },
 ];
 
-function entry({ id, position, name, points, goalsFor, goalsAgainst, clubTeam = false, isPublic = true }) {
+function entry({
+  id,
+  position,
+  name,
+  points,
+  goalsFor,
+  goalsAgainst,
+  clubTeam = false,
+  isPublic = true,
+}) {
   return {
     id,
     position,
@@ -60,9 +69,7 @@ function entry({ id, position, name, points, goalsFor, goalsAgainst, clubTeam = 
     goal_difference: goalsFor - goalsAgainst,
     points,
     team_season: clubTeam ? { id: ids.clubSeason, name_override: null, team: club } : null,
-    opponent: clubTeam
-      ? null
-      : { id: "00000000-0000-4000-8000-000000000006", name },
+    opponent: clubTeam ? null : { id: "00000000-0000-4000-8000-000000000006", name },
     fixturePublic: isPublic,
   };
 }
