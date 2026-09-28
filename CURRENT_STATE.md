@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019, T020, T021, T022, T023 a T024 DONE; T025 READY
+**Stav:** T019, T020, T021, T022, T023 a T024 DONE; T025 PLANNING
 **Poslední kontrola:** 28. 9. 2026
 
 ## 1. Aktuální fáze
@@ -23,14 +23,19 @@
   finálním PR CI i post-merge CI; schválené T018 a T024 databázové změny jsou
   vzdáleně nasazené a ověřené.
 - Pokračujeme dokončením F4 **Public MVP**. T025 `/tabulka` a `/statistiky` je
-  **READY** podle uzamčeného datového kontraktu. CMS/admin, upload UI, kontaktní
-  formulář a analytika zůstávají odloženy až po public MVP launchi.
+  **PLANNING**; kompletní specifikace s cílem, scope, acceptance criteria a
+  required gates zatím nebyla vytvořena a schválena vlastníkem. CMS/admin, upload
+  UI, kontaktní formulář a analytika zůstávají odloženy až po public MVP launchi.
 - T025 používá `standing_entries.position` jako autoritativní pořadí a
   `standing_entries.points` jako oficiální body. `goal_difference` generuje DB
   jako `goals_for - goals_against`; tabulka se nesmí rekonstruovat z `matches`.
   Statistiky se zobrazí pouze z ověřeného autoritativního zdroje, jinak stránka
   `/statistiky` použije pravdivý empty state. Nový statistický model vyžaduje
   samostatné schválení.
+- T026 Public News není součástí předlaunchového F4 Public MVP a zůstává
+  odloženo do dokončení F5 CMS foundation. Veřejné novinky nesmí vzniknout bez
+  bezpečného CMS workflow, server-side authorization/capability guardu a
+  rendereru strukturovaného obsahu.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se
   nyní nepřidává; budoucí T026 smí použít pouze existující vazby článku na tým
   a zápas. Galerie–článek je evidována jako budoucí rozšíření.
