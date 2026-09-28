@@ -28,6 +28,27 @@ export function StandingsLoading() {
   );
 }
 
+function EditionSwitcher({
+  editions,
+  selectedSlug,
+}: Readonly<{
+  editions: readonly Readonly<{ displayName: string; slug: string }>[];
+  selectedSlug?: string;
+}>) {
+  const choices = editions.filter((edition) => edition.slug !== selectedSlug);
+  if (choices.length === 0) return null;
+
+  return (
+    <nav aria-label="Další aktuální soutěže" className={styles.editionLinks}>
+      {choices.map((edition) => (
+        <Link href={"/tabulka?soutez=" + encodeURIComponent(edition.slug)} key={edition.slug}>
+          {edition.displayName}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export function StandingsContent({ state }: Readonly<{ state: PublicStandingsState }>) {
   return (
     <PageFrame>
@@ -41,11 +62,35 @@ export function StandingsContent({ state }: Readonly<{ state: PublicStandingsSta
           title="Tabulka je dočasně nedostupná"
           message="Ověřená data se nyní nepodařilo načíst. Zkuste stránku načíst později."
         />
+      ) : state.status === "invalid-filter" ? (
+        <section className={styles.standings}>
+          <EditionSwitcher editions={state.editions} />
+          <ErrorState
+            title="Zvolená soutěž není dostupná"
+            message="Odkaz neoznačuje dostupnou soutěž. Vyberte soutěž z nabídky."
+          />
+        </section>
       ) : state.status === "empty" ? (
-        <EmptyState
-          title="Tabulka zatím není zveřejněna"
-          message="Pro aktuální soutěžní sezonu zatím nejsou dostupné veřejné ověřené řádky tabulky."
-        />
+        state.selectedCompetitionName ? (
+          <section className={styles.standings}>
+            <div className={styles.tableHeading}>
+              <h2>{state.selectedCompetitionName}</h2>
+              <EditionSwitcher
+                editions={state.editions}
+                selectedSlug={state.selectedCompetitionSlug}
+              />
+            </div>
+            <EmptyState
+              title="Tabulka zatím není zveřejněna"
+              message="Pro tuto soutěž zatím nejsou dostupné veřejné ověřené řádky tabulky."
+            />
+          </section>
+        ) : (
+          <EmptyState
+            title="Tabulka zatím není zveřejněna"
+            message="Pro aktuální soutěžní sezonu zatím nejsou dostupné veřejné ověřené řádky tabulky."
+          />
+        )
       ) : (
         <section aria-labelledby="standings-title" className={styles.standings}>
           <div className={styles.tableHeading}>
@@ -53,20 +98,10 @@ export function StandingsContent({ state }: Readonly<{ state: PublicStandingsSta
               <h2 id="standings-title">{state.data.competitionName}</h2>
               <p>Sezona {state.data.seasonName}</p>
             </div>
-            {state.data.editions.length > 1 ? (
-              <nav aria-label="Další aktuální soutěže" className={styles.editionLinks}>
-                {state.data.editions
-                  .filter((edition) => edition.slug !== state.data.competitionSlug)
-                  .map((edition) => (
-                    <Link
-                      href={`/tabulka?soutez=${encodeURIComponent(edition.slug)}`}
-                      key={edition.slug}
-                    >
-                      {edition.displayName}
-                    </Link>
-                  ))}
-              </nav>
-            ) : null}
+            <EditionSwitcher
+              editions={state.data.editions}
+              selectedSlug={state.data.competitionSlug}
+            />
           </div>
           <div
             aria-label={`Tabulka soutěže ${state.data.competitionName}`}

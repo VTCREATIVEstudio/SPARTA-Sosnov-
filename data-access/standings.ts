@@ -92,7 +92,7 @@ function toPublicStandingDto(record: z.infer<typeof standingRecordSchema>): Publ
 
   return {
     displayName: record.team_season
-      ? (record.team_season.name_override ?? record.team_season.team.name)
+      ? record.team_season.name_override?.trim() || record.team_season.team.name
       : record.opponent!.name,
     drawn: record.drawn,
     goalDifference: record.goal_difference,

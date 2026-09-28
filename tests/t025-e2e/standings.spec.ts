@@ -53,12 +53,45 @@ test("published standings render stored public rows in database position order",
     "href",
     "http://127.0.0.1:3000/tabulka",
   );
+  await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "index, follow");
 });
 
-test("empty standings remain separate when the fixture has no public rows", async ({ page }) => {
+test("an empty default competition keeps the other populated competition available", async ({
+  page,
+}) => {
   const response = await page.goto("/tabulka");
   expect(response?.status()).toBe(200);
   await expect(page.getByText("Tabulka zatím není zveřejněna")).toBeVisible();
+  const switcher = page.getByRole("navigation", { name: "Další aktuální soutěže" });
+  const populatedCompetition = switcher.getByRole("link", { name: "Okresní přebor" });
+  await expect(populatedCompetition).toHaveAttribute("href", "/tabulka?soutez=t025-fixture-league");
   await expect(page.getByRole("table")).toHaveCount(0);
   await expect(page.getByRole("alert", { name: "Tabulka je dočasně nedostupná" })).toHaveCount(0);
+  await populatedCompetition.click();
+  await expect(page.getByRole("table", { name: "Okresní přebor, sezona 2026/27" })).toBeVisible();
 });
+
+for (const [name, query] of [
+  ["malformed", "?soutez=Bad%20slug!"],
+  ["repeated", "?soutez=t025-empty-league&soutez=t025-fixture-league"],
+  ["unknown", "?soutez=unknown-league"],
+]) {
+  test(
+    name + " competition filters are unindexed and do not fall back to a table",
+    async ({ page }) => {
+      const response = await page.goto("/tabulka" + query);
+      expect(response?.status()).toBe(200);
+      await expect(page.getByText("Zvolená soutěž není dostupná")).toBeVisible();
+      await expect(page.getByRole("table")).toHaveCount(0);
+      await expect(page.locator("link[rel='canonical']")).toHaveCount(1);
+      await expect(page.locator("link[rel='canonical']")).toHaveAttribute(
+        "href",
+        "http://127.0.0.1:3000/tabulka",
+      );
+      await expect(page.locator("meta[name='robots']")).toHaveAttribute(
+        "content",
+        "noindex, follow",
+      );
+    },
+  );
+}

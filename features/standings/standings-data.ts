@@ -4,6 +4,9 @@ import { getPublicCompetitionEditions } from "@/data-access/competitions";
 import { getPublicStandings } from "@/data-access/standings";
 import { getPublicTeams } from "@/data-access/teams";
 import type { PublicStandingDto } from "@/data-access/standings";
+import { slugSchema } from "@/lib/application/contracts";
+
+export type PublicCompetitionLink = Readonly<{ displayName: string; slug: string }>;
 
 export type PublicStandingPresentation = Readonly<{
   displayName: string;
@@ -22,15 +25,31 @@ export type PublicStandingPresentation = Readonly<{
 export type PublicStandingsData = Readonly<{
   competitionName: string;
   competitionSlug: string;
-  editions: readonly Readonly<{ displayName: string; slug: string }>[];
+  editions: readonly PublicCompetitionLink[];
   seasonName: string;
   standings: readonly PublicStandingPresentation[];
 }>;
 
 export type PublicStandingsState =
   | Readonly<{ status: "ready"; data: PublicStandingsData }>
-  | Readonly<{ status: "empty" }>
+  | Readonly<{
+      status: "empty";
+      editions: readonly PublicCompetitionLink[];
+      selectedCompetitionName?: string;
+      selectedCompetitionSlug?: string;
+    }>
+  | Readonly<{ status: "invalid-filter"; editions: readonly PublicCompetitionLink[] }>
   | Readonly<{ status: "error" }>;
+
+export type PublicStandingsContext = Readonly<{
+  editions: readonly Readonly<{
+    id: string;
+    displayName: string;
+    slug: string;
+    seasonName: string;
+  }>[];
+  teamSeasonIds: readonly string[];
+}>;
 
 export const standingsReaders = {
   getCompetitions: getPublicCompetitionEditions,
@@ -57,48 +76,86 @@ function toPresentation(
   };
 }
 
-export async function loadPublicStandings(
-  selectedCompetitionSlug?: string,
+export async function loadPublicStandingsContext(): Promise<PublicStandingsContext> {
+  const [teamsResult, editionsResult] = await Promise.all([
+    standingsReaders.getTeams({ page: 1, pageSize: 100 }),
+    standingsReaders.getCompetitions({ page: 1, pageSize: 100 }),
+  ]);
+  const teamSeasonIds = [...new Set(teamsResult.items.map((team) => team.teamSeason.id))];
+  const currentTeamSeasonIds = new Set(teamSeasonIds);
+  const editions = editionsResult.items
+    .filter((edition) => edition.teamSeasonIds.some((id) => currentTeamSeasonIds.has(id)))
+    .map((edition) => ({
+      id: edition.id,
+      displayName: edition.displayName,
+      slug: edition.competition.slug,
+      seasonName: edition.season.name,
+    }));
+
+  return { editions, teamSeasonIds };
+}
+
+export async function loadPublicStandingsRows(competitionEditionId: string) {
+  const result = await standingsReaders.getStandings({
+    competitionEditionId,
+    page: 1,
+    pageSize: 100,
+  });
+  return result.items;
+}
+
+export async function buildPublicStandingsState(
+  context: PublicStandingsContext,
+  selectedCompetitionSlug: string | undefined,
+  readRows: (competitionEditionId: string) => Promise<readonly PublicStandingDto[]>,
 ): Promise<PublicStandingsState> {
-  try {
-    const [teamsResult, editionsResult] = await Promise.all([
-      standingsReaders.getTeams({ page: 1, pageSize: 100 }),
-      standingsReaders.getCompetitions({ page: 1, pageSize: 100 }),
-    ]);
-    const teamSeasonIds = new Set(teamsResult.items.map((team) => team.teamSeason.id));
-    const relevantEditions = editionsResult.items.filter((edition) =>
-      edition.teamSeasonIds.some((id) => teamSeasonIds.has(id)),
-    );
+  const editions = context.editions.map(({ displayName, slug }) => ({ displayName, slug }));
+  if (context.editions.length === 0) return { status: "empty", editions };
 
-    if (relevantEditions.length === 0) return { status: "empty" };
+  const selectedEdition =
+    selectedCompetitionSlug === undefined
+      ? context.editions[0]
+      : context.editions.find((edition) => edition.slug === selectedCompetitionSlug);
+  if (!selectedEdition) return { status: "invalid-filter", editions };
 
-    const selectedEdition =
-      relevantEditions.find((edition) => edition.competition.slug === selectedCompetitionSlug) ??
-      relevantEditions[0];
-    const result = await standingsReaders.getStandings({
-      competitionEditionId: selectedEdition.id,
-      page: 1,
-      pageSize: 100,
-    });
-
-    if (result.items.length === 0) return { status: "empty" };
-
+  const rows = await readRows(selectedEdition.id);
+  if (rows.length === 0) {
     return {
-      status: "ready",
-      data: {
-        competitionName: selectedEdition.displayName,
-        competitionSlug: selectedEdition.competition.slug,
-        editions: relevantEditions.map((edition) => ({
-          displayName: edition.displayName,
-          slug: edition.competition.slug,
-        })),
-        seasonName: selectedEdition.season.name,
-        standings: result.items.map((entry) => toPresentation(entry, teamSeasonIds)),
-      },
+      status: "empty",
+      editions,
+      selectedCompetitionName: selectedEdition.displayName,
+      selectedCompetitionSlug: selectedEdition.slug,
     };
-  } catch {
-    return { status: "error" };
   }
+
+  const teamSeasonIds = new Set(context.teamSeasonIds);
+  return {
+    status: "ready",
+    data: {
+      competitionName: selectedEdition.displayName,
+      competitionSlug: selectedEdition.slug,
+      editions,
+      seasonName: selectedEdition.seasonName,
+      standings: rows.map((entry) => toPresentation(entry, teamSeasonIds)),
+    },
+  };
+}
+
+export async function loadPublicStandings(
+  selectedCompetitionSlug?: unknown,
+): Promise<PublicStandingsState> {
+  const parsedSlug =
+    selectedCompetitionSlug === undefined
+      ? undefined
+      : slugSchema.safeParse(selectedCompetitionSlug);
+  if (parsedSlug && !parsedSlug.success) return { status: "invalid-filter", editions: [] };
+
+  const context = await loadPublicStandingsContext();
+  return buildPublicStandingsState(
+    context,
+    parsedSlug?.success ? parsedSlug.data : undefined,
+    loadPublicStandingsRows,
+  );
 }
 
 export async function readPublicStandings(

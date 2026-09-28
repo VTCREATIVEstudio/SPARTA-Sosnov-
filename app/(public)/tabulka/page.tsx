@@ -10,8 +10,8 @@ type PageProps = Readonly<{
 }>;
 
 async function getState(searchParams: PageProps["searchParams"]) {
-  const value = (await searchParams).soutez;
-  return getPublicStandingsState(typeof value === "string" ? value : undefined);
+  const value: unknown = (await searchParams).soutez;
+  return getPublicStandingsState(value);
 }
 
 export async function generateMetadata({ searchParams }: PageProps) {

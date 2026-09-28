@@ -8,7 +8,7 @@ vi.mock("@/data-access/competitions", () => ({
 vi.mock("@/data-access/standings", () => ({ getPublicStandings: mocks.standings }));
 vi.mock("@/data-access/teams", () => ({ getPublicTeams: mocks.teams }));
 
-import { loadPublicStandings } from "@/features/standings/standings-data";
+import { loadPublicStandings, readPublicStandings } from "@/features/standings/standings-data";
 
 const clubSeasonId = "11111111-1111-4111-8111-111111111111";
 const competitionId = "22222222-2222-4222-8222-222222222222";
@@ -114,13 +114,66 @@ describe("public standings service", () => {
   it("returns a truthful empty state when no active current competition is related to the club", async () => {
     mocks.competitions.mockResolvedValue({ items: [] });
 
-    await expect(loadPublicStandings()).resolves.toEqual({ status: "empty" });
+    await expect(loadPublicStandings()).resolves.toEqual({ status: "empty", editions: [] });
     expect(mocks.standings).not.toHaveBeenCalled();
   });
 
   it("returns empty when the selected edition has no public rows", async () => {
     mocks.standings.mockResolvedValue({ items: [] });
 
-    await expect(loadPublicStandings()).resolves.toEqual({ status: "empty" });
+    await expect(loadPublicStandings()).resolves.toMatchObject({
+      status: "empty",
+      selectedCompetitionName: "MACRON 8. liga — Českolipská",
+      selectedCompetitionSlug: "macron-8-liga",
+      editions: [{ displayName: "MACRON 8. liga — Českolipská", slug: "macron-8-liga" }],
+    });
+  });
+
+  it("keeps a second public edition available when the selected edition is empty", async () => {
+    mocks.competitions.mockResolvedValue({
+      items: [
+        {
+          competition: { slug: "soutez-a" },
+          displayName: "Soutěž A",
+          id: competitionId,
+          season: { name: "2026/27" },
+          teamSeasonIds: [clubSeasonId],
+        },
+        {
+          competition: { slug: "soutez-b" },
+          displayName: "Soutěž B",
+          id: "77777777-7777-4777-8777-777777777777",
+          season: { name: "2026/27" },
+          teamSeasonIds: [clubSeasonId],
+        },
+      ],
+    });
+    mocks.standings.mockResolvedValue({ items: [] });
+
+    const state = await loadPublicStandings();
+
+    expect(state).toMatchObject({
+      status: "empty",
+      selectedCompetitionName: "Soutěž A",
+      selectedCompetitionSlug: "soutez-a",
+      editions: [
+        { displayName: "Soutěž A", slug: "soutez-a" },
+        { displayName: "Soutěž B", slug: "soutez-b" },
+      ],
+    });
+    expect(mocks.standings).toHaveBeenCalledTimes(1);
+    expect(mocks.standings).toHaveBeenCalledWith(
+      expect.objectContaining({ competitionEditionId: competitionId }),
+    );
+  });
+
+  it("lets a transient read rejection escape the loader and converts it only at the public boundary", async () => {
+    const transientFailure = new Error("private database detail");
+    mocks.teams.mockRejectedValue(transientFailure);
+
+    await expect(loadPublicStandings()).rejects.toBe(transientFailure);
+    await expect(readPublicStandings(() => loadPublicStandings())).resolves.toEqual({
+      status: "error",
+    });
   });
 });

@@ -7,17 +7,17 @@ import { getPublicTeamsState } from "@/features/teams/teams-cache";
 import { getPublicPlayersState } from "@/features/players/players-cache";
 import { getCachedPublicMatchOverview } from "@/features/matches/matches-cache";
 import { hasPublicMatchContent } from "@/features/matches/matches-seo";
-import { getPublicStandingsState } from "@/features/standings/standings-cache";
+import { hasPublicStandingsForSitemap } from "@/features/standings/standings-cache";
 
 export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [settings, teams, players, matches, standings] = await Promise.all([
+  const [settings, teams, players, matches, hasStandings] = await Promise.all([
     getClubSettings(),
     getPublicTeamsState(),
     getPublicPlayersState(),
     getCachedPublicMatchOverview(),
-    getPublicStandingsState(),
+    hasPublicStandingsForSitemap(),
   ]);
   const hasSettings = settings.status === "ready";
   const about = hasSettings ? null : await getClubAbout();
@@ -37,7 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           },
         ]
       : []),
-    ...(standings.status === "ready"
+    ...(hasStandings
       ? [
           {
             changeFrequency: "weekly" as const,

@@ -28,7 +28,9 @@ describe("public standings and statistics SEO", () => {
       openGraph: { url: "https://sparta.example/tabulka" },
       robots: { index: true },
     });
-    expect(createStandingsMetadata({ status: "empty" }, siteUrl).robots).toMatchObject({
+    expect(
+      createStandingsMetadata({ status: "empty", editions: [] }, siteUrl).robots,
+    ).toMatchObject({
       index: false,
     });
   });
@@ -40,6 +42,16 @@ describe("public standings and statistics SEO", () => {
       alternates: { canonical: "https://sparta.example/statistiky" },
       openGraph: { url: "https://sparta.example/statistiky" },
       robots: { index: false },
+    });
+  });
+
+  it("keeps invalid competition filters canonical to the listing and unindexed", () => {
+    const metadata = createStandingsMetadata({ status: "invalid-filter", editions: [] }, siteUrl);
+
+    expect(metadata).toMatchObject({
+      alternates: { canonical: "https://sparta.example/tabulka" },
+      openGraph: { url: "https://sparta.example/tabulka" },
+      robots: { index: false, follow: true },
     });
   });
 });

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ matches: vi.fn() }));
-const standingsMock = vi.hoisted(() => ({ state: vi.fn() }));
+const standingsMock = vi.hoisted(() => ({ hasPublicRows: vi.fn() }));
 
 vi.mock("@/features/matches/matches-cache", () => ({
   getCachedPublicMatchOverview: mocks.matches,
@@ -17,7 +17,7 @@ vi.mock("@/features/players/players-cache", () => ({
   getPublicPlayersState: vi.fn().mockResolvedValue({ status: "error" }),
 }));
 vi.mock("@/features/standings/standings-cache", () => ({
-  getPublicStandingsState: standingsMock.state,
+  hasPublicStandingsForSitemap: standingsMock.hasPublicRows,
 }));
 vi.mock("@/lib/env", () => ({ getSiteUrl: () => new URL("https://sparta.example/") }));
 
@@ -28,15 +28,15 @@ beforeEach(() => {
     recentResults: { status: "ready", data: [] },
     upcomingMatches: { status: "ready", data: [] },
   });
-  standingsMock.state.mockResolvedValue({ status: "empty" });
+  standingsMock.hasPublicRows.mockResolvedValue(false);
 });
 
 describe("standings sitemap entry", () => {
-  it("includes the standings page only when public table rows exist", async () => {
-    standingsMock.state.mockResolvedValue({ status: "ready", data: { standings: [{}] } });
+  it("includes standings when any relevant edition has public rows, even if the default edition is empty", async () => {
+    standingsMock.hasPublicRows.mockResolvedValue(true);
     expect((await sitemap()).map((entry) => entry.url)).toContain("https://sparta.example/tabulka");
 
-    standingsMock.state.mockResolvedValue({ status: "empty" });
+    standingsMock.hasPublicRows.mockResolvedValue(false);
     expect((await sitemap()).map((entry) => entry.url)).not.toContain(
       "https://sparta.example/tabulka",
     );

@@ -1,38 +1,136 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ env: vi.fn(), standings: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  buildState: vi.fn(),
+  cacheEntries: [] as Map<string, unknown>[],
+  context: vi.fn(),
+  env: vi.fn(),
+  rows: vi.fn(),
+}));
 
-vi.mock("next/cache", () => ({ unstable_cache: (read: (...args: unknown[]) => unknown) => read }));
+vi.mock("next/cache", () => ({
+  unstable_cache: (read: (...args: unknown[]) => Promise<unknown>) => {
+    const entries = new Map<string, unknown>();
+    mocks.cacheEntries.push(entries);
+    return async (...args: unknown[]) => {
+      const key = JSON.stringify(args);
+      if (entries.has(key)) return entries.get(key);
+      const result = await read(...args);
+      entries.set(key, result);
+      return result;
+    };
+  },
+}));
 vi.mock("react", () => ({ cache: (read: (...args: unknown[]) => unknown) => read }));
 vi.mock("@/lib/env", () => ({ hasPublicSupabaseEnvironment: mocks.env }));
 vi.mock("@/features/standings/standings-data", () => ({
-  loadPublicStandings: mocks.standings,
-  readPublicStandings: async (read: () => Promise<unknown>) => read(),
+  buildPublicStandingsState: mocks.buildState,
+  loadPublicStandingsContext: mocks.context,
+  loadPublicStandingsRows: mocks.rows,
+  readPublicStandings: async (read: () => Promise<unknown>) => {
+    try {
+      return await read();
+    } catch {
+      return { status: "error" };
+    }
+  },
 }));
 
 import {
   getPublicStandingsState,
   getPublicStatisticsState,
+  hasPublicStandingsForSitemap,
 } from "@/features/standings/standings-cache";
+
+const edition = {
+  id: "11111111-1111-4111-8111-111111111111",
+  displayName: "MACRON 8. liga — Českolipská",
+  slug: "macron-8-liga",
+  seasonName: "2026/27",
+};
+const context = { editions: [edition], teamSeasonIds: [] };
+const readyState = {
+  status: "ready",
+  data: {
+    competitionName: edition.displayName,
+    competitionSlug: edition.slug,
+    editions: [{ displayName: edition.displayName, slug: edition.slug }],
+    seasonName: edition.seasonName,
+    standings: [],
+  },
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
+  for (const entries of mocks.cacheEntries) entries.clear();
   mocks.env.mockReturnValue(true);
-  mocks.standings.mockResolvedValue({ status: "empty" });
+  mocks.context.mockResolvedValue(context);
+  mocks.rows.mockResolvedValue([]);
+  mocks.buildState.mockResolvedValue(readyState);
 });
 
-describe("public standings cache environment boundary", () => {
+describe("public standings cache boundary", () => {
   it("returns generic error states when the public Supabase environment is missing", async () => {
     mocks.env.mockReturnValue(false);
 
     await expect(getPublicStandingsState()).resolves.toEqual({ status: "error" });
     await expect(getPublicStatisticsState()).resolves.toEqual({ status: "error" });
-    expect(mocks.standings).not.toHaveBeenCalled();
+    expect(mocks.context).not.toHaveBeenCalled();
   });
 
-  it("caches public standings for five minutes and reports statistics as empty without inventing rows", async () => {
-    expect(await getPublicStandingsState("macron-8-liga")).toEqual({ status: "empty" });
-    expect(await getPublicStatisticsState()).toEqual({ status: "empty" });
-    expect(mocks.standings).toHaveBeenCalledWith("macron-8-liga");
+  it("validates a known slug before requesting and caching that edition's rows", async () => {
+    await expect(getPublicStandingsState("macron-8-liga")).resolves.toEqual(readyState);
+
+    expect(mocks.context).toHaveBeenCalledOnce();
+    expect(mocks.buildState).toHaveBeenCalledWith(context, "macron-8-liga", expect.any(Function));
+    expect(mocks.cacheEntries[0].size).toBe(1);
+    expect(mocks.cacheEntries[1].size).toBe(0);
+  });
+
+  it("does not cache a transient rejection and exposes only the generic error outside the cache read", async () => {
+    const transientFailure = new Error("private database detail");
+    mocks.context.mockRejectedValueOnce(transientFailure).mockResolvedValue(context);
+
+    const firstState = await getPublicStandingsState();
+    expect(firstState).toEqual({ status: "error" });
+    expect(JSON.stringify(firstState)).not.toContain("private database detail");
+
+    await expect(getPublicStandingsState()).resolves.toEqual(readyState);
+    expect(mocks.context).toHaveBeenCalledTimes(2);
+    expect(mocks.cacheEntries[0].size).toBe(1);
+  });
+
+  it("rejects malformed and repeated filters before any persistent cache read", async () => {
+    await expect(getPublicStandingsState("Bad slug!")).resolves.toEqual({
+      status: "invalid-filter",
+      editions: [],
+    });
+    await expect(getPublicStandingsState(["macron-8-liga", "other"])).resolves.toEqual({
+      status: "invalid-filter",
+      editions: [],
+    });
+
+    expect(mocks.context).not.toHaveBeenCalled();
+    expect(mocks.cacheEntries.every((entries) => entries.size === 0)).toBe(true);
+  });
+
+  it("does not create a standings cache entry for a well-formed unknown slug", async () => {
+    await expect(getPublicStandingsState("unknown-competition")).resolves.toEqual({
+      status: "invalid-filter",
+      editions: [{ displayName: edition.displayName, slug: edition.slug }],
+    });
+
+    expect(mocks.context).toHaveBeenCalledOnce();
+    expect(mocks.rows).not.toHaveBeenCalled();
+    expect(mocks.buildState).not.toHaveBeenCalled();
+    expect(mocks.cacheEntries[0].size).toBe(1);
+    expect(mocks.cacheEntries[1].size).toBe(0);
+  });
+
+  it("reports a published table for the sitemap when any relevant edition has rows", async () => {
+    mocks.rows.mockResolvedValue([{ position: 1 }]);
+
+    await expect(hasPublicStandingsForSitemap()).resolves.toBe(true);
+    expect(mocks.rows).toHaveBeenCalledWith(edition.id);
   });
 });

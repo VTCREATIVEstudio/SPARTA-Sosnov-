@@ -67,11 +67,51 @@ describe("standings and statistics content", () => {
   });
 
   it("shows truthful empty and generic error states without database details", () => {
-    const { rerender } = render(<StandingsContent state={{ status: "empty" }} />);
+    const { rerender } = render(<StandingsContent state={{ status: "empty", editions: [] }} />);
     expect(screen.getByText(/veřejné ověřené řádky tabulky/)).toBeInTheDocument();
 
     rerender(<StandingsContent state={{ status: "error" }} />);
     expect(screen.getByRole("alert")).toHaveTextContent("Zkuste stránku načíst později.");
+  });
+
+  it("keeps a populated competition switch available from an empty selected competition", () => {
+    render(
+      <StandingsContent
+        state={{
+          status: "empty",
+          selectedCompetitionName: "Soutěž A",
+          selectedCompetitionSlug: "soutez-a",
+          editions: [
+            { displayName: "Soutěž A", slug: "soutez-a" },
+            { displayName: "Soutěž B", slug: "soutez-b" },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { level: 2, name: "Soutěž A" })).toBeInTheDocument();
+    expect(screen.getByText("Tabulka zatím není zveřejněna")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Soutěž B" })).toHaveAttribute(
+      "href",
+      "/tabulka?soutez=soutez-b",
+    );
+  });
+
+  it("presents an invalid competition filter as unavailable and offers known editions", () => {
+    render(
+      <StandingsContent
+        state={{
+          status: "invalid-filter",
+          editions: [{ displayName: "Soutěž A", slug: "soutez-a" }],
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Zvolená soutěž není dostupná")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Soutěž A" })).toHaveAttribute(
+      "href",
+      "/tabulka?soutez=soutez-a",
+    );
   });
 
   it("shows no fabricated statistics when there is no authoritative source", () => {

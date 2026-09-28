@@ -287,6 +287,47 @@ describe("data-access integration contracts", () => {
     expect(clientMocks.createServerClient).not.toHaveBeenCalled();
   });
 
+  it("uses the team name when a standings override is null or whitespace and preserves a real override", async () => {
+    const query = createQueryBuilder({
+      count: 3,
+      data: [null, "  Název upravený  ", "   "].map((nameOverride, index) => ({
+        drawn: 0,
+        goal_difference: 0,
+        goals_against: 0,
+        goals_for: 0,
+        id: `33333333-3333-4333-8333-33333333333${index}`,
+        lost: 0,
+        opponent: null,
+        played: 0,
+        points: 0,
+        position: index + 1,
+        team_season: {
+          id: `44444444-4444-4444-8444-44444444444${index}`,
+          name_override: nameOverride,
+          team: {
+            id: "55555555-5555-4555-8555-555555555555",
+            name: `A tým ${index + 1}`,
+            slug: `a-tym-${index + 1}`,
+          },
+        },
+        won: 0,
+      })),
+      error: null,
+    });
+    clientMocks.createPublicClient.mockReturnValue(query);
+
+    const result = await getPublicStandings({
+      competitionEditionId: "66666666-6666-4666-8666-666666666666",
+      pageSize: 100,
+    });
+
+    expect(result.items.map((entry) => entry.displayName)).toEqual([
+      "A tým 1",
+      "Název upravený",
+      "A tým 3",
+    ]);
+  });
+
   it("převede databázovou chybu na bezpečnou aplikační chybu", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const query = createQueryBuilder({
