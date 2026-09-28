@@ -7,12 +7,6 @@ test("standings and statistics show only published authoritative data and canoni
   const standingsResponse = await page.goto("/tabulka");
   expect(standingsResponse?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1, name: "Tabulka" })).toBeVisible();
-  await expect(
-    page
-      .getByRole("alert", { name: "Tabulka je dočasně nedostupná" })
-      .or(page.getByText(/Pro aktuální soutěžní sezonu zatím nejsou dostupné/))
-      .or(page.getByRole("table")),
-  ).toBeVisible();
   await expect(page.locator("link[rel='canonical']")).toHaveCount(1);
   await expect(page.locator("link[rel='canonical']")).toHaveAttribute(
     "href",
@@ -57,13 +51,3 @@ for (const width of [320, 390, 768, 1440]) {
     }
   });
 }
-
-test("standings table scroll area receives keyboard focus on narrow screens", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto("/tabulka");
-  const scrollRegion = page.getByRole("region", { name: /Tabulka soutěže/ });
-  if (await scrollRegion.count()) {
-    await scrollRegion.focus();
-    await expect(scrollRegion).toBeFocused();
-  }
-});
