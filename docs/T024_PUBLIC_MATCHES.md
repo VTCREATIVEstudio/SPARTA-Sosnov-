@@ -1,7 +1,7 @@
 # T024 — Veřejné zápasové stránky
 
-**Fáze:** F4-F · **Stav:** REVIEW
-**Základ:** `main` / `origin/main` `627d768df1055888a7329301fd59f723689f5774`
+**Fáze:** F4-F · **Stav:** DONE
+**Základ:** `main` / `origin/main` `6d547d8f2032ffa9bc3eb2e4fbbb644b85ffa316`
 
 ## Cíl a routy
 
@@ -283,8 +283,18 @@ zápas s tímto slugem.
   fallback pro whitespace-only override.
 - pgTAP ověřuje neměnnost tří vztahových FK a `club_side` pro `played`,
   `cancelled` i `abandoned`.
-- T024 zůstává `REVIEW`; tento kód sám o sobě ticket neuzavírá ani nepovoluje
-  merge.
+- T024 bylo po merge PR #23 a post-merge CI uzavřeno jako `DONE`; tento stav je
+  dokumentační evidence skutečného stavu `main`.
+
+## Phase 4 — post-merge closeout
+
+- Pull Request #23 byl po explicitním schválení vlastníka squash-mergeován jako
+  `6d547d8f2032ffa9bc3eb2e4fbbb644b85ffa316`.
+- Post-merge CI `36466056473` na přesném merge SHA skončilo **SUCCESS**.
+- Fresh Codex review aktuálního HEAD neoznámilo nové major issues.
+- Všechna review vlákna jsou vyřešená; unresolved review threads: **0**.
+- T024 je `DONE`; tento closeout nemění aplikační kód, migrace, RLS, seed ani
+  dependencies.
 
 ## Rozdělení práce
 
