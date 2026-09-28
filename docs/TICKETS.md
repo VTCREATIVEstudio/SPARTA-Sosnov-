@@ -72,9 +72,13 @@ T024 zpřístupní `/zapasy`, `/zapasy/[match-slug]` a stránkovaný
 veřejný read model a rezervaci statického slugu obsahuje databázovou migraci,
 která musí být nasazena před aplikačním rolloutem. Migrace zachovává případný
 starší zápas se slugem `archiv` pod deterministickým novým slugem; změnu URL
-popisuje `docs/T024_PUBLIC_MATCHES.md`. Tabulkové RLS politiky ani seed se
-nemění. Bezpečný veřejný prezentační kontrakt, scope a acceptance criteria jsou
-v `docs/T024_PUBLIC_MATCHES.md`.
+popisuje `docs/T024_PUBLIC_MATCHES.md`. T024-F2 přidává další navazující
+migraci: historické snapshoty názvů týmu, soupeře, sezony a soutěžní edice na
+`matches`. Veřejná dostupnost po deaktivaci a neměnnost názvů po přejmenování
+jsou samostatné vlastnosti. Tabulkové RLS politiky ani seed se nemění; venue
+snapshot je odložený známý risk. Backfill zachycuje aktuální dostupné názvy a
+nedokáže rekonstruovat dřívější přepsané hodnoty. Obě T024 migrace musí být
+nasazeny před aplikací. Podrobnosti jsou v `docs/T024_PUBLIC_MATCHES.md`.
 
 ## F2 acceptance evidence
 

@@ -55,7 +55,7 @@ const publicMatchRecordSchema = z
   .object({
     away_score: z.number().int().nonnegative().nullable(),
     club_side: z.enum(["home", "away"]),
-    competition_display_name: z.string().min(1),
+    competition_name_snapshot: z.string().min(1),
     competition_edition_id: uuidSchema,
     halftime_away_score: z.number().int().nonnegative().nullable(),
     halftime_home_score: z.number().int().nonnegative().nullable(),
@@ -63,17 +63,16 @@ const publicMatchRecordSchema = z
     id: uuidSchema,
     kickoff_at: isoDateTimeSchema,
     opponent_id: uuidSchema,
-    opponent_name: z.string().min(1),
+    opponent_name_snapshot: z.string().min(1),
     public_note: z.string().nullable(),
-    season_name: z.string().min(1).nullable(),
+    season_name_snapshot: z.string().min(1),
     season_slug: slugSchema.nullable(),
     slug: matchSlugSchema,
     status: matchStatusSchema,
     team_id: uuidSchema,
     team_is_publicly_linkable: z.boolean(),
-    team_name: z.string().min(1),
+    team_name_snapshot: z.string().min(1),
     team_season_id: uuidSchema,
-    team_season_name_override: z.string().nullable(),
     team_slug: slugSchema,
     venue_city: z.string().nullable(),
     venue_id: uuidSchema.nullable(),
@@ -119,8 +118,8 @@ export type PublicMatchDto = Readonly<{
 export function toPublicMatchDto(record: z.infer<typeof publicMatchRecordSchema>): PublicMatchDto {
   const presentation = createMatchPresentation({
     clubSide: record.club_side,
-    clubTeamName: record.team_season_name_override ?? record.team_name,
-    opponentName: record.opponent_name,
+    clubTeamName: record.team_name_snapshot,
+    opponentName: record.opponent_name_snapshot,
     status: record.status,
     homeScore: record.home_score,
     awayScore: record.away_score,
@@ -133,7 +132,7 @@ export function toPublicMatchDto(record: z.infer<typeof publicMatchRecordSchema>
     clubSide: presentation.clubSide,
     clubTeamName: presentation.clubTeamName,
     competitionEditionId: record.competition_edition_id,
-    competitionName: record.competition_display_name,
+    competitionName: record.competition_name_snapshot,
     halftimeAwayScore: record.halftime_away_score,
     halftimeHomeScore: record.halftime_home_score,
     homeScore: presentation.homeScore,
@@ -143,10 +142,9 @@ export function toPublicMatchDto(record: z.infer<typeof publicMatchRecordSchema>
     kickoffAt: record.kickoff_at,
     opponentId: record.opponent_id,
     publicNote: record.public_note,
-    season:
-      record.season_name && record.season_slug
-        ? { name: record.season_name, slug: record.season_slug }
-        : null,
+    season: record.season_slug
+      ? { name: record.season_name_snapshot, slug: record.season_slug }
+      : null,
     result: presentation.result,
     scoreLabel: presentation.scoreLabel,
     slug: record.slug,

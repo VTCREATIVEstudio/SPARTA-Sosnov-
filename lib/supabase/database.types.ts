@@ -530,6 +530,7 @@ export type Database = {
           away_score: number | null;
           club_side: Database["public"]["Enums"]["club_side"];
           competition_edition_id: string;
+          competition_name_snapshot: string;
           created_at: string;
           external_id: string | null;
           halftime_away_score: number | null;
@@ -539,10 +540,13 @@ export type Database = {
           is_public: boolean;
           kickoff_at: string;
           opponent_id: string;
+          opponent_name_snapshot: string;
           public_note: string | null;
           slug: string;
+          season_name_snapshot: string;
           status: Database["public"]["Enums"]["match_status"];
           team_season_id: string;
+          team_name_snapshot: string;
           updated_at: string;
           venue_id: string | null;
         };
@@ -550,6 +554,7 @@ export type Database = {
           away_score?: number | null;
           club_side: Database["public"]["Enums"]["club_side"];
           competition_edition_id: string;
+          competition_name_snapshot?: string;
           created_at?: string;
           external_id?: string | null;
           halftime_away_score?: number | null;
@@ -559,10 +564,13 @@ export type Database = {
           is_public?: boolean;
           kickoff_at: string;
           opponent_id: string;
+          opponent_name_snapshot?: string;
           public_note?: string | null;
           slug: string;
+          season_name_snapshot?: string;
           status?: Database["public"]["Enums"]["match_status"];
           team_season_id: string;
+          team_name_snapshot?: string;
           updated_at?: string;
           venue_id?: string | null;
         };
@@ -570,6 +578,7 @@ export type Database = {
           away_score?: number | null;
           club_side?: Database["public"]["Enums"]["club_side"];
           competition_edition_id?: string;
+          competition_name_snapshot?: string;
           created_at?: string;
           external_id?: string | null;
           halftime_away_score?: number | null;
@@ -579,10 +588,13 @@ export type Database = {
           is_public?: boolean;
           kickoff_at?: string;
           opponent_id?: string;
+          opponent_name_snapshot?: string;
           public_note?: string | null;
           slug?: string;
+          season_name_snapshot?: string;
           status?: Database["public"]["Enums"]["match_status"];
           team_season_id?: string;
+          team_name_snapshot?: string;
           updated_at?: string;
           venue_id?: string | null;
         };

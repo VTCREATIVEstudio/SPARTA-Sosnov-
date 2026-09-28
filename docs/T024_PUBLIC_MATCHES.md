@@ -43,7 +43,9 @@ existující slug `archiv` na `zapas-<32 hex znaků UUID>` s deterministickým
 číselným suffixem pouze při kolizi. Zápas ani jeho data nemaže. Původní URL
 `/zapasy/archiv` nelze přesměrovat na detail, protože ji obsazuje statická routa
 archivu; dotčený zápas zůstává dostupný pod novým slugem v seznamu/archivu.
-RLS tabulkové politiky se nerozšiřují.
+RLS tabulkové politiky se nerozšiřují. Navazující T024-F2 migrace ukládá čtyři
+historické názvy přímo na `matches`; detail životního cyklu je v části
+„Historická dostupnost a neměnnost“.
 
 ## Znovupoužitelná architektura
 
@@ -99,9 +101,10 @@ nepředávají prezentačním komponentám.
 `get_public_matches` vrací jen explicitní allowlist prezentačních sloupců z
 veřejného zápasu a jeho souvisejících řádků. Filtruje `matches.is_public` a
 běží jako `SECURITY DEFINER` s prázdným `search_path`; `EXECUTE` dostává pouze
-role `anon`. Přímé RLS politiky a čtení deaktivovaných entit se nemění. Proto
-historický zápas zachová název sezony, soupeře a soutěžního ročníku i po jejich
-deaktivaci. Sezona/venue zůstávají nullable jen při chybějící relaci.
+role `anon`. Přímé RLS politiky se nemění. RPC vrací uložené názvy týmu,
+soupeře, sezony a soutěžní edice; veřejné DTO z nich obdrží pouze výsledné
+prezentační názvy. Snapshot názvu sezony je povinný; season slug a venue
+kontext zůstávají samostatnými relačními údaji.
 RPC vrací serverem oříznutou stránku nejvýše 100 záznamů a přesný celkový
 počet; stránkovací offset je omezen na jeden milion řádků.
 
@@ -195,13 +198,22 @@ zápas s tímto slugem.
 
 - Aktuální databáze nemá ověřené zápasy; neprázdný produkční obsah nelze
   předstírat ani ověřit bez skutečných publikovaných dat.
-- `matches_public_read` dovoluje veřejné zápasy podle `is_public`, zatímco
-  `team_seasons`, `teams`, `opponents` a `competition_editions` mají vlastní
-  active-only RLS. Archivní `!inner` relace proto mohou po archivaci závislého
-  záznamu odstranit veřejný zápas z výsledku. `matches` neukládá snapshoty
-  názvu týmu, soupeře, soutěže ani sezony. Oprava vyžaduje schválený public
-  historical read contract; samotná změna aplikačního selectu nemá z čeho
-  bezpečně sestavit chybějící názvy.
+- **Historická dostupnost:** omezený public RPC čte veřejný zápas i po
+  deaktivaci jeho relačních entit; tabulkové RLS politiky zůstávají beze změny.
+- **Historická neměnnost názvů:** `matches` ukládá týmový název, název soupeře,
+  sezony a soutěžní edice. DB trigger je naplní při vytvoření a průběžně
+  synchronizuje při editaci zápasu ve stavu `scheduled`/`postponed`; přechod do
+  `played`, `cancelled` nebo `abandoned` hodnoty uzamkne. Pozdější přejmenování
+  relačních entit je nemění.
+- **Omezení backfillu:** existující snapshoty se plní z aktuálně dostupných
+  autoritativních relací, včetně `coalesce(team_seasons.name_override,
+  teams.name)`. Jde o nejlepší nyní dostupný stav; migrace nemůže obnovit název,
+  který byl přepsán před zavedením snapshotu. Chybějící FK zdroj migraci zastaví
+  a uvede ID dotčených zápasů.
+- **DEFERRED / KNOWN RISK:** `venue.name` zůstává aktuální relační hodnota a po
+  přejmenování se může historický popisek místa změnit. Snapshot venue není
+  součástí T024-F2.
+- Neveřejné zápasy nadále filtruje `matches.is_public`; RPC nemění public RLS.
 - Starý `PublicMatchDto` stále obsahuje UUID pro interní data-access a homepage
   kompatibilitu. Nové routy musí používat výhradně nové prezentační DTO.
 - Next.js 16 nahrazuje `unstable_cache` direktivou `use cache`; migrace je
