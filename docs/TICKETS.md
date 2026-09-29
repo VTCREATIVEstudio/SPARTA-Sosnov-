@@ -43,7 +43,19 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T022 | Security | Next.js 16.3.3 a sharp 0.35.4 — bezpečnostní patch | DONE |
 | T023 | F4-E | Veřejné hráčské stránky | DONE |
 | T024 | F4-F | Veřejné zápasové stránky | DONE |
-| T025 | F4-G | Veřejná tabulka a statistiky | IN PROGRESS |
+| T025 | F4-G | Veřejná tabulka a statistiky | DONE |
+
+T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
+`46b804dc2338323de23a638e92456b312b1bb417`. CI pro finální PR HEAD
+`a059d69d9e732f4057f4ec0b8e2fca5a0c46d85a` (run `36515125994`) i post-merge
+CI / verify `36516121006` na přesném merge SHA skončily **SUCCESS**. Targeted
+T025 Playwright v post-merge CI: **5 passed**. Před merge bylo všech 13 tehdy
+otevřených review vláken vyřešeno; následné review přidalo dvě nová vlákna
+(aktuálně 15 celkem, 2 unresolved: P2 pořadí sitemap edice a P3 zarovnání
+row-header buňky). Jejich cílená oprava včetně P2 regresního testu je připravena
+na `codex/t025-closeout-docs` a čeká na následný PR, CI a owner approval před
+merge. Detail a řešení čtyř původních P2 jsou v
+`docs/T025_PUBLIC_STANDINGS_STATISTICS.md`. T026 se touto změnou nezahajuje.
 
 T020 bylo přes PR #16 po explicitním schválení vlastníka squash-mergeováno jako
 `289a66a`; finální PR CI `35399090253` a post-merge CI `35399629897` na přesném
@@ -100,13 +112,16 @@ a výslovném souhlasu vlastníka dokončeno přes PR #23.
 
 ## Stav po T024 a další pořadí
 
-- Pokračujeme dokončením F4 **Public MVP** v pořadí T025 → T026 Public News →
+- Pokračujeme dokončením F4 **Public MVP** v pořadí T026 Public News →
   T027 Gallery → T028 Partners → F4 Public MVP Final Quality Gate → launch.
   CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
-- T025 je **IN PROGRESS** na větvi `codex/t025-public-standings-statistics`,
-  založené z `origin/main` SHA `c63ebf38cbf681effcf3ae60eef02abc37f4c8d6`.
-  Zadání a acceptance kontrakt jsou v `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`.
+- T025 je **DONE** po úspěšném post-merge CI a součástí `main` od PR #27, merge SHA
+  `46b804dc2338323de23a638e92456b312b1bb417`; post-merge CI / verify run
+  `36516121006` nad tímto přesným SHA je **SUCCESS**. Dva následné review
+  komentáře (P2/P3) mají připravenou cílenou opravu, která čeká na PR/CI/owner
+  approval. T026 se zatím nezahajuje. Zadání a acceptance evidence jsou v
+  `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`.
   `standing_entries.position` je autoritativní pořadí, `points` jsou oficiální
   uložené body a `goal_difference` generuje DB jako
   `goals_for - goals_against`. Tabulka se nesmí rekonstruovat z `matches`.

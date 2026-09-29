@@ -409,6 +409,36 @@ describe("data-access integration contracts", () => {
     expect(clientMocks.createPublicClient).toHaveBeenCalledTimes(1);
   });
 
+  it("preserves the supplied competition order when several editions are populated", async () => {
+    const editionA = "66666666-6666-4666-8666-666666666666";
+    const editionB = "77777777-7777-4777-8777-777777777777";
+    const query = createQueryBuilder({
+      count: null,
+      data: [
+        {
+          competition_edition_id: editionB,
+          team_season: null,
+          opponent: { id: "88888888-8888-4888-8888-888888888888" },
+        },
+        {
+          competition_edition_id: editionA,
+          team_season: {
+            id: "99999999-9999-4999-8999-999999999999",
+            team: { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" },
+          },
+          opponent: null,
+        },
+      ],
+      error: null,
+    });
+    clientMocks.createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
+
+    const { getFirstVisiblePublicStandingEditionId } = await import("@/data-access/standings");
+    await expect(getFirstVisiblePublicStandingEditionId([editionA, editionB])).resolves.toBe(
+      editionA,
+    );
+  });
+
   it("převede databázovou chybu na bezpečnou aplikační chybu", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const query = createQueryBuilder({

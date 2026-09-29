@@ -205,8 +205,6 @@ export async function getFirstVisiblePublicStandingEditionId(input: unknown) {
     .in("competition_edition_id", editionIds)
     .eq("is_public", true)
     .or("team_season.not.is.null,opponent.not.is.null")
-    .order("competition_edition_id", { ascending: true })
-    .order("id", { ascending: true })
     .limit(1000);
 
   if (error) throw createDataAccessError("standings.find_public_edition", error);
@@ -216,8 +214,10 @@ export async function getFirstVisiblePublicStandingEditionId(input: unknown) {
     data,
     "standings.find_public_edition",
   );
-  return (
-    rows.find((row) => row.team_season !== null || row.opponent !== null)?.competition_edition_id ??
-    null
+  const visibleEditionIds = new Set(
+    rows
+      .filter((row) => row.team_season !== null || row.opponent !== null)
+      .map((row) => row.competition_edition_id),
   );
+  return editionIds.find((editionId) => visibleEditionIds.has(editionId)) ?? null;
 }

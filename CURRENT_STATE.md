@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019, T020, T021, T022, T023 a T024 DONE; T025 IN PROGRESS na feature větvi
-**Poslední kontrola:** 28. 9. 2026
+**Stav:** T019–T025 DONE; T025 má následný review follow-up, T026 zatím nezahájeno
+**Poslední kontrola:** 29. 9. 2026
 
 ## 1. Aktuální fáze
 
@@ -23,8 +23,9 @@
   finálním PR CI i post-merge CI; schválené T018 a T024 databázové změny jsou
   vzdáleně nasazené a ověřené.
 - Pokračujeme dokončením F4 **Public MVP**. T025 `/tabulka` a `/statistiky` je
-  **IN PROGRESS** na feature větvi podle schváleného zadání; stav PR a ověření je
-  veden v `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`. CMS/admin, upload UI,
+  **DONE** a součástí `main`; PR #27 byl squash-mergeován jako
+  `46b804dc2338323de23a638e92456b312b1bb417` a post-merge CI / verify run
+  `36516121006` nad přesným SHA skončil **SUCCESS**. CMS/admin, upload UI,
   kontaktní formulář a analytika zůstávají odloženy až po public MVP launchi.
 - T025 používá `standing_entries.position` jako autoritativní pořadí a
   `standing_entries.points` jako oficiální body. `goal_difference` generuje DB
@@ -32,7 +33,7 @@
   Statistiky se zobrazí pouze z ověřeného autoritativního zdroje, jinak stránka
   `/statistiky` použije pravdivý empty state. Nový statistický model vyžaduje
   samostatné schválení.
-- Další pořadí F4 Public MVP je T025 → T026 Public News → T027 Gallery →
+- Další pořadí F4 Public MVP je T026 Public News → T027 Gallery →
   T028 Partners → F4 Public MVP Final Quality Gate → launch. T026 je součástí
   předlaunchového F4 a není podmíněno dokončením F5 CMS foundation. Veřejné
   novinky musí respektovat bezpečný obsahový workflow, server-side
@@ -446,9 +447,22 @@ T023 je `DONE`. Podrobnosti jsou v `docs/T023_PUBLIC_PLAYERS.md`.
 
 ## 22. T025 — veřejná tabulka a statistiky
 
-- Implementace probíhá na `codex/t025-public-standings-statistics`, založené z
-  aktuálního `origin/main` SHA `c63ebf38cbf681effcf3ae60eef02abc37f4c8d6`.
+- T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
+  `46b804dc2338323de23a638e92456b312b1bb417`; přesný SHA je `origin/main`.
+- Post-merge CI / verify run `36516121006` na tomto SHA skončil **SUCCESS**.
+- PR CI run `36515125994` na finálním PR HEAD
+  `a059d69d9e732f4057f4ec0b8e2fca5a0c46d85a` skončil **SUCCESS**.
+- Targeted T025 Playwright: **5/5 PASS**; full Vitest na merge HEAD:
+  **176 passed, 4 skipped**; follow-up Vitest: **177 passed, 4 skipped**;
+  lint, typecheck, Prettier relevantních změn a `git diff --check`: **PASS**.
+- Před merge bylo všech 13 review vláken vyřešeno. Následné review přidalo dvě
+  nová vlákna (aktuálně 15 celkem, 2 unresolved: P2 sitemap edition ordering,
+  P3 zarovnání row-header buňky); jejich cílená oprava a P2 regresní test jsou
+  připravené na `codex/t025-closeout-docs` a čekají na následný PR/CI/owner
+  approval. Fresh Codex review finálního PR HEAD před merge nenašlo major
+  issues.
+- T025 je **DONE**. Detail a čtyři vyřešené P2 jsou v
+  `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`. T026 zde není zahájeno ani se
+  nezahajuje, dokud nebude uzavřen T025 follow-up.
 - Cíl tvoří `/tabulka` z veřejných `standing_entries` a `/statistiky` s
   pravdivým prázdným stavem bez schváleného autoritativního modelu.
-- T025 zatím není mergeováno ani DONE; stav kontrol je v
-  `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`.

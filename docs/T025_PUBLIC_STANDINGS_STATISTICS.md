@@ -2,11 +2,14 @@
 
 ## Stav a výchozí bod
 
-- Ticket: T025 / F4-G, **IN PROGRESS**.
-- Základ: `origin/main` SHA `c63ebf38cbf681effcf3ae60eef02abc37f4c8d6`.
+- Ticket: T025 / F4-G, **DONE**.
+- Implementační základ: `origin/main` SHA `c63ebf38cbf681effcf3ae60eef02abc37f4c8d6`.
+- Sloučeno přes PR #27 dne 29. 9. 2026 jako merge SHA
+  `46b804dc2338323de23a638e92456b312b1bb417`.
 - Větev: `codex/t025-public-standings-statistics`.
 - T025 nepřidává databázovou migraci, RLS policy, seed ani závislost.
-- T025 není DONE před merge a úspěšným post-merge ověřením.
+- Post-merge CI / verify run `36516121006` nad přesným merge SHA skončil
+  **SUCCESS**; T025 je DONE. T026 zde nezačíná.
 
 ## Veřejný datový kontrakt
 
@@ -89,8 +92,26 @@ se kvůli němu nemění.
 - `npm run typecheck`: **PASS**.
 - Targeted Prettier: **PASS**.
 - `git diff --check`: **PASS**.
-- Produkční build, databázové a RLS kontroly a celé CI se sledují v PR
-  `codex/t025-public-standings-statistics`; jejich aktuální stav je uveden
-  v PR popisu, ne jako historický výsledek tohoto dokumentu.
+- CI pro PR #27: run `36515125994` na přesném finálním PR HEAD
+  `a059d69d9e732f4057f4ec0b8e2fca5a0c46d85a` skončil **SUCCESS**.
+- Post-merge CI / verify: run `36516121006` na přesném merge SHA
+  `46b804dc2338323de23a638e92456b312b1bb417` skončil **SUCCESS**; zahrnul
+  buildy, databázové a RLS kontroly, T024 E2E a targeted T025 Playwright.
+- Review PR #27 před merge: všech 13 tehdejších vláken bylo vyřešeno. Fresh
+  Codex review finálního PR HEAD `a059d69d9e732f4057f4ec0b8e2fca5a0c46d85a`
+  nenašlo major issues.
+- Čtyři původní P2 review připomínky byly vyřešeny: EMPTY zachovává kontext
+  soutěží a přepínač edic; transientní Supabase read rejection uniká z
+  `unstable_cache` a bezpečný error stav vzniká až v `readPublicStandings`;
+  `soutez` se validuje jako slug včetně repeated/malformed/unknown variant,
+  které jsou explicitní noindex stavy mimo persistentní cache; whitespace-only
+  `name_override` se normalizuje na fallback `team.name`.
+- Následné review komentáře po merge otevřely dvě nová vlákna (celkem nyní 15,
+  **2 unresolved**): P2 upozornil na výběr první naplněné sitemap edice podle
+  UUID místo veřejného pořadí; P3 upozornil na chybějící levé zarovnání názvu
+  po změně týmové buňky na řádkovou hlavičku. Oprava obou bodů a regresní test
+  P2 jsou připravené na větvi `codex/t025-closeout-docs`; čekají na následný PR,
+  CI a explicitní owner approval před případným merge.
 - Databáze/RLS/Storage/seed/dependencies: **beze změny**.
-- Ticket zůstává otevřený a není DONE před merge a post-merge ověřením.
+- T026 Public News zde nezačíná; nejprve je třeba dokončit výše uvedený
+  T025 review follow-up.
