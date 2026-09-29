@@ -37,11 +37,13 @@ function createQueryBuilder(response: QueryResponse) {
     eq: vi.fn(),
     from: vi.fn(),
     gte: vi.fn(),
+    in: vi.fn(),
     insert: vi.fn(),
     limit: vi.fn(),
     lte: vi.fn(),
     maybeSingle: vi.fn(),
     order: vi.fn(),
+    not: vi.fn(),
     or: vi.fn(),
     range: vi.fn(),
     rpc: vi.fn(),
@@ -56,9 +58,11 @@ function createQueryBuilder(response: QueryResponse) {
     builder.eq,
     builder.from,
     builder.gte,
+    builder.in,
     builder.insert,
     builder.lte,
     builder.order,
+    builder.not,
     builder.or,
     builder.rpc,
     builder.select,
@@ -246,7 +250,8 @@ describe("data-access integration contracts", () => {
   });
 
   it("reads only public standings with database position and stored points", async () => {
-    const query = createQueryBuilder({
+    const teamQuery = createQueryBuilder({ count: 0, data: [], error: null });
+    const opponentQuery = createQueryBuilder({
       count: 1,
       data: [
         {
@@ -266,7 +271,8 @@ describe("data-access integration contracts", () => {
       ],
       error: null,
     });
-    clientMocks.createPublicClient.mockReturnValue(query);
+    const from = vi.fn().mockReturnValueOnce(teamQuery).mockReturnValueOnce(opponentQuery);
+    clientMocks.createPublicClient.mockReturnValue({ from });
 
     await expect(
       getPublicStandings({
@@ -278,18 +284,19 @@ describe("data-access integration contracts", () => {
       total: 1,
     });
 
-    expect(query.eq).toHaveBeenCalledWith(
+    expect(teamQuery.eq).toHaveBeenCalledWith(
       "competition_edition_id",
       "44444444-4444-4444-8444-444444444444",
     );
-    expect(query.eq).toHaveBeenCalledWith("is_public", true);
-    expect(query.order).toHaveBeenCalledWith("position", { ascending: true });
+    expect(opponentQuery.eq).toHaveBeenCalledWith("is_public", true);
+    expect(opponentQuery.order).toHaveBeenCalledWith("position", { ascending: true });
     expect(clientMocks.createServerClient).not.toHaveBeenCalled();
   });
 
   it("skips public standings whose only related record is hidden by public RLS", async () => {
-    const query = createQueryBuilder({
-      count: 2,
+    const teamQuery = createQueryBuilder({ count: 0, data: [], error: null });
+    const opponentQuery = createQueryBuilder({
+      count: 1,
       data: [
         {
           drawn: 0,
@@ -305,24 +312,11 @@ describe("data-access integration contracts", () => {
           team_season: null,
           won: 1,
         },
-        {
-          drawn: 0,
-          goal_difference: 0,
-          goals_against: 0,
-          goals_for: 0,
-          id: "55555555-5555-4555-8555-555555555555",
-          lost: 0,
-          opponent: null,
-          played: 0,
-          points: 0,
-          position: 2,
-          team_season: null,
-          won: 0,
-        },
       ],
       error: null,
     });
-    clientMocks.createPublicClient.mockReturnValue(query);
+    const from = vi.fn().mockReturnValueOnce(teamQuery).mockReturnValueOnce(opponentQuery);
+    clientMocks.createPublicClient.mockReturnValue({ from });
 
     const result = await getPublicStandings({
       competitionEditionId: "66666666-6666-4666-8666-666666666666",
@@ -333,10 +327,14 @@ describe("data-access integration contracts", () => {
       items: [{ displayName: "Veřejný soupeř", position: 1 }],
       total: 1,
     });
+    expect(opponentQuery.select).toHaveBeenCalledWith(expect.stringContaining("opponents!inner"), {
+      count: "exact",
+    });
+    expect(opponentQuery.not).toHaveBeenCalledWith("opponent_id", "is", null);
   });
 
   it("uses the team name when a standings override is null or whitespace and preserves a real override", async () => {
-    const query = createQueryBuilder({
+    const teamQuery = createQueryBuilder({
       count: 3,
       data: [null, "  Název upravený  ", "   "].map((nameOverride, index) => ({
         drawn: 0,
@@ -362,7 +360,9 @@ describe("data-access integration contracts", () => {
       })),
       error: null,
     });
-    clientMocks.createPublicClient.mockReturnValue(query);
+    const opponentQuery = createQueryBuilder({ count: 0, data: [], error: null });
+    const from = vi.fn().mockReturnValueOnce(teamQuery).mockReturnValueOnce(opponentQuery);
+    clientMocks.createPublicClient.mockReturnValue({ from });
 
     const result = await getPublicStandings({
       competitionEditionId: "66666666-6666-4666-8666-666666666666",
@@ -374,6 +374,35 @@ describe("data-access integration contracts", () => {
       "Název upravený",
       "A tým 3",
     ]);
+  });
+
+  it("finds the first visible populated edition with one bounded query", async () => {
+    const editionA = "66666666-6666-4666-8666-666666666666";
+    const editionB = "77777777-7777-4777-8777-777777777777";
+    const query = createQueryBuilder({
+      count: null,
+      data: [
+        { competition_edition_id: editionA, team_season: null, opponent: null },
+        {
+          competition_edition_id: editionB,
+          team_season: { id: "88888888-8888-4888-8888-888888888888" },
+          opponent: null,
+        },
+      ],
+      error: null,
+    });
+    clientMocks.createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
+
+    const { getFirstVisiblePublicStandingEditionId } = await import("@/data-access/standings");
+    await expect(getFirstVisiblePublicStandingEditionId([editionA, editionB])).resolves.toBe(
+      editionB,
+    );
+
+    expect(query.in).toHaveBeenCalledWith("competition_edition_id", [editionA, editionB]);
+    expect(query.eq).toHaveBeenCalledWith("is_public", true);
+    expect(query.or).toHaveBeenCalledWith("team_season.not.is.null,opponent.not.is.null");
+    expect(query.limit).toHaveBeenCalledWith(1000);
+    expect(clientMocks.createPublicClient).toHaveBeenCalledTimes(1);
   });
 
   it("převede databázovou chybu na bezpečnou aplikační chybu", async () => {

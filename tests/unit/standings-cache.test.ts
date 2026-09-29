@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   context: vi.fn(),
   env: vi.fn(),
   rows: vi.fn(),
+  sitemapEdition: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -23,6 +24,9 @@ vi.mock("next/cache", () => ({
 }));
 vi.mock("react", () => ({ cache: (read: (...args: unknown[]) => unknown) => read }));
 vi.mock("@/lib/env", () => ({ hasPublicSupabaseEnvironment: mocks.env }));
+vi.mock("@/data-access/standings", () => ({
+  getFirstVisiblePublicStandingEditionId: mocks.sitemapEdition,
+}));
 vi.mock("@/features/standings/standings-data", () => ({
   buildPublicStandingsState: mocks.buildState,
   loadPublicStandingsContext: mocks.context,
@@ -39,7 +43,7 @@ vi.mock("@/features/standings/standings-data", () => ({
 import {
   getPublicStandingsState,
   getPublicStatisticsState,
-  getPublicStandingsSitemapSlugs,
+  getPublicStandingsSitemapSlug,
 } from "@/features/standings/standings-cache";
 
 const edition = {
@@ -66,6 +70,7 @@ beforeEach(() => {
   mocks.env.mockReturnValue(true);
   mocks.context.mockResolvedValue(context);
   mocks.rows.mockResolvedValue([]);
+  mocks.sitemapEdition.mockResolvedValue(edition.id);
   mocks.buildState.mockResolvedValue(readyState);
 });
 
@@ -127,27 +132,17 @@ describe("public standings cache boundary", () => {
     expect(mocks.cacheEntries[1].size).toBe(0);
   });
 
-  it("returns one deterministic populated competition slug for the sitemap", async () => {
+  it("uses one batched public existence read to choose a populated sitemap edition", async () => {
     const anotherEdition = {
       ...edition,
       id: "22222222-2222-4222-8222-222222222222",
       slug: "soutez-b",
     };
     mocks.context.mockResolvedValue({ editions: [edition, anotherEdition], teamSeasonIds: [] });
-    mocks.rows.mockImplementation(async (editionId: string) =>
-      editionId === anotherEdition.id ? [{ position: 1 }] : [],
-    );
+    mocks.sitemapEdition.mockResolvedValue(anotherEdition.id);
 
-    await expect(getPublicStandingsSitemapSlugs()).resolves.toBe("soutez-b");
-    expect(mocks.rows).toHaveBeenCalledWith(edition.id);
-    expect(mocks.rows).toHaveBeenCalledWith(anotherEdition.id);
-  });
-
-  it("chooses only the first populated edition when multiple competitions have public rows", async () => {
-    const anotherEdition = { ...edition, slug: "soutez-b" };
-    mocks.context.mockResolvedValue({ editions: [edition, anotherEdition], teamSeasonIds: [] });
-    mocks.rows.mockResolvedValue([{ position: 1 }]);
-
-    await expect(getPublicStandingsSitemapSlugs()).resolves.toBe(edition.slug);
+    await expect(getPublicStandingsSitemapSlug()).resolves.toBe("soutez-b");
+    expect(mocks.sitemapEdition).toHaveBeenCalledExactlyOnceWith([edition.id, anotherEdition.id]);
+    expect(mocks.rows).not.toHaveBeenCalled();
   });
 });

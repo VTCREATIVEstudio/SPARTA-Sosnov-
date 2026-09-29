@@ -17,7 +17,7 @@ vi.mock("@/features/players/players-cache", () => ({
   getPublicPlayersState: vi.fn().mockResolvedValue({ status: "error" }),
 }));
 vi.mock("@/features/standings/standings-cache", () => ({
-  getPublicStandingsSitemapSlugs: standingsMock.getSitemapSlug,
+  getPublicStandingsSitemapSlug: standingsMock.getSitemapSlug,
 }));
 vi.mock("@/lib/env", () => ({ getSiteUrl: () => new URL("https://sparta.example/") }));
 

@@ -135,6 +135,12 @@ const server = createServer((request, response) => {
       url.searchParams.get("is_public") === "eq.true"
         ? standingEntries.filter((row) => row.fixturePublic)
         : standingEntries;
+    if (url.searchParams.get("team_season_id") === "not.is.null") {
+      rows = rows.filter((row) => row.team_season !== null);
+    }
+    if (url.searchParams.get("opponent_id") === "not.is.null") {
+      rows = rows.filter((row) => row.opponent !== null);
+    }
     rows = rows.map((row) => {
       const publicRecord = { ...row };
       delete publicRecord.fixturePublic;

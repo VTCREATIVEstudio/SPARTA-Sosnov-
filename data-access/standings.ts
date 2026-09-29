@@ -20,6 +20,8 @@ export const publicStandingListInputSchema = paginationInputSchema
   .extend({ competitionEditionId: uuidSchema })
   .strict();
 
+const publicStandingEditionIdsSchema = z.array(uuidSchema).min(1).max(100);
+
 const standingRecordSchema = z
   .object({
     drawn: z.number().int().nonnegative(),
@@ -50,7 +52,7 @@ const standingRecordSchema = z
     message: "Řádek tabulky musí mít právě jeden tým.",
   });
 
-const standingSelection = `
+const standingFields = `
   id,
   position,
   played,
@@ -61,13 +63,31 @@ const standingSelection = `
   goals_against,
   goal_difference,
   points,
-  team_season:team_seasons (
+`;
+const teamStandingSelection = `${standingFields}
+  team_season:team_seasons!inner (
     id,
     name_override,
     team:teams!inner (id, name, slug)
   ),
   opponent:opponents (id, name)
 `;
+const opponentStandingSelection = `${standingFields}
+  team_season:team_seasons (
+    id,
+    name_override,
+    team:teams!inner (id, name, slug)
+  ),
+  opponent:opponents!inner (id, name)
+`;
+
+const standingVisibilityRecordSchema = z
+  .object({
+    competition_edition_id: uuidSchema,
+    team_season: z.object({ id: uuidSchema }).strict().nullable(),
+    opponent: z.object({ id: uuidSchema }).strict().nullable(),
+  })
+  .strict();
 
 export type PublicStandingDto = Readonly<{
   displayName: string;
@@ -115,41 +135,86 @@ export async function getPublicStandings(input: unknown) {
   const filters = parseApplicationInput(publicStandingListInputSchema, input);
   const range = getPaginationRange(filters);
   const supabase = createSupabasePublicClient();
-  const { data, error, count } = await supabase
-    .from("standing_entries")
-    .select(standingSelection, { count: "exact" })
-    .eq("competition_edition_id", filters.competitionEditionId)
-    .eq("is_public", true)
-    .order("position", { ascending: true })
-    .order("id", { ascending: true })
-    .range(range.from, range.to);
+  const [teamResult, opponentResult] = await Promise.all([
+    supabase
+      .from("standing_entries")
+      .select(teamStandingSelection, { count: "exact" })
+      .eq("competition_edition_id", filters.competitionEditionId)
+      .eq("is_public", true)
+      .not("team_season_id", "is", null)
+      .order("position", { ascending: true })
+      .order("id", { ascending: true })
+      .range(0, range.to),
+    supabase
+      .from("standing_entries")
+      .select(opponentStandingSelection, { count: "exact" })
+      .eq("competition_edition_id", filters.competitionEditionId)
+      .eq("is_public", true)
+      .not("opponent_id", "is", null)
+      .order("position", { ascending: true })
+      .order("id", { ascending: true })
+      .range(0, range.to),
+  ]);
 
-  if (error) {
-    throw createDataAccessError("standings.list_public", error);
+  if (teamResult.error || opponentResult.error) {
+    throw createDataAccessError("standings.list_public", teamResult.error ?? opponentResult.error);
   }
 
-  const selectedRows = parseDatabaseResponse(z.unknown().array(), data, "standings.list_public");
-  const visibleRows = selectedRows.filter((row) => {
-    if (typeof row !== "object" || row === null || Array.isArray(row)) return true;
-    const relations = row as Record<string, unknown>;
-    // RLS can hide an archived opponent embedded in an otherwise public standing row.
-    // The DB check guarantees exactly one FK, so both null relations means no safe public name.
-    return !(relations.team_season === null && relations.opponent === null);
-  });
-  const records = parseDatabaseResponse(
+  const teamRecords = parseDatabaseResponse(
     standingRecordSchema.array(),
-    visibleRows,
+    teamResult.data,
     "standings.list_public",
   );
-  const total = parseDatabaseResponse(
+  const opponentRecords = parseDatabaseResponse(
+    standingRecordSchema.array(),
+    opponentResult.data,
+    "standings.list_public",
+  );
+  const teamTotal = parseDatabaseResponse(
     z.number().int().nonnegative(),
-    count,
+    teamResult.count,
     "standings.count_public",
   );
+  const opponentTotal = parseDatabaseResponse(
+    z.number().int().nonnegative(),
+    opponentResult.count,
+    "standings.count_public",
+  );
+  const records = [...teamRecords, ...opponentRecords]
+    .sort((left, right) => left.position - right.position || left.id.localeCompare(right.id))
+    .slice(range.from, range.to + 1);
 
   return createPaginatedResult(
     records.map(toPublicStandingDto),
-    Math.max(total - (selectedRows.length - visibleRows.length), 0),
+    teamTotal + opponentTotal,
     filters,
+  );
+}
+
+export async function getFirstVisiblePublicStandingEditionId(input: unknown) {
+  const editionIds = parseApplicationInput(publicStandingEditionIdsSchema, input);
+  const supabase = createSupabasePublicClient();
+  const { data, error } = await supabase
+    .from("standing_entries")
+    .select(
+      "competition_edition_id, team_season:team_seasons!team_season_id(id), opponent:opponents!opponent_id(id)",
+    )
+    .in("competition_edition_id", editionIds)
+    .eq("is_public", true)
+    .or("team_season.not.is.null,opponent.not.is.null")
+    .order("competition_edition_id", { ascending: true })
+    .order("id", { ascending: true })
+    .limit(1000);
+
+  if (error) throw createDataAccessError("standings.find_public_edition", error);
+
+  const rows = parseDatabaseResponse(
+    standingVisibilityRecordSchema.array(),
+    data,
+    "standings.find_public_edition",
+  );
+  return (
+    rows.find((row) => row.team_season !== null || row.opponent !== null)?.competition_edition_id ??
+    null
   );
 }

@@ -6,6 +6,7 @@ import { cache } from "react";
 import { hasPublicSupabaseEnvironment } from "@/lib/env";
 
 import { slugSchema } from "@/lib/application/contracts";
+import { getFirstVisiblePublicStandingEditionId } from "@/data-access/standings";
 
 import {
   buildPublicStandingsState,
@@ -45,18 +46,27 @@ export const getPublicStandingsState = cache(async (competitionSlug?: unknown) =
   });
 });
 
-export const getPublicStandingsSitemapSlugs = cache(async () => {
+const getCachedPublicStandingsSitemapEditionId = unstable_cache(
+  getFirstVisiblePublicStandingEditionId,
+  ["public-standings-sitemap-edition-v1"],
+  {
+    revalidate: 300,
+    tags: ["standings", "competition-editions", "competition-team-entries", "team-seasons"],
+  },
+);
+
+export const getPublicStandingsSitemapSlug = cache(async () => {
   if (!hasPublicSupabaseEnvironment()) return null;
 
   try {
     const context = await getStandingsContext();
-    const editionsWithRows = await Promise.all(
-      context.editions.map(async (edition) => ({
-        hasRows: (await getStandingsRows(edition.id)).length > 0,
-        slug: edition.slug,
-      })),
-    );
-    return editionsWithRows.find((edition) => edition.hasRows)?.slug ?? null;
+    const editionId =
+      context.editions.length === 0
+        ? null
+        : await getCachedPublicStandingsSitemapEditionId(
+            context.editions.map((edition) => edition.id),
+          );
+    return context.editions.find((edition) => edition.id === editionId)?.slug ?? null;
   } catch {
     return null;
   }
