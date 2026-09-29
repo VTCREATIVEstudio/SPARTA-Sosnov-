@@ -46,7 +46,7 @@ export const getPublicStandingsState = cache(async (competitionSlug?: unknown) =
 });
 
 export const getPublicStandingsSitemapSlugs = cache(async () => {
-  if (!hasPublicSupabaseEnvironment()) return [] as string[];
+  if (!hasPublicSupabaseEnvironment()) return null;
 
   try {
     const context = await getStandingsContext();
@@ -56,11 +56,9 @@ export const getPublicStandingsSitemapSlugs = cache(async () => {
         slug: edition.slug,
       })),
     );
-    return [
-      ...new Set(editionsWithRows.filter((edition) => edition.hasRows).map(({ slug }) => slug)),
-    ];
+    return editionsWithRows.find((edition) => edition.hasRows)?.slug ?? null;
   } catch {
-    return [] as string[];
+    return null;
   }
 });
 

@@ -37,11 +37,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           },
         ]
       : []),
-    ...standingsSlugs.map((slug) => ({
-      changeFrequency: "weekly" as const,
-      priority: 0.7,
-      url: new URL(`/tabulka?soutez=${encodeURIComponent(slug)}`, getSiteUrl()).toString(),
-    })),
+    ...(standingsSlugs
+      ? [
+          {
+            changeFrequency: "weekly" as const,
+            priority: 0.7,
+            url: new URL(
+              `/tabulka?soutez=${encodeURIComponent(standingsSlugs)}`,
+              getSiteUrl(),
+            ).toString(),
+          },
+        ]
+      : []),
     ...(hasSettings || hasAbout
       ? [
           {
