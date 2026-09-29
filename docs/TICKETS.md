@@ -43,7 +43,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T022 | Security | Next.js 16.3.3 a sharp 0.35.4 — bezpečnostní patch | DONE |
 | T023 | F4-E | Veřejné hráčské stránky | DONE |
 | T024 | F4-F | Veřejné zápasové stránky | DONE |
-| T025 | F4-G | Veřejná tabulka a statistiky | PLANNING |
+| T025 | F4-G | Veřejná tabulka a statistiky | IN PROGRESS |
 
 T020 bylo přes PR #16 po explicitním schválení vlastníka squash-mergeováno jako
 `289a66a`; finální PR CI `35399090253` a post-merge CI `35399629897` na přesném
@@ -104,12 +104,12 @@ a výslovném souhlasu vlastníka dokončeno přes PR #23.
   T027 Gallery → T028 Partners → F4 Public MVP Final Quality Gate → launch.
   CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
-- T025 je **PLANNING**. Kompletní specifikace s cílem, scope, acceptance criteria
-  a required gates zatím nebyla vytvořena a schválena vlastníkem. Zachovaný
-  datový kontrakt stanoví, že `standing_entries.position`
-  je autoritativní pořadí, `standing_entries.points` jsou oficiální body a
-  `goal_difference` generuje DB jako `goals_for - goals_against`. Tabulka se
-  nesmí rekonstruovat z `matches`.
+- T025 je **IN PROGRESS** na větvi `codex/t025-public-standings-statistics`,
+  založené z `origin/main` SHA `c63ebf38cbf681effcf3ae60eef02abc37f4c8d6`.
+  Zadání a acceptance kontrakt jsou v `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`.
+  `standing_entries.position` je autoritativní pořadí, `points` jsou oficiální
+  uložené body a `goal_difference` generuje DB jako
+  `goals_for - goals_against`. Tabulka se nesmí rekonstruovat z `matches`.
 - Statistiky se zobrazí pouze z ověřeného autoritativního zdroje; pokud není k
   dispozici, `/statistiky` zobrazí pravdivý empty state. Nový statistický model
   vyžaduje samostatné schválení.

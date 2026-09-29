@@ -228,3 +228,6 @@ jobs:
 
       - name: T024 missing public environment E2E
         run: npx playwright test --config playwright.t024.no-env.config.ts
+
+      - name: T025 public standings E2E
+        run: npx playwright test --config playwright.t025.config.ts

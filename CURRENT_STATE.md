@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019, T020, T021, T022, T023 a T024 DONE; T025 PLANNING
+**Stav:** T019, T020, T021, T022, T023 a T024 DONE; T025 IN PROGRESS na feature větvi
 **Poslední kontrola:** 28. 9. 2026
 
 ## 1. Aktuální fáze
@@ -23,9 +23,9 @@
   finálním PR CI i post-merge CI; schválené T018 a T024 databázové změny jsou
   vzdáleně nasazené a ověřené.
 - Pokračujeme dokončením F4 **Public MVP**. T025 `/tabulka` a `/statistiky` je
-  **PLANNING**; kompletní specifikace s cílem, scope, acceptance criteria a
-  required gates zatím nebyla vytvořena a schválena vlastníkem. CMS/admin, upload
-  UI, kontaktní formulář a analytika zůstávají odloženy až po public MVP launchi.
+  **IN PROGRESS** na feature větvi podle schváleného zadání; stav PR a ověření je
+  veden v `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`. CMS/admin, upload UI,
+  kontaktní formulář a analytika zůstávají odloženy až po public MVP launchi.
 - T025 používá `standing_entries.position` jako autoritativní pořadí a
   `standing_entries.points` jako oficiální body. `goal_difference` generuje DB
   jako `goals_for - goals_against`; tabulka se nesmí rekonstruovat z `matches`.
@@ -443,3 +443,12 @@ T021 je `DONE`. Podrobnosti jsou v `docs/T021_PUBLIC_TEAMS.md`.
 - T023 nezměnilo databázi, RLS, seed ani dependencies.
 
 T023 je `DONE`. Podrobnosti jsou v `docs/T023_PUBLIC_PLAYERS.md`.
+
+## 22. T025 — veřejná tabulka a statistiky
+
+- Implementace probíhá na `codex/t025-public-standings-statistics`, založené z
+  aktuálního `origin/main` SHA `c63ebf38cbf681effcf3ae60eef02abc37f4c8d6`.
+- Cíl tvoří `/tabulka` z veřejných `standing_entries` a `/statistiky` s
+  pravdivým prázdným stavem bez schváleného autoritativního modelu.
+- T025 zatím není mergeováno ani DONE; stav kontrol je v
+  `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`.

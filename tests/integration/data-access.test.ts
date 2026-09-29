@@ -22,6 +22,7 @@ import { getPublicCompetitionEditions } from "@/data-access/competitions";
 import { getPublicMatchBySlug, getPublicMatches } from "@/data-access/matches";
 import { getPublicClubPageByKey, getPublicClubPageBySlug } from "@/data-access/site";
 import { getPublicTeamBySlug, getPublicTeams } from "@/data-access/teams";
+import { getPublicStandings } from "@/data-access/standings";
 import { ApplicationError, toSafeErrorDto } from "@/lib/application/errors";
 
 type QueryResponse = Readonly<{
@@ -36,11 +37,13 @@ function createQueryBuilder(response: QueryResponse) {
     eq: vi.fn(),
     from: vi.fn(),
     gte: vi.fn(),
+    in: vi.fn(),
     insert: vi.fn(),
     limit: vi.fn(),
     lte: vi.fn(),
     maybeSingle: vi.fn(),
     order: vi.fn(),
+    not: vi.fn(),
     or: vi.fn(),
     range: vi.fn(),
     rpc: vi.fn(),
@@ -55,9 +58,11 @@ function createQueryBuilder(response: QueryResponse) {
     builder.eq,
     builder.from,
     builder.gte,
+    builder.in,
     builder.insert,
     builder.lte,
     builder.order,
+    builder.not,
     builder.or,
     builder.rpc,
     builder.select,
@@ -242,6 +247,166 @@ describe("data-access integration contracts", () => {
     expect(query.eq).toHaveBeenCalledWith("season.status", "active");
     expect(query.eq).toHaveBeenCalledWith("season.is_current", true);
     expect(clientMocks.createServerClient).not.toHaveBeenCalled();
+  });
+
+  it("reads only public standings with database position and stored points", async () => {
+    const teamQuery = createQueryBuilder({ count: 0, data: [], error: null });
+    const opponentQuery = createQueryBuilder({
+      count: 1,
+      data: [
+        {
+          drawn: 1,
+          goal_difference: 3,
+          goals_against: 2,
+          goals_for: 5,
+          id: "33333333-3333-4333-8333-333333333333",
+          lost: 1,
+          opponent: { id: "44444444-4444-4444-8444-444444444444", name: "TJ Soupeř" },
+          played: 4,
+          points: 99,
+          position: 7,
+          team_season: null,
+          won: 2,
+        },
+      ],
+      error: null,
+    });
+    const from = vi.fn().mockReturnValueOnce(teamQuery).mockReturnValueOnce(opponentQuery);
+    clientMocks.createPublicClient.mockReturnValue({ from });
+
+    await expect(
+      getPublicStandings({
+        competitionEditionId: "44444444-4444-4444-8444-444444444444",
+        pageSize: 100,
+      }),
+    ).resolves.toMatchObject({
+      items: [{ position: 7, points: 99, goalDifference: 3, goalsFor: 5, goalsAgainst: 2 }],
+      total: 1,
+    });
+
+    expect(teamQuery.eq).toHaveBeenCalledWith(
+      "competition_edition_id",
+      "44444444-4444-4444-8444-444444444444",
+    );
+    expect(opponentQuery.eq).toHaveBeenCalledWith("is_public", true);
+    expect(opponentQuery.order).toHaveBeenCalledWith("position", { ascending: true });
+    expect(clientMocks.createServerClient).not.toHaveBeenCalled();
+  });
+
+  it("skips public standings whose only related record is hidden by public RLS", async () => {
+    const teamQuery = createQueryBuilder({ count: 0, data: [], error: null });
+    const opponentQuery = createQueryBuilder({
+      count: 1,
+      data: [
+        {
+          drawn: 0,
+          goal_difference: 2,
+          goals_against: 3,
+          goals_for: 5,
+          id: "33333333-3333-4333-8333-333333333333",
+          lost: 0,
+          opponent: { id: "44444444-4444-4444-8444-444444444444", name: "Veřejný soupeř" },
+          played: 1,
+          points: 3,
+          position: 1,
+          team_season: null,
+          won: 1,
+        },
+      ],
+      error: null,
+    });
+    const from = vi.fn().mockReturnValueOnce(teamQuery).mockReturnValueOnce(opponentQuery);
+    clientMocks.createPublicClient.mockReturnValue({ from });
+
+    const result = await getPublicStandings({
+      competitionEditionId: "66666666-6666-4666-8666-666666666666",
+      pageSize: 100,
+    });
+
+    expect(result).toMatchObject({
+      items: [{ displayName: "Veřejný soupeř", position: 1 }],
+      total: 1,
+    });
+    expect(opponentQuery.select).toHaveBeenCalledWith(expect.stringContaining("opponents!inner"), {
+      count: "exact",
+    });
+    expect(opponentQuery.not).toHaveBeenCalledWith("opponent_id", "is", null);
+  });
+
+  it("uses the team name when a standings override is null or whitespace and preserves a real override", async () => {
+    const teamQuery = createQueryBuilder({
+      count: 3,
+      data: [null, "  Název upravený  ", "   "].map((nameOverride, index) => ({
+        drawn: 0,
+        goal_difference: 0,
+        goals_against: 0,
+        goals_for: 0,
+        id: `33333333-3333-4333-8333-33333333333${index}`,
+        lost: 0,
+        opponent: null,
+        played: 0,
+        points: 0,
+        position: index + 1,
+        team_season: {
+          id: `44444444-4444-4444-8444-44444444444${index}`,
+          name_override: nameOverride,
+          team: {
+            id: "55555555-5555-4555-8555-555555555555",
+            name: `A tým ${index + 1}`,
+            slug: `a-tym-${index + 1}`,
+          },
+        },
+        won: 0,
+      })),
+      error: null,
+    });
+    const opponentQuery = createQueryBuilder({ count: 0, data: [], error: null });
+    const from = vi.fn().mockReturnValueOnce(teamQuery).mockReturnValueOnce(opponentQuery);
+    clientMocks.createPublicClient.mockReturnValue({ from });
+
+    const result = await getPublicStandings({
+      competitionEditionId: "66666666-6666-4666-8666-666666666666",
+      pageSize: 100,
+    });
+
+    expect(result.items.map((entry) => entry.displayName)).toEqual([
+      "A tým 1",
+      "Název upravený",
+      "A tým 3",
+    ]);
+  });
+
+  it("finds the first visible populated edition with one bounded query", async () => {
+    const editionA = "66666666-6666-4666-8666-666666666666";
+    const editionB = "77777777-7777-4777-8777-777777777777";
+    const query = createQueryBuilder({
+      count: null,
+      data: [
+        { competition_edition_id: editionA, team_season: null, opponent: null },
+        {
+          competition_edition_id: editionB,
+          team_season: {
+            id: "88888888-8888-4888-8888-888888888888",
+            team: { id: "99999999-9999-4999-8999-999999999999" },
+          },
+          opponent: null,
+        },
+      ],
+      error: null,
+    });
+    clientMocks.createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
+
+    const { getFirstVisiblePublicStandingEditionId } = await import("@/data-access/standings");
+    await expect(getFirstVisiblePublicStandingEditionId([editionA, editionB])).resolves.toBe(
+      editionB,
+    );
+
+    expect(query.in).toHaveBeenCalledWith("competition_edition_id", [editionA, editionB]);
+    expect(query.eq).toHaveBeenCalledWith("is_public", true);
+    expect(query.or).toHaveBeenCalledWith("team_season.not.is.null,opponent.not.is.null");
+    expect(query.select).toHaveBeenCalledWith(expect.stringContaining("team:teams!inner(id)"));
+    expect(query.limit).toHaveBeenCalledWith(1000);
+    expect(clientMocks.createPublicClient).toHaveBeenCalledTimes(1);
   });
 
   it("převede databázovou chybu na bezpečnou aplikační chybu", async () => {

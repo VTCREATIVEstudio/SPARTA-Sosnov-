@@ -7,15 +7,17 @@ import { getPublicTeamsState } from "@/features/teams/teams-cache";
 import { getPublicPlayersState } from "@/features/players/players-cache";
 import { getCachedPublicMatchOverview } from "@/features/matches/matches-cache";
 import { hasPublicMatchContent } from "@/features/matches/matches-seo";
+import { getPublicStandingsSitemapSlug } from "@/features/standings/standings-cache";
 
 export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [settings, teams, players, matches] = await Promise.all([
+  const [settings, teams, players, matches, standingsSlug] = await Promise.all([
     getClubSettings(),
     getPublicTeamsState(),
     getPublicPlayersState(),
     getCachedPublicMatchOverview(),
+    getPublicStandingsSitemapSlug(),
   ]);
   const hasSettings = settings.status === "ready";
   const about = hasSettings ? null : await getClubAbout();
@@ -32,6 +34,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             changeFrequency: "daily" as const,
             priority: 0.8,
             url: new URL("/zapasy", getSiteUrl()).toString(),
+          },
+        ]
+      : []),
+    ...(standingsSlug
+      ? [
+          {
+            changeFrequency: "weekly" as const,
+            priority: 0.7,
+            url: new URL(
+              `/tabulka?soutez=${encodeURIComponent(standingsSlug)}`,
+              getSiteUrl(),
+            ).toString(),
           },
         ]
       : []),
