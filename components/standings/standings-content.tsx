@@ -132,11 +132,11 @@ export function StandingsContent({ state }: Readonly<{ state: PublicStandingsSta
                     className={entry.isClubTeam ? styles.clubRow : undefined}
                     key={entry.position}
                   >
-                    <th scope="row">{entry.position}</th>
-                    <td>
+                    <td>{entry.position}</td>
+                    <th scope="row">
                       <span className={styles.teamName}>{entry.displayName}</span>
                       {entry.isClubTeam ? <span className={styles.clubBadge}>SPARTA</span> : null}
-                    </td>
+                    </th>
                     <td>{entry.played}</td>
                     <td>{entry.won}</td>
                     <td>{entry.drawn}</td>

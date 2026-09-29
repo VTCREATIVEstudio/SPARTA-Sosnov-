@@ -84,7 +84,10 @@ const opponentStandingSelection = `${standingFields}
 const standingVisibilityRecordSchema = z
   .object({
     competition_edition_id: uuidSchema,
-    team_season: z.object({ id: uuidSchema }).strict().nullable(),
+    team_season: z
+      .object({ id: uuidSchema, team: z.object({ id: uuidSchema }).strict() })
+      .strict()
+      .nullable(),
     opponent: z.object({ id: uuidSchema }).strict().nullable(),
   })
   .strict();
@@ -197,7 +200,7 @@ export async function getFirstVisiblePublicStandingEditionId(input: unknown) {
   const { data, error } = await supabase
     .from("standing_entries")
     .select(
-      "competition_edition_id, team_season:team_seasons!team_season_id(id), opponent:opponents!opponent_id(id)",
+      "competition_edition_id, team_season:team_seasons!team_season_id(id, team:teams!inner(id)), opponent:opponents!opponent_id(id)",
     )
     .in("competition_edition_id", editionIds)
     .eq("is_public", true)

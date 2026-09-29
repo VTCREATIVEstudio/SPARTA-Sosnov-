@@ -54,7 +54,13 @@ describe("standings and statistics content", () => {
       within(table)
         .getAllByRole("rowheader")
         .map((header) => header.textContent),
-    ).toEqual(["1", "3"]);
+    ).toEqual(["TJ Soupeř", "SPARTA Sosnová ASPARTA"]);
+    expect(within(within(table).getAllByRole("row")[1]).getAllByRole("cell")[0]).toHaveTextContent(
+      "1",
+    );
+    expect(within(within(table).getAllByRole("row")[2]).getAllByRole("cell")[0]).toHaveTextContent(
+      "3",
+    );
     expect(within(table).getByText("SPARTA Sosnová A")).toBeInTheDocument();
     expect(within(table).getByText("SPARTA")).toBeInTheDocument();
     expect(within(table).getByText("5:9")).toBeInTheDocument();

@@ -385,7 +385,10 @@ describe("data-access integration contracts", () => {
         { competition_edition_id: editionA, team_season: null, opponent: null },
         {
           competition_edition_id: editionB,
-          team_season: { id: "88888888-8888-4888-8888-888888888888" },
+          team_season: {
+            id: "88888888-8888-4888-8888-888888888888",
+            team: { id: "99999999-9999-4999-8999-999999999999" },
+          },
           opponent: null,
         },
       ],
@@ -401,6 +404,7 @@ describe("data-access integration contracts", () => {
     expect(query.in).toHaveBeenCalledWith("competition_edition_id", [editionA, editionB]);
     expect(query.eq).toHaveBeenCalledWith("is_public", true);
     expect(query.or).toHaveBeenCalledWith("team_season.not.is.null,opponent.not.is.null");
+    expect(query.select).toHaveBeenCalledWith(expect.stringContaining("team:teams!inner(id)"));
     expect(query.limit).toHaveBeenCalledWith(1000);
     expect(clientMocks.createPublicClient).toHaveBeenCalledTimes(1);
   });

@@ -74,26 +74,23 @@ se kvůli němu nemění.
 
 ## Acceptance evidence
 
-- Živá databáze při preflightu: jedna aktivní aktuální relevantní edice,
+- Historický databázový preflight: tehdy jedna aktivní aktuální relevantní edice,
   `public standing_entries = 0`; tabulky s názvem obsahujícím `statistic`
-  neexistují.
-- Targeted Prettier: **PASS**.
+  neexistovaly. Tento snapshot nepotvrzuje současný stav produkčních dat.
+- Cílené T025 Playwright ověření: **5/5 PASS**. READY a EMPTY jsou oddělené
+  scénáře; READY ověřuje DB pořadí a uložené hodnoty, označení SPARTA,
+  neveřejný řádek, sémantickou tabulku, horizontální scroll a fokus při 320 px,
+  canonical a robots. Další scénáře ověřují přepnutí z prázdné soutěže,
+  malformed/repeated/unknown `soutez` a noindex stav.
+- Regresní testy T025: **37 passed** napříč standings data/cache/content/SEO,
+  sitemap a data-access.
+- `npm test`: **176 passed, 4 skipped** (180 total).
 - `npm run lint`: **PASS**.
 - `npm run typecheck`: **PASS**.
-- `npm test`: **PASS**, 164 passed, 4 skipped (168 total).
-- `npm run build`: **PASS** po nastavení lokálního `SITE_URL`; veřejné Supabase
-  proměnné v checkoutu chybí. Bez `SITE_URL` první pokus skončil očekávanou
-  chybou konfigurace; opakovaný build proběhl.
-- Targeted `npm run test:e2e -- tests/e2e/standings-statistics.spec.ts`:
-  **PASS**, 6/6. Ověřuje error-state bez veřejného Supabase prostředí, SEO,
-  sitemap policy, klávesnicový focus a overflow stránky na 320/390/768/1440 px.
-- Celý `npm run test:e2e`: **35 passed, 12 failed**. Neúspěšné existující
-  scénáře homepage, klub/kontakt, týmy a hráči vyžadují veřejné Supabase
-  nastavení a ověřený obsah, které lokální prostředí nemá. T025 cílených 6/6
-  prošlo i v tomto běhu.
-- `npm run security:dependencies`: **PASS**, 0 zranitelností.
-- `npm run security:secrets`: **PASS**.
+- Targeted Prettier: **PASS**.
 - `git diff --check`: **PASS**.
+- Produkční build, databázové a RLS kontroly a celé CI se sledují v PR
+  `codex/t025-public-standings-statistics`; jejich aktuální stav je uveden
+  v PR popisu, ne jako historický výsledek tohoto dokumentu.
 - Databáze/RLS/Storage/seed/dependencies: **beze změny**.
-- PR CI, unresolved review threads a post-merge CI: čekají na otevření PR a
-  owner review. Ticket zůstává otevřený a není DONE.
+- Ticket zůstává otevřený a není DONE před merge a post-merge ověřením.
