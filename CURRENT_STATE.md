@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T025 DONE; T025 má následný review follow-up, T026 zatím nezahájeno
-**Poslední kontrola:** 29. 9. 2026
+**Stav:** T019–T025 DONE; T025 review follow-up je v PR #28, T026 zatím nezahájeno
+**Poslední kontrola:** 8. 10. 2026
 
 ## 1. Aktuální fáze
 
@@ -35,7 +35,8 @@
   samostatné schválení.
 - Další pořadí F4 Public MVP je T026 Public News → T027 Gallery →
   T028 Partners → F4 Public MVP Final Quality Gate → launch. T026 je součástí
-  předlaunchového F4 a není podmíněno dokončením F5 CMS foundation. Veřejné
+  předlaunchového F4 a začne až po dokončení T025 follow-up PR #28; není
+  podmíněno dokončením F5 CMS foundation. Veřejné
   novinky musí respektovat bezpečný obsahový workflow, server-side
   authorization/capability guard a schválený renderer strukturovaného obsahu.
 - CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
@@ -455,12 +456,11 @@ T023 je `DONE`. Podrobnosti jsou v `docs/T023_PUBLIC_PLAYERS.md`.
 - Targeted T025 Playwright: **5/5 PASS**; full Vitest na merge HEAD:
   **176 passed, 4 skipped**; follow-up Vitest: **177 passed, 4 skipped**;
   lint, typecheck, Prettier relevantních změn a `git diff --check`: **PASS**.
-- Před merge bylo všech 13 review vláken vyřešeno. Následné review přidalo dvě
-  nová vlákna (aktuálně 15 celkem, 2 unresolved: P2 sitemap edition ordering,
-  P3 zarovnání row-header buňky); jejich cílená oprava a P2 regresní test jsou
-  připravené na `codex/t025-closeout-docs` a čekají na následný PR/CI/owner
-  approval. Fresh Codex review finálního PR HEAD před merge nenašlo major
-  issues.
+- Před merge bylo všech 13 review vláken vyřešeno. Následné review otevřelo P2
+  pro výběr sitemap edice při více než 1 000 řádcích a P3 pro levé zarovnání
+  řádkové hlavičky. Obě opravy jsou v PR #28 na větvi
+  `codex/t025-closeout-docs`; merge vyžaduje PASS CI na přesném headu a výslovné
+  schválení vlastníka. Fresh Codex review finálního PR #27 nenašlo major issues.
 - T025 je **DONE**. Detail a čtyři vyřešené P2 jsou v
   `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`. T026 zde není zahájeno ani se
   nezahajuje, dokud nebude uzavřen T025 follow-up.

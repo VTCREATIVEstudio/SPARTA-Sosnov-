@@ -106,12 +106,10 @@ se kvůli němu nemění.
   `soutez` se validuje jako slug včetně repeated/malformed/unknown variant,
   které jsou explicitní noindex stavy mimo persistentní cache; whitespace-only
   `name_override` se normalizuje na fallback `team.name`.
-- Následné review komentáře po merge otevřely dvě nová vlákna (celkem nyní 15,
-  **2 unresolved**): P2 upozornil na výběr první naplněné sitemap edice podle
-  UUID místo veřejného pořadí; P3 upozornil na chybějící levé zarovnání názvu
-  po změně týmové buňky na řádkovou hlavičku. Oprava obou bodů a regresní test
-  P2 jsou připravené na větvi `codex/t025-closeout-docs`; čekají na následný PR,
-  CI a explicitní owner approval před případným merge.
+- Následné review otevřelo P2 pro výběr sitemap edice při více než 1 000 řádcích
+  a P3 pro levé zarovnání názvu v řádkové hlavičce. Cílené opravy včetně P2
+  regresního testu jsou v PR #28 na větvi `codex/t025-closeout-docs`; merge
+  vyžaduje PASS CI na přesném headu a výslovné owner approval.
 - Databáze/RLS/Storage/seed/dependencies: **beze změny**.
 - T026 Public News zde nezačíná; nejprve je třeba dokončit výše uvedený
   T025 review follow-up.

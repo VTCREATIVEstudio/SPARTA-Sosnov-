@@ -376,13 +376,17 @@ describe("data-access integration contracts", () => {
     ]);
   });
 
-  it("finds the first visible populated edition with one bounded query", async () => {
+  it("finds the first visible populated edition with one-row edition queries", async () => {
     const editionA = "66666666-6666-4666-8666-666666666666";
     const editionB = "77777777-7777-4777-8777-777777777777";
-    const query = createQueryBuilder({
+    const emptyEditionQuery = createQueryBuilder({
+      count: null,
+      data: [],
+      error: null,
+    });
+    const visibleEditionQuery = createQueryBuilder({
       count: null,
       data: [
-        { competition_edition_id: editionA, team_season: null, opponent: null },
         {
           competition_edition_id: editionB,
           team_season: {
@@ -394,32 +398,37 @@ describe("data-access integration contracts", () => {
       ],
       error: null,
     });
-    clientMocks.createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
+    const from = vi
+      .fn()
+      .mockReturnValueOnce(emptyEditionQuery)
+      .mockReturnValueOnce(visibleEditionQuery);
+    clientMocks.createPublicClient.mockReturnValue({ from });
 
     const { getFirstVisiblePublicStandingEditionId } = await import("@/data-access/standings");
     await expect(getFirstVisiblePublicStandingEditionId([editionA, editionB])).resolves.toBe(
       editionB,
     );
 
-    expect(query.in).toHaveBeenCalledWith("competition_edition_id", [editionA, editionB]);
-    expect(query.eq).toHaveBeenCalledWith("is_public", true);
-    expect(query.or).toHaveBeenCalledWith("team_season.not.is.null,opponent.not.is.null");
-    expect(query.select).toHaveBeenCalledWith(expect.stringContaining("team:teams!inner(id)"));
-    expect(query.limit).toHaveBeenCalledWith(1000);
+    expect(from).toHaveBeenCalledTimes(2);
+    expect(emptyEditionQuery.eq).toHaveBeenCalledWith("competition_edition_id", editionA);
+    expect(visibleEditionQuery.eq).toHaveBeenCalledWith("competition_edition_id", editionB);
+    expect(visibleEditionQuery.eq).toHaveBeenCalledWith("is_public", true);
+    expect(visibleEditionQuery.or).toHaveBeenCalledWith(
+      "team_season.not.is.null,opponent.not.is.null",
+    );
+    expect(visibleEditionQuery.select).toHaveBeenCalledWith(
+      expect.stringContaining("team:teams!inner(id)"),
+    );
+    expect(visibleEditionQuery.limit).toHaveBeenCalledWith(1);
     expect(clientMocks.createPublicClient).toHaveBeenCalledTimes(1);
   });
 
   it("preserves the supplied competition order when several editions are populated", async () => {
     const editionA = "66666666-6666-4666-8666-666666666666";
     const editionB = "77777777-7777-4777-8777-777777777777";
-    const query = createQueryBuilder({
+    const preferredEditionQuery = createQueryBuilder({
       count: null,
       data: [
-        {
-          competition_edition_id: editionB,
-          team_season: null,
-          opponent: { id: "88888888-8888-4888-8888-888888888888" },
-        },
         {
           competition_edition_id: editionA,
           team_season: {
@@ -431,12 +440,31 @@ describe("data-access integration contracts", () => {
       ],
       error: null,
     });
-    clientMocks.createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });
+    const laterEditionQuery = createQueryBuilder({
+      count: null,
+      data: [
+        {
+          competition_edition_id: editionB,
+          team_season: null,
+          opponent: { id: "88888888-8888-4888-8888-888888888888" },
+        },
+      ],
+      error: null,
+    });
+    const from = vi
+      .fn()
+      .mockReturnValueOnce(preferredEditionQuery)
+      .mockReturnValueOnce(laterEditionQuery);
+    clientMocks.createPublicClient.mockReturnValue({ from });
 
     const { getFirstVisiblePublicStandingEditionId } = await import("@/data-access/standings");
     await expect(getFirstVisiblePublicStandingEditionId([editionA, editionB])).resolves.toBe(
       editionA,
     );
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(preferredEditionQuery.eq).toHaveBeenCalledWith("competition_edition_id", editionA);
+    expect(preferredEditionQuery.limit).toHaveBeenCalledWith(1);
+    expect(laterEditionQuery.limit).not.toHaveBeenCalled();
   });
 
   it("převede databázovou chybu na bezpečnou aplikační chybu", async () => {
