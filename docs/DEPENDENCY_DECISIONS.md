@@ -35,6 +35,20 @@ platformních SWC a sharp/libvips variant. Zachovává existující optional zá
 ověřením čistou instalací pomocí projektového `npm@11.17.0`.
 Detailní rozsah, kontroly a další krok jsou v `docs/T022_NEXT_SECURITY.md`.
 
+### CI security refresh — 8. 10. 2026
+
+CI `Dependency audit` při T025 review follow-upu nově zachytil produkční nálezy
+v `next`, `sharp` a `source-map-js`. Bez přidání balíčků se aktualizují přesné
+verze `next` a `eslint-config-next` z `16.3.3` na `16.3.8`, tranzitivní
+`sharp` z `0.35.4` na `0.35.5` včetně platformních balíčků a
+`source-map-js` z `1.2.1` na `1.2.2`. Next.js `16.3.8` je nejbližší patch
+release obsahující bezpečnostní opravy uvedené v CI; verze sharp a source-map-js
+odpovídají jejich patched versions.
+
+Změny jsou omezené na stávající závislosti a lockfile. `npm audit
+--omit=dev --audit-level=high` po úpravě hlásí **0 vulnerabilities**. Všechny
+kontroly aktualizovaného lockfile a aplikace musí projít před merge PR #28.
+
 ## T014 — minimální verze Node.js
 
 Instalovaný `@supabase/supabase-js` `2.112.4` deklaruje runtime `node >=22.0.0`.

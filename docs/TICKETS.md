@@ -54,7 +54,9 @@ otevřených review vláken vyřešeno; následné review otevřelo P2 pro výb�
 edice při více než 1 000 řádcích a P3 pro zarovnání row-header buňky. Cílené
 opravy včetně P2 regresního testu jsou v PR #28 na větvi
 `codex/t025-closeout-docs`; merge vyžaduje PASS CI na přesném headu a owner
-approval. Detail a řešení čtyř původních P2 jsou v
+approval. PR #28 dále aktualizuje pouze existující produkční závislosti
+kvůli novým auditním nálezům CI; záznam je v `docs/DEPENDENCY_DECISIONS.md`.
+Detail a řešení čtyř původních P2 jsou v
 `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`. T026 se touto změnou nezahajuje.
 
 T020 bylo přes PR #16 po explicitním schválení vlastníka squash-mergeováno jako

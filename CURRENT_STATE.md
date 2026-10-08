@@ -461,6 +461,9 @@ T023 je `DONE`. Podrobnosti jsou v `docs/T023_PUBLIC_PLAYERS.md`.
   řádkové hlavičky. Obě opravy jsou v PR #28 na větvi
   `codex/t025-closeout-docs`; merge vyžaduje PASS CI na přesném headu a výslovné
   schválení vlastníka. Fresh Codex review finálního PR #27 nenašlo major issues.
+- CI PR #28 zachytilo nové high/critical produkční dependency advisories. PR #28
+  obsahuje patch aktualizace existujících závislostí; detail je v
+  `docs/DEPENDENCY_DECISIONS.md`.
 - T025 je **DONE**. Detail a čtyři vyřešené P2 jsou v
   `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`. T026 zde není zahájeno ani se
   nezahajuje, dokud nebude uzavřen T025 follow-up.
