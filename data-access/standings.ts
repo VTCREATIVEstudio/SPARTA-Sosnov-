@@ -197,27 +197,28 @@ export async function getPublicStandings(input: unknown) {
 export async function getFirstVisiblePublicStandingEditionId(input: unknown) {
   const editionIds = parseApplicationInput(publicStandingEditionIdsSchema, input);
   const supabase = createSupabasePublicClient();
-  const { data, error } = await supabase
-    .from("standing_entries")
-    .select(
-      "competition_edition_id, team_season:team_seasons!team_season_id(id, team:teams!inner(id)), opponent:opponents!opponent_id(id)",
-    )
-    .in("competition_edition_id", editionIds)
-    .eq("is_public", true)
-    .or("team_season.not.is.null,opponent.not.is.null")
-    .order("competition_edition_id", { ascending: true })
-    .order("id", { ascending: true })
-    .limit(1000);
+  const visibleEditions = await Promise.all(
+    editionIds.map(async (editionId) => {
+      const { data, error } = await supabase
+        .from("standing_entries")
+        .select(
+          "competition_edition_id, team_season:team_seasons!team_season_id(id, team:teams!inner(id)), opponent:opponents!opponent_id(id)",
+        )
+        .eq("competition_edition_id", editionId)
+        .eq("is_public", true)
+        .or("team_season.not.is.null,opponent.not.is.null")
+        .limit(1);
 
-  if (error) throw createDataAccessError("standings.find_public_edition", error);
+      if (error) throw createDataAccessError("standings.find_public_edition", error);
 
-  const rows = parseDatabaseResponse(
-    standingVisibilityRecordSchema.array(),
-    data,
-    "standings.find_public_edition",
+      const rows = parseDatabaseResponse(
+        standingVisibilityRecordSchema.array(),
+        data,
+        "standings.find_public_edition",
+      );
+      return rows.some((row) => row.team_season !== null || row.opponent !== null);
+    }),
   );
-  return (
-    rows.find((row) => row.team_season !== null || row.opponent !== null)?.competition_edition_id ??
-    null
-  );
+
+  return editionIds[visibleEditions.findIndex(Boolean)] ?? null;
 }

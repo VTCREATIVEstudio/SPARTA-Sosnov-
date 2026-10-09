@@ -20,6 +20,9 @@ test("published standings render stored public rows in database position order",
 
   const clubRow = table.locator("tbody tr").nth(1);
   await expect(clubRow.getByRole("rowheader")).toContainText("SPARTA Sosnová A");
+  await expect
+    .poll(() => clubRow.getByRole("rowheader").evaluate((cell) => getComputedStyle(cell).textAlign))
+    .toBe("left");
   await expect(clubRow.getByRole("cell").nth(0)).toHaveText("2");
   await expect(clubRow.getByRole("cell").nth(5)).toHaveText("28:17");
   await expect(clubRow.getByRole("cell").nth(6)).toHaveText("+11");
