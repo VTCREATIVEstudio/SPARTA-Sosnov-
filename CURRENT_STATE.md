@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T025 DONE; T026 Public News / PR #29: CI PASS, P1/P2 review vlákna vyřešena; čeká na vlastníka
+**Stav:** T019–T026 DONE; T027 Public Gallery: IN PROGRESS
 **Poslední kontrola:** 9. 10. 2026
 
 ## 1. Aktuální fáze
@@ -34,27 +34,18 @@
   `/statistiky` použije pravdivý empty state. Nový statistický model vyžaduje
   samostatné schválení.
 - Další pořadí F4 Public MVP je T026 Public News → T027 Gallery →
-  T028 Partners → F4 Public MVP Final Quality Gate → launch. T026 je součástí
-  předlaunchového F4 a začalo po dokončení T025 follow-up PR #28; není
-  podmíněno dokončením F5 CMS foundation. Veřejné
-  novinky musí respektovat bezpečný obsahový workflow, server-side
-  authorization/capability guard a schválený renderer strukturovaného obsahu.
-- T026-P2-FIX na PR #29 přidává migrační `CHECK`, který vynucuje shodu
-  publikovaného článku s rendererem `parseClubBody`; koncepty mohou mít nevalidní
-  tělo. Migrace před změnou vypočte konfliktní publikované řádky a bez oprav
-  zastaví běh s počtem. CI `37957770595` pro SHA
-  `32e80bebacd900e356e396c2d366b693b51a3b80` je **PASS**. P2 RLS nález je
-  opraven: deaktivace kategorie nevyřadí navázané veřejné články ze seznamu,
-  detailu, počtů ani sitemap; nepoužívané deaktivované kategorie zůstávají skryté.
-  CI `37961163838` na SHA `0594b04608880665810517af09ba779ab853789b` je **PASS**;
-  oba review thready jsou zodpovězené a vyřešené. Nové nezávislé review nebylo
-  kvůli limitu Codex Review služby získáno. PR #29 zůstává bez merge a čeká na
-  výslovné schválení vlastníka.
+  T028 Partners → F4 Public MVP Final Quality Gate → launch. T026 bylo
+  squash-mergeováno přes PR #29 jako
+  `e42f3ea9167a2e486b670c1cead2a399eb09fdae`; post-merge CI `37964481541`
+  na přesném SHA skončilo **SUCCESS**. T026 je **DONE**.
+- T027 Public Gallery je **IN PROGRESS** na větvi `codex/t027-public-gallery`
+  vycházející z uvedeného merge SHA. Rozsah, kontrakt a průběžné acceptance
+  evidence: `docs/T027_PUBLIC_GALLERY.md`. Nezavádí změny DB/RLS, CMS, upload,
+  vazbu článek–galerie ani lightbox.
 - CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se
-  nyní nepřidává; budoucí T026 smí použít pouze existující vazby článku na tým
-  a zápas. Galerie–článek je evidována jako budoucí rozšíření.
+  nepřidává; T027 využívá pouze stávající galerie a jejich média.
 - Git / CI / T019: **DONE** — Pull Request #14 byl schváleně squash-mergeován
   jako `02343e2b3a5c147ce8c08fa0080e0338b8b8d236`; post-merge CI
   `34111617820` na `main` je **PASS**. SHA pinning je zapnutý a ruleset

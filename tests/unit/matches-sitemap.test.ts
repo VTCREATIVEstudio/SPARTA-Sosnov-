@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ matches: vi.fn() }));
 const standingsMock = vi.hoisted(() => ({ getSitemapSlug: vi.fn() }));
 const articlesMock = vi.hoisted(() => ({ getEntries: vi.fn() }));
+const galleriesMock = vi.hoisted(() => ({ getEntries: vi.fn() }));
 
 vi.mock("@/features/matches/matches-cache", () => ({
   getCachedPublicMatchOverview: mocks.matches,
@@ -23,6 +24,9 @@ vi.mock("@/features/standings/standings-cache", () => ({
 vi.mock("@/features/articles/articles-cache", () => ({
   getPublicNewsSitemapEntries: articlesMock.getEntries,
 }));
+vi.mock("@/features/galleries/galleries-cache", () => ({
+  getPublicGallerySitemapEntries: galleriesMock.getEntries,
+}));
 vi.mock("@/lib/env", () => ({ getSiteUrl: () => new URL("https://sparta.example/") }));
 
 import sitemap from "@/app/sitemap";
@@ -34,6 +38,7 @@ beforeEach(() => {
   });
   standingsMock.getSitemapSlug.mockResolvedValue(null);
   articlesMock.getEntries.mockResolvedValue([]);
+  galleriesMock.getEntries.mockResolvedValue([]);
 });
 
 describe("news sitemap entries", () => {
@@ -47,6 +52,22 @@ describe("news sitemap entries", () => {
     articlesMock.getEntries.mockResolvedValue([]);
     expect((await sitemap()).map((entry) => entry.url)).not.toContain(
       "https://sparta.example/novinky",
+    );
+  });
+});
+
+describe("gallery sitemap entries", () => {
+  it("includes only gallery routes supplied by the public-photo reader", async () => {
+    galleriesMock.getEntries.mockResolvedValue([
+      { slug: "fotbalove-finale", publishedAt: "2026-10-08T12:00:00+00:00" },
+    ]);
+    const urls = (await sitemap()).map((entry) => entry.url);
+    expect(urls).toContain("https://sparta.example/galerie");
+    expect(urls).toContain("https://sparta.example/galerie/fotbalove-finale");
+
+    galleriesMock.getEntries.mockResolvedValue([]);
+    expect((await sitemap()).map((entry) => entry.url)).not.toContain(
+      "https://sparta.example/galerie",
     );
   });
 });

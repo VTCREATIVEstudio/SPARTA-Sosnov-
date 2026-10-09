@@ -113,7 +113,7 @@ jobs:
             fi
           done
 
-          for route in hraci hraci/michal-podrouzek; do
+          for route in hraci hraci/michal-podrouzek galerie galerie/demo; do
             safe_route="${route//\//-}"
             status="$(curl --silent --show-error --output "/tmp/t023-${safe_route}.html" --write-out '%{http_code}' "http://127.0.0.1:3100/${route}")"
             test "$status" = "200"
@@ -234,3 +234,6 @@ jobs:
 
       - name: T026 public news E2E
         run: npx playwright test --config playwright.t026.config.ts
+
+      - name: T027 public gallery E2E
+        run: npx playwright test --config playwright.t027.config.ts

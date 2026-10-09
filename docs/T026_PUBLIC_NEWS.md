@@ -64,5 +64,11 @@ DB/RLS lint/advisory byly ověřeny v PR CI runu `37961163838` na SHA
 `0594b04608880665810517af09ba779ab853789b`: **PASS**, včetně nového 35-testového
 pgTAP souboru a T026 E2E. P1 `jsonb_object_length` je opraveno použitím
 `jsonb_object_keys`. P2 je opraveno novou RLS migrací; oba review thready PR #29
-jsou zodpovězeny a vyřešeny. Nového nezávislého review jsme kvůli známému limitu
-Codex Review služby neobdrželi; merge stále čeká na vlastníka.
+jsou zodpovězeny a vyřešeny. Nezávislé review nebylo kvůli limitu Codex Review
+služby dostupné; merge proběhl po výslovném schválení vlastníka.
+
+## Uzavření T026
+
+PR #29 byl squash-mergeován jako `e42f3ea9167a2e486b670c1cead2a399eb09fdae`.
+Post-merge CI / verify run `37964481541` skončil **SUCCESS** na tomto přesném
+merge SHA. T026 je **DONE**; bez další změny databáze nebo obsahu.

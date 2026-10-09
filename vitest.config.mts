@@ -18,6 +18,7 @@ export default defineConfig({
       "tests/t024-e2e/**",
       "tests/t025-e2e/**",
       "tests/t026-e2e/**",
+      "tests/t027-e2e/**",
     ],
     setupFiles: ["./tests/setup.ts"],
   },

@@ -2,16 +2,13 @@ import "server-only";
 
 import { z } from "zod";
 
-import { publicMediaRecordSchema, toPublicMediaDto } from "@/features/media/public-media";
+import { publicMediaRecordSchema } from "@/features/media/public-media";
 import {
   createPaginatedResult,
   getPaginationRange,
-  isChronologicalRange,
   isoDateTimeSchema,
   paginationInputSchema,
   slugSchema,
-  sortDirectionSchema,
-  uuidSchema,
 } from "@/lib/application/contracts";
 import {
   createDataAccessError,
@@ -19,125 +16,139 @@ import {
   parseApplicationInput,
   parseDatabaseResponse,
 } from "@/lib/application/errors";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
 
-export const publicGalleryListInputSchema = paginationInputSchema
-  .extend({
-    from: isoDateTimeSchema.optional(),
-    matchId: uuidSchema.optional(),
-    sortDirection: sortDirectionSchema.default("desc"),
-    teamId: uuidSchema.optional(),
-    to: isoDateTimeSchema.optional(),
-  })
-  .strict()
-  .superRefine((input, context) => {
-    if (!isChronologicalRange(input.from, input.to)) {
-      context.addIssue({ code: "custom", message: "Neplatný interval.", path: ["from"] });
-    }
-  });
-
-const publicGalleryRecordSchema = z
-  .object({
-    cover_media: publicMediaRecordSchema.nullable(),
-    description: z.string().nullable(),
-    id: uuidSchema,
-    match_id: uuidSchema.nullable(),
-    published_at: isoDateTimeSchema,
-    slug: slugSchema,
-    team_id: uuidSchema.nullable(),
-    title: z.string().min(1),
-  })
-  .strict();
-
-const galleryMediaRecordSchema = z
+const publicGalleryMediaRecordSchema = z
   .object({
     alt_text: z.string().nullable(),
     display_order: z.number().int().nonnegative(),
-    media: publicMediaRecordSchema,
+    media: publicMediaRecordSchema
+      .extend({ bucket_id: z.literal("club-public"), status: z.literal("active") })
+      .nullable(),
   })
   .strict();
 
-const publicGallerySelection = `
-  id,
+const publicGalleryRecordSchema = z
+  .object({
+    description: z.string().nullable(),
+    gallery_media: z.array(publicGalleryMediaRecordSchema),
+    published_at: isoDateTimeSchema,
+    slug: slugSchema,
+    title: z.string().min(3).max(180),
+  })
+  .strict();
+
+const publicGalleryListRecordSchema = publicGalleryRecordSchema.extend({
+  gallery_media: z.array(publicGalleryMediaRecordSchema).min(1),
+});
+
+const publicGalleryMediaSelection = `
+  display_order,
+  alt_text,
+  media:media_assets!inner (
+    id,
+    alt_text,
+    height,
+    mime_type,
+    object_path,
+    width,
+    bucket_id,
+    status
+  )
+`;
+
+const publicGalleryListSelection = `
   title,
   slug,
   description,
   published_at,
-  team_id,
-  match_id,
-  cover_media:media_assets!galleries_cover_media_id_fkey (
-    id,
-    object_path,
-    mime_type,
-    width,
-    height,
-    alt_text
-  )
+  gallery_media!inner (${publicGalleryMediaSelection})
 `;
 
+const publicGalleryDetailSelection = `
+  title,
+  slug,
+  description,
+  published_at,
+  gallery_media (${publicGalleryMediaSelection})
+`;
+
+export type PublicGalleryPhotoDto = Readonly<{
+  altText: string;
+  height: number | null;
+  mimeType: z.infer<typeof publicMediaRecordSchema>["mime_type"];
+  objectPath: string;
+  width: number | null;
+}>;
+
 export type PublicGalleryListItemDto = Readonly<{
-  cover: ReturnType<typeof toPublicMediaDto> | null;
+  cover: PublicGalleryPhotoDto;
   description: string | null;
-  id: string;
-  matchId: string | null;
   publishedAt: string;
   slug: string;
-  teamId: string | null;
   title: string;
 }>;
 
-function toPublicGalleryListItemDto(
-  record: z.infer<typeof publicGalleryRecordSchema>,
-): PublicGalleryListItemDto {
+export type PublicGalleryDetailDto = Omit<PublicGalleryListItemDto, "cover"> &
+  Readonly<{ cover: PublicGalleryPhotoDto | null; photos: readonly PublicGalleryPhotoDto[] }>;
+
+function toGalleryPhoto(
+  record: z.infer<typeof publicGalleryMediaRecordSchema>,
+): PublicGalleryPhotoDto | null {
+  const media = record.media;
+  if (!media || media.bucket_id !== "club-public" || media.status !== "active") return null;
   return {
-    cover: record.cover_media ? toPublicMediaDto(record.cover_media) : null,
+    altText: record.alt_text?.trim() || media.alt_text?.trim() || "",
+    height: media.height,
+    mimeType: media.mime_type,
+    objectPath: media.object_path,
+    width: media.width,
+  };
+}
+
+function toGalleryPhotos(records: readonly z.infer<typeof publicGalleryMediaRecordSchema>[]) {
+  return records
+    .toSorted((left, right) => left.display_order - right.display_order)
+    .flatMap((record) => {
+      const photo = toGalleryPhoto(record);
+      return photo ? [photo] : [];
+    });
+}
+
+function toPublicGalleryListItemDto(
+  record: z.infer<typeof publicGalleryListRecordSchema>,
+): PublicGalleryListItemDto {
+  const [cover] = toGalleryPhotos(record.gallery_media);
+  if (!cover) throw new Error("Galerie nemá veřejně dostupnou fotografii.");
+  return {
+    cover,
     description: record.description,
-    id: record.id,
-    matchId: record.match_id,
     publishedAt: record.published_at,
     slug: record.slug,
-    teamId: record.team_id,
     title: record.title,
   };
 }
 
 export async function getPublicGalleries(input: unknown = {}) {
-  const filters = parseApplicationInput(publicGalleryListInputSchema, input);
-  const range = getPaginationRange(filters);
-  const supabase = await createSupabaseServerClient();
-  let query = supabase
+  const pagination = parseApplicationInput(paginationInputSchema, input);
+  const range = getPaginationRange(pagination);
+  const now = new Date().toISOString();
+  const query = createSupabasePublicClient()
     .from("galleries")
-    .select(publicGallerySelection, { count: "exact" })
+    .select(publicGalleryListSelection, { count: "exact" })
     .eq("publication_status", "published")
-    .lte("published_at", new Date().toISOString());
-
-  if (filters.teamId) {
-    query = query.eq("team_id", filters.teamId);
-  }
-
-  if (filters.matchId) {
-    query = query.eq("match_id", filters.matchId);
-  }
-
-  if (filters.from) {
-    query = query.gte("published_at", filters.from);
-  }
-
-  if (filters.to) {
-    query = query.lte("published_at", filters.to);
-  }
-
-  const { data, error, count } = await query
-    .order("published_at", { ascending: filters.sortDirection === "asc" })
+    .lte("published_at", now)
+    .order("published_at", { ascending: false })
     .order("id", { ascending: true })
+    .order("display_order", { ascending: true, referencedTable: "gallery_media" })
+    .limit(1, { referencedTable: "gallery_media" })
     .range(range.from, range.to);
 
-  if (error) {
-    throw createDataAccessError("galleries.list_public", error);
-  }
+  const { data, error, count } = await query;
+  if (error) throw createDataAccessError("galleries.list_public", error);
 
   const records = parseDatabaseResponse(
-    publicGalleryRecordSchema.array(),
+    publicGalleryListRecordSchema.array(),
     data,
     "galleries.list_public",
   );
@@ -146,80 +157,40 @@ export async function getPublicGalleries(input: unknown = {}) {
     count,
     "galleries.count_public",
   );
-
-  return createPaginatedResult(records.map(toPublicGalleryListItemDto), total, filters);
+  return createPaginatedResult(records.map(toPublicGalleryListItemDto), total, pagination);
 }
 
-export async function getPublicGalleryBySlug(input: unknown) {
-  const filters = parseApplicationInput(
-    paginationInputSchema.extend({ slug: slugSchema }).strict(),
-    input,
-  );
-  const range = getPaginationRange(filters);
-  const supabase = await createSupabaseServerClient();
-  const { data: galleryData, error: galleryError } = await supabase
+export async function getPublicGalleryBySlug(input: unknown): Promise<PublicGalleryDetailDto> {
+  const slug = parseApplicationInput(slugSchema, input);
+  const { data, error } = await createSupabasePublicClient()
     .from("galleries")
-    .select(publicGallerySelection)
-    .eq("slug", filters.slug)
+    .select(publicGalleryDetailSelection)
+    .eq("slug", slug)
     .eq("publication_status", "published")
     .lte("published_at", new Date().toISOString())
+    .order("display_order", { ascending: true, referencedTable: "gallery_media" })
     .maybeSingle();
 
-  if (galleryError) {
-    throw createDataAccessError("galleries.get_public_by_slug", galleryError);
-  }
+  if (error) throw createDataAccessError("galleries.get_public_by_slug", error);
+  if (!data) throw createNotFoundError("Galerie nebyla nalezena.");
 
-  if (!galleryData) {
-    throw createNotFoundError("Galerie nebyla nalezena.");
-  }
-
-  const gallery = parseDatabaseResponse(
+  const record = parseDatabaseResponse(
     publicGalleryRecordSchema,
-    galleryData,
+    data,
     "galleries.get_public_by_slug",
   );
-  const {
-    data: mediaData,
-    error: mediaError,
-    count,
-  } = await supabase
-    .from("gallery_media")
-    .select(
-      "display_order, alt_text, media:media_assets!inner (id, object_path, mime_type, width, height, alt_text)",
-      { count: "exact" },
-    )
-    .eq("gallery_id", gallery.id)
-    .eq("media.bucket_id", "club-public")
-    .eq("media.status", "active")
-    .order("display_order", { ascending: true })
-    .order("media_id", { ascending: true })
-    .range(range.from, range.to);
-
-  if (mediaError) {
-    throw createDataAccessError("galleries.list_public_media", mediaError);
-  }
-
-  const mediaRecords = parseDatabaseResponse(
-    galleryMediaRecordSchema.array(),
-    mediaData,
-    "galleries.list_public_media",
-  );
-  const total = parseDatabaseResponse(
-    z.number().int().nonnegative(),
-    count,
-    "galleries.count_public_media",
-  );
-
+  const photos = toGalleryPhotos(record.gallery_media);
+  const cover = photos[0] ?? null;
   return {
-    ...toPublicGalleryListItemDto(gallery),
-    media: createPaginatedResult(
-      mediaRecords.map((item) => ({
-        ...toPublicMediaDto(item.media),
-        altText: item.alt_text ?? item.media.alt_text,
-        displayOrder: item.display_order,
-      })),
-      total,
-      filters,
-    ),
+    cover,
+    description: record.description,
+    photos,
+    publishedAt: record.published_at,
+    slug: record.slug,
+    title: record.title,
   };
+}
+
+export async function getPublicGallerySitemapPage(page: number) {
+  return getPublicGalleries({ page, pageSize: 100 });
 }
