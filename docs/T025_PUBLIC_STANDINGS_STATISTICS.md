@@ -2,14 +2,14 @@
 
 ## Stav a výchozí bod
 
-- Ticket: T025 / F4-G, **DONE**.
+- Ticket: T025 / F4-G, **IN REVIEW**; implementace je v `main`, follow-up PR #28 zůstává otevřený.
 - Implementační základ: `origin/main` SHA `c63ebf38cbf681effcf3ae60eef02abc37f4c8d6`.
 - Sloučeno přes PR #27 dne 29. 9. 2026 jako merge SHA
   `46b804dc2338323de23a638e92456b312b1bb417`.
 - Větev: `codex/t025-public-standings-statistics`.
 - T025 nepřidává databázovou migraci, RLS policy, seed ani závislost.
 - Post-merge CI / verify run `36516121006` nad přesným merge SHA skončil
-  **SUCCESS**; T025 je DONE. T026 zde nezačíná.
+  **SUCCESS**; uzavření T025 čeká na PR #28. T026 zde nezačíná.
 
 ## Veřejný datový kontrakt
 
