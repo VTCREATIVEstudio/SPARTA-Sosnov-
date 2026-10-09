@@ -32,7 +32,7 @@ select ok(not private.is_valid_public_article_body(jsonb_build_object('version',
 select ok(not private.is_valid_public_article_body('{"version":1,"blocks":[{"type":"heading","text":""}]}'::jsonb), 'prázdný nadpis je odmítnut');
 select ok(not private.is_valid_public_article_body(jsonb_build_object('version', 1, 'blocks', jsonb_build_array(jsonb_build_object('type', 'heading', 'text', repeat('x', 161))))), 'nadpis nad limit 160 znaků je odmítnut');
 select ok(not private.is_valid_public_article_body('{"version":1,"blocks":[{"type":"list","items":[]}]}'::jsonb), 'prázdný seznam je odmítnut');
-select ok(not private.is_valid_public_article_body(jsonb_build_object('version', 1, 'blocks', jsonb_build_array(jsonb_build_object('type', 'list', 'items', (select jsonb_agg('Položka') from generate_series(1, 51)))))), 'seznam nad 50 položek je odmítnut');
+select ok(not private.is_valid_public_article_body(jsonb_build_object('version', 1, 'blocks', jsonb_build_array(jsonb_build_object('type', 'list', 'items', (select jsonb_agg('Položka'::text) from generate_series(1, 51)))))), 'seznam nad 50 položek je odmítnut');
 select ok(not private.is_valid_public_article_body('{"version":1,"blocks":[{"type":"link","label":"Link","href":"javascript:alert(1)"}]}'::jsonb), 'javascript URL je odmítnuta');
 select ok(not private.is_valid_public_article_body('{"version":1,"blocks":[{"type":"link","label":"Link","href":"https://user:pass@example.org/"}]}'::jsonb), 'URL s credentials je odmítnuta');
 select ok(not private.is_valid_public_article_body('{"version":1,"blocks":[{"type":"link","label":"Link","href":"https://example.org/\u005c\u005cevil"}]}'::jsonb), 'URL s backslash je odmítnuta');
