@@ -74,21 +74,19 @@ nezávislým review. Stav **BLOCKED** vyjadřuje nálezy a chybějící vzdálen
 evidenci; nejde o schválení launch ani merge.
 
 T029-F1 v PR #32 (výchozí HEAD `fe108935e71ed575be855e0dd4bfbcdea7267e15`)
-připravuje úzkou migraci anon sloupcových grantů pro F4-01, negativní pgTAP
-a skutečné PostgREST regresní testy. Kontrakt a omezení kontrol jsou v
-`docs/F4_FINAL_QUALITY_GATE.md`; přesný nový CI HEAD se doloží v PR #32.
-F4-01 zůstává P1 do ověřeného CI a bezpečného
-zavedení migrace; F4-02 zůstává P1/BLOCKED bez oprávněného read-only auditu
-vzdáleného Supabase. Stav T029 se nemění.
+připravil úzkou migraci anon sloupcových grantů pro F4-01, negativní pgTAP
+a PostgREST regresní testy. CI `37993410256` na HEAD
+`009fd457f3b5719d29f4b7020a88a8185b513c2e` prošlo proti čerstvé lokální DB.
+F4-01 však zůstává P1 do bezpečného zavedení migrace na vzdáleném projektu.
 
-T029-F2: aktuální CLI účet cílový Supabase projekt nevidí a read-only
-`supabase migration list --linked` končí 403. Produkční migrace, schéma,
-efektivní anon granty/RLS, Storage, obsah, env a doména proto zůstávají
-**UNKNOWN/BLOCKED** podle matice v `docs/F4_FINAL_QUALITY_GATE.md`.
-Vlastník musí umožnit projektově omezený read-only audit nebo dodat redigovanou
-SELECT-only evidenci; bez ní se rozhodnutí T029/F4 nemění. PR #32 CI
-`37993410256` na HEAD `009fd457f3b5719d29f4b7020a88a8185b513c2e`
-prošlo jen proti lokální CI databázi.
+T029-F2: vlastník doložil částečný read-only výstup. Potvrdil 11 migračních
+názvů odpovídajících repozitáři, RLS na 7 kontrolovaných tabulkách, uvedené
+anon počty, Storage konfiguraci bez objektů, nadměrná anon práva k 10 interním
+sloupcům a nezaložený hosting. Přesné vzdálené verze chybí; lokální F4 migrace
+cílí 12 sloupců, takže seznamy je nutné sladit. Schéma/drift, úplné granty,
+plný obsah, reálná Storage dostupnost, produkční env a doména nejsou doloženy.
+F4-02 má částečné PASS, zůstává P1/BLOCKED; detail a další přesný read-only
+krok jsou v `docs/F4_FINAL_QUALITY_GATE.md`. T029 zůstává BLOCKED.
 
 T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
 `46b804dc2338323de23a638e92456b312b1bb417`. CI pro finální PR HEAD

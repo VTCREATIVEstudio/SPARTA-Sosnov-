@@ -38,21 +38,22 @@ CI log má jeden hydration warning při E2E, který test sám vyvolal změnou te
 
 ## Nálezy a zbývající rizika
 
-**Počty: P0 0 / P1 2 / P2 0 / P3 3.** P1 opravy nebyly součástí tohoto dokumentačního PR.
+**Počty: P0 0 / P1 2 / P2 0 / P3 3.** F4-01 oprava je připravena v PR #32,
+ale není nasazena; vzdálené ověření F4-02 je částečné a blokované.
 
 | ID | Priorita | Příčina a dopad | Minimální další krok |
 | --- | --- | --- | --- |
-| F4-01 | P1 | `anon` má tabulkový `SELECT` na `media_assets`, `articles` a `site_settings` (`supabase/migrations/20260831163000_rls_and_storage.sql`); RLS omezuje řádky, ne sloupce. Přímé Data API může u veřejných řádků číst `original_filename`, `source_note`, `uploaded_by`, `author_profile_id`, `updated_by`, i když je UI DTO nevydá. Skutečné vyplněné vzdálené hodnoty nebyly ověřeny. | Samostatně schválit úzké sloupcové granty nebo veřejný read model; ověřit závislé joins, negativní anon testy a pořadí DB migrace před app rolloutem. |
-| F4-02 | P1 | Read-only `supabase migration list --linked` na propojeném projektu `gugowshjjaooxfpagmje` vrátil **403** (nedostatečné oprávnění). Není potvrzena shoda vzdálených migrací včetně T026, skutečný obsah, Storage objekty, produkční env ani deployment/DNS. Lokálně není `.env.local`, produkční env, Vercel CLI ani projektové propojení. CI ověřuje pouze čerstvou lokální DB. | Oprávněný vlastník provede read-only inventuru migrací/schématu, anon Data API a Storage, publikovaného obsahu, env názvů a domény; evidence se připojí před změnou rozhodnutí. |
+| F4-01 | P1 | Vlastník potvrdil nadměrná efektivní `SELECT` oprávnění `anon` k 10 interním sloupcům a že grantová migrace není nasazena. Přesný seznam těchto 10 sloupců nebyl dodán; lokální migrace blokuje 12 sloupců, takže množiny se musí sladit před produkčním rolloutem. | Přesné sloupcové granty a živé verze migrací ověřit, sladit rozdíl 10/12, poté zvlášť schválit produkční opravu a provést negativní anon/pozitivní public kontroly. |
+| F4-02 | P1 | Část read-only evidence dodal vlastník: 11 názvů migrací odpovídá repozitáři, RLS je zapnuté na 7 zkoumaných tabulkách, anon čte uvedené počty záznamů, bucket konfigurace/politiky jsou uvedeny níže. Přesné vzdálené verze, úplné granty/politiky, obsah ostatních tabulek, dostupnost objektů, hosting, produkční env a doména zůstávají neověřené; hosting podle vlastníka není založen. CLI účet Codexu nemá přístup (403). | Získat redigovaný pár version/name a přesný rozsah dotazů/sloupců; po zřízení hostingu ověřit produkční env, doménu a skutečné public objekty. F4-02 není PASS jako celek. |
 | F4-03 | P3 | Detailní zápasy chybějí v sitemap podle vědomého T024 omezení (`docs/T024_PUBLIC_MATCHES.md`); vyhledávač je musí objevit přes odkazy. | Samostatný bounded slug-only kontrakt, pokud se SEO rozsah rozšíří. |
 | F4-04 | P3 | Schválený galerijní fallback vrací prázdný `alt`, pokud oba zdroje textu chybí; bez ověření skutečných fotografií nelze potvrdit obsahovou přístupnost. Není to nová implementační regrese. | Při schvalování skutečného obsahu zkontrolovat významové alt texty u všech publikovaných fotografií. |
 | F4-05 | P3 | Windows checkout s CRLF způsobuje lokální selhání výchozího Prettier checku; čistý Linux CI na baseline prošel. | Zachovat cílený check změněných souborů; případnou normalizaci konců řádků řešit samostatně. |
 
 ## Produkční hranice a rozhodnutí
 
-Ve F4 auditu nebyla provedena produkční migrace, zápis do Supabase, upload ani deployment. Stav migrací a publikovaného obsahu na vzdáleném projektu je **UNKNOWN**, nikoli PASS. `NEXT_PUBLIC_SUPABASE_URL` a `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` musí být dostupné při data-backed buildu, `SITE_URL` musí odpovídat schválené HTTPS doméně; `SUPABASE_SECRET_KEY` zůstává pouze serverové tajemství. Existence a hodnoty produkčních proměnných nebyly ověřeny.
+Nebyla provedena produkční migrace, zápis do Supabase, upload ani deployment. Vlastník hlásí, že hosting není založen; produkční env a doména proto nejsou připravené k ověření a zůstávají **UNKNOWN/BLOCKED**. Při budoucím hostingu musí být dostupné `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` a schválené HTTPS `SITE_URL`; `SUPABASE_SECRET_KEY` smí zůstat pouze serverové tajemství. Žádné hodnoty klíčů nebyly vypsány.
 
-**BLOCKED** trvá do vyřešení F4-01 a dodání evidence F4-02. Poté opakovat cílené DB/RLS, Storage, bezpečnostní a public E2E kontroly na přesném PR HEAD, nechat projít CI / verify, předložit změnu k review a vyžádat si výslovné schválení vlastníka před merge. Launch vyžaduje samostatné rozhodnutí.
+**BLOCKED** trvá do bezpečného vyřešení F4-01 a doplnění zbývající evidence F4-02. Vlastník dodal částečný vzdálený audit popsaný níže; ten není úplný production-readiness PASS. Poté opakovat cílené DB/RLS, Storage, bezpečnostní a public E2E kontroly na přesném PR HEAD, nechat projít CI / verify, předložit změnu k review a vyžádat si výslovné schválení vlastníka před merge. Launch vyžaduje samostatné rozhodnutí.
 
 ## T029-F1 — návrh nápravy F4-01 v PR #32
 
@@ -82,8 +83,8 @@ skončilo **SUCCESS** na přesném PR HEAD
 `009fd457f3b5719d29f4b7020a88a8185b513c2e`, včetně PostgREST, DB/RLS
 a všech veřejných E2E kroků. F4-01 zůstává **P1 / otevřený** do bezpečného
 zavedení migrace na vzdáleném projektu. F4-02
-zůstává **P1 / BLOCKED** do doložené oprávněné read-only kontroly vzdáleného
-Supabase, obsahu, Storage a produkčních předpokladů. T029/F4 proto nadále
+zůstává **P1 / BLOCKED** do přesného ověření migračních verzí, sloupců a
+zbývajících produkčních předpokladů. T029/F4 proto nadále
 zůstává **BLOCKED**; žádná produkční migrace ani deployment neproběhly.
 
 Lokálně před PR CI: cílený Prettier, lint, typecheck, `npm test` (**205 PASS,
@@ -95,56 +96,43 @@ Integrační testy detailů s neexistujícími slugy ověřují syntaxi a opráv
 embed dotazů, nikoli tvar neprázdných záznamů; existující E2E fixtures kryjí
 aplikační převod publikovaných dat.
 
-## T029-F2 — vzdálená read-only verifikace
+## T029-F2 — vzdálená evidence od vlastníka
 
-Kontrola 9. 10. 2026 nad PR HEAD `009fd457f3b5719d29f4b7020a88a8185b513c2e`.
-Aktuální CLI 2.118.0 je přihlášeno: `supabase projects list --output-format json`
-skončilo 0 a vrátilo dva dostupné projekty, ale **ne** cílový projekt
-`gugowshjjaooxfpagmje`. Lokální link ukazuje na cílový ref. Jediný aktuální
-read-only pokus `supabase migration list --linked --log-level error` skončil
-`DbConfigLoginRoleStatusError` / **403** „Your account does not have the
-necessary privileges“. Po 403 nebyl zkoušen jiný účet, token ani přístupová
-cesta do databáze.
+Záznam aktualizován 10. 10. 2026 podle předaného read-only výstupu vlastníka
+ze Supabase SQL Editoru. SQL dotazy, přesné verze migrací a kompletní seznam
+kontrolovaných tabulek/sloupců nebyly předány; výsledky níže jsou proto
+**owner-reported**, nikoli nezávisle reprodukované. Přístup CLI zůstává
+omezený: projekt `gugowshjjaooxfpagmje` není v seznamu přístupných projektů a
+`supabase migration list --linked` vrací 403.
 
-| Oblast | Stav a přesný rozsah evidence |
-| --- | --- |
-| Přístup k projektu | **BLOCKED** — cílový ref není v projektech dostupných aktuálnímu CLI účtu; linked migrace vrací 403. |
-| Historie migrací a schéma | **UNKNOWN vzdáleně** — lokálně je 12 migračních souborů; F4 grantová migrace je poslední. CI ověřilo aplikaci na čerstvé lokální DB, nikoli shodu vzdálených 11 předchozích migrací, drift nebo kompatibilitu živého schématu. |
-| `anon` Data API, RLS a veřejná RPC | **UNKNOWN vzdáleně** — efektivní granty, RLS politiky a RPC jsou doložené jen v lokálním CI. Produkční anonymní odpovědi ani negativní přímý SELECT nebyly dostupné. |
-| Storage | **UNKNOWN vzdáleně** — lokální CI Storage smoke prošel; výčet živých `club-public` objektů, jejich čitelnost a soulad s publikovanými médii nebyly ověřeny. Soukromý `club-originals` nebyl čten. |
-| Publikovaný obsah | **UNKNOWN vzdáleně** — počty publikovaných novinek, galerií, partnerů, týmů/hráčů, zápasů a nastavení ani dostupnost obrázků nebyly zjištěny. |
-| Produkční env a doména | **UNKNOWN** — v tomto procesu nejsou produkční proměnné a lokální `.env.local`, `.env.production`, `.env.production.local` neexistují; GitHub Actions vrací prázdné seznamy repository-level variables/secrets a GitHub deployments. To nedokazuje stav externího hostingu. `.env.example` obsahuje pouze lokální/ukázkové hodnoty; schválená produkční HTTPS doména není v repozitáři doložena. |
+| Oblast | Stav | Ověřený rozsah / mez evidence |
+| --- | --- | --- |
+| Historie migrací | **ČÁSTEČNÝ PASS / UNKNOWN verze** | Vlastník hlásí 11 názvů odpovídajících repozitáři. Lokální očekávané verze jsou `20260831160000`, `20260831161000`, `20260831162000`, `20260831163000`, `20260831164000`, `20260831165000`, `20260906190035`, `20260928125841`, `20260928153205`, `20261009120000`, `20261009140000`. Vzdálené páry `version/name` chybí, přesná shoda verzí a drift jsou **UNKNOWN**. Grantová migrace `20261009210000` není nasazena. |
+| RLS | **ČÁSTEČNÍ PASS** | RLS zapnuto na 7 kontrolovaných veřejných tabulkách dle vlastníka. Názvy 7 tabulek, všechny politiky a zbylé veřejné tabulky nejsou v dodaném výstupu uvedeny; úplné RLS pokrytí je **UNKNOWN**. |
+| Anon Data API | **ČÁSTEČNÍ PASS / RIZIKO** | Vlastník pozoroval anon čtení: 36 hráčů, 1 tým, 3 partneři a 2 kategorie partnerů; zápasy, články a galerie mají 0 řádků. Jde o pozorované počty, nikoli úplný efektivní grant audit; site settings, kontakt, seznam dotčených tabulek/sloupců ani veřejná RPC (včetně `get_public_matches`) nejsou specifikovány. |
+| Obsahová připravenost | **BLOCKED / UNKNOWN** | Zápasy, články a galerie jsou prázdné; oba Storage buckety mají 0 objektů. Publikační kvalita a úplnost ostatního obsahu nebyla ověřena. |
+| F4-01 interní sloupce | **RIZIKO P1 potvrzeno** | Nadměrné anon `SELECT` potvrzeno na 10 interních sloupcích; přesné názvy chybí. Repo grantová migrace a testy cílí 12 sloupců (6 media + 3 articles + 3 settings). Rozdíl 10/12 je **UNKNOWN** do předání seznamu; migrace není nasazena. |
+| Storage | **ČÁSTEČNÍ PASS / UNKNOWN dostupnost** | `club-public` nastaven public, `club-originals` private; Storage RLS zapnuto, dle vlastníka anon politika pouze SELECT pro `club-public` a žádná anon zápisová politika. Oba buckety mají 0 objektů, takže čtení reálného veřejného objektu a soulad s obsahem nelze potvrdit. |
+| Hosting, env, doména | **BLOCKED / UNKNOWN** | Vlastník potvrzuje, že hosting není založen. Produkční env, DNS/TLS, canonical origin, sitemap a veřejné nasazení proto nejsou ověřitelné ani připravené. |
 
-**Minimální krok vlastníka:** u cílového projektu přidělit účtu používanému
-pro audit projektově omezenou roli **Read-Only**, pokud ji plán podporuje,
-a potvrdit viditelnost projektu. [Supabase Access Control](https://supabase.com/docs/guides/platform/access-control)
-uvádí tuto roli a SELECT-only SQL Editor na Team/Enterprise plánech. Pokud
-vlastník nechce zpřístupnit širší čtecí plochu této role (dokumentace uvádí
-i přístup k Edge Function secrets), plán či endpoint roli nepodporuje,
-oprávněný vlastník provede níže uvedený
-read-only checklist a předá pouze redigovaný výsledek bez tajných hodnot a
-soukromého obsahu. Není potřeba sdílet DB heslo ani service/secret key.
+**Další read-only požadavek vlastníkovi:** předat redigovaný výstup migrací jako
+přesné dvojice `version/name`; seznam sedmi RLS tabulek; dotazové důkazy pro
+efektivní anon oprávnění včetně názvů všech 10 interních sloupců a vybraných
+allowlist sloupců; potvrdit, zda byly ověřeny `site_settings`, `club_pages`,
+veřejná RPC a Storage politiky. Bez výpisu privátních řádků nebo tajných hodnot.
 
-Po obnovení oprávnění porovnat seřazené verze `supabase_migrations.schema_migrations`
-s 12 lokálními soubory; před plánovaným nasazením F4 musí být potvrzeno všech
-11 předchozích verzí a absence nečekaného driftu. Read-only SQL metadaty
-ověřit existenci sloupců/FK tří tabulek, `relrowsecurity`, relevantní
-`pg_policies`, efektivní `has_table_privilege` a `has_column_privilege` pro
-`anon` včetně zakázaných sloupců a `get_public_matches` EXECUTE. Anonymním
-publishable klíčem ověřit skutečné PostgREST public selecty/embedy i zamítnuté
-interní sloupce; veřejné Storage objekty ověřit HEAD/GET jen u publikovaných
-schválených médií. Zaznamenat pouze agregované počty publikovaného obsahu,
-nikoli soukromé řádky či cesty. U hostingu potvrdit existenci a správné cílení
-`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` a HTTPS
-`SITE_URL`, serverové oddělení případného `SUPABASE_SECRET_KEY`, DNS/TLS a
-canonical/sitemap doménu — bez výpisu hodnot klíčů.
+Obsahová data nyní dokazují jen to, že anon může přečíst uvedené počty; prázdné
+zápasy/novinky/galerie a prázdné buckety jsou známý obsahový limit, ne technický
+PASS. Hosting není založen, takže `NEXT_PUBLIC_SUPABASE_URL`,
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, HTTPS `SITE_URL`, DNS a produkční
+canonical/sitemap kontrola zůstávají **UNKNOWN**.
 
-**Pořadí pro pozdější schválené nasazení:** nejprve dokončit výše uvedený
-read-only baseline a ověřit migrace/obsah/env/doménu; pak samostatně schválit
-produkční změnu. Grantovou migraci aplikovat až po shodě historie a schématu,
-v její transakci nechat proběhnout fail-closed kontrolu efektivních práv.
-Následně před aplikací webu opakovat negativní anon Data API dotazy a pozitivní
-PostgREST/Storage kontrakty, poté smoke všech veřejných tras včetně novinek,
-galerie, partnerů, homepage a kontaktu. Při selhání zastavit rollout a opravit
-jen konkrétní chybějící veřejný sloupec; nevracet plošný tabulkový SELECT.
-Tento záznam nic z uvedeného na produkci neprovedl. **F4-02 a T029: BLOCKED.**
+**Pořadí budoucího nasazení po samostatném schválení:** potvrdit přesné verze
+všech 11 migrací a absenci driftu; vyřešit rozpor 10 vs. 12 sloupců a ověřit
+živé schéma/FK; teprve pak schválit a aplikovat grantovou migraci s její
+fail-closed kontrolou. Ověřit efektivní anon práva i Storage negativně i
+pozitivně na reálných schválených veřejných objektech. Před nasazením webu
+ověřit hosting/env/doménu a smoke všech tras včetně homepage, kontaktu,
+novinek, galerie a partnerů. Produkční zápis, migrace, deployment ani merge
+neproběhly. **F4-01 je potvrzené P1 riziko; F4-02 má dílčí PASS, ale zůstává
+BLOCKED; rozhodnutí T029 zůstává BLOCKED.**
