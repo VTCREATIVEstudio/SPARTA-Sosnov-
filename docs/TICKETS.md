@@ -45,12 +45,18 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T024 | F4-F | Veřejné zápasové stránky | DONE |
 | T025 | F4-G | Veřejná tabulka a statistiky | DONE |
 | T026 | F4-H | Veřejné novinky | DONE |
-| T027 | F4-I | Veřejné galerie | IN PROGRESS |
+| T027 | F4-I | Veřejné galerie | REVIEW |
 
 T026 bylo přes PR #29 squash-mergeováno jako
 `e42f3ea9167a2e486b670c1cead2a399eb09fdae`; post-merge CI `37964481541`
 skončilo **SUCCESS** na tomto přesném merge SHA. T026 je **DONE**.
 Detail a acceptance evidence: `docs/T026_PUBLIC_NEWS.md`.
+
+T027 Public Gallery je otevřené na PR #30 z větve `codex/t027-public-gallery`.
+CI run `37968438889` skončilo **SUCCESS** na kódu HEAD
+`8072852b9cba18901a3b8e40f6451639bb5c8372`; nezávislé Codex review neprokázalo
+nálezy. PR čeká na výslovné schválení vlastníka; merge neproběhl. Detail:
+`docs/T027_PUBLIC_GALLERY.md`.
 
 T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
 `46b804dc2338323de23a638e92456b312b1bb417`. CI pro finální PR HEAD

@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T026 DONE; T027 Public Gallery: IN PROGRESS
+**Stav:** T019–T026 DONE; T027 Public Gallery: REVIEW — PR #30, CI PASS, čeká na vlastníka
 **Poslední kontrola:** 9. 10. 2026
 
 ## 1. Aktuální fáze
@@ -38,10 +38,12 @@
   squash-mergeováno přes PR #29 jako
   `e42f3ea9167a2e486b670c1cead2a399eb09fdae`; post-merge CI `37964481541`
   na přesném SHA skončilo **SUCCESS**. T026 je **DONE**.
-- T027 Public Gallery je **IN PROGRESS** na větvi `codex/t027-public-gallery`
-  vycházející z uvedeného merge SHA. Rozsah, kontrakt a průběžné acceptance
-  evidence: `docs/T027_PUBLIC_GALLERY.md`. Nezavádí změny DB/RLS, CMS, upload,
-  vazbu článek–galerie ani lightbox.
+- T027 Public Gallery je **REVIEW** na PR #30 z větve `codex/t027-public-gallery`,
+  založené přímo z uvedeného merge SHA. CI `37968438889` skončilo **SUCCESS**
+  na kódu HEAD `8072852b9cba18901a3b8e40f6451639bb5c8372`; nezávislé Codex
+  review neprokázalo nálezy. Čeká na vlastníka, bez merge. Kontrakt a evidence:
+  `docs/T027_PUBLIC_GALLERY.md`. Bez DB/RLS změn, CMS, uploadu, vazby článek–galerie
+  a lightboxu.
 - CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se

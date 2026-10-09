@@ -40,8 +40,13 @@ UUID, bucket ID, původního názvu souboru, source note a neveřejných polí.
 
 ## Stav a evidence
 
-Ticket T027 schválen 9. 10. 2026; implementace probíhá na
-`codex/t027-public-gallery` z `e42f3ea9167a2e486b670c1cead2a399eb09fdae`.
+Ticket T027 schválen 9. 10. 2026; PR #30 je otevřený z větve
+`codex/t027-public-gallery`, založené přímo z `e42f3ea9167a2e486b670c1cead2a399eb09fdae`.
+Kód HEAD `8072852b9cba18901a3b8e40f6451639bb5c8372` má CI run `37968438889`
+**SUCCESS**, včetně DB/RLS a všech Playwright bran. První CI run `37967487726`
+odhalil zastaralý pevný seznam odkazů v homepage E2E; očekávání `/galerie` bylo
+doplněno v `8072852` a následný run prošel. Nezávislé Codex review:
+**bez prokázaných nálezů**. PR čeká na schválení vlastníka; merge neproběhl.
 
 ### Lokální ověření
 
@@ -54,9 +59,10 @@ Ticket T027 schválen 9. 10. 2026; implementace probíhá na
   public Supabase proměnných a Prettier check změněných formátovatelných souborů:
   **PASS**. Celorepo `npm run format:check` hlásí 142 souborů mimo tuto změnu.
 - Lokální `npm run db:start`/pgTAP nelze spustit: Docker Desktop Linux engine
-  není dostupný. Nový pgTAP/RLS test proto čeká na PR CI; lokální PASS se
-  netvrdí.
+  není dostupný; databázové/RLS acceptance proto potvrdilo PR CI `37968438889`.
 - Nezávislý Codex review: **bez prokázaných nálezů**.
 
-Před uzavřením doplnit přesný PR HEAD, CI a konečný stav review. Merge ani
-produkční nasazení nejsou součástí T027.
+Izolované lokální spuštění původního homepage E2E bez DB/public fixture nedává
+jeho datové empty states; CI reprodukovalo přesně jedinou chybu nové navigační
+URL a finální celé E2E CI prošlo. Merge ani produkční nasazení nejsou součástí
+T027.
