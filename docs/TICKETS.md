@@ -97,11 +97,21 @@ DEFINER` volání jako `anon` s `items: []`, `total: 0`. Repo migrace T024
 odpovídá popsaným bezpečnostním vlastnostem: prázdný `search_path`, explicitní
 výběr, pevný `m.is_public`, limit 1–100 a `EXECUTE` pouze pro `anon`. Parametry
 repo funkce neumožňují změnit filtr ani vybírat sloupce. Přímá RPC odpověď ale obsahuje i
-UUID a `club_side`; audit neprokázal přístup k neveřejným řádkům. pgTAP neověřuje
-přesnou úplnou sadu JSON klíčů, proto je zaznamenáno regresní riziko F4-06/P2.
+UUID a `club_side`; audit neprokázal přístup k neveřejným řádkům. Přesnou úplnou
+sadu JSON klíčů nově ověřuje pgTAP regresní test v PR #32; DB
+výsledek tohoto HEAD zatím čeká na CI. F4-06/P2 tak zůstává otevřené do CI a
+schváleného rozhodnutí o rozsahu veřejného RPC API.
 Přesné produkční SQL tělo nebylo přiloženo a prázdná produkční odpověď
 neověřuje neprázdný payload. F4-01, F4-02 a T029 zůstávají BLOCKED. Podrobnosti
 a další krok jsou v `docs/F4_FINAL_QUALITY_GATE.md`.
+
+T029-F4-02 schema-drift postup je v `docs/T029_F4_02_SCHEMA_DRIFT_AUDIT.md`.
+Předaná nová evidence uvádí `public` 31 tabulek, 288 sloupců, 213 constraints,
+142 policies a 6 funkcí; RLS i zákaz anon tabulkových zápisů na 31/31 tabulkách;
+čitelnost `articles` 16/16, `media_assets` 14/14 a `site_settings` 13/13; a
+efektivní anon SELECT 12/12 chráněných sloupců F4-01. Jde o owner evidence.
+Produkční a lokální katalogové snapshoty nebyly porovnány, takže skutečný drift
+zůstává UNKNOWN a F4-02/T029 BLOCKED. F4-01 stále není nasazena.
 
 T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
 `46b804dc2338323de23a638e92456b312b1bb417`. CI pro finální PR HEAD

@@ -220,6 +220,9 @@ jobs:
       - name: Database and RLS tests
         run: npm run db:test
 
+      - name: T029 read-only catalog snapshot query
+        run: supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > /tmp/t029-schema-snapshot.json
+
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 

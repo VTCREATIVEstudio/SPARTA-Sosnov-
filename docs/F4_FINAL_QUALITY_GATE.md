@@ -44,11 +44,11 @@ ale není nasazena; vzdálené ověření F4-02 je částečné a blokované.
 | ID | Priorita | Příčina a dopad | Minimální další krok |
 | --- | --- | --- | --- |
 | F4-01 | P1 | Vlastník potvrdil `has_column_privilege('anon', ..., 'SELECT') = true` pro všech 12 interních sloupců kontrolovaných F4-01 migrací. Migrace není nasazena, takže produkční riziko trvá. | Požadovat samostatné schválení migrace; po jejím pozdějším nasazení ověřit negativní anon a pozitivní public dotazy. V tomto PR se produkční změna nedělá. |
-| F4-02 | P1 | Předaný read-only audit nově potvrzuje přesnou shodu 11/11 verzí a názvů migrací, pět validních FK, žádné views v `public` a úspěšné anon volání RPC s `items: []`, `total: 0`. Úplné RLS/grant pokrytí, neprázdný veřejný obsah a hosting/env/doména zůstávají neověřené nebo nepřipravené. CLI účet Codexu nemá přístup (403). | Doplnit chybějící rozsah schématu/grantů, veřejná obsahová data a po zřízení hostingu ověřit env, doménu a objekty. F4-02 není PASS jako celek. |
+| F4-02 | P1 | Předaná evidence potvrzuje migrace 11/11, `public`: 31 tabulek / 288 sloupců / 213 constraints / 142 policies / 6 funkcí, RLS 31/31 a zákaz anon tabulkových zápisů 31/31; také čtení 16/16 `articles`, 14/14 `media_assets`, 13/13 `site_settings`, efektivní anon SELECT 12/12 interních sloupců F4-01 a pět validních FK. Skutečný drift zůstává UNKNOWN: produkční a lokální katalogové snapshoty nebyly nezávisle porovnány. Neprázdný obsah a hosting/env/doména zůstávají neověřené nebo nepřipravené. CLI účet Codexu nemá přístup (403). | Spustit postup ve `docs/T029_F4_02_SCHEMA_DRIFT_AUDIT.md`, doplnit zbývající živou RPC/grant evidenci, veřejná obsahová data a po zřízení hostingu ověřit env, doménu a objekty. F4-02 není PASS jako celek. |
 | F4-03 | P3 | Detailní zápasy chybějí v sitemap podle vědomého T024 omezení (`docs/T024_PUBLIC_MATCHES.md`); vyhledávač je musí objevit přes odkazy. | Samostatný bounded slug-only kontrakt, pokud se SEO rozsah rozšíří. |
 | F4-04 | P3 | Schválený galerijní fallback vrací prázdný `alt`, pokud oba zdroje textu chybí; bez ověření skutečných fotografií nelze potvrdit obsahovou přístupnost. Není to nová implementační regrese. | Při schvalování skutečného obsahu zkontrolovat významové alt texty u všech publikovaných fotografií. |
 | F4-05 | P3 | Windows checkout s CRLF způsobuje lokální selhání výchozího Prettier checku; čistý Linux CI na baseline prošel. | Zachovat cílený check změněných souborů; případnou normalizaci konců řádků řešit samostatně. |
-| F4-06 | P2 | RPC je přímo dostupné roli `anon`; jeho JSON obsahuje i interní UUID a `club_side`, které aplikace drží jen v serverovém data-access DTO. UUID nejsou tajné údaje a audit neprokázal přístup k neveřejným zápasům. pgTAP ověřuje snapshotové klíče a vybrané staré aliasy, nikoli úplný přesný seznam všech vrácených klíčů; `to_jsonb(row_data)` publikuje každý sloupec přidaný do CTE. | Přidat přesnou pgTAP kontrolu celé sady klíčů a při dalším schváleném review rozhodnout, zda veřejný RPC kontrakt má UUID ponechat. |
+| F4-06 | P2 | RPC je přímo dostupné roli `anon`; jeho JSON obsahuje i interní UUID a `club_side`, které aplikace drží jen v serverovém data-access DTO. UUID nejsou tajné údaje a audit neprokázal přístup k neveřejným zápasům. Tato větev přidává pgTAP kontroly přesné úplné sady top-level i položkových klíčů bez změny API; DB test zatím čeká na CI, protože lokální PostgreSQL/Docker neběží. Nový sloupec v CTE se přes `to_jsonb(row_data)` okamžitě projeví v payloadu a přesný test ho zachytí. | Nechat pgTAP projít v CI; při dalším schváleném review rozhodnout, zda veřejný RPC kontrakt má UUID ponechat. |
 
 ## Produkční hranice a rozhodnutí
 
@@ -125,6 +125,14 @@ pět validních FK a absenci views v `public`; úplný seznam kontrolovaných RL
 tabulek, schema drift a allowlist grantů mimo níže uvedené sloupce nebyly
 předány. Výčet 12 chráněných interních sloupců v migraci odpovídá potvrzenému
 rozsahu. Bez výpisu privátních řádků nebo tajných hodnot.
+
+Aktualizovaná owner evidence doplňuje, že RLS je zapnuto na 31/31 tabulkách,
+anon tabulkové zápisy jsou zakázány na 31/31 a `public` má 31 tabulek, 288
+sloupců, 213 constraints, 142 policies a 6 funkcí. Předchozí caveat o rozsahu
+RLS se tím zužuje na chybějící nezávislý katalogový snapshot a úplné granty.
+Postup reprodukce je v
+[`T029_F4_02_SCHEMA_DRIFT_AUDIT.md`](T029_F4_02_SCHEMA_DRIFT_AUDIT.md);
+skutečný drift zůstává **UNKNOWN** do porovnání snapshotů.
 
 Obsahová data nyní dokazují jen to, že anon může přečíst uvedené počty; prázdné
 zápasy/novinky/galerie a prázdné buckety jsou známý obsahový limit, ne technický

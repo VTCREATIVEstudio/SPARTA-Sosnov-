@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(32);
+select plan(33);
 
 update public.team_seasons
 set name_override = 'SPARTA A historický název'
@@ -237,12 +237,21 @@ select is(
   'MACRON 8. liga — Českolipská 2026/27'::text,
   'public RPC zachová název soutěžního ročníku při rename'
 );
-select ok(
-  (public.get_public_matches('t024-snapshot-contract')->'items'->0)
-    ?& array['team_name_snapshot', 'opponent_name_snapshot', 'season_name_snapshot', 'competition_name_snapshot']
-  and not ((public.get_public_matches('t024-snapshot-contract')->'items'->0)
-    ?| array['opponent_name', 'season_name', 'competition_display_name']),
-  'RPC vrací přesně klíče snapshotů očekávané strict application schema'
+select is(
+  (
+    select jsonb_object_agg(key, true)
+    from jsonb_object_keys(public.get_public_matches('t024-snapshot-contract')) as keys(key)
+  ),
+  '{"items":true,"total":true}'::jsonb,
+  'RPC vrací přesně schválené top-level JSON klíče'
+);
+select is(
+  (
+    select jsonb_object_agg(key, true)
+    from jsonb_object_keys(public.get_public_matches('t024-snapshot-contract')->'items'->0) as keys(key)
+  ),
+  '{"id":true,"slug":true,"kickoff_at":true,"club_side":true,"status":true,"home_score":true,"away_score":true,"halftime_home_score":true,"halftime_away_score":true,"public_note":true,"team_season_id":true,"team_name_snapshot":true,"team_id":true,"team_slug":true,"team_is_publicly_linkable":true,"opponent_id":true,"opponent_name_snapshot":true,"competition_edition_id":true,"competition_name_snapshot":true,"season_name_snapshot":true,"season_slug":true,"venue_id":true,"venue_name":true,"venue_city":true}'::jsonb,
+  'RPC vrací přesně schválenou úplnou sadu klíčů položky; žádný další klíč se nestává veřejným API'
 );
 select is(
   public.get_public_matches('t024-snapshot-contract')->'total',
