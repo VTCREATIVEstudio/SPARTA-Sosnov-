@@ -4,10 +4,19 @@ import type { PublicClubPageDto, PublicSiteSettingsDto } from "@/data-access/sit
 
 const textSchema = z.string().trim().min(1).max(5000);
 const labelSchema = z.string().trim().min(1).max(160);
-const internalLinks = new Set(["/", "/klub", "/kontakt", "/#aktualne", "/#novinky", "/#partneri"]);
+const internalLinks = new Set([
+  "/",
+  "/klub",
+  "/kontakt",
+  "/novinky",
+  "/#aktualne",
+  "/#novinky",
+  "/#partneri",
+]);
 
 export function isPublicContentLink(value: string) {
   if (internalLinks.has(value)) return true;
+  if (/^\/(?:novinky|tymy|zapasy)\/[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value)) return true;
   if (!URL.canParse(value) || /[\s\\]/u.test(value)) return false;
   const url = new URL(value);
   return url.protocol === "https:" && !url.username && !url.password;

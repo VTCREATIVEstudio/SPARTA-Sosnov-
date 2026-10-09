@@ -8,7 +8,7 @@ export const PUBLIC_NAVIGATION: readonly PublicNavigationItem[] = [
   { href: "/tabulka", label: "Tabulka" },
   { href: "/statistiky", label: "Statistiky" },
   { href: "/#aktualne", label: "Aktuálně" },
-  { href: "/#novinky", label: "Novinky" },
+  { href: "/novinky", label: "Novinky" },
   { href: "/#partneri", label: "Partneři" },
   { href: "/kontakt", label: "Kontakt" },
 ];

@@ -49,6 +49,8 @@ describe("public club rendering contract", () => {
       ).toBe("invalid");
     }
     expect(isPublicContentLink("https://example.com/path")).toBe(true);
+    expect(isPublicContentLink("/novinky/overena-zprava")).toBe(true);
+    expect(isPublicContentLink("/novinky/%2e%2e/admin")).toBe(false);
   });
   it("uses only known valid contact fields without discarding valid siblings", () => {
     const result = createContactPresentation({

@@ -223,33 +223,28 @@ describe("veřejná homepage", () => {
         data: [
           {
             category: {
-              id: "22222222-2222-4222-8222-222222222222",
               name: "A-tým",
               slug: "a-tym",
             },
             cover: {
               altText: "Hráči při večerním tréninku",
               height: 900,
-              id: "33333333-3333-4333-8333-333333333333",
               mimeType: "image/webp",
               objectPath: "articles/vecerni trenink.webp",
               width: 1600,
             },
             excerpt: "Krátké shrnutí klubové novinky.",
-            id: "44444444-4444-4444-8444-444444444444",
             publishedAt: "2026-09-06T18:00:00.000Z",
             slug: "vecerni-trenink",
             title: "Večerní trénink A-týmu",
           },
           {
             category: {
-              id: "55555555-5555-4555-8555-555555555555",
               name: "Klub",
               slug: "klub",
             },
             cover: null,
             excerpt: "Druhá ověřená klubová zpráva.",
-            id: "66666666-6666-4666-8666-666666666666",
             publishedAt: "2026-09-05T18:00:00.000Z",
             slug: "zprava-bez-coveru",
             title: "Zpráva bez coveru",

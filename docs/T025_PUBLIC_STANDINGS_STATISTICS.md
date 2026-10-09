@@ -2,14 +2,15 @@
 
 ## Stav a výchozí bod
 
-- Ticket: T025 / F4-G, **IN REVIEW**; implementace je v `main`, follow-up PR #28 zůstává otevřený.
+- Ticket: T025 / F4-G, **DONE**; implementace i follow-up PR #28 jsou v `main`.
 - Implementační základ: `origin/main` SHA `c63ebf38cbf681effcf3ae60eef02abc37f4c8d6`.
 - Sloučeno přes PR #27 dne 29. 9. 2026 jako merge SHA
   `46b804dc2338323de23a638e92456b312b1bb417`.
 - Větev: `codex/t025-public-standings-statistics`.
 - T025 nepřidává databázovou migraci, RLS policy, seed ani závislost.
 - Post-merge CI / verify run `36516121006` nad přesným merge SHA skončil
-  **SUCCESS**; uzavření T025 čeká na PR #28. T026 zde nezačíná.
+  **SUCCESS**. PR #28 byl sloučen jako `3bbf7e6c1f39a29d2c1812eee5d28984ceef9f1e`;
+  druhý post-merge CI pokus `37946177808` na přesném SHA skončil **SUCCESS**.
 
 ## Veřejný datový kontrakt
 
@@ -108,8 +109,8 @@ se kvůli němu nemění.
   `name_override` se normalizuje na fallback `team.name`.
 - Následné review otevřelo P2 pro výběr sitemap edice při více než 1 000 řádcích
   a P3 pro levé zarovnání názvu v řádkové hlavičce. Cílené opravy včetně P2
-  regresního testu jsou v PR #28 na větvi `codex/t025-closeout-docs`; merge
-  vyžaduje PASS CI na přesném headu a výslovné owner approval.
-- Databáze/RLS/Storage/seed/dependencies: **beze změny**.
-- T026 Public News zde nezačíná; nejprve je třeba dokončit výše uvedený
-  T025 review follow-up.
+  regresního testu byly sloučeny přes PR #28 jako `3bbf7e6`.
+- Databáze/RLS/Storage/seed: **beze změny**. PR #28 aktualizoval existující
+  produkční závislosti kvůli CI dependency auditu; detail je v
+  `docs/DEPENDENCY_DECISIONS.md`.
+- T026 Public News následuje po dokončeném T025 v samostatné feature větvi.
