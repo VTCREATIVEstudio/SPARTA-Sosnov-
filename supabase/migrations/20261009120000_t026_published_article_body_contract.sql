@@ -114,7 +114,8 @@ begin
         return false;
       end if;
       text_value := btrim(block->>'text', trim_chars);
-      if char_length(text_value) < 1 or char_length(text_value) > case when block_type = 'heading' then 160 else 5000 end then
+      if char_length(text_value) < 1
+        or char_length(text_value) > (case when block_type = 'heading' then 160 else 5000 end) then
         return false;
       end if;
     elsif block_type = 'list' then
