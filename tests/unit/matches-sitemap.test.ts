@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({ matches: vi.fn() }));
 const standingsMock = vi.hoisted(() => ({ getSitemapSlug: vi.fn() }));
 const articlesMock = vi.hoisted(() => ({ getEntries: vi.fn() }));
 const galleriesMock = vi.hoisted(() => ({ getEntries: vi.fn() }));
+const partnersMock = vi.hoisted(() => ({ getState: vi.fn() }));
 
 vi.mock("@/features/matches/matches-cache", () => ({
   getCachedPublicMatchOverview: mocks.matches,
@@ -27,6 +28,9 @@ vi.mock("@/features/articles/articles-cache", () => ({
 vi.mock("@/features/galleries/galleries-cache", () => ({
   getPublicGallerySitemapEntries: galleriesMock.getEntries,
 }));
+vi.mock("@/features/partners/partners-cache", () => ({
+  getPublicPartnersState: partnersMock.getState,
+}));
 vi.mock("@/lib/env", () => ({ getSiteUrl: () => new URL("https://sparta.example/") }));
 
 import sitemap from "@/app/sitemap";
@@ -39,6 +43,20 @@ beforeEach(() => {
   standingsMock.getSitemapSlug.mockResolvedValue(null);
   articlesMock.getEntries.mockResolvedValue([]);
   galleriesMock.getEntries.mockResolvedValue([]);
+  partnersMock.getState.mockResolvedValue({ status: "empty" });
+});
+
+describe("partners sitemap entry", () => {
+  it("includes the route only with active approved partners", async () => {
+    partnersMock.getState.mockResolvedValue({ status: "ready", groups: [{}] });
+    expect((await sitemap()).map((entry) => entry.url)).toContain(
+      "https://sparta.example/partneri",
+    );
+    partnersMock.getState.mockResolvedValue({ status: "empty" });
+    expect((await sitemap()).map((entry) => entry.url)).not.toContain(
+      "https://sparta.example/partneri",
+    );
+  });
 });
 
 describe("news sitemap entries", () => {

@@ -40,7 +40,7 @@ test("renders the public homepage with verified empty states and partners", asyn
       "/zapasy",
       "/#aktualne",
       "/novinky",
-      "/#partneri",
+      "/partneri",
       "#aktualne",
       "#main-content",
     ]),

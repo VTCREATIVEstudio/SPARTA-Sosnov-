@@ -10,12 +10,13 @@ import { hasPublicMatchContent } from "@/features/matches/matches-seo";
 import { getPublicStandingsSitemapSlug } from "@/features/standings/standings-cache";
 import { getPublicNewsSitemapEntries } from "@/features/articles/articles-cache";
 import { getPublicGallerySitemapEntries } from "@/features/galleries/galleries-cache";
+import { getPublicPartnersState } from "@/features/partners/partners-cache";
 
 export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [settings, teams, players, matches, standingsSlug, articles, galleries] = await Promise.all(
-    [
+  const [settings, teams, players, matches, standingsSlug, articles, galleries, partners] =
+    await Promise.all([
       getClubSettings(),
       getPublicTeamsState(),
       getPublicPlayersState(),
@@ -23,8 +24,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       getPublicStandingsSitemapSlug(),
       getPublicNewsSitemapEntries(),
       getPublicGallerySitemapEntries(),
-    ],
-  );
+      getPublicPartnersState(),
+    ]);
   const hasSettings = settings.status === "ready";
   const about = hasSettings ? null : await getClubAbout();
   const hasAbout = about?.status === "ready" && hasReadableClubText(about.data);
@@ -83,6 +84,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             priority: 0.6,
             url: new URL(`/galerie/${encodeURIComponent(gallery.slug)}`, getSiteUrl()).toString(),
           })),
+        ]
+      : []),
+    ...(partners.status === "ready"
+      ? [
+          {
+            changeFrequency: "monthly" as const,
+            priority: 0.7,
+            url: new URL("/partneri", getSiteUrl()).toString(),
+          },
         ]
       : []),
     ...(hasSettings || hasAbout

@@ -40,13 +40,13 @@ UUID, bucket ID, původního názvu souboru, source note a neveřejných polí.
 
 ## Stav a evidence
 
-Ticket T027 schválen 9. 10. 2026; PR #30 je otevřený z větve
+Ticket T027 schválen 9. 10. 2026; PR #30 vznikl z větve
 `codex/t027-public-gallery`, založené přímo z `e42f3ea9167a2e486b670c1cead2a399eb09fdae`.
 Kód HEAD `8072852b9cba18901a3b8e40f6451639bb5c8372` má CI run `37968438889`
 **SUCCESS**, včetně DB/RLS a všech Playwright bran. První CI run `37967487726`
 odhalil zastaralý pevný seznam odkazů v homepage E2E; očekávání `/galerie` bylo
 doplněno v `8072852` a následný run prošel. Nezávislé Codex review:
-**bez prokázaných nálezů**. PR čeká na schválení vlastníka; merge neproběhl.
+**bez prokázaných nálezů**. PR bylo následně sloučeno se souhlasem vlastníka.
 
 ### Lokální ověření
 
@@ -62,7 +62,9 @@ doplněno v `8072852` a následný run prošel. Nezávislé Codex review:
   není dostupný; databázové/RLS acceptance proto potvrdilo PR CI `37968438889`.
 - Nezávislý Codex review: **bez prokázaných nálezů**.
 
+PR #30 bylo následně sloučeno jako `45a478974bf7a40a973a4a5a489ab2bde20e870c`.
+Post-merge CI `37978406545` má na tomto přesném SHA stav **SUCCESS**. T027 je **DONE**.
+
 Izolované lokální spuštění původního homepage E2E bez DB/public fixture nedává
 jeho datové empty states; CI reprodukovalo přesně jedinou chybu nové navigační
-URL a finální celé E2E CI prošlo. Merge ani produkční nasazení nejsou součástí
-T027.
+URL a finální celé E2E CI prošlo. Produkční nasazení není součástí T027.
