@@ -1,0 +1,237 @@
+# T029-F4-01 — deployment runbook
+
+**Stav:** příprava / BLOCKED · **migrace:** `20261009210000_f4_restrict_anon_public_columns.sql`  
+**Rozsah:** pouze granty `anon`/`PUBLIC` na `media_assets`, `articles` a `site_settings`. Tento dokument není schválením produkčního provedení.
+
+## Rizika a rozhodnutí
+
+- Owner-reported audit potvrdil efektivní `anon SELECT` na všech 12 interních sloupcích. Do provedení nápravy trvá P1 riziko.
+- Migrace nejprve odebere tabulkový i sloupcový `SELECT` rolím `anon` a `PUBLIC`, poté přidá minimální allowlist. `authenticated` a `service_role` nemění. `has_column_privilege` kontroluje efektivní právo; neočekávaný grant vyvolá výjimku a transakce se vrátí zpět.
+- RLS ani řádky se nemění. RLS zůstává druhou hranicí; sloupcové granty omezují, která pole PostgREST může vrátit.
+- Zachované relace PostgREST používají FK `articles.category_id`, `articles.cover_media_id`, `articles.team_id`, `articles.match_id` a `site_settings.favicon_media_id`. Média si ponechávají `id` a veřejná metadata pro cover, favicon, galerii a partnerská loga.
+- Veřejné DTO jsou allowlistová: články vybírají veřejná pole a embed kategorie/cover/team/match; nastavení vrací kontakt, SEO, sociální odkazy, featured ID a favicon; media DTO vrací ID, object path, MIME, rozměry a alt text. Interní autor, provenance, název originálu, velikost a auditní časy se do DTO nepřenášejí.
+- SQL Editor neaktualizuje automaticky `supabase_migrations.schema_migrations`. Přímé použití na vzdáleném projektu proto vyžaduje zvláštní následný krok pro evidenci verze; nepřidávej záznam ručně SQL příkazem. Supabase doporučuje vzdálené změny řídit migracemi a upozorňuje, že ruční SQL obchází historii ([Supabase Database Migrations](https://supabase.com/docs/guides/deployment/database-migrations)).
+- Produkční schéma, plná historie migrací a drift nejsou nezávisle ověřeny. F4-02 a T029 zůstávají BLOCKED i po případném úspěšném F4-01.
+
+## Předpoklady a stop podmínky
+
+Provedení je dovoleno až po samostatném výslovném schválení vlastníka, merge schváleného PR a ověření přesného merge SHA. Nespouštěj obsah nezkontrolovaného draftu.
+
+Před SQL Editorem musí vlastník ověřit:
+
+1. Otevřený Dashboard patří přesně do produkčního projektu `gugowshjjaooxfpagmje`; cílové prostředí je potvrzené druhou kontrolou.
+2. Schválený merge commit obsahuje přesně uvedený migrační soubor a plnou historii předchozích migrací odpovídající produkci. Aktuálně dodaná evidence neobsahuje všechna úplná `version/name` ani potvrzený schema drift; dokud se toto nevyřeší, **STOP**.
+3. Preflight SQL níže potvrdil existenci tabulek/sloupců, očekávané FK, RLS, politiky a absenci verze `20261009210000` ve vzdálené historii. Neočekávaný výsledek znamená **STOP**, žádnou ruční opravu schématu/grantů.
+4. Zaznamenána je kopie aktuálního výsledku preflightu, čas, projekt, provádějící osoba a merge SHA. SQL skript pochází z ověřeného merge commitu, nikoli ručně přepisované kopie.
+
+## Read-only preflight SQL
+
+Spusť před migrací v SQL Editoru. Dotazy nic nemění. Porovnej úplný výpis migrací s verzovanými soubory; výpis nesmí obsahovat cílovou verzi.
+
+```sql
+-- A. Vzdálená historie migrací; přesné dvojice version/name porovnej s repozitářem.
+select version, name
+from supabase_migrations.schema_migrations
+order by version;
+
+-- B. Cílové sloupce musí existovat; is_rls_enabled musí být true.
+with expected(table_name, column_name) as (
+  values
+    ('media_assets', 'original_filename'), ('media_assets', 'size_bytes'),
+    ('media_assets', 'source_note'), ('media_assets', 'uploaded_by'),
+    ('media_assets', 'created_at'), ('media_assets', 'updated_at'),
+    ('articles', 'author_profile_id'), ('articles', 'created_at'),
+    ('articles', 'updated_at'),
+    ('site_settings', 'updated_by'), ('site_settings', 'created_at'),
+    ('site_settings', 'updated_at')
+)
+select e.table_name, e.column_name,
+       (c.column_name is not null) as column_exists,
+       coalesce(t.relrowsecurity, false) as rls_enabled,
+       coalesce(t.relforcerowsecurity, false) as force_rls
+from expected e
+left join information_schema.columns c
+  on c.table_schema = 'public'
+ and c.table_name = e.table_name
+ and c.column_name = e.column_name
+left join pg_class t on t.oid = to_regclass(format('public.%I', e.table_name))
+order by e.table_name, e.column_name;
+
+-- C. FK sloužící veřejným PostgREST embedům musí být validní a zachované.
+select conrelid::regclass as source_table,
+       conname,
+       confrelid::regclass as target_table,
+       convalidated
+from pg_constraint
+where contype = 'f'
+  and (
+    (conrelid = 'public.articles'::regclass
+      and confrelid in ('public.article_categories'::regclass,
+                        'public.media_assets'::regclass,
+                        'public.teams'::regclass,
+                        'public.matches'::regclass))
+    or (conrelid = 'public.site_settings'::regclass
+      and confrelid = 'public.media_assets'::regclass)
+  )
+order by source_table::text, conname;
+
+-- D. Zaznamenej stávající veřejné SELECT politiky; migrace je nesmí měnit.
+select schemaname, tablename, policyname, permissive, roles, cmd, qual
+from pg_policies
+where schemaname = 'public'
+  and tablename in ('media_assets', 'articles', 'site_settings')
+order by tablename, policyname;
+
+-- E. Ověř aktuální efektivní práva; před opravou se očekává true u 12 položek.
+with blocked(table_name, column_name) as (
+  values
+    ('media_assets', 'original_filename'), ('media_assets', 'size_bytes'),
+    ('media_assets', 'source_note'), ('media_assets', 'uploaded_by'),
+    ('media_assets', 'created_at'), ('media_assets', 'updated_at'),
+    ('articles', 'author_profile_id'), ('articles', 'created_at'),
+    ('articles', 'updated_at'),
+    ('site_settings', 'updated_by'), ('site_settings', 'created_at'),
+    ('site_settings', 'updated_at')
+)
+select table_name, column_name,
+       has_column_privilege('anon', format('public.%I', table_name), column_name, 'SELECT')
+         as anon_can_select_before
+from blocked
+order by table_name, column_name;
+```
+
+**Preflight PASS:** všech 12 sloupců a všechna očekávaná FK existují; RLS a publikované read policies jsou přítomné; migrace není v historii; úplná historie a schéma odpovídají schválené repository baseline. Výpis nyní očekává `anon_can_select_before = true` pro všech 12 položek podle owner-reported auditu. Jakákoli odchylka znamená STOP a nové review.
+
+## Provedení v Supabase Dashboard SQL Editoru
+
+1. Až po splnění všech předpokladů otevři SQL Editor v potvrzeném produkčním projektu. Nevkládej service key ani jiný secret do SQL.
+2. Z otevřeného merge SHA zkopíruj celý obsah `supabase/migrations/20261009210000_f4_restrict_anon_public_columns.sql`. Zachovej `BEGIN;` i závěrečný `COMMIT;` beze změny. Migrace obsahuje fail-closed kontrolu; výjimka znamená rollback celého bloku.
+3. Spusť skript jako jediný celek jednou. Při chybě zapiš přesnou chybu a čas; neprováděj ruční `GRANT`, nepokračuj dalším SQL a ověř postflight. Při úspěchu ulož výsledek a čas.
+4. Spusť postflight SQL níže. Pokračuj jen při všech očekávaných výsledcích a po pozitivním smoke veřejných API cest v aplikaci.
+5. Protože SQL Editor sám historii nezapíše, oprávněný release operátor se schváleným repozitářem a správně propojeným produkčním projektem ověří `supabase migration list --linked`. Pokud verze není evidována, po potvrzení úspěšného postflight a přesného cílového projektu spusť `supabase migration repair --linked --status applied 20261009210000`, následně znovu `supabase migration list --linked` a read-only SQL kontroly tabulky `schema_migrations`. Tento příkaz pouze opravuje evidenci; SQL migraci znovu neprovádí. Nepoužívej jej, pokud cílový projekt nebo stav databáze není jistý. Při 403 zůstaň `APPLIED / HISTORY UNRECORDED / BLOCKED`; neprováděj přímý INSERT do interní tabulky.
+6. Ulož bezpečnou evidenci: projekt/ref, merge SHA, verze migrace, aktér, UTC čas, výstup pre/postflight, CLI history výstup a smoke výsledky. Nezahrnuj privátní řádky ani secrets.
+
+Supabase dokumentuje `migration repair` jako opravu vzdálené historie, která sama nespouští SQL; verze se porovnávají podle timestampu ([Supabase CLI reference](https://supabase.com/docs/reference/cli/supabase-test-db)).
+
+## Read-only post-deployment SQL
+
+Spusť po úspěšném provedení. Část A musí dát 12 řádků `anon_can_select = false`; B musí vrátit všechna veřejná oprávnění jako true; C musí ukázat tabulkový SELECT false a RLS true; D musí zachovat oprávnění `authenticated` a `service_role`. Spusť E jako role `anon` v jedné transakci; dotazy musí vykonat bez permission errorů i když tabulky jsou prázdné. Výsledky E obsahují pouze schválená veřejná pole.
+
+```sql
+-- A. Všech 12 chráněných sloupců: všechna efektivní anon práva musí být false.
+with blocked(table_name, column_name) as (
+  values
+    ('media_assets', 'original_filename'), ('media_assets', 'size_bytes'),
+    ('media_assets', 'source_note'), ('media_assets', 'uploaded_by'),
+    ('media_assets', 'created_at'), ('media_assets', 'updated_at'),
+    ('articles', 'author_profile_id'), ('articles', 'created_at'),
+    ('articles', 'updated_at'),
+    ('site_settings', 'updated_by'), ('site_settings', 'created_at'),
+    ('site_settings', 'updated_at')
+)
+select table_name, column_name,
+       has_column_privilege('anon', format('public.%I', table_name), column_name, 'SELECT')
+         as anon_can_select
+from blocked
+order by table_name, column_name;
+
+-- B. Allowlist veřejných sloupců: všechna efektivní anon práva musí být true.
+with allowed(table_name, column_name) as (
+  values
+    ('media_assets', 'id'), ('media_assets', 'bucket_id'),
+    ('media_assets', 'object_path'), ('media_assets', 'mime_type'),
+    ('media_assets', 'width'), ('media_assets', 'height'),
+    ('media_assets', 'alt_text'), ('media_assets', 'status'),
+    ('articles', 'id'), ('articles', 'title'), ('articles', 'slug'),
+    ('articles', 'excerpt'), ('articles', 'body'),
+    ('articles', 'publication_status'), ('articles', 'published_at'),
+    ('articles', 'category_id'), ('articles', 'cover_media_id'),
+    ('articles', 'team_id'), ('articles', 'match_id'),
+    ('articles', 'meta_title'), ('articles', 'meta_description'),
+    ('site_settings', 'singleton'), ('site_settings', 'official_name'),
+    ('site_settings', 'founded_year'), ('site_settings', 'default_meta_title'),
+    ('site_settings', 'default_meta_description'), ('site_settings', 'contact'),
+    ('site_settings', 'social_links'), ('site_settings', 'favicon_media_id'),
+    ('site_settings', 'featured_article_id'), ('site_settings', 'featured_gallery_id')
+)
+select table_name, column_name,
+       has_column_privilege('anon', format('public.%I', table_name), column_name, 'SELECT')
+         as anon_can_select
+from allowed
+order by table_name, column_name;
+
+-- C. Tabulkový SELECT nesmí být obnoven; RLS a FK musí zůstat.
+select table_name,
+       has_table_privilege('anon', format('public.%I', table_name), 'SELECT')
+         as anon_has_table_select,
+       (select relrowsecurity from pg_class
+        where oid = to_regclass(format('public.%I', table_name))) as rls_enabled
+from (values ('media_assets'), ('articles'), ('site_settings')) as tables(table_name)
+order by table_name;
+
+-- D. Migrace nesmí odebrat přístup administrátorským/serverovým rolím.
+select role_name, table_name, column_name,
+       has_column_privilege(role_name, format('public.%I', table_name), column_name, 'SELECT')
+         as role_can_select
+from (values
+  ('authenticated', 'media_assets', 'uploaded_by'),
+  ('authenticated', 'articles', 'author_profile_id'),
+  ('authenticated', 'site_settings', 'updated_by'),
+  ('service_role', 'media_assets', 'uploaded_by'),
+  ('service_role', 'articles', 'author_profile_id'),
+  ('service_role', 'site_settings', 'updated_by')
+) as preserved(role_name, table_name, column_name)
+order by role_name, table_name;
+
+-- E. Ověření SQL/RLS kontraktu jako anon. Vykonání je read-only; rollback ukončí test.
+begin;
+set transaction read only;
+set local role anon;
+select a.title, a.slug, a.excerpt, a.published_at, a.body,
+       c.name as category_name, c.slug as category_slug,
+       m.object_path, m.mime_type, m.width, m.height, m.alt_text
+from public.articles a
+join public.article_categories c on c.id = a.category_id
+left join public.media_assets m on m.id = a.cover_media_id
+where a.publication_status = 'published'
+  and a.published_at <= timezone('utc', now())
+order by a.published_at desc, a.id asc
+limit 1;
+
+select s.official_name, s.founded_year, s.default_meta_title,
+       s.default_meta_description, s.contact, s.social_links,
+       s.featured_article_id, s.featured_gallery_id,
+       m.object_path, m.mime_type, m.width, m.height, m.alt_text
+from public.site_settings s
+left join public.media_assets m on m.id = s.favicon_media_id
+where s.singleton;
+
+select g.slug, m.object_path, m.mime_type, m.width, m.height, m.alt_text
+from public.galleries g
+join public.gallery_media gm on gm.gallery_id = g.id
+join public.media_assets m on m.id = gm.media_id
+where g.publication_status = 'published'
+  and g.published_at <= timezone('utc', now())
+  and m.bucket_id = 'club-public'
+  and m.status = 'active'
+limit 1;
+rollback;
+```
+
+Výsledek E porovnej s následným smoke přes anon Data API/PostgREST: `/`, `/kontakt`, `/novinky`, detail článku, `/galerie`, detail galerie a `/partneri`. SQL dotazy neověří PostgREST schema cache ani render UI. Zachovej aktuální RLS policies; žádný úspěch neodvozuj z prázdné množiny dat, ověř především bezchybný dotaz a HTTP odpověď veřejných endpointů.
+
+Po dokončení zůstává F4-01 otevřený do doložení těchto výsledků; F4-02 a T029 zůstávají BLOCKED do doložení vlastních acceptance evidence.
+
+## Recovery
+
+- **Skript skončí chybou před COMMIT:** PostgreSQL transakce má být rollbacknutá. Ulož chybu, spusť pouze read-only postflight/preflight diagnostiku a zastav se. Najdi konkrétní dodatečný grant, drift nebo chybějící objekt; neobcházej fail-closed kontrolu.
+- **Skript doběhne, ale chráněný sloupec je stále čitelný:** nepřidávej další široký `REVOKE` ani neměň RLS naslepo. Zastav aplikaci další migrace, zaznamenej efektivní právo a jeho zdroj (`PUBLIC`, role membership, schema drift), připrav cílenou opravu a nové review. Nikdy automaticky neobnovuj tabulkový `SELECT` ani nadměrné anon granty.
+- **Veřejný endpoint selže:** zachovej minimální allowlist. Ověř přesný chybový sloupec, jeho existenci/FK a PostgREST odpověď; povol pouze konkrétní chybějící veřejný sloupec po doložení jeho použití v DTO/query a schválení opravy. Negrantuj celý řádek/tabulku.
+- **DB správná, migrace chybí v historii:** nepouštěj SQL znovu a nevkládej řádek ručně. Po ověření stejného produkčního projektu a postflightu autorizovaný CLI operátor použije `migration repair --status applied` pro přesnou verzi. Pokud není dostupný nebo historie nesedí, ponech stav `APPLIED / HISTORY UNRECORDED / BLOCKED` a eskaluj vlastníkovi.
+- **Potřeba návratu:** žádný automatický rollback grantů. Nejprve zdokumentuj incident a připrav úzce cílenou, reviewovanou forward migraci, která zachová zákaz interních polí a obnoví pouze prokázané veřejné sloupce. Zpětné udělení tabulkového SELECT není přijatelný recovery krok.
+
+## Evidence při přípravě
+
+- PR #32 je draft, pracovní HEAD při přípravě je uveden v completion reportu; produkční SQL nebylo spuštěno.
+- PR CI ověřuje lokální čerstvou Supabase/PostgREST a E2E, nikoli vzdálenou produkční DB.
+- Vlastníkem dodané F4-02 údaje jsou částečné a owner-reported. Tento runbook je procedura pro budoucí schválené nasazení, nikoli důkaz připravenosti.

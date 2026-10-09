@@ -88,6 +88,9 @@ kontrolovaných tabulkách, anon počty a Storage konfiguraci s nulou objektů.
 drift, úplné granty, obsahová připravenost, veřejné objekty, produkční env,
 doména a hosting nejsou PASS/ověřené. F4-02 má dílčí PASS, zůstává P1/BLOCKED;
 detail a další krok jsou v `docs/F4_FINAL_QUALITY_GATE.md`. T029 zůstává BLOCKED.
+Runbook pro bezpečné budoucí nasazení F4-01, read-only SQL a recovery je
+`docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md`; jeho příprava nemění BLOCKED stav ani
+neznamená produkční schválení.
 
 T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
 `46b804dc2338323de23a638e92456b312b1bb417`. CI pro finální PR HEAD

@@ -97,6 +97,12 @@ aplikační převod publikovaných dat.
 
 ## T029-F2 — vzdálená evidence od vlastníka
 
+Příprava deploymentu F4-01 v PR #32 je popsána v
+[`T029_F4_01_DEPLOYMENT_RUNBOOK.md`](T029_F4_01_DEPLOYMENT_RUNBOOK.md).
+Obsahuje read-only preflight/postflight SQL, stop conditions, evidenci SQL
+Editoru a migration history i bezpečný recovery postup. Je to pouze příprava;
+produkční SQL nebylo spuštěno a F4-01, F4-02 i T029 zůstávají BLOCKED.
+
 Záznam aktualizován 10. 10. 2026 podle předaných read-only výsledků vlastníka
 ze Supabase SQL Editoru. Kompletní SQL výstup, všechna úplná čísla verzí a
 seznam sedmi kontrolovaných tabulek nebyly předány; výsledky níže jsou proto
