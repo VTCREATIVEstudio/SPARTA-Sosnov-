@@ -60,8 +60,9 @@ Ověření T026-P2-FIX: `npm run lint`, `npm run typecheck`, `npm test`
 Cílený Prettier prošel; celorepo `npm run format:check` na Windows checkoutu
 hlásí existující CRLF odchylky v nesouvisejících souborech. Lokální
 `npm run db:start` blokuje neběžící Docker Desktop Linux engine, proto pgTAP,
-DB/RLS lint/advisory byly ověřeny v PR CI runu `37958779445` na přesném SHA
-`527db940d87d758a2cd9d7eeca46ede19ece6649`: **PASS**, včetně DB/RLS testů a
-T026 E2E. P1 `jsonb_object_length` je opraveno použitím `jsonb_object_keys`.
-P2 closeout přidává cílený pgTAP test pro deaktivovanou kategorii a novou RLS
-migraci; CI a nové review této změny čekají.
+DB/RLS lint/advisory byly ověřeny v PR CI runu `37961163838` na SHA
+`0594b04608880665810517af09ba779ab853789b`: **PASS**, včetně nového 35-testového
+pgTAP souboru a T026 E2E. P1 `jsonb_object_length` je opraveno použitím
+`jsonb_object_keys`. P2 je opraveno novou RLS migrací; oba review thready PR #29
+jsou zodpovězeny a vyřešeny. Nového nezávislého review jsme kvůli známému limitu
+Codex Review služby neobdrželi; merge stále čeká na vlastníka.

@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T025 DONE; T026 Public News / PR #29 řeší P2 RLS review a čeká na CI a nové review
+**Stav:** T019–T025 DONE; T026 Public News / PR #29: CI PASS, P1/P2 review vlákna vyřešena; čeká na vlastníka
 **Poslední kontrola:** 9. 10. 2026
 
 ## 1. Aktuální fáze
@@ -43,10 +43,13 @@
   publikovaného článku s rendererem `parseClubBody`; koncepty mohou mít nevalidní
   tělo. Migrace před změnou vypočte konfliktní publikované řádky a bez oprav
   zastaví běh s počtem. CI `37957770595` pro SHA
-  `32e80bebacd900e356e396c2d366b693b51a3b80` je **PASS**. Nové nezávislé review
-  bylo blokované limitem Codex review služby; nyní se vypořádává P2 RLS nález,
-  který zachovává veřejné články po deaktivaci jejich kategorií. Aktuální změna
-  čeká na CI a nové nezávislé review.
+  `32e80bebacd900e356e396c2d366b693b51a3b80` je **PASS**. P2 RLS nález je
+  opraven: deaktivace kategorie nevyřadí navázané veřejné články ze seznamu,
+  detailu, počtů ani sitemap; nepoužívané deaktivované kategorie zůstávají skryté.
+  CI `37961163838` na SHA `0594b04608880665810517af09ba779ab853789b` je **PASS**;
+  oba review thready jsou zodpovězené a vyřešené. Nové nezávislé review nebylo
+  kvůli limitu Codex Review služby získáno. PR #29 zůstává bez merge a čeká na
+  výslovné schválení vlastníka.
 - CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se
