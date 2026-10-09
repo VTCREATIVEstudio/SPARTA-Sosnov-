@@ -77,7 +77,7 @@ select
 from generate_series(1, 3) as numbers(sequence);
 
 insert into public.article_categories (id, name, slug, is_active)
-values ('99999999-9999-4999-8999-999999999993', 'Skrytá kategorie', 'skryta-kategorie', false);
+values ('99999999-9999-4999-8999-999999999994', 'Skrytá kategorie', 'skryta-kategorie', false);
 
 update public.article_categories
 set is_active = false
@@ -87,7 +87,7 @@ select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 select is((select count(*)::integer from public.articles), 25, 'veřejný počet obsahuje pouze 25 validních publikovaných článků');
 select is((select count(*)::integer from public.article_categories where id = '99999999-9999-4999-8999-999999999991'), 1, 'neaktivní kategorie zůstává čitelná, dokud má veřejný článek');
-select is((select count(*)::integer from public.article_categories where id = '99999999-9999-4999-8999-999999999993'), 0, 'nepoužívaná neaktivní kategorie zůstává skrytá');
+select is((select count(*)::integer from public.article_categories where id = '99999999-9999-4999-8999-999999999994'), 0, 'nepoužívaná neaktivní kategorie zůstává skrytá');
 select is((select count(*)::integer from public.articles a join public.article_categories c on c.id = a.category_id), 25, 'inner join seznamu zachová všechny veřejné články s neaktivní kategorií');
 select is((select count(*)::integer from public.articles a join public.article_categories c on c.id = a.category_id where a.slug = 'validni-zprava-1'), 1, 'detail článku zůstává dostupný přes neaktivní kategorii');
 select is((select count(*)::integer from (select a.id from public.articles a join public.article_categories c on c.id = a.category_id order by a.published_at desc, a.id asc limit 12 offset 0) page), 12, 'stránka seznamu s inner join kategorií zachová hranici 12');
