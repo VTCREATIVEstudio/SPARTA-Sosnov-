@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { publicMediaRecordSchema } from "@/features/media/public-media";
+import { parseClubBody } from "@/features/club/club-presentation";
 import {
   createPaginatedResult,
   getPaginationRange,
@@ -14,6 +15,7 @@ import {
   uuidSchema,
 } from "@/lib/application/contracts";
 import {
+  ApplicationError,
   createDataAccessError,
   createNotFoundError,
   parseApplicationInput,
@@ -45,6 +47,7 @@ const publicArticleListRecordSchema = z
   .object({
     category: publicArticleCategorySchema,
     cover_media: publicArticleCoverSchema.nullable(),
+    body: z.json(),
     excerpt: z.string().min(1),
     published_at: isoDateTimeSchema,
     slug: slugSchema,
@@ -80,13 +83,13 @@ const publicArticleListSelection = `
   slug,
   excerpt,
   published_at,
+  body,
   category:article_categories!inner (name, slug),
   cover_media:media_assets (object_path, mime_type, width, height, alt_text)
 `;
 
 const publicArticleDetailSelection = `
   ${publicArticleListSelection},
-  body,
   meta_title,
   meta_description,
   team:teams (name, slug),
@@ -179,6 +182,9 @@ export async function getPublicArticles(input: unknown = {}) {
     data,
     "articles.list_public",
   );
+  if (records.some((record) => parseClubBody(record.body).status !== "ready")) {
+    throw new ApplicationError("INVALID_DATA", "Načtená data mají neočekávaný formát.");
+  }
   const total = parseDatabaseResponse(
     z.number().int().nonnegative(),
     count,

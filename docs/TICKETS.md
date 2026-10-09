@@ -44,7 +44,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T023 | F4-E | Veřejné hráčské stránky | DONE |
 | T024 | F4-F | Veřejné zápasové stránky | DONE |
 | T025 | F4-G | Veřejná tabulka a statistiky | DONE |
-| T026 | F4-H | Veřejné novinky | REVIEW |
+| T026 | F4-H | Veřejné novinky | REVIEW — P2 body-contract fix |
 
 T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
 `46b804dc2338323de23a638e92456b312b1bb417`. CI pro finální PR HEAD
@@ -135,7 +135,9 @@ a výslovném souhlasu vlastníka dokončeno přes PR #23.
 - T026 Public News je součástí předlaunchového F4 Public MVP po T025; jeho
   dokončení není odloženo za F5 CMS foundation. Veřejné novinky musí respektovat
   bezpečný obsahový workflow, server-side authorization/capability guard a
-  schválený renderer strukturovaného obsahu.
+  schválený renderer strukturovaného obsahu. P2 fix pro PR #29 přidává
+  DB `CHECK` pro publikované tělo podle `parseClubBody`; přesný CI a nové review
+  zůstávají podmínkou před owner merge approval.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se
   nepřidává; budoucí T026 smí využít pouze existující vazby článku na tým a
   zápas. Galerie–článek je odložena jako budoucí rozšíření.

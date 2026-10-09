@@ -18,7 +18,7 @@ test("news list paginates and keeps a 320 px viewport usable", async ({ page }) 
   ).toBe(true);
   await page.getByRole("link", { name: "Další" }).click();
   await expect(page).toHaveURL("http://127.0.0.1:3000/novinky?page=2");
-  await expect(page.locator("main article")).toHaveCount(2);
+  await expect(page.locator("main article")).toHaveCount(1);
   await expect(page.locator("link[rel='canonical']")).toHaveAttribute(
     "href",
     "http://127.0.0.1:3000/novinky?page=2",
@@ -50,17 +50,15 @@ test("published detail is semantic, escaped and links to public relations", asyn
   );
 });
 
-test("invalid body and absent article never expose a public detail", async ({ request }) => {
-  const invalid = await request.get("/novinky/overena-zprava-14");
-  expect(invalid.status()).toBe(200);
-  expect(await invalid.text()).toContain("Článek je dočasně nedostupný");
-  expect(await invalid.text()).toContain("noindex");
+test("absent article never exposes public content", async ({ request }) => {
+  expect((await request.get("/novinky/overena-zprava-14")).status()).toBe(404);
   expect((await request.get("/novinky/nezverejneny-clanek")).status()).toBe(404);
   expect((await request.get("/novinky?page=0")).status()).toBe(404);
 });
 
-test("sitemap includes only articles with a valid public body", async ({ request }) => {
+test("sitemap includes published articles with the database-enforced body contract", async ({
+  request,
+}) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap).toContain("/novinky/overena-zprava-1");
-  expect(sitemap).not.toContain("/novinky/overena-zprava-14");
 });

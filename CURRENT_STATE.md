@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T025 DONE; T026 Public News je v review na feature větvi
+**Stav:** T019–T025 DONE; T026 Public News / PR #29 má implementovaný P2 body-contract fix, ověřuje se
 **Poslední kontrola:** 9. 10. 2026
 
 ## 1. Aktuální fáze
@@ -39,6 +39,10 @@
   podmíněno dokončením F5 CMS foundation. Veřejné
   novinky musí respektovat bezpečný obsahový workflow, server-side
   authorization/capability guard a schválený renderer strukturovaného obsahu.
+- T026-P2-FIX na PR #29 přidává migrační `CHECK`, který vynucuje shodu
+  publikovaného článku s rendererem `parseClubBody`; koncepty mohou mít nevalidní
+  tělo. Migrace před změnou vypočte konfliktní publikované řádky a bez oprav
+  zastaví běh s počtem. CI a nezávislé review nového HEAD jsou rozpracované.
 - CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se

@@ -110,6 +110,7 @@ describe("data-access integration contracts", () => {
           slug: "overena-zprava",
           excerpt: "Schválený článek o dění v klubu.",
           published_at: "2026-10-08T12:00:00+00:00",
+          body: { version: 1, blocks: [{ type: "paragraph", text: "Obsah zprávy." }] },
           category: { name: "Klub", slug: "klub" },
           cover_media: {
             object_path: "articles/cover.webp",
@@ -127,7 +128,29 @@ describe("data-access integration contracts", () => {
     expect(publicPage.items[0]).not.toHaveProperty("id");
     expect(publicPage.items[0].category).not.toHaveProperty("id");
     expect(publicPage.items[0].cover).not.toHaveProperty("id");
-    expect(published.select.mock.calls[0][0]).not.toMatch(/\bid\b/u);
+    expect(published.select.mock.calls[0][0]).toContain("body");
+    expect(published.select.mock.calls[0][0]).not.toMatch(/(^|,|\s)id(,|\s|$)/u);
+
+    const invalidPublished = createQueryBuilder({
+      count: 13,
+      data: [
+        {
+          title: "Neplatný obsah",
+          slug: "neplatny-obsah",
+          excerpt: "Schválený perex, ale obsah není publikovatelný.",
+          published_at: "2026-10-08T12:00:00+00:00",
+          body: { html: "<script>bad</script>" },
+          category: { name: "Klub", slug: "klub" },
+          cover_media: null,
+        },
+      ],
+      error: null,
+    });
+    clientMocks.createPublicClient.mockReturnValue(invalidPublished);
+    await expect(getPublicArticles({ page: 2, pageSize: 12 })).rejects.toMatchObject({
+      code: "INVALID_DATA",
+    });
+    expect(invalidPublished.range).toHaveBeenCalledWith(12, 23);
 
     const detail = createQueryBuilder({ data: null, error: null });
     clientMocks.createPublicClient.mockReturnValue(detail);

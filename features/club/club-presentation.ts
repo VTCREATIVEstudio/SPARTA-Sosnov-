@@ -2,8 +2,16 @@ import { z } from "zod";
 
 import type { PublicClubPageDto, PublicSiteSettingsDto } from "@/data-access/site";
 
-const textSchema = z.string().trim().min(1).max(5000);
-const labelSchema = z.string().trim().min(1).max(160);
+function trimmedText(maxLength: number) {
+  return z
+    .string()
+    .trim()
+    .min(1)
+    .refine((value) => [...value].length <= maxLength);
+}
+
+const textSchema = trimmedText(5000);
+const labelSchema = trimmedText(160);
 const internalLinks = new Set([
   "/",
   "/klub",
@@ -18,11 +26,36 @@ export function isPublicContentLink(value: string) {
   if (internalLinks.has(value)) return true;
   if (/^\/(?:novinky|tymy|zapasy)\/[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(value)) return true;
   if (!URL.canParse(value) || /[\s\\]/u.test(value)) return false;
+  const authority = value.match(/^https:\/\/([^/?#]+)/iu)?.[1];
+  if (!authority || !/^[A-Za-z0-9.-]+(?::[0-9]{1,5})?$/u.test(authority)) return false;
   const url = new URL(value);
-  return url.protocol === "https:" && !url.username && !url.password;
+  const rawHost = authority.replace(/:[0-9]+$/u, "");
+  const rawPort = authority.match(/:([0-9]+)$/u)?.[1];
+  if (rawPort && Number(rawPort) > 65535) return false;
+  const numericHost = /^[0-9.]+$/u.test(rawHost);
+  const validIpv4 =
+    rawHost.split(".").length === 4 &&
+    rawHost.split(".").every((part) => {
+      const octet = Number(part);
+      return /^[0-9]{1,3}$/u.test(part) && octet <= 255;
+    });
+  return (
+    url.protocol === "https:" &&
+    !url.username &&
+    !url.password &&
+    (numericHost
+      ? validIpv4
+      : /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/u.test(
+          url.hostname,
+        ))
+  );
 }
 
-const linkSchema = z.string().trim().max(2048).refine(isPublicContentLink);
+const linkSchema = z
+  .string()
+  .trim()
+  .refine((value) => [...value].length <= 2048)
+  .refine(isPublicContentLink);
 const blockSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("paragraph"), text: textSchema }).strict(),
   z.object({ type: z.literal("heading"), text: labelSchema }).strict(),

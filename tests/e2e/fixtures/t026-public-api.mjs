@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 
 const category = { name: "Klub", slug: "klub" };
-const articles = Array.from({ length: 14 }, (_, index) => {
+const articles = Array.from({ length: 13 }, (_, index) => {
   const number = index + 1;
   return {
     id: `00000000-0000-4000-8000-${String(number).padStart(12, "0")}`,
@@ -11,10 +11,7 @@ const articles = Array.from({ length: 14 }, (_, index) => {
     published_at: "2026-10-08T12:00:00+00:00",
     category,
     cover_media: null,
-    body:
-      number === 14
-        ? { html: "<script>bad</script>" }
-        : { version: 1, blocks: [{ type: "paragraph", text: "<script>alert(1)</script>" }] },
+    body: { version: 1, blocks: [{ type: "paragraph", text: "<script>alert(1)</script>" }] },
     meta_title: null,
     meta_description: null,
     team: number === 1 ? { name: "SPARTA Sosnová A", slug: "a-tym" } : null,
@@ -83,7 +80,7 @@ const server = createServer((request, response) => {
   const limit = Number(url.searchParams.get("limit") || 100);
   const page = published.slice(offset, offset + limit);
   const rows = page.map((article) =>
-    select.includes("body")
+    select.includes("article_categories!inner") && !select.includes("name")
       ? {
           slug: article.slug,
           published_at: article.published_at,
@@ -97,6 +94,7 @@ const server = createServer((request, response) => {
           published_at: article.published_at,
           category: article.category,
           cover_media: article.cover_media,
+          body: article.body,
         },
   );
   const range = rows.length

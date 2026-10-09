@@ -49,8 +49,22 @@ describe("public club rendering contract", () => {
       ).toBe("invalid");
     }
     expect(isPublicContentLink("https://example.com/path")).toBe(true);
+    expect(isPublicContentLink("https://192.168.0.1:8443/path?q=1#část")).toBe(true);
+    expect(isPublicContentLink("https://999.999/path")).toBe(false);
+    expect(isPublicContentLink("https://[::1]/path")).toBe(false);
+    expect(isPublicContentLink("https://žlutý.cz/cesta")).toBe(false);
     expect(isPublicContentLink("/novinky/overena-zprava")).toBe(true);
     expect(isPublicContentLink("/novinky/%2e%2e/admin")).toBe(false);
+  });
+  it("counts the renderer contract limits in Unicode code points", () => {
+    expect(
+      parseClubBody({ version: 1, blocks: [{ type: "paragraph", text: "😀".repeat(5000) }] })
+        .status,
+    ).toBe("ready");
+    expect(
+      parseClubBody({ version: 1, blocks: [{ type: "paragraph", text: "😀".repeat(5001) }] })
+        .status,
+    ).toBe("invalid");
   });
   it("uses only known valid contact fields without discarding valid siblings", () => {
     const result = createContactPresentation({

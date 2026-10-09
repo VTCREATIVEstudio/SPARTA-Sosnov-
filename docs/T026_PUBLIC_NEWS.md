@@ -8,14 +8,21 @@ přes anonymního Supabase klienta. Seznam má 12 článků na stránku, stabiln
 neexistující stránky a neznámé články vracejí 404.
 
 Detail používá stávající schválený `version: 1` blokový JSON kontrakt z T020
-(`paragraph`, `heading`, `list`, `link`). Neplatný nebo prázdný publikovaný
-obsah se nezobrazí a má bezpečný chybový stav s `noindex`; HTML se z DB nikdy
-nevkládá. Text vykresluje React s escapováním. Strukturované `NewsArticle`
-JSON-LD používá pouze veřejný allowlist DTO bez interních UUID a údajů profilu autora.
+(`paragraph`, `heading`, `list`, `link`). Stejný `parseClubBody` kontrakt
+kontroluje seznam, detail i sitemap. Migrace `20261009120000` přidává privátní
+DB validátor a `CHECK` pro stav `published`; koncepty mohou dál obsahovat
+nevalidní JSON tělo. Před přidáním omezení migrace zamkne tabulku, spočítá
+konfliktní publikované řádky a při konfliktu skončí s počtem bez výpisu obsahu
+a bez automatických oprav. Detail nevalidní obsah navíc bezpečně odmítne s
+`noindex`; HTML se z DB nikdy nevkládá. Text vykresluje React s escapováním.
+Strukturované `NewsArticle` JSON-LD používá pouze veřejný allowlist DTO bez
+interních UUID a údajů profilu autora.
 
-Seznam i detail mají canonical a OG metadata. První neprázdná stránka a
-validní detaily jsou indexovatelné; prázdné, chybové a další stránky seznamu
-jsou `noindex`. Sitemap obsahuje jen články s validním veřejným tělem. Cover
+Po DB omezení vychází přesný seznamový `count` i `range` pouze z validních
+publikovaných článků; aplikační validace stránky selže bezpečně, pokud by DB
+kontrakt někdo obešel. Seznam i detail mají canonical a OG metadata. První
+neprázdná stránka a validní detaily jsou indexovatelné; prázdné, chybové a další
+stránky seznamu jsou `noindex`. Sitemap obsahuje jen články s validním veřejným tělem. Cover
 používá veřejnou variantu `club-public`. Související odkazy se zobrazí jen z
 existujících vazeb na veřejný tým a zápas, které propustí RLS.
 
@@ -23,11 +30,14 @@ existujících vazeb na veřejný tým a zápas, které propustí RLS.
 
 Veřejné dotazy současně vyžadují `publication_status = 'published'` a
 `published_at <= now`; existující `articles_public_read` RLS uplatňuje stejnou
-hranici. Anonym nemá právo zápisu. Existující RLS pro autentizované zápisy
-vyžaduje `content.manage`; T026 nepřidává žádnou serverovou mutaci, která by
-měnila publikační workflow nebo obcházela capability guard. CMS/editor,
-preview, upload a vazba článek–galerie jsou mimo T026. Nová migrace, seed,
-RLS policy ani závislost nevzniká. Lokální seed nemá publikované články,
+hranici. Publikované tělo musí mít stejnou verzi, neprázdné `blocks`, platné
+typy bloků a přesná povolená pole, délkové limity textů a bezpečné odkazy jako
+renderer. Délky se měří v Unicode code points. Anonym nemá právo zápisu.
+Existující RLS pro autentizované zápisy vyžaduje `content.manage`; T026
+nepřidává žádnou serverovou mutaci, která by měnila publikační workflow nebo
+obcházela capability guard. CMS/editor, preview, upload a vazba článek–galerie
+jsou mimo T026. P2 fix přidává pouze DB kontrakt bez seedu, nové RLS policy
+nebo závislosti. Lokální seed nemá publikované články,
 proto nad ním veřejný seznam pravdivě ukazuje prázdný stav. Produkční stav
 obsahu z tohoto seedu nevyvozujeme.
 
@@ -36,15 +46,16 @@ obsahu z tohoto seedu nevyvozujeme.
 Cílené unit, component a integration testy ověřují stránkování, bezpečné stavy,
 publikační filtry, DTO/metadata a escapování. Izolovaný T026 Playwright fixture
 ověřuje naplněný seznam, stránkování, detail, 320 px mobilní viewport,
-canonical, JSON-LD, `noindex`, 404 a sitemap bez nevalidního článku.
+canonical, JSON-LD, `noindex`, 404 a sitemap. Unit/pgTAP testy pokrývají
+shodu validačního kontraktu, směs konceptů a publikovaných článků, počty i
+hranice stránek.
 Obecný E2E test nad prázdným seedem ověřuje prázdný stav.
 
-Lokální Quality Gate: `npm run lint` PASS, `npm run typecheck` PASS,
-`npm test` 187 passed / 4 skipped, `npm run build` PASS,
-`npm run security:dependencies` 0 zranitelností,
-`npm run security:secrets` PASS, izolovaný T026 Playwright 4/4 PASS.
-`npm run format:check` na Windows checkoutu selhal na koncích řádků
-napříč 149 soubory; cílený Prettier `--end-of-line auto` prošel.
-Lokální `npm run db:start` blokuje neběžící Docker Desktop Linux engine,
-proto databázový/RLS a obecný E2E gate ověří CI PR. Stav PR CI a review
-se ověřuje na přesném HEAD před owner merge approval.
+Ověření T026-P2-FIX: `npm run lint`, `npm run typecheck`, `npm test`
+(190 passed / 4 skipped), build s CI proměnnou `SITE_URL`, security audit
+(0 zranitelností), secret scan a izolovaný T026 Playwright (4/4) prošly.
+Cílený Prettier prošel; celorepo `npm run format:check` na Windows checkoutu
+hlásí existující CRLF odchylky v nesouvisejících souborech. Lokální
+`npm run db:start` blokuje neběžící Docker Desktop Linux engine, proto pgTAP,
+DB/RLS lint/advisory a finální CI musí projít na PR přesném HEAD před owner
+merge approval.
