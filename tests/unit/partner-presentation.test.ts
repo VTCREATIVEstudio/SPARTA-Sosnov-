@@ -6,7 +6,7 @@ const tier = {
   displayOrder: 10,
   id: "11111111-1111-4111-8111-111111111111",
   name: "Partner",
-  slug: "partner",
+  slug: "hlavni-partner",
 } as const;
 
 describe("homepage partnerský adapter", () => {

@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T026 DONE; T027 Public Gallery: REVIEW — PR #30, CI PASS, čeká na vlastníka
+**Stav:** T019–T027 DONE; T028 Public Partners: REVIEW
 **Poslední kontrola:** 9. 10. 2026
 
 ## 1. Aktuální fáze
@@ -38,12 +38,15 @@
   squash-mergeováno přes PR #29 jako
   `e42f3ea9167a2e486b670c1cead2a399eb09fdae`; post-merge CI `37964481541`
   na přesném SHA skončilo **SUCCESS**. T026 je **DONE**.
-- T027 Public Gallery je **REVIEW** na PR #30 z větve `codex/t027-public-gallery`,
-  založené přímo z uvedeného merge SHA. CI `37968438889` skončilo **SUCCESS**
-  na kódu HEAD `8072852b9cba18901a3b8e40f6451639bb5c8372`; nezávislé Codex
-  review neprokázalo nálezy. Čeká na vlastníka, bez merge. Kontrakt a evidence:
+- T027 Public Gallery je **DONE**. PR #30 bylo sloučeno jako
+  `45a478974bf7a40a973a4a5a489ab2bde20e870c`; post-merge CI `37978406545`
+  nad přesným merge SHA skončilo **SUCCESS**. Kontrakt a evidence:
   `docs/T027_PUBLIC_GALLERY.md`. Bez DB/RLS změn, CMS, uploadu, vazby článek–galerie
   a lightboxu.
+- T028 Public Partners čeká na PR review ve větvi `codex/t028-public-partners` založené
+  přímo z merge SHA T027. Rozsah: `/partneri` nad existující DB/RLS vrstvou,
+  schválené identity a SVG, navigace, SEO a cílené testy. Evidence:
+  `docs/T028_PUBLIC_PARTNERS.md`. Bez merge a deploymentu.
 - CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se

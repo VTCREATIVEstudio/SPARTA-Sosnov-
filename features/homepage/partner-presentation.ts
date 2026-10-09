@@ -12,8 +12,12 @@ export type HomepagePartnerPresentation = Readonly<{
   name: string;
   slug: string;
   tierName: string;
+  tierDisplayOrder: number;
+  tierSlug: string;
   websiteUrl: string | null;
 }>;
+
+const APPROVED_TIER_SLUGS = new Set(["hlavni-partner", "oficialni-partner"]);
 
 const APPROVED_PARTNER_ASSETS: Readonly<Record<string, ApprovedPartnerAsset>> = {
   "avej-vending": {
@@ -36,7 +40,7 @@ export function getHomepagePartnerPresentations(
   return partners.flatMap((partner) => {
     const approvedAsset = APPROVED_PARTNER_ASSETS[partner.slug];
 
-    if (!approvedAsset) {
+    if (!approvedAsset || !APPROVED_TIER_SLUGS.has(partner.tier.slug)) {
       return [];
     }
 
@@ -48,6 +52,8 @@ export function getHomepagePartnerPresentations(
         name: partner.name,
         slug: partner.slug,
         tierName: partner.tier.name,
+        tierDisplayOrder: partner.tier.displayOrder,
+        tierSlug: partner.tier.slug,
         websiteUrl: approvedAsset.websiteUrl,
       },
     ];
