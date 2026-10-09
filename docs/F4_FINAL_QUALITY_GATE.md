@@ -76,8 +76,12 @@ RLS se nemění. Veřejné RPC `get_public_matches` tyto tabulky nečte.
 granty, přímé zamítnuté čtení a pozitivní SQL joiny pro novinky, galerii,
 partnery, homepage a kontakt. Rozšířená PostgREST integrace ověřuje skutečné
 public repository dotazy, embedy, sitemap a zamítnutí interních sloupců; CI
-ji spouští až po startu lokálního Supabase. Stav F4-01 zůstává **P1 / otevřený**
-do úspěšného CI na přesném novém HEAD a bezpečného zavedení migrace. F4-02
+ji spouští až po startu lokálního Supabase. CI / verify
+[37993410256](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/37993410256)
+skončilo **SUCCESS** na přesném PR HEAD
+`009fd457f3b5719d29f4b7020a88a8185b513c2e`, včetně PostgREST, DB/RLS
+a všech veřejných E2E kroků. F4-01 zůstává **P1 / otevřený** do bezpečného
+zavedení migrace na vzdáleném projektu. F4-02
 zůstává **P1 / BLOCKED** do doložené oprávněné read-only kontroly vzdáleného
 Supabase, obsahu, Storage a produkčních předpokladů. T029/F4 proto nadále
 zůstává **BLOCKED**; žádná produkční migrace ani deployment neproběhly.
@@ -89,4 +93,58 @@ Supabase; Docker daemon není dostupný, takže lokální DB/pgTAP ani PostgREST
 výsledek netvrdíme. Nezávislé read-only review změn nenašlo P0/P1 chybu.
 Integrační testy detailů s neexistujícími slugy ověřují syntaxi a oprávnění
 embed dotazů, nikoli tvar neprázdných záznamů; existující E2E fixtures kryjí
-aplikační převod publikovaných dat. Přesný CI běh a HEAD doloží PR #32.
+aplikační převod publikovaných dat.
+
+## T029-F2 — vzdálená read-only verifikace
+
+Kontrola 9. 10. 2026 nad PR HEAD `009fd457f3b5719d29f4b7020a88a8185b513c2e`.
+Aktuální CLI 2.118.0 je přihlášeno: `supabase projects list --output-format json`
+skončilo 0 a vrátilo dva dostupné projekty, ale **ne** cílový projekt
+`gugowshjjaooxfpagmje`. Lokální link ukazuje na cílový ref. Jediný aktuální
+read-only pokus `supabase migration list --linked --log-level error` skončil
+`DbConfigLoginRoleStatusError` / **403** „Your account does not have the
+necessary privileges“. Po 403 nebyl zkoušen jiný účet, token ani přístupová
+cesta do databáze.
+
+| Oblast | Stav a přesný rozsah evidence |
+| --- | --- |
+| Přístup k projektu | **BLOCKED** — cílový ref není v projektech dostupných aktuálnímu CLI účtu; linked migrace vrací 403. |
+| Historie migrací a schéma | **UNKNOWN vzdáleně** — lokálně je 12 migračních souborů; F4 grantová migrace je poslední. CI ověřilo aplikaci na čerstvé lokální DB, nikoli shodu vzdálených 11 předchozích migrací, drift nebo kompatibilitu živého schématu. |
+| `anon` Data API, RLS a veřejná RPC | **UNKNOWN vzdáleně** — efektivní granty, RLS politiky a RPC jsou doložené jen v lokálním CI. Produkční anonymní odpovědi ani negativní přímý SELECT nebyly dostupné. |
+| Storage | **UNKNOWN vzdáleně** — lokální CI Storage smoke prošel; výčet živých `club-public` objektů, jejich čitelnost a soulad s publikovanými médii nebyly ověřeny. Soukromý `club-originals` nebyl čten. |
+| Publikovaný obsah | **UNKNOWN vzdáleně** — počty publikovaných novinek, galerií, partnerů, týmů/hráčů, zápasů a nastavení ani dostupnost obrázků nebyly zjištěny. |
+| Produkční env a doména | **UNKNOWN** — v tomto procesu nejsou produkční proměnné a lokální `.env.local`, `.env.production`, `.env.production.local` neexistují; GitHub Actions vrací prázdné seznamy repository-level variables/secrets a GitHub deployments. To nedokazuje stav externího hostingu. `.env.example` obsahuje pouze lokální/ukázkové hodnoty; schválená produkční HTTPS doména není v repozitáři doložena. |
+
+**Minimální krok vlastníka:** u cílového projektu přidělit účtu používanému
+pro audit projektově omezenou roli **Read-Only**, pokud ji plán podporuje,
+a potvrdit viditelnost projektu. [Supabase Access Control](https://supabase.com/docs/guides/platform/access-control)
+uvádí tuto roli a SELECT-only SQL Editor na Team/Enterprise plánech. Pokud
+vlastník nechce zpřístupnit širší čtecí plochu této role (dokumentace uvádí
+i přístup k Edge Function secrets), plán či endpoint roli nepodporuje,
+oprávněný vlastník provede níže uvedený
+read-only checklist a předá pouze redigovaný výsledek bez tajných hodnot a
+soukromého obsahu. Není potřeba sdílet DB heslo ani service/secret key.
+
+Po obnovení oprávnění porovnat seřazené verze `supabase_migrations.schema_migrations`
+s 12 lokálními soubory; před plánovaným nasazením F4 musí být potvrzeno všech
+11 předchozích verzí a absence nečekaného driftu. Read-only SQL metadaty
+ověřit existenci sloupců/FK tří tabulek, `relrowsecurity`, relevantní
+`pg_policies`, efektivní `has_table_privilege` a `has_column_privilege` pro
+`anon` včetně zakázaných sloupců a `get_public_matches` EXECUTE. Anonymním
+publishable klíčem ověřit skutečné PostgREST public selecty/embedy i zamítnuté
+interní sloupce; veřejné Storage objekty ověřit HEAD/GET jen u publikovaných
+schválených médií. Zaznamenat pouze agregované počty publikovaného obsahu,
+nikoli soukromé řádky či cesty. U hostingu potvrdit existenci a správné cílení
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` a HTTPS
+`SITE_URL`, serverové oddělení případného `SUPABASE_SECRET_KEY`, DNS/TLS a
+canonical/sitemap doménu — bez výpisu hodnot klíčů.
+
+**Pořadí pro pozdější schválené nasazení:** nejprve dokončit výše uvedený
+read-only baseline a ověřit migrace/obsah/env/doménu; pak samostatně schválit
+produkční změnu. Grantovou migraci aplikovat až po shodě historie a schématu,
+v její transakci nechat proběhnout fail-closed kontrolu efektivních práv.
+Následně před aplikací webu opakovat negativní anon Data API dotazy a pozitivní
+PostgREST/Storage kontrakty, poté smoke všech veřejných tras včetně novinek,
+galerie, partnerů, homepage a kontaktu. Při selhání zastavit rollout a opravit
+jen konkrétní chybějící veřejný sloupec; nevracet plošný tabulkový SELECT.
+Tento záznam nic z uvedeného na produkci neprovedl. **F4-02 a T029: BLOCKED.**

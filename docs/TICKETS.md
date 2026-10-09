@@ -81,6 +81,15 @@ F4-01 zůstává P1 do ověřeného CI a bezpečného
 zavedení migrace; F4-02 zůstává P1/BLOCKED bez oprávněného read-only auditu
 vzdáleného Supabase. Stav T029 se nemění.
 
+T029-F2: aktuální CLI účet cílový Supabase projekt nevidí a read-only
+`supabase migration list --linked` končí 403. Produkční migrace, schéma,
+efektivní anon granty/RLS, Storage, obsah, env a doména proto zůstávají
+**UNKNOWN/BLOCKED** podle matice v `docs/F4_FINAL_QUALITY_GATE.md`.
+Vlastník musí umožnit projektově omezený read-only audit nebo dodat redigovanou
+SELECT-only evidenci; bez ní se rozhodnutí T029/F4 nemění. PR #32 CI
+`37993410256` na HEAD `009fd457f3b5719d29f4b7020a88a8185b513c2e`
+prošlo jen proti lokální CI databázi.
+
 T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
 `46b804dc2338323de23a638e92456b312b1bb417`. CI pro finální PR HEAD
 `a059d69d9e732f4057f4ec0b8e2fca5a0c46d85a` (run `36515125994`) i post-merge
