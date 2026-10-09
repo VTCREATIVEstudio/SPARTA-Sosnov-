@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T025 DONE; T025 review follow-up je v PR #28, T026 zatím nezahájeno
-**Poslední kontrola:** 8. 10. 2026
+**Stav:** T019–T024 DONE; T025 follow-up je v otevřeném PR #28, T026 zatím nezahájeno
+**Poslední kontrola:** 9. 10. 2026
 
 ## 1. Aktuální fáze
 
@@ -22,8 +22,8 @@
   a T024 veřejné zápasové stránky jsou dokončené a součástí `main`. T024 prošlo
   finálním PR CI i post-merge CI; schválené T018 a T024 databázové změny jsou
   vzdáleně nasazené a ověřené.
-- Pokračujeme dokončením F4 **Public MVP**. T025 `/tabulka` a `/statistiky` je
-  **DONE** a součástí `main`; PR #27 byl squash-mergeován jako
+- Pokračujeme dokončením F4 **Public MVP**. Implementace T025 `/tabulka` a
+  `/statistiky` je součástí `main`; PR #27 byl squash-mergeován jako
   `46b804dc2338323de23a638e92456b312b1bb417` a post-merge CI / verify run
   `36516121006` nad přesným SHA skončil **SUCCESS**. CMS/admin, upload UI,
   kontaktní formulář a analytika zůstávají odloženy až po public MVP launchi.
@@ -464,8 +464,8 @@ T023 je `DONE`. Podrobnosti jsou v `docs/T023_PUBLIC_PLAYERS.md`.
 - CI PR #28 zachytilo nové high/critical produkční dependency advisories. PR #28
   obsahuje patch aktualizace existujících závislostí; detail je v
   `docs/DEPENDENCY_DECISIONS.md`.
-- T025 je **DONE**. Detail a čtyři vyřešené P2 jsou v
-  `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`. T026 zde není zahájeno ani se
-  nezahajuje, dokud nebude uzavřen T025 follow-up.
+- T025 zatím není **DONE**: follow-up PR #28 zůstává otevřený a čeká na
+  schválení vlastníka. Detail a čtyři původní vyřešené P2 jsou v
+  `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`. T026 zde není zahájeno.
 - Cíl tvoří `/tabulka` z veřejných `standing_entries` a `/statistiky` s
   pravdivým prázdným stavem bez schváleného autoritativního modelu.

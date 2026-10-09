@@ -461,10 +461,128 @@ describe("data-access integration contracts", () => {
     await expect(getFirstVisiblePublicStandingEditionId([editionA, editionB])).resolves.toBe(
       editionA,
     );
-    expect(from).toHaveBeenCalledTimes(1);
+    expect(from).toHaveBeenCalledTimes(2);
     expect(preferredEditionQuery.eq).toHaveBeenCalledWith("competition_edition_id", editionA);
     expect(preferredEditionQuery.limit).toHaveBeenCalledWith(1);
-    expect(laterEditionQuery.limit).not.toHaveBeenCalled();
+    expect(laterEditionQuery.limit).toHaveBeenCalledWith(1);
+  });
+
+  it("starts all 100 bounded edition reads before awaiting responses and keeps input order", async () => {
+    const editions = Array.from(
+      { length: 100 },
+      (_, index) => `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+    );
+    const complete: Array<(response: QueryResponse) => void> = [];
+    const queries = editions.map(() => {
+      const query = createQueryBuilder({ data: [], error: null });
+      query.limit.mockImplementation(
+        () => new Promise<QueryResponse>((resolve) => complete.push(resolve)),
+      );
+      return query;
+    });
+    const from = vi.fn().mockImplementation(() => queries[from.mock.calls.length - 1]);
+    clientMocks.createPublicClient.mockReturnValue({ from });
+
+    const { getFirstVisiblePublicStandingEditionId } = await import("@/data-access/standings");
+    const selection = getFirstVisiblePublicStandingEditionId(editions);
+    expect(from).toHaveBeenCalledTimes(100);
+    expect(complete).toHaveLength(100);
+
+    const visibleRow = (editionId: string) => ({
+      competition_edition_id: editionId,
+      team_season: null,
+      opponent: { id: "88888888-8888-4888-8888-888888888888" },
+    });
+    for (let index = 99; index >= 0; index -= 1) {
+      complete[index]({
+        data: index === 1 || index === 99 ? [visibleRow(editions[index])] : [],
+        error: null,
+      });
+    }
+    await expect(selection).resolves.toBe(editions[1]);
+    for (let index = 0; index < 100; index += 1) {
+      expect(queries[index].eq).toHaveBeenCalledWith("competition_edition_id", editions[index]);
+      expect(queries[index].eq).toHaveBeenCalledWith("is_public", true);
+      expect(queries[index].limit).toHaveBeenCalledExactlyOnceWith(1);
+    }
+  });
+
+  it("keeps an earlier populated edition even when later editions collectively exceed 1,000 rows", async () => {
+    const preferredId = "66666666-6666-4666-8666-666666666666";
+    const laterId = "77777777-7777-4777-8777-777777777777";
+    const preferredQuery = createQueryBuilder({
+      data: [
+        {
+          competition_edition_id: preferredId,
+          team_season: null,
+          opponent: { id: "88888888-8888-4888-8888-888888888888" },
+        },
+      ],
+      error: null,
+    });
+    const laterRows = Array.from({ length: 1001 }, () => ({
+      competition_edition_id: laterId,
+      team_season: null,
+      opponent: { id: "99999999-9999-4999-8999-999999999999" },
+    }));
+    const laterQuery = createQueryBuilder({ data: [], error: null });
+    laterQuery.limit.mockImplementation((count: number) =>
+      Promise.resolve({ data: laterRows.slice(0, count), error: null }),
+    );
+    const from = vi.fn().mockReturnValueOnce(preferredQuery).mockReturnValueOnce(laterQuery);
+    clientMocks.createPublicClient.mockReturnValue({ from });
+
+    const { getFirstVisiblePublicStandingEditionId } = await import("@/data-access/standings");
+    await expect(getFirstVisiblePublicStandingEditionId([preferredId, laterId])).resolves.toBe(
+      preferredId,
+    );
+    expect(from).toHaveBeenCalledTimes(2);
+    expect(preferredQuery.limit).toHaveBeenCalledExactlyOnceWith(1);
+    expect(laterQuery.limit).toHaveBeenCalledExactlyOnceWith(1);
+    expect(preferredQuery.in).not.toHaveBeenCalled();
+    expect(laterQuery.in).not.toHaveBeenCalled();
+  });
+
+  it("returns null for empty or hidden editions and rejects failed or malformed reads", async () => {
+    const editionA = "66666666-6666-4666-8666-666666666666";
+    const editionB = "77777777-7777-4777-8777-777777777777";
+    const emptyQuery = createQueryBuilder({ data: [], error: null });
+    const hiddenQuery = createQueryBuilder({
+      data: [{ competition_edition_id: editionB, team_season: null, opponent: null }],
+      error: null,
+    });
+    const from = vi.fn().mockReturnValueOnce(emptyQuery).mockReturnValueOnce(hiddenQuery);
+    clientMocks.createPublicClient.mockReturnValue({ from });
+
+    const { getFirstVisiblePublicStandingEditionId } = await import("@/data-access/standings");
+    await expect(getFirstVisiblePublicStandingEditionId([editionA, editionB])).resolves.toBeNull();
+    expect(from).toHaveBeenCalledTimes(2);
+
+    const errorQuery = createQueryBuilder({
+      data: null,
+      error: { code: "42501", message: "private database detail" },
+    });
+    clientMocks.createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(errorQuery) });
+    await expect(getFirstVisiblePublicStandingEditionId([editionA])).rejects.toMatchObject({
+      code: "DATA_ACCESS_FAILED",
+      message: "Data se nepodařilo načíst.",
+    });
+
+    const malformedQuery = createQueryBuilder({
+      data: [{ competition_edition_id: editionA }],
+      error: null,
+    });
+    clientMocks.createPublicClient.mockReturnValue({
+      from: vi.fn().mockReturnValue(malformedQuery),
+    });
+    await expect(getFirstVisiblePublicStandingEditionId([editionA])).rejects.toMatchObject({
+      code: "INVALID_DATA",
+    });
+    await expect(
+      getFirstVisiblePublicStandingEditionId(Array(101).fill(editionA)),
+    ).rejects.toMatchObject({
+      code: "INVALID_INPUT",
+    });
   });
 
   it("převede databázovou chybu na bezpečnou aplikační chybu", async () => {
