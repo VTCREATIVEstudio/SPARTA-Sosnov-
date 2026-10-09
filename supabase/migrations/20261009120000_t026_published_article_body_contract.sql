@@ -88,7 +88,7 @@ begin
   if body is null or jsonb_typeof(body) is distinct from 'object' then
     return false;
   end if;
-  if jsonb_object_length(body) <> 2 then
+  if (select count(*) from jsonb_object_keys(body)) <> 2 then
     return false;
   end if;
   if not (body ? 'version') or not (body ? 'blocks') then
@@ -109,7 +109,7 @@ begin
     block_type := block->>'type';
 
     if block_type in ('paragraph', 'heading') then
-      if jsonb_object_length(block) <> 2 or not (block ? 'text')
+      if (select count(*) from jsonb_object_keys(block)) <> 2 or not (block ? 'text')
         or jsonb_typeof(block->'text') is distinct from 'string' then
         return false;
       end if;
@@ -119,7 +119,7 @@ begin
         return false;
       end if;
     elsif block_type = 'list' then
-      if jsonb_object_length(block) <> 2 or not (block ? 'items')
+      if (select count(*) from jsonb_object_keys(block)) <> 2 or not (block ? 'items')
         or jsonb_typeof(block->'items') is distinct from 'array' then
         return false;
       end if;
@@ -136,7 +136,7 @@ begin
         end if;
       end loop;
     elsif block_type = 'link' then
-      if jsonb_object_length(block) <> 3
+      if (select count(*) from jsonb_object_keys(block)) <> 3
         or not (block ? 'label')
         or not (block ? 'href')
         or jsonb_typeof(block->'label') is distinct from 'string'
