@@ -79,10 +79,10 @@ a PostgREST regresní testy. CI `37993410256` na HEAD
 `009fd457f3b5719d29f4b7020a88a8185b513c2e` prošlo proti čerstvé lokální DB.
 F4-01 však zůstává P1 do bezpečného zavedení migrace na vzdáleném projektu.
 
-T029-F2: vlastník read-only ověřil 11 vzdálených migrací: všechny verze mají
-14 číslic a názvy/pořadí/posledních 5 číslic odpovídají repo souborům (**PASS
-v tomto rozsahu**; plná čísla `version/name` nebyla předána). Potvrdil RLS na 7
-kontrolovaných tabulkách, anon počty a Storage konfiguraci s nulou objektů.
+T029-F2: read-only produkční audit potvrdil přesnou shodu 11/11 verzí a názvů
+migrací (**PASS v tomto rozsahu**), RLS na kontrolovaných tabulkách, anon počty
+a Storage konfiguraci s nulou objektů. Potvrdil také existenci všech 12
+chráněných sloupců a pět validních FK; v `public` nejsou žádné views.
 `has_column_privilege` je true pro všech 12 interních sloupců z F4-01 migrace;
 údaj 10 byl neúplný audit. F4-01 zůstává P1 a migrace není nasazena. Schéma/
 drift, úplné granty, obsahová připravenost, veřejné objekty, produkční env,
@@ -91,6 +91,17 @@ detail a další krok jsou v `docs/F4_FINAL_QUALITY_GATE.md`. T029 zůstává BL
 Runbook pro bezpečné budoucí nasazení F4-01, read-only SQL a recovery je
 `docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md`; jeho příprava nemění BLOCKED stav ani
 neznamená produkční schválení.
+
+T029-F4-02: audit `public.get_public_matches` zjistil veřejné `SECURITY
+DEFINER` volání jako `anon` s `items: []`, `total: 0`. Repo migrace T024
+odpovídá popsaným bezpečnostním vlastnostem: prázdný `search_path`, explicitní
+výběr, pevný `m.is_public`, limit 1–100 a `EXECUTE` pouze pro `anon`. Parametry
+repo funkce neumožňují změnit filtr ani vybírat sloupce. Přímá RPC odpověď ale obsahuje i
+UUID a `club_side`; audit neprokázal přístup k neveřejným řádkům. pgTAP neověřuje
+přesnou úplnou sadu JSON klíčů, proto je zaznamenáno regresní riziko F4-06/P2.
+Přesné produkční SQL tělo nebylo přiloženo a prázdná produkční odpověď
+neověřuje neprázdný payload. F4-01, F4-02 a T029 zůstávají BLOCKED. Podrobnosti
+a další krok jsou v `docs/F4_FINAL_QUALITY_GATE.md`.
 
 T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
 `46b804dc2338323de23a638e92456b312b1bb417`. CI pro finální PR HEAD
