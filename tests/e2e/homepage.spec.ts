@@ -32,6 +32,7 @@ test("renders the public homepage with verified empty states and partners", asyn
     new Set([
       "/",
       "/klub",
+      "/galerie",
       "/kontakt",
       "/statistiky",
       "/tabulka",
