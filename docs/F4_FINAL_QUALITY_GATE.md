@@ -1,8 +1,10 @@
 # F4 Final Quality Gate — veřejné MVP
 
-**Ticket:** T029 · **stav:** BLOCKED · **audit:** 9. 10. 2026  
-**Baseline:** `origin/main` = `3cfe94b9d99d3509cf93ea7b510ce2948c715e3c`; čistý strom před založením `codex/f4-final-quality-gate`.  
-**T028:** PR #31, merge SHA shodné s baseline, post-merge CI / verify [37981876443](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/37981876443) **SUCCESS** na přesném SHA.  
+**Ticket:** T029 · **stav:** BLOCKED · **audit:** 9. 10. 2026
+
+**Baseline:** `origin/main` = `3cfe94b9d99d3509cf93ea7b510ce2948c715e3c`; čistý strom před založením `codex/f4-final-quality-gate`.
+
+**T028:** PR #31, merge SHA shodné s baseline, post-merge CI / verify [37981876443](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/37981876443) **SUCCESS** na přesném SHA.
 **Rozhodnutí:** **BLOCKED pro přijetí F4 a předprodukční přípravu**. Jde o auditní výsledek, nikoli o schválení produkčního nasazení.
 
 ## Rozsah a evidence veřejných tras
