@@ -46,7 +46,8 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T025 | F4-G | Veřejná tabulka a statistiky | DONE |
 | T026 | F4-H | Veřejné novinky | DONE |
 | T027 | F4-I | Veřejné galerie | DONE |
-| T028 | F4-J | Veřejní partneři | REVIEW |
+| T028 | F4-J | Veřejní partneři | DONE |
+| T029 | F4-QG | Final Quality Gate veřejného MVP | BLOCKED |
 
 T026 bylo přes PR #29 squash-mergeováno jako
 `e42f3ea9167a2e486b670c1cead2a399eb09fdae`; post-merge CI `37964481541`
@@ -58,9 +59,19 @@ T027 Public Gallery bylo přes PR #30 sloučeno jako
 nad přesným merge SHA skončilo **SUCCESS**; T027 je **DONE**. Detail:
 `docs/T027_PUBLIC_GALLERY.md`.
 
-T028 Public Partners je připravené k review ve větvi `codex/t028-public-partners` z
-aktuálního `origin/main` `45a478974bf7a40a973a4a5a489ab2bde20e870c`.
+T028 Public Partners bylo přes PR #31 squash-mergeováno jako
+`3cfe94b9d99d3509cf93ea7b510ce2948c715e3c`; post-merge CI / verify
+`37981876443` na přesném merge SHA skončilo **SUCCESS**. T028 je **DONE**.
 Kontrakt a acceptance evidence: `docs/T028_PUBLIC_PARTNERS.md`.
+
+T029 má cíl provést závěrečný audit všech veřejných tras a vydat doložené
+READY/BLOCKED rozhodnutí pro předprodukční přípravu. Rozsah zahrnuje data,
+bezpečnost, funkčnost, SEO, přístupnost, responzivitu, regresní kontroly a
+read-only kontrolu produkčních předpokladů; mimo rozsah jsou nové funkce,
+produkční migrace, deployment a merge bez schválení vlastníka. Acceptance:
+`docs/F4_FINAL_QUALITY_GATE.md` s klasifikací nálezů, přesným CI HEAD a
+nezávislým review. Stav **BLOCKED** vyjadřuje nálezy a chybějící vzdálenou
+evidenci; nejde o schválení launch ani merge.
 
 T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
 `46b804dc2338323de23a638e92456b312b1bb417`. CI pro finální PR HEAD

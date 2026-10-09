@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T027 DONE; T028 Public Partners: REVIEW
+**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED
 **Poslední kontrola:** 9. 10. 2026
 
 ## 1. Aktuální fáze
@@ -43,10 +43,12 @@
   nad přesným merge SHA skončilo **SUCCESS**. Kontrakt a evidence:
   `docs/T027_PUBLIC_GALLERY.md`. Bez DB/RLS změn, CMS, uploadu, vazby článek–galerie
   a lightboxu.
-- T028 Public Partners čeká na PR review ve větvi `codex/t028-public-partners` založené
-  přímo z merge SHA T027. Rozsah: `/partneri` nad existující DB/RLS vrstvou,
-  schválené identity a SVG, navigace, SEO a cílené testy. Evidence:
-  `docs/T028_PUBLIC_PARTNERS.md`. Bez merge a deploymentu.
+- T028 Public Partners je **DONE**. PR #31 bylo squash-mergeováno jako
+  `3cfe94b9d99d3509cf93ea7b510ce2948c715e3c`; post-merge CI
+  `37981876443` na přesném SHA skončilo **SUCCESS**. Evidence:
+  `docs/T028_PUBLIC_PARTNERS.md`. Produkční deployment neproběhl.
+- T029 F4 Final Quality Gate je **BLOCKED**; nálezy, rozsah lokálních/CI kontrol
+  a neověřené produkční předpoklady uvádí `docs/F4_FINAL_QUALITY_GATE.md`.
 - CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se
