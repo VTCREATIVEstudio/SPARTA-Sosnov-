@@ -57,5 +57,8 @@ Ověření T026-P2-FIX: `npm run lint`, `npm run typecheck`, `npm test`
 Cílený Prettier prošel; celorepo `npm run format:check` na Windows checkoutu
 hlásí existující CRLF odchylky v nesouvisejících souborech. Lokální
 `npm run db:start` blokuje neběžící Docker Desktop Linux engine, proto pgTAP,
-DB/RLS lint/advisory a finální CI musí projít na PR přesném HEAD před owner
-merge approval.
+DB/RLS lint/advisory byly ověřeny v PR CI runu `37957770595` na přesném SHA
+`32e80bebacd900e356e396c2d366b693b51a3b80`: **PASS**, včetně nového 29-testového
+pgTAP souboru. Nezávislé review nebylo možné dokončit, protože Codex review
+služba odmítla další review kvůli limitu využití; owner review/merge approval
+zůstává otevřené.

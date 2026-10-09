@@ -136,8 +136,9 @@ a výslovném souhlasu vlastníka dokončeno přes PR #23.
   dokončení není odloženo za F5 CMS foundation. Veřejné novinky musí respektovat
   bezpečný obsahový workflow, server-side authorization/capability guard a
   schválený renderer strukturovaného obsahu. P2 fix pro PR #29 přidává
-  DB `CHECK` pro publikované tělo podle `parseClubBody`; přesný CI a nové review
-  zůstávají podmínkou před owner merge approval.
+  DB `CHECK` pro publikované tělo podle `parseClubBody`; CI pro přesný HEAD
+  `32e80bebacd900e356e396c2d366b693b51a3b80` je PASS. Nezávislé review a owner
+  merge approval zůstávají otevřené.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se
   nepřidává; budoucí T026 smí využít pouze existující vazby článku na tým a
   zápas. Galerie–článek je odložena jako budoucí rozšíření.
