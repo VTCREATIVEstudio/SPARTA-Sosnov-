@@ -35,9 +35,12 @@ typy bloků a přesná povolená pole, délkové limity textů a bezpečné odka
 renderer. Délky se měří v Unicode code points. Anonym nemá právo zápisu.
 Existující RLS pro autentizované zápisy vyžaduje `content.manage`; T026
 nepřidává žádnou serverovou mutaci, která by měnila publikační workflow nebo
-obcházela capability guard. CMS/editor, preview, upload a vazba článek–galerie
-jsou mimo T026. P2 fix přidává pouze DB kontrakt bez seedu, nové RLS policy
-nebo závislosti. Lokální seed nemá publikované články,
+obcházela capability guard. Deaktivace kategorie nemaže veřejný článek: RLS
+zpřístupní její řádek anonymovi jen po dobu, kdy je přiřazen k publikovanému
+článku s dosaženým `published_at`. Tím zůstává `article_categories!inner`
+konzistentní v seznamu, detailu, počtech i sitemap; nepoužívané neaktivní
+kategorie zůstávají skryté. CMS/editor, preview, upload a vazba článek–galerie
+jsou mimo T026. Lokální seed nemá publikované články,
 proto nad ním veřejný seznam pravdivě ukazuje prázdný stav. Produkční stav
 obsahu z tohoto seedu nevyvozujeme.
 
@@ -57,8 +60,8 @@ Ověření T026-P2-FIX: `npm run lint`, `npm run typecheck`, `npm test`
 Cílený Prettier prošel; celorepo `npm run format:check` na Windows checkoutu
 hlásí existující CRLF odchylky v nesouvisejících souborech. Lokální
 `npm run db:start` blokuje neběžící Docker Desktop Linux engine, proto pgTAP,
-DB/RLS lint/advisory byly ověřeny v PR CI runu `37957770595` na přesném SHA
-`32e80bebacd900e356e396c2d366b693b51a3b80`: **PASS**, včetně nového 29-testového
-pgTAP souboru. Nezávislé review nebylo možné dokončit, protože Codex review
-služba odmítla další review kvůli limitu využití; owner review/merge approval
-zůstává otevřené.
+DB/RLS lint/advisory byly ověřeny v PR CI runu `37958779445` na přesném SHA
+`527db940d87d758a2cd9d7eeca46ede19ece6649`: **PASS**, včetně DB/RLS testů a
+T026 E2E. P1 `jsonb_object_length` je opraveno použitím `jsonb_object_keys`.
+P2 closeout přidává cílený pgTAP test pro deaktivovanou kategorii a novou RLS
+migraci; CI a nové review této změny čekají.

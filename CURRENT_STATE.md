@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T025 DONE; T026 Public News / PR #29 P2 fix má CI PASS, čeká na nezávislé review
+**Stav:** T019–T025 DONE; T026 Public News / PR #29 řeší P2 RLS review a čeká na CI a nové review
 **Poslední kontrola:** 9. 10. 2026
 
 ## 1. Aktuální fáze
@@ -44,7 +44,9 @@
   tělo. Migrace před změnou vypočte konfliktní publikované řádky a bez oprav
   zastaví běh s počtem. CI `37957770595` pro SHA
   `32e80bebacd900e356e396c2d366b693b51a3b80` je **PASS**. Nové nezávislé review
-  je blokované limitem Codex review služby; vlastník review stále čeká.
+  bylo blokované limitem Codex review služby; nyní se vypořádává P2 RLS nález,
+  který zachovává veřejné články po deaktivaci jejich kategorií. Aktuální změna
+  čeká na CI a nové nezávislé review.
 - CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se

@@ -44,7 +44,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T023 | F4-E | Veřejné hráčské stránky | DONE |
 | T024 | F4-F | Veřejné zápasové stránky | DONE |
 | T025 | F4-G | Veřejná tabulka a statistiky | DONE |
-| T026 | F4-H | Veřejné novinky | REVIEW — P2 body-contract fix |
+| T026 | F4-H | Veřejné novinky | REVIEW — P2 RLS closeout |
 
 T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
 `46b804dc2338323de23a638e92456b312b1bb417`. CI pro finální PR HEAD
