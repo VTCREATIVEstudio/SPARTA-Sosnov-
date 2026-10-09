@@ -44,7 +44,7 @@ ale není nasazena; vzdálené ověření F4-02 je částečné a blokované.
 | ID | Priorita | Příčina a dopad | Minimální další krok |
 | --- | --- | --- | --- |
 | F4-01 | P1 | Vlastník potvrdil `has_column_privilege('anon', ..., 'SELECT') = true` pro všech 12 interních sloupců kontrolovaných F4-01 migrací. Migrace není nasazena, takže produkční riziko trvá. | Požadovat samostatné schválení migrace; po jejím pozdějším nasazení ověřit negativní anon a pozitivní public dotazy. V tomto PR se produkční změna nedělá. |
-| F4-02 | P1 | Předaná evidence potvrzuje migrace 11/11, `public`: 31 tabulek / 288 sloupců / 213 constraints / 142 policies / 6 funkcí, RLS 31/31 a zákaz anon tabulkových zápisů 31/31; také čtení 16/16 `articles`, 14/14 `media_assets`, 13/13 `site_settings`, efektivní anon SELECT 12/12 interních sloupců F4-01 a pět validních FK. Skutečný drift zůstává UNKNOWN: produkční a lokální katalogové snapshoty nebyly nezávisle porovnány. Neprázdný obsah a hosting/env/doména zůstávají neověřené nebo nepřipravené. CLI účet Codexu nemá přístup (403). | Spustit postup ve `docs/T029_F4_02_SCHEMA_DRIFT_AUDIT.md`, doplnit zbývající živou RPC/grant evidenci, veřejná obsahová data a po zřízení hostingu ověřit env, doménu a objekty. F4-02 není PASS jako celek. |
+| F4-02 | P1 | Produkční katalog byl nezávisle porovnán s čistou 11-migrační baseline; není zjištěn neobjasněný schema drift. Jediný surový rozdíl je zabezpečený a migrací očekávaný hostovaný helper `rls_auto_enable()`. RPC tělo, `search_path` a ACL odpovídají baseline. Produkce nadále poskytuje anon `SELECT` na 12/12 interních sloupcích F4-01. Neprázdný obsah, hosting/env/doména zůstávají neověřené nebo nepřipravené; linked CLI stále vrací 403. | Po samostatném schválení F4-01 později ověřit postflight grantů; získat schválená veřejná data/objekty a po zřízení hostingu ověřit env, doménu a objekty. F4-02 není PASS jako celek. |
 | F4-03 | P3 | Detailní zápasy chybějí v sitemap podle vědomého T024 omezení (`docs/T024_PUBLIC_MATCHES.md`); vyhledávač je musí objevit přes odkazy. | Samostatný bounded slug-only kontrakt, pokud se SEO rozsah rozšíří. |
 | F4-04 | P3 | Schválený galerijní fallback vrací prázdný `alt`, pokud oba zdroje textu chybí; bez ověření skutečných fotografií nelze potvrdit obsahovou přístupnost. Není to nová implementační regrese. | Při schvalování skutečného obsahu zkontrolovat významové alt texty u všech publikovaných fotografií. |
 | F4-05 | P3 | Windows checkout s CRLF způsobuje lokální selhání výchozího Prettier checku; čistý Linux CI na baseline prošel. | Zachovat cílený check změněných souborů; případnou normalizaci konců řádků řešit samostatně. |
@@ -104,35 +104,35 @@ Obsahuje read-only preflight/postflight SQL, stop conditions, evidenci SQL
 Editoru a migration history i bezpečný recovery postup. Je to pouze příprava;
 produkční SQL nebylo spuštěno a F4-01, F4-02 i T029 zůstávají BLOCKED.
 
-Záznam aktualizován 10. 10. 2026 podle předaných read-only výsledků produkčního
-auditu Supabase. Výsledky níže jsou předané auditní důkazy, nikoli nezávisle
-reprodukované přístupem Codex CLI. Přístup CLI zůstává
-omezený: projekt `gugowshjjaooxfpagmje` není v seznamu přístupných projektů a
-`supabase migration list --linked` vrací 403.
+Záznam aktualizován 10. 10. 2026. Přístup Codex CLI k linked projektu zůstává
+omezený (`supabase migration list --linked` vrací 403), ale úplný produkční
+katalogový JSON byl v tomto úkolu získán read-only Supabase konektorem a
+nezávisle porovnán s oddělenými lokálními databázemi. Žádný produkční zápis,
+migrace, merge ani deployment nebyly provedeny.
 
 | Oblast | Stav | Ověřený rozsah / mez evidence |
 | --- | --- | --- |
-| Historie migrací | **PASS v uvedeném rozsahu** | Předaný read-only audit potvrdil přesnou shodu všech 11/11 vzdálených verzí a názvů s repozitářem. Repo verze jsou `20260831160000`, `20260831161000`, `20260831162000`, `20260831163000`, `20260831164000`, `20260831165000`, `20260906190035`, `20260928125841`, `20260928153205`, `20261009120000`, `20261009140000`. Výstup nebyl nezávisle reprodukován přes CLI; F4 migrace `20261009210000` není nasazena. |
-| RLS | **ČÁSTEČNÍ PASS** | RLS zapnuto na 7 kontrolovaných veřejných tabulkách dle vlastníka. Názvy 7 tabulek, všechny politiky a zbylé veřejné tabulky nejsou v dodaném výstupu uvedeny; úplné RLS pokrytí je **UNKNOWN**. |
-| Anon Data API a RPC | **ČÁSTEČNÍ PASS / RIZIKO** | Anon pozorované počty zůstávají 36 hráčů, 1 tým, 3 partneři a 2 kategorie partnerů; zápasy, články a galerie mají 0 řádků. Všech 12 chráněných sloupců existuje a efektivní anon `SELECT` na nich zůstává. `get_public_matches` je anon volatelné, v produkci v read-only transakci vrátilo `items: []`, `total: 0`; detail je v T029-F4-02 níže. |
+| Historie migrací | **PASS v uvedeném rozsahu** | Read-only Supabase connector potvrdil přesnou shodu všech 11/11 vzdálených verzí a názvů s `main`; F4 migrace `20261009210000` v produkci není. Linked CLI stále vrací 403. |
+| RLS | **PASS pro katalogový rozsah** | Úplný snapshot obsahuje 31/31 tabulek s RLS a 142 produkčních policies; katalogové definice odpovídají 11-migrační baseline. |
+| Anon Data API a RPC | **PASS katalog / RIZIKO přístupu** | Efektivní anon tabulkové zápisy jsou zakázány 31/31; veřejné čtení 16/16 `articles`, 14/14 `media_assets`, 13/13 `site_settings` a všech 12 interních F4-01 sloupců odpovídá předané produkční evidenci. Produkční `get_public_matches` tělo po normalizaci line endings, `search_path=""` a ACL odpovídají baseline; anon je volatelná role. pgTAP nyní přesně uzamyká JSON klíče `items`, `total` a 24 polí každé položky. |
 | Obsahová připravenost | **BLOCKED / UNKNOWN** | Zápasy, články a galerie jsou prázdné; oba Storage buckety mají 0 objektů. Publikační kvalita a úplnost ostatního obsahu nebyla ověřena. |
 | F4-01 interní sloupce | **RIZIKO P1 potvrzeno: 12/12** | Předaný audit potvrzuje `has_column_privilege('anon', ..., 'SELECT') = true` pro všech 12 sloupců kontrolovaných migrací. Předchozí údaj 10 vznikl neúplným auditem. Migrační seznam: `media_assets` — `original_filename,size_bytes,source_note,uploaded_by,created_at,updated_at`; `articles` — `author_profile_id,created_at,updated_at`; `site_settings` — `updated_by,created_at,updated_at`. Shoduje se s fail-closed kontrolou v migraci a pgTAP; migrace není nasazena. |
 | Storage | **ČÁSTEČNÍ PASS / UNKNOWN dostupnost** | `club-public` nastaven public, `club-originals` private; Storage RLS zapnuto, dle vlastníka anon politika pouze SELECT pro `club-public` a žádná anon zápisová politika. Oba buckety mají 0 objektů, takže čtení reálného veřejného objektu a soulad s obsahem nelze potvrdit. |
 | Hosting, env, doména | **BLOCKED / UNKNOWN** | Vlastník potvrzuje, že hosting není založen. Produkční env, DNS/TLS, canonical origin, sitemap a veřejné nasazení proto nejsou ověřitelné ani připravené. |
 
-**Zbývající read-only evidence:** předaný audit potvrzuje 11/11 verzí a názvů,
-pět validních FK a absenci views v `public`; úplný seznam kontrolovaných RLS
-tabulek, schema drift a allowlist grantů mimo níže uvedené sloupce nebyly
-předány. Výčet 12 chráněných interních sloupců v migraci odpovídá potvrzenému
-rozsahu. Bez výpisu privátních řádků nebo tajných hodnot.
+**Read-only katalogová evidence:** úplné snapshoty potvrzují 31 tabulek, 288
+sloupců, 213 constraints, 142 policies, 6 produkčních funkcí a 0 views.
+Porovnání s čistou 11-migrační baseline neodhalilo neobjasněný drift. Jedinou
+odchylkou je hostovaný `public.rls_auto_enable()` event trigger, který výslovně
+předvídá a bezpečnostně omezuje `20260831165000_harden_hosted_database.sql`.
+Pět kontrolovaných FK zůstává podle předané evidence validních. Bez výpisu
+privátních řádků nebo tajných hodnot.
 
-Aktualizovaná owner evidence doplňuje, že RLS je zapnuto na 31/31 tabulkách,
-anon tabulkové zápisy jsou zakázány na 31/31 a `public` má 31 tabulek, 288
-sloupců, 213 constraints, 142 policies a 6 funkcí. Předchozí caveat o rozsahu
-RLS se tím zužuje na chybějící nezávislý katalogový snapshot a úplné granty.
-Postup reprodukce je v
-[`T029_F4_02_SCHEMA_DRIFT_AUDIT.md`](T029_F4_02_SCHEMA_DRIFT_AUDIT.md);
-skutečný drift zůstává **UNKNOWN** do porovnání snapshotů.
+Úplné katalogové porovnání a výsledky kandidátní F4-01 delta jsou zaznamenány v
+[`T029_F4_02_SCHEMA_DRIFT_AUDIT.md`](T029_F4_02_SCHEMA_DRIFT_AUDIT.md). F4-02
+zůstává **BLOCKED** kvůli potvrzeným 12/12 interním anon SELECT právům, prázdným
+zápasům/článkům/galeriím a nulovým objektům ve Storage, neověřené kvalitě
+publikovaného obsahu a nezaloženému hostingu/doméně.
 
 Obsahová data nyní dokazují jen to, že anon může přečíst uvedené počty; prázdné
 zápasy/novinky/galerie a prázdné buckety jsou známý obsahový limit, ne technický
@@ -140,9 +140,10 @@ PASS. Hosting není založen, takže `NEXT_PUBLIC_SUPABASE_URL`,
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, HTTPS `SITE_URL`, DNS a produkční
 canonical/sitemap kontrola zůstávají **UNKNOWN**.
 
-**Pořadí budoucího nasazení po samostatném schválení:** ověřit úplná vzdálená
-čísla verzí, absenci driftu a živé schéma/FK; teprve pak schválit a aplikovat grantovou migraci s její
-fail-closed kontrolou. Ověřit efektivní anon práva i Storage negativně i
+**Pořadí budoucího nasazení po samostatném schválení:** před jakýmkoli
+provedením znovu potvrdit produkční projekt, plnou historii 11/11 a katalogovou
+baseline podle T029-F4-02. Teprve poté vlastník samostatně schválí grantovou
+migraci s její fail-closed kontrolou. Ověřit efektivní anon práva i Storage negativně i
 pozitivně na reálných schválených veřejných objektech. Před nasazením webu
 ověřit hosting/env/doménu a smoke všech tras včetně homepage, kontaktu,
 novinek, galerie a partnerů. Produkční zápis, migrace, deployment ani merge
@@ -152,9 +153,10 @@ BLOCKED; rozhodnutí T029 zůstává BLOCKED.**
 
 ## T029-F4-02 — read-only review `get_public_matches`
 
-Audit produkčního projektu `Web_SPARTA_Sosnova` byl předán jako read-only
-výsledek. Přesné SQL tělo z produkce ani jeho hash nebyly přiloženy, takže shoda
-živého těla s repozitářovou migrací níže není nezávisle reprodukovaná.
+Read-only katalogový dotaz z produkčního projektu `Web_SPARTA_Sosnova` vrátil
+úplné `prosrc` RPC i funkční metadata. Tělo se po normalizaci CRLF/CR na LF
+shoduje s repozitářovou migrací; současně sedí návratový typ `jsonb`, SQL
+`STABLE`, `SECURITY DEFINER`, `search_path=""` a ACL.
 
 Repozitářový kontrakt v migraci
 [`20260928153205_t024_match_historical_name_snapshots.sql`](../supabase/migrations/20260928153205_t024_match_historical_name_snapshots.sql)
@@ -162,10 +164,10 @@ definuje SQL `STABLE`, `SECURITY DEFINER`, prázdný `search_path`, plně
 kvalifikované tabulky, explicitní výběr sloupců, pevný filtr `m.is_public`,
 limit 1–100 a žádné dynamické SQL ani zápisové vedlejší účinky. Migrace odvolává
 `EXECUTE` od `PUBLIC`, `anon` i `authenticated` a uděluje ho pouze `anon`.
-Předaný produkční audit potvrzuje `SECURITY DEFINER`, veřejnou spustitelnost,
-explicitní výběr, filtr `m.is_public` a limit nejvýše 100; úplné živé tělo,
-`search_path` a přesná ACL nebyly předány. Úspěšné anon volání potvrzuje
-efektivní možnost anon funkci vykonat. `SECURITY DEFINER` je v T024 záměrný:
+Produkční metadata potvrzují `SECURITY DEFINER`, `search_path=""`, anon
+`EXECUTE`, zákaz pro `authenticated` a shodu ACL s 11-migrační baseline.
+Úspěšné anon volání potvrzuje efektivní možnost anon funkci vykonat.
+`SECURITY DEFINER` je v T024 záměrný:
 vrací snapshoty veřejných historických zápasů i po deaktivaci souvisejících
 entit, aniž rozšiřuje jejich přímé RLS čtení.
 
@@ -191,18 +193,18 @@ množina neověřuje tvar neprázdného výsledku.
 
 pgTAP v `supabase/tests/database/040_public_matches.test.sql` ověřuje anon
 `EXECUTE`, zákaz pro `authenticated`, vyloučení neveřejného zápasu, snapshoty,
-historické čtení a horní limit. Kontrola klíčů ověřuje čtyři snapshoty a zákaz
-několika starých aliasů, nikoli přesnou úplnou sadu JSON klíčů. CTE předává
-výsledek přes `to_jsonb(row_data)`, proto každý budoucí sloupec přidaný do CTE
-bude automaticky součástí veřejného payloadu. To je regresní riziko F4-06,
-nikoli důkaz současného úniku neveřejného sloupce.
+historické čtení, horní limit i přesnou úplnou sadu JSON klíčů: top-level
+`items`/`total` a 24 polí položky. Kandidátní databázová sada prošla všech
+207/207 pgTAP testů. CTE předává výsledek přes `to_jsonb(row_data)`, proto každý
+budoucí sloupec přidaný do CTE automaticky rozšíří veřejný payload; přesný
+allowlist assertion nyní toto regresní riziko F4-06 zachytí.
 
 Security Advisor nález `anon_security_definer_function_executable` je očekávaný
 signál veřejně volatelné privilegované funkce; sám o sobě nedokazuje zneužití.
 V souladu s T024 a T025 je anonymní veřejné čtení záměrem. V repozitářovém
 kontraktu review nenalezlo cestu parametry k obejití `m.is_public` ani
-dynamickému SQL; bez přesného živého SQL nelze stejné tvrzení plně vztáhnout na
-produkci. Tento dílčí nález
+dynamickému SQL; živé tělo produkce se shoduje s tímto kontraktem po normalizaci
+line endings. Tento dílčí nález
 neuzavírá F4-02: 12/12 interních sloupců má stále efektivní anon `SELECT` a
 hosting, úplná grant audit evidence i obsahová připravenost zůstávají blokované.
 F4-01, F4-02 a T029 proto zůstávají **BLOCKED**.

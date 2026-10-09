@@ -11,7 +11,7 @@
 - Zachované relace PostgREST používají FK `articles.category_id`, `articles.cover_media_id`, `articles.team_id`, `articles.match_id` a `site_settings.favicon_media_id`. Média si ponechávají `id` a veřejná metadata pro cover, favicon, galerii a partnerská loga.
 - Veřejné DTO jsou allowlistová: články vybírají veřejná pole a embed kategorie/cover/team/match; nastavení vrací kontakt, SEO, sociální odkazy, featured ID a favicon; media DTO vrací ID, object path, MIME, rozměry a alt text. Interní autor, provenance, název originálu, velikost a auditní časy se do DTO nepřenášejí.
 - SQL Editor neaktualizuje automaticky `supabase_migrations.schema_migrations`. Přímé použití na vzdáleném projektu proto vyžaduje zvláštní následný krok pro evidenci verze; nepřidávej záznam ručně SQL příkazem. Supabase doporučuje vzdálené změny řídit migracemi a upozorňuje, že ruční SQL obchází historii ([Supabase Database Migrations](https://supabase.com/docs/guides/deployment/database-migrations)).
-- Produkční schéma, plná historie migrací a drift nejsou nezávisle ověřeny. F4-02 a T029 zůstávají BLOCKED i po případném úspěšném F4-01.
+- Read-only katalogové porovnání a přesná 11-migrační baseline jsou doloženy v `docs/T029_F4_02_SCHEMA_DRIFT_AUDIT.md`; nebyl zjištěn neobjasněný drift. Produkční helper `rls_auto_enable()` je očekávaný platformní objekt, který migrace zabezpečuje. F4-02 a T029 zůstávají BLOCKED i po případném úspěšném F4-01, dokud neprojdou obsahové, hostingové a postflight gates.
 
 ## Předpoklady a stop podmínky
 
@@ -20,7 +20,7 @@ Provedení je dovoleno až po samostatném výslovném schválení vlastníka, m
 Před SQL Editorem musí vlastník ověřit:
 
 1. Otevřený Dashboard patří přesně do produkčního projektu `gugowshjjaooxfpagmje`; cílové prostředí je potvrzené druhou kontrolou.
-2. Schválený merge commit obsahuje přesně uvedený migrační soubor a plnou historii předchozích migrací odpovídající produkci. Aktuálně dodaná evidence neobsahuje všechna úplná `version/name` ani potvrzený schema drift; dokud se toto nevyřeší, **STOP**.
+2. Schválený merge commit obsahuje přesně uvedený migrační soubor a plnou historii předchozích migrací odpovídající produkci. Katalogová baseline a historie 11/11 jsou nyní doloženy v auditní evidenci; před provedením znovu ověř přesný cíl a aktuální vzdálenou historii. Jakýkoli rozdíl znamená **STOP**.
 3. Preflight SQL níže potvrdil existenci tabulek/sloupců, očekávané FK, RLS, politiky a absenci verze `20261009210000` ve vzdálené historii. Neočekávaný výsledek znamená **STOP**, žádnou ruční opravu schématu/grantů.
 4. Zaznamenána je kopie aktuálního výsledku preflightu, čas, projekt, provádějící osoba a merge SHA. SQL skript pochází z ověřeného merge commitu, nikoli ručně přepisované kopie.
 

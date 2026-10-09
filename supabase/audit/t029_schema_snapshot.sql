@@ -134,7 +134,9 @@ select jsonb_pretty(jsonb_build_object(
       'volatility', p.provolatile,
       'security_definer', p.prosecdef,
       'configuration', to_jsonb(p.proconfig),
-      'body_md5', md5(p.prosrc),
+      -- Normalize checkout/platform line endings so the same function body
+      -- hashes identically on Windows-created and Linux-hosted databases.
+      'body_md5', md5(replace(replace(p.prosrc, E'\r\n', E'\n'), E'\r', E'\n')),
       'acl', coalesce((
         select jsonb_agg(jsonb_build_object(
           'grantee', case when acl.grantee = 0 then 'PUBLIC' else pg_get_userbyid(acl.grantee) end,
