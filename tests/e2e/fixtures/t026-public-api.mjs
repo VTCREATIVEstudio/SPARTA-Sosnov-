@@ -25,6 +25,38 @@ const articles = Array.from({ length: 13 }, (_, index) => {
         : null,
   };
 });
+const publicPhoto = (number, altText = null) => ({
+  display_order: number,
+  alt_text: altText,
+  media: {
+    id: `10000000-0000-4000-8000-${String(number + 1).padStart(12, "0")}`,
+    alt_text: number === 2 ? "Fotografie z utkání" : null,
+    height: 800,
+    mime_type: "image/webp",
+    object_path: `galleries/album-${number}/photo.webp`,
+    width: 1200,
+    bucket_id: "club-public",
+    status: "active",
+  },
+});
+const galleries = Array.from({ length: 13 }, (_, index) => {
+  const number = index + 1;
+  return {
+    title: `Fotbalové album ${number}`,
+    slug: `fotbalove-album-${number}`,
+    description: `Veřejné fotografie z alba ${number}.`,
+    published_at: "2026-10-08T12:00:00+00:00",
+    gallery_media:
+      number === 1 ? [publicPhoto(1, "Zákrok u branky"), publicPhoto(2)] : [publicPhoto(number)],
+  };
+});
+const emptyGallery = {
+  title: "Prázdné album",
+  slug: "prazdne-album",
+  description: "Publikované album bez dostupných fotografií.",
+  published_at: "2026-10-08T12:00:00+00:00",
+  gallery_media: [],
+};
 
 function send(response, body, count = null) {
   const range =
@@ -42,6 +74,39 @@ const server = createServer((request, response) => {
   if (url.pathname === "/health") {
     response.writeHead(204);
     response.end();
+    return;
+  }
+  if (
+    url.pathname === "/storage/v1/object/public/club-public/galleries/album-1/photo.webp" ||
+    url.pathname.startsWith("/storage/v1/object/public/club-public/galleries/")
+  ) {
+    response.writeHead(200, { "content-type": "image/webp" });
+    response.end(
+      Buffer.from("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==", "base64"),
+    );
+    return;
+  }
+  if (url.pathname === "/rest/v1/galleries") {
+    const slug = url.searchParams.get("slug")?.replace(/^eq\./u, "");
+    const requiresPhoto = (url.searchParams.get("select") || "").includes("gallery_media!inner");
+    const available = requiresPhoto
+      ? galleries.filter((gallery) => gallery.gallery_media.length > 0)
+      : [...galleries, emptyGallery];
+    const gallery = slug ? available.find((item) => item.slug === slug) : null;
+    if (slug) {
+      send(response, gallery || null);
+      return;
+    }
+    const offset = Number(url.searchParams.get("offset") || 0);
+    const limit = Number(url.searchParams.get("limit") || 100);
+    const page = available.slice(offset, offset + limit).map((item) => ({
+      ...item,
+      gallery_media:
+        url.searchParams.get("gallery_media.limit") === "1"
+          ? item.gallery_media.slice(0, 1)
+          : item.gallery_media,
+    }));
+    send(response, page, available.length);
     return;
   }
   if (url.pathname !== "/rest/v1/articles") {

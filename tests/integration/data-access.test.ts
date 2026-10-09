@@ -17,6 +17,11 @@ vi.mock("@/lib/supabase/public", () => ({
 }));
 
 import {
+  getPublicGalleries,
+  getPublicGalleryBySlug,
+  getPublicGallerySitemapPage,
+} from "@/data-access/galleries";
+import {
   getPublicArticleBySlug,
   getPublicArticleSitemapPage,
   getPublicArticles,
@@ -75,7 +80,9 @@ function createQueryBuilder(response: QueryResponse) {
     method.mockReturnValue(builder);
   }
 
-  builder.limit.mockResolvedValue(response);
+  builder.limit.mockImplementation((_limit, options) =>
+    options?.referencedTable ? builder : Promise.resolve(response),
+  );
   builder.maybeSingle.mockResolvedValue(response);
   builder.range.mockResolvedValue(response);
   builder.single.mockResolvedValue(response);
@@ -170,6 +177,82 @@ describe("data-access integration contracts", () => {
     );
     expect(sitemap.eq).toHaveBeenCalledWith("publication_status", "published");
     expect(sitemap.lte).toHaveBeenCalledWith("published_at", expect.any(String));
+  });
+
+  it("gallery reads use published public data and expose only safe gallery/media fields", async () => {
+    const list = createQueryBuilder({
+      count: 1,
+      data: [
+        {
+          title: "Finále poháru",
+          slug: "finale-poharu",
+          description: "Fotografie z finále.",
+          published_at: "2026-10-08T12:00:00+00:00",
+          gallery_media: [
+            {
+              display_order: 0,
+              alt_text: "Předání poháru",
+              media: {
+                id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                alt_text: "Fotografie z utkání",
+                height: 800,
+                mime_type: "image/webp",
+                object_path: "galleries/finale/public.webp",
+                width: 1200,
+                bucket_id: "club-public",
+                status: "active",
+              },
+            },
+          ],
+        },
+      ],
+      error: null,
+    });
+    clientMocks.createPublicClient.mockReturnValue(list);
+    const result = await getPublicGalleries({ page: 2, pageSize: 12 });
+    expect(result).toMatchObject({ page: 2, total: 1, items: [{ slug: "finale-poharu" }] });
+    expect(result.items[0].cover.altText).toBe("Předání poháru");
+    expect(result.items[0]).not.toHaveProperty("id");
+    expect(result.items[0].cover).not.toHaveProperty("id");
+    expect(list.from).toHaveBeenCalledWith("galleries");
+    expect(list.eq).toHaveBeenCalledWith("publication_status", "published");
+    expect(list.lte).toHaveBeenCalledWith("published_at", expect.any(String));
+    expect(list.range).toHaveBeenCalledWith(12, 23);
+    expect(list.limit).toHaveBeenCalledWith(1, { referencedTable: "gallery_media" });
+    expect(list.select.mock.calls[0][0]).toContain("gallery_media!inner");
+    expect(list.select.mock.calls[0][0]).toContain("media_assets!inner");
+    expect(clientMocks.createAdminClient).not.toHaveBeenCalled();
+    expect(clientMocks.createServerClient).not.toHaveBeenCalled();
+
+    const detail = createQueryBuilder({
+      data: {
+        title: "Prázdné album",
+        slug: "prazdne-album",
+        description: null,
+        published_at: "2026-10-08T12:00:00+00:00",
+        gallery_media: [
+          {
+            display_order: 0,
+            alt_text: null,
+            media: null,
+          },
+        ],
+      },
+      error: null,
+    });
+    clientMocks.createPublicClient.mockReturnValue(detail);
+    const empty = await getPublicGalleryBySlug("prazdne-album");
+    expect(empty.photos).toEqual([]);
+    expect(empty.cover).toBeNull();
+    expect(JSON.stringify(empty)).not.toContain("club-originals");
+    expect(JSON.stringify(empty)).not.toContain("galleries/private");
+    expect(detail.eq).toHaveBeenCalledWith("publication_status", "published");
+    expect(detail.lte).toHaveBeenCalledWith("published_at", expect.any(String));
+
+    const sitemap = createQueryBuilder({ count: 0, data: [], error: null });
+    clientMocks.createPublicClient.mockReturnValue(sitemap);
+    await getPublicGallerySitemapPage(1);
+    expect(sitemap.select.mock.calls[0][0]).toContain("gallery_media!inner");
   });
 
   it("club reads constrain publication, time and the selected key or slug", async () => {

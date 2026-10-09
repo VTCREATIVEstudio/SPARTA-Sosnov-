@@ -9,18 +9,22 @@ import { getCachedPublicMatchOverview } from "@/features/matches/matches-cache";
 import { hasPublicMatchContent } from "@/features/matches/matches-seo";
 import { getPublicStandingsSitemapSlug } from "@/features/standings/standings-cache";
 import { getPublicNewsSitemapEntries } from "@/features/articles/articles-cache";
+import { getPublicGallerySitemapEntries } from "@/features/galleries/galleries-cache";
 
 export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [settings, teams, players, matches, standingsSlug, articles] = await Promise.all([
-    getClubSettings(),
-    getPublicTeamsState(),
-    getPublicPlayersState(),
-    getCachedPublicMatchOverview(),
-    getPublicStandingsSitemapSlug(),
-    getPublicNewsSitemapEntries(),
-  ]);
+  const [settings, teams, players, matches, standingsSlug, articles, galleries] = await Promise.all(
+    [
+      getClubSettings(),
+      getPublicTeamsState(),
+      getPublicPlayersState(),
+      getCachedPublicMatchOverview(),
+      getPublicStandingsSitemapSlug(),
+      getPublicNewsSitemapEntries(),
+      getPublicGallerySitemapEntries(),
+    ],
+  );
   const hasSettings = settings.status === "ready";
   const about = hasSettings ? null : await getClubAbout();
   const hasAbout = about?.status === "ready" && hasReadableClubText(about.data);
@@ -63,6 +67,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             lastModified: article.publishedAt,
             priority: 0.7,
             url: new URL(`/novinky/${encodeURIComponent(article.slug)}`, getSiteUrl()).toString(),
+          })),
+        ]
+      : []),
+    ...(galleries.length
+      ? [
+          {
+            changeFrequency: "weekly" as const,
+            priority: 0.7,
+            url: new URL("/galerie", getSiteUrl()).toString(),
+          },
+          ...galleries.map((gallery) => ({
+            changeFrequency: "weekly" as const,
+            lastModified: gallery.publishedAt,
+            priority: 0.6,
+            url: new URL(`/galerie/${encodeURIComponent(gallery.slug)}`, getSiteUrl()).toString(),
           })),
         ]
       : []),
