@@ -79,14 +79,15 @@ a PostgREST regresní testy. CI `37993410256` na HEAD
 `009fd457f3b5719d29f4b7020a88a8185b513c2e` prošlo proti čerstvé lokální DB.
 F4-01 však zůstává P1 do bezpečného zavedení migrace na vzdáleném projektu.
 
-T029-F2: vlastník doložil částečný read-only výstup. Potvrdil 11 migračních
-názvů odpovídajících repozitáři, RLS na 7 kontrolovaných tabulkách, uvedené
-anon počty, Storage konfiguraci bez objektů, nadměrná anon práva k 10 interním
-sloupcům a nezaložený hosting. Přesné vzdálené verze chybí; lokální F4 migrace
-cílí 12 sloupců, takže seznamy je nutné sladit. Schéma/drift, úplné granty,
-plný obsah, reálná Storage dostupnost, produkční env a doména nejsou doloženy.
-F4-02 má částečné PASS, zůstává P1/BLOCKED; detail a další přesný read-only
-krok jsou v `docs/F4_FINAL_QUALITY_GATE.md`. T029 zůstává BLOCKED.
+T029-F2: vlastník read-only ověřil 11 vzdálených migrací: všechny verze mají
+14 číslic a názvy/pořadí/posledních 5 číslic odpovídají repo souborům (**PASS
+v tomto rozsahu**; plná čísla `version/name` nebyla předána). Potvrdil RLS na 7
+kontrolovaných tabulkách, anon počty a Storage konfiguraci s nulou objektů.
+`has_column_privilege` je true pro všech 12 interních sloupců z F4-01 migrace;
+údaj 10 byl neúplný audit. F4-01 zůstává P1 a migrace není nasazena. Schéma/
+drift, úplné granty, obsahová připravenost, veřejné objekty, produkční env,
+doména a hosting nejsou PASS/ověřené. F4-02 má dílčí PASS, zůstává P1/BLOCKED;
+detail a další krok jsou v `docs/F4_FINAL_QUALITY_GATE.md`. T029 zůstává BLOCKED.
 
 T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
 `46b804dc2338323de23a638e92456b312b1bb417`. CI pro finální PR HEAD
