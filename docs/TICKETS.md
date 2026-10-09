@@ -73,6 +73,14 @@ produkční migrace, deployment a merge bez schválení vlastníka. Acceptance:
 nezávislým review. Stav **BLOCKED** vyjadřuje nálezy a chybějící vzdálenou
 evidenci; nejde o schválení launch ani merge.
 
+T029-F1 v PR #32 (výchozí HEAD `fe108935e71ed575be855e0dd4bfbcdea7267e15`)
+připravuje úzkou migraci anon sloupcových grantů pro F4-01, negativní pgTAP
+a skutečné PostgREST regresní testy. Kontrakt a omezení kontrol jsou v
+`docs/F4_FINAL_QUALITY_GATE.md`; přesný nový CI HEAD se doloží v PR #32.
+F4-01 zůstává P1 do ověřeného CI a bezpečného
+zavedení migrace; F4-02 zůstává P1/BLOCKED bez oprávněného read-only auditu
+vzdáleného Supabase. Stav T029 se nemění.
+
 T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
 `46b804dc2338323de23a638e92456b312b1bb417`. CI pro finální PR HEAD
 `a059d69d9e732f4057f4ec0b8e2fca5a0c46d85a` (run `36515125994`) i post-merge

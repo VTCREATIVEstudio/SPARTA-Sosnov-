@@ -197,6 +197,9 @@ jobs:
             exit 1
           fi
 
+      - name: PostgREST anon grants and public embed contracts
+        run: npx vitest run tests/integration/supabase-public-contracts.test.ts
+
       - name: Production build
         run: npm run build
 

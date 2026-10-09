@@ -53,3 +53,40 @@ CI log má jeden hydration warning při E2E, který test sám vyvolal změnou te
 Ve F4 auditu nebyla provedena produkční migrace, zápis do Supabase, upload ani deployment. Stav migrací a publikovaného obsahu na vzdáleném projektu je **UNKNOWN**, nikoli PASS. `NEXT_PUBLIC_SUPABASE_URL` a `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` musí být dostupné při data-backed buildu, `SITE_URL` musí odpovídat schválené HTTPS doméně; `SUPABASE_SECRET_KEY` zůstává pouze serverové tajemství. Existence a hodnoty produkčních proměnných nebyly ověřeny.
 
 **BLOCKED** trvá do vyřešení F4-01 a dodání evidence F4-02. Poté opakovat cílené DB/RLS, Storage, bezpečnostní a public E2E kontroly na přesném PR HEAD, nechat projít CI / verify, předložit změnu k review a vyžádat si výslovné schválení vlastníka před merge. Launch vyžaduje samostatné rozhodnutí.
+
+## T029-F1 — návrh nápravy F4-01 v PR #32
+
+Výchozí PR HEAD `fe108935e71ed575be855e0dd4bfbcdea7267e15`.
+Migrace `20261009210000_f4_restrict_anon_public_columns.sql` odebírá tabulkový
+`SELECT` a starší sloupcové granty rolím `anon` i `PUBLIC`, poté vrací jen
+veřejné sloupce potřebné pro aktuální PostgREST dotazy. Zachovává ID a FK
+pro embedy, filtry a pořadí; u médií jde o
+`id,bucket_id,object_path,mime_type,width,height,alt_text,status`, u článků o
+`id,title,slug,excerpt,body,publication_status,published_at,category_id,cover_media_id,team_id,match_id,meta_title,meta_description`
+a u nastavení o
+`singleton,official_name,founded_year,default_meta_title,default_meta_description,contact,social_links,favicon_media_id,featured_article_id,featured_gallery_id`.
+Interní `original_filename,size_bytes,source_note,uploaded_by,created_at,updated_at`,
+`author_profile_id,created_at,updated_at` a `updated_by,created_at,updated_at`
+nesmí být přímo čitelné jako `anon`. Efektivní kontrola `has_column_privilege`
+v migraci přeruší transakci, pokud další přímý, zděděný nebo `PUBLIC` grant
+omezení obejde. `authenticated` a `service_role` si stávající granty ponechají;
+RLS se nemění. Veřejné RPC `get_public_matches` tyto tabulky nečte.
+
+`070_f4_anon_column_grants.test.sql` kontroluje tabulkové i efektivní sloupcové
+granty, přímé zamítnuté čtení a pozitivní SQL joiny pro novinky, galerii,
+partnery, homepage a kontakt. Rozšířená PostgREST integrace ověřuje skutečné
+public repository dotazy, embedy, sitemap a zamítnutí interních sloupců; CI
+ji spouští až po startu lokálního Supabase. Stav F4-01 zůstává **P1 / otevřený**
+do úspěšného CI na přesném novém HEAD a bezpečného zavedení migrace. F4-02
+zůstává **P1 / BLOCKED** do doložené oprávněné read-only kontroly vzdáleného
+Supabase, obsahu, Storage a produkčních předpokladů. T029/F4 proto nadále
+zůstává **BLOCKED**; žádná produkční migrace ani deployment neproběhly.
+
+Lokálně před PR CI: cílený Prettier, lint, typecheck, `npm test` (**205 PASS,
+6 SKIP**), build bez public env, secret scan a produkční dependency audit
+(**0 nálezů**) prošly. Šest přeskočených testů jsou integrace vyžadující
+Supabase; Docker daemon není dostupný, takže lokální DB/pgTAP ani PostgREST
+výsledek netvrdíme. Nezávislé read-only review změn nenašlo P0/P1 chybu.
+Integrační testy detailů s neexistujícími slugy ověřují syntaxi a oprávnění
+embed dotazů, nikoli tvar neprázdných záznamů; existující E2E fixtures kryjí
+aplikační převod publikovaných dat. Přesný CI běh a HEAD doloží PR #32.
