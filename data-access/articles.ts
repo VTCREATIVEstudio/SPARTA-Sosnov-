@@ -2,7 +2,8 @@ import "server-only";
 
 import { z } from "zod";
 
-import { publicMediaRecordSchema, toPublicMediaDto } from "@/features/media/public-media";
+import { publicMediaRecordSchema } from "@/features/media/public-media";
+import { parseClubBody } from "@/features/club/club-presentation";
 import {
   createPaginatedResult,
   getPaginationRange,
@@ -14,6 +15,7 @@ import {
   uuidSchema,
 } from "@/lib/application/contracts";
 import {
+  ApplicationError,
   createDataAccessError,
   createNotFoundError,
   parseApplicationInput,
@@ -37,15 +39,16 @@ export const publicArticleListInputSchema = paginationInputSchema
   });
 
 const publicArticleCategorySchema = z
-  .object({ id: uuidSchema, name: z.string().min(1), slug: slugSchema })
+  .object({ name: z.string().min(1), slug: slugSchema })
   .strict();
+const publicArticleCoverSchema = publicMediaRecordSchema.omit({ id: true });
 
 const publicArticleListRecordSchema = z
   .object({
     category: publicArticleCategorySchema,
-    cover_media: publicMediaRecordSchema.nullable(),
+    cover_media: publicArticleCoverSchema.nullable(),
+    body: z.json(),
     excerpt: z.string().min(1),
-    id: uuidSchema,
     published_at: isoDateTimeSchema,
     slug: slugSchema,
     title: z.string().min(1),
@@ -54,36 +57,55 @@ const publicArticleListRecordSchema = z
 
 const publicArticleDetailRecordSchema = publicArticleListRecordSchema.extend({
   body: z.json(),
-  match_id: uuidSchema.nullable(),
+  match: z
+    .object({
+      slug: slugSchema,
+      team_name_snapshot: z.string(),
+      opponent_name_snapshot: z.string(),
+    })
+    .nullable(),
   meta_description: z.string().nullable(),
   meta_title: z.string().nullable(),
-  team_id: uuidSchema.nullable(),
+  team: z.object({ name: z.string(), slug: slugSchema }).nullable(),
 });
 
+const publicArticleSitemapRecordSchema = z
+  .object({
+    body: z.json(),
+    category: z.object({ slug: slugSchema }),
+    published_at: isoDateTimeSchema,
+    slug: slugSchema,
+  })
+  .strict();
+
 const publicArticleListSelection = `
-  id,
   title,
   slug,
   excerpt,
   published_at,
-  category:article_categories!inner (id, name, slug),
-  cover_media:media_assets (id, object_path, mime_type, width, height, alt_text)
+  body,
+  category:article_categories!inner (name, slug),
+  cover_media:media_assets (object_path, mime_type, width, height, alt_text)
 `;
 
 const publicArticleDetailSelection = `
   ${publicArticleListSelection},
-  body,
   meta_title,
   meta_description,
-  team_id,
-  match_id
+  team:teams (name, slug),
+  match:matches (slug, team_name_snapshot, opponent_name_snapshot)
 `;
 
 export type PublicArticleListItemDto = Readonly<{
-  category: Readonly<{ id: string; name: string; slug: string }>;
-  cover: ReturnType<typeof toPublicMediaDto> | null;
+  category: Readonly<{ name: string; slug: string }>;
+  cover: Readonly<{
+    altText: string | null;
+    height: number | null;
+    mimeType: z.infer<typeof publicArticleCoverSchema>["mime_type"];
+    objectPath: string;
+    width: number | null;
+  }> | null;
   excerpt: string;
-  id: string;
   publishedAt: string;
   slug: string;
   title: string;
@@ -92,10 +114,10 @@ export type PublicArticleListItemDto = Readonly<{
 export type PublicArticleDetailDto = PublicArticleListItemDto &
   Readonly<{
     body: z.infer<typeof publicArticleDetailRecordSchema>["body"];
-    matchId: string | null;
+    match: Readonly<{ slug: string; label: string }> | null;
     metaDescription: string | null;
     metaTitle: string | null;
-    teamId: string | null;
+    team: Readonly<{ name: string; slug: string }> | null;
   }>;
 
 function toPublicArticleListItemDto(
@@ -103,9 +125,16 @@ function toPublicArticleListItemDto(
 ): PublicArticleListItemDto {
   return {
     category: record.category,
-    cover: record.cover_media ? toPublicMediaDto(record.cover_media) : null,
+    cover: record.cover_media
+      ? {
+          altText: record.cover_media.alt_text,
+          height: record.cover_media.height,
+          mimeType: record.cover_media.mime_type,
+          objectPath: record.cover_media.object_path,
+          width: record.cover_media.width,
+        }
+      : null,
     excerpt: record.excerpt,
-    id: record.id,
     publishedAt: record.published_at,
     slug: record.slug,
     title: record.title,
@@ -153,6 +182,9 @@ export async function getPublicArticles(input: unknown = {}) {
     data,
     "articles.list_public",
   );
+  if (records.some((record) => parseClubBody(record.body).status !== "ready")) {
+    throw new ApplicationError("INVALID_DATA", "Načtená data mají neočekávaný formát.");
+  }
   const total = parseDatabaseResponse(
     z.number().int().nonnegative(),
     count,
@@ -190,9 +222,41 @@ export async function getPublicArticleBySlug(input: unknown): Promise<PublicArti
   return {
     ...toPublicArticleListItemDto(record),
     body: record.body,
-    matchId: record.match_id,
+    match: record.match
+      ? {
+          slug: record.match.slug,
+          label: `${record.match.team_name_snapshot} – ${record.match.opponent_name_snapshot}`,
+        }
+      : null,
     metaDescription: record.meta_description,
     metaTitle: record.meta_title,
-    teamId: record.team_id,
+    team: record.team,
   };
+}
+
+export async function getPublicArticleSitemapPage(page: number) {
+  const pagination = parseApplicationInput(paginationInputSchema, { page, pageSize: 100 });
+  const range = getPaginationRange(pagination);
+  const { data, error, count } = await createSupabasePublicClient()
+    .from("articles")
+    .select("slug, published_at, body, category:article_categories!inner (slug)", {
+      count: "exact",
+    })
+    .eq("publication_status", "published")
+    .lte("published_at", new Date().toISOString())
+    .order("published_at", { ascending: false })
+    .order("id", { ascending: true })
+    .range(range.from, range.to);
+  if (error) throw createDataAccessError("articles.sitemap_public", error);
+  const records = parseDatabaseResponse(
+    publicArticleSitemapRecordSchema.array(),
+    data,
+    "articles.sitemap_public",
+  );
+  const total = parseDatabaseResponse(
+    z.number().int().nonnegative(),
+    count,
+    "articles.sitemap_count_public",
+  );
+  return createPaginatedResult(records, total, pagination);
 }

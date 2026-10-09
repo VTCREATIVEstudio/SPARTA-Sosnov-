@@ -1,0 +1,94 @@
+.page {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.heading {
+  display: grid;
+  gap: var(--space-4);
+}
+.heading h1,
+.card h2,
+.related h2 {
+  margin: 0;
+}
+.eyebrow {
+  color: var(--color-brand-gold);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.meta {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+.grid {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.card {
+  background: var(--color-surface-primary);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-large);
+  display: grid;
+  gap: var(--space-4);
+  height: 100%;
+  min-width: 0;
+  padding: var(--space-6);
+}
+.card a,
+.related a,
+.body a {
+  color: var(--color-brand-gold);
+  text-underline-offset: 0.2em;
+}
+.card a:focus-visible,
+.related a:focus-visible,
+.body a:focus-visible {
+  outline: 3px solid var(--color-brand-gold);
+  outline-offset: 3px;
+}
+.cover {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+}
+.cover img {
+  object-fit: cover;
+}
+.article {
+  display: grid;
+  gap: var(--space-8);
+  max-width: 48rem;
+  min-width: 0;
+}
+.lead {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-body-large);
+}
+.body {
+  display: grid;
+  gap: var(--space-4);
+  line-height: 1.7;
+}
+.body h2 {
+  margin-block-start: var(--space-6);
+}
+.body p,
+.body ul {
+  margin: 0;
+}
+.related {
+  border-block-start: var(--border-width) solid var(--color-border-default);
+  padding-block-start: var(--space-6);
+}
+.related ul {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+  padding: 0;
+}

@@ -8,16 +8,18 @@ import { getPublicPlayersState } from "@/features/players/players-cache";
 import { getCachedPublicMatchOverview } from "@/features/matches/matches-cache";
 import { hasPublicMatchContent } from "@/features/matches/matches-seo";
 import { getPublicStandingsSitemapSlug } from "@/features/standings/standings-cache";
+import { getPublicNewsSitemapEntries } from "@/features/articles/articles-cache";
 
 export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [settings, teams, players, matches, standingsSlug] = await Promise.all([
+  const [settings, teams, players, matches, standingsSlug, articles] = await Promise.all([
     getClubSettings(),
     getPublicTeamsState(),
     getPublicPlayersState(),
     getCachedPublicMatchOverview(),
     getPublicStandingsSitemapSlug(),
+    getPublicNewsSitemapEntries(),
   ]);
   const hasSettings = settings.status === "ready";
   const about = hasSettings ? null : await getClubAbout();
@@ -47,6 +49,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
               getSiteUrl(),
             ).toString(),
           },
+        ]
+      : []),
+    ...(articles.length
+      ? [
+          {
+            changeFrequency: "daily" as const,
+            priority: 0.8,
+            url: new URL("/novinky", getSiteUrl()).toString(),
+          },
+          ...articles.map((article) => ({
+            changeFrequency: "weekly" as const,
+            lastModified: article.publishedAt,
+            priority: 0.7,
+            url: new URL(`/novinky/${encodeURIComponent(article.slug)}`, getSiteUrl()).toString(),
+          })),
         ]
       : []),
     ...(hasSettings || hasAbout

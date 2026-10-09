@@ -16,7 +16,11 @@ vi.mock("@/lib/supabase/public", () => ({
   createSupabasePublicClient: clientMocks.createPublicClient,
 }));
 
-import { getPublicArticleBySlug } from "@/data-access/articles";
+import {
+  getPublicArticleBySlug,
+  getPublicArticleSitemapPage,
+  getPublicArticles,
+} from "@/data-access/articles";
 import { writeAuditEntry } from "@/data-access/audit";
 import { getPublicCompetitionEditions } from "@/data-access/competitions";
 import { getPublicMatchBySlug, getPublicMatches } from "@/data-access/matches";
@@ -82,6 +86,90 @@ function createQueryBuilder(response: QueryResponse) {
 describe("data-access integration contracts", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("news reads use the anonymous client and published, time-bounded queries", async () => {
+    const list = createQueryBuilder({ count: 0, data: [], error: null });
+    clientMocks.createPublicClient.mockReturnValue(list);
+    await expect(getPublicArticles({ page: 2, pageSize: 12 })).resolves.toMatchObject({
+      total: 0,
+      page: 2,
+    });
+    expect(list.from).toHaveBeenCalledWith("articles");
+    expect(list.eq).toHaveBeenCalledWith("publication_status", "published");
+    expect(list.lte).toHaveBeenCalledWith("published_at", expect.any(String));
+    expect(list.range).toHaveBeenCalledWith(12, 23);
+    expect(clientMocks.createAdminClient).not.toHaveBeenCalled();
+    expect(clientMocks.createServerClient).not.toHaveBeenCalled();
+
+    const published = createQueryBuilder({
+      count: 1,
+      data: [
+        {
+          title: "Ověřená zpráva",
+          slug: "overena-zprava",
+          excerpt: "Schválený článek o dění v klubu.",
+          published_at: "2026-10-08T12:00:00+00:00",
+          body: { version: 1, blocks: [{ type: "paragraph", text: "Obsah zprávy." }] },
+          category: { name: "Klub", slug: "klub" },
+          cover_media: {
+            object_path: "articles/cover.webp",
+            mime_type: "image/webp",
+            width: 1200,
+            height: 675,
+            alt_text: "Fotografie týmu",
+          },
+        },
+      ],
+      error: null,
+    });
+    clientMocks.createPublicClient.mockReturnValue(published);
+    const publicPage = await getPublicArticles({ page: 1, pageSize: 12 });
+    expect(publicPage.items[0]).not.toHaveProperty("id");
+    expect(publicPage.items[0].category).not.toHaveProperty("id");
+    expect(publicPage.items[0].cover).not.toHaveProperty("id");
+    expect(published.select.mock.calls[0][0]).toContain("body");
+    expect(published.select.mock.calls[0][0]).not.toMatch(/(^|,|\s)id(,|\s|$)/u);
+
+    const invalidPublished = createQueryBuilder({
+      count: 13,
+      data: [
+        {
+          title: "Neplatný obsah",
+          slug: "neplatny-obsah",
+          excerpt: "Schválený perex, ale obsah není publikovatelný.",
+          published_at: "2026-10-08T12:00:00+00:00",
+          body: { html: "<script>bad</script>" },
+          category: { name: "Klub", slug: "klub" },
+          cover_media: null,
+        },
+      ],
+      error: null,
+    });
+    clientMocks.createPublicClient.mockReturnValue(invalidPublished);
+    await expect(getPublicArticles({ page: 2, pageSize: 12 })).rejects.toMatchObject({
+      code: "INVALID_DATA",
+    });
+    expect(invalidPublished.range).toHaveBeenCalledWith(12, 23);
+
+    const detail = createQueryBuilder({ data: null, error: null });
+    clientMocks.createPublicClient.mockReturnValue(detail);
+    await expect(getPublicArticleBySlug("nezverejneny-clanek")).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    expect(detail.eq).toHaveBeenCalledWith("publication_status", "published");
+    expect(detail.lte).toHaveBeenCalledWith("published_at", expect.any(String));
+    expect(detail.eq).toHaveBeenCalledWith("slug", "nezverejneny-clanek");
+
+    const sitemap = createQueryBuilder({ count: 0, data: [], error: null });
+    clientMocks.createPublicClient.mockReturnValue(sitemap);
+    await expect(getPublicArticleSitemapPage(1)).resolves.toMatchObject({ total: 0 });
+    expect(sitemap.select).toHaveBeenCalledWith(
+      "slug, published_at, body, category:article_categories!inner (slug)",
+      { count: "exact" },
+    );
+    expect(sitemap.eq).toHaveBeenCalledWith("publication_status", "published");
+    expect(sitemap.lte).toHaveBeenCalledWith("published_at", expect.any(String));
   });
 
   it("club reads constrain publication, time and the selected key or slug", async () => {

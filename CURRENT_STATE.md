@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T024 DONE; T025 follow-up je v otevřeném PR #28, T026 zatím nezahájeno
+**Stav:** T019–T025 DONE; T026 Public News / PR #29: CI PASS, P1/P2 review vlákna vyřešena; čeká na vlastníka
 **Poslední kontrola:** 9. 10. 2026
 
 ## 1. Aktuální fáze
@@ -35,10 +35,21 @@
   samostatné schválení.
 - Další pořadí F4 Public MVP je T026 Public News → T027 Gallery →
   T028 Partners → F4 Public MVP Final Quality Gate → launch. T026 je součástí
-  předlaunchového F4 a začne až po dokončení T025 follow-up PR #28; není
+  předlaunchového F4 a začalo po dokončení T025 follow-up PR #28; není
   podmíněno dokončením F5 CMS foundation. Veřejné
   novinky musí respektovat bezpečný obsahový workflow, server-side
   authorization/capability guard a schválený renderer strukturovaného obsahu.
+- T026-P2-FIX na PR #29 přidává migrační `CHECK`, který vynucuje shodu
+  publikovaného článku s rendererem `parseClubBody`; koncepty mohou mít nevalidní
+  tělo. Migrace před změnou vypočte konfliktní publikované řádky a bez oprav
+  zastaví běh s počtem. CI `37957770595` pro SHA
+  `32e80bebacd900e356e396c2d366b693b51a3b80` je **PASS**. P2 RLS nález je
+  opraven: deaktivace kategorie nevyřadí navázané veřejné články ze seznamu,
+  detailu, počtů ani sitemap; nepoužívané deaktivované kategorie zůstávají skryté.
+  CI `37961163838` na SHA `0594b04608880665810517af09ba779ab853789b` je **PASS**;
+  oba review thready jsou zodpovězené a vyřešené. Nové nezávislé review nebylo
+  kvůli limitu Codex Review služby získáno. PR #29 zůstává bez merge a čeká na
+  výslovné schválení vlastníka.
 - CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se
@@ -449,7 +460,7 @@ T023 je `DONE`. Podrobnosti jsou v `docs/T023_PUBLIC_PLAYERS.md`.
 ## 22. T025 — veřejná tabulka a statistiky
 
 - T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
-  `46b804dc2338323de23a638e92456b312b1bb417`; přesný SHA je `origin/main`.
+  `46b804dc2338323de23a638e92456b312b1bb417`.
 - Post-merge CI / verify run `36516121006` na tomto SHA skončil **SUCCESS**.
 - PR CI run `36515125994` na finálním PR HEAD
   `a059d69d9e732f4057f4ec0b8e2fca5a0c46d85a` skončil **SUCCESS**.
@@ -458,14 +469,15 @@ T023 je `DONE`. Podrobnosti jsou v `docs/T023_PUBLIC_PLAYERS.md`.
   lint, typecheck, Prettier relevantních změn a `git diff --check`: **PASS**.
 - Před merge bylo všech 13 review vláken vyřešeno. Následné review otevřelo P2
   pro výběr sitemap edice při více než 1 000 řádcích a P3 pro levé zarovnání
-  řádkové hlavičky. Obě opravy jsou v PR #28 na větvi
-  `codex/t025-closeout-docs`; merge vyžaduje PASS CI na přesném headu a výslovné
-  schválení vlastníka. Fresh Codex review finálního PR #27 nenašlo major issues.
+  řádkové hlavičky. Obě opravy byly sloučeny přes PR #28 jako
+  `3bbf7e6c1f39a29d2c1812eee5d28984ceef9f1e` po schválení vlastníka.
+  Fresh Codex review finálního PR #27 nenašlo major issues.
 - CI PR #28 zachytilo nové high/critical produkční dependency advisories. PR #28
   obsahuje patch aktualizace existujících závislostí; detail je v
   `docs/DEPENDENCY_DECISIONS.md`.
-- T025 zatím není **DONE**: follow-up PR #28 zůstává otevřený a čeká na
-  schválení vlastníka. Detail a čtyři původní vyřešené P2 jsou v
-  `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`. T026 zde není zahájeno.
+- T025 je **DONE**: druhý post-merge CI pokus `37946177808` nad přesným merge
+  SHA `3bbf7e6c1f39a29d2c1812eee5d28984ceef9f1e` skončil **SUCCESS**.
+  Detail a čtyři původní vyřešené P2 jsou v
+  `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`. T026 probíhá v samostatné větvi.
 - Cíl tvoří `/tabulka` z veřejných `standing_entries` a `/statistiky` s
   pravdivým prázdným stavem bez schváleného autoritativního modelu.

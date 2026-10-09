@@ -95,7 +95,7 @@ function Articles({ section }: Readonly<{ section: HomepageData["articles"] }>) 
   return (
     <div className={styles.cardGrid}>
       {section.data.map((article: PublicArticleListItemDto) => (
-        <article className={styles.contentCard} key={article.id}>
+        <article className={styles.contentCard} key={article.slug}>
           {article.cover ? (
             <div className={styles.articleCover}>
               <Image
@@ -112,7 +112,14 @@ function Articles({ section }: Readonly<{ section: HomepageData["articles"] }>) 
             {article.category.name} ·{" "}
             <time dateTime={article.publishedAt}>{formatDateTime(article.publishedAt)}</time>
           </p>
-          <h3>{article.title}</h3>
+          <h3>
+            <Link
+              className={styles.articleLink}
+              href={`/novinky/${encodeURIComponent(article.slug)}`}
+            >
+              {article.title}
+            </Link>
+          </h3>
           <p>{article.excerpt}</p>
         </article>
       ))}

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ matches: vi.fn() }));
 const standingsMock = vi.hoisted(() => ({ getSitemapSlug: vi.fn() }));
+const articlesMock = vi.hoisted(() => ({ getEntries: vi.fn() }));
 
 vi.mock("@/features/matches/matches-cache", () => ({
   getCachedPublicMatchOverview: mocks.matches,
@@ -19,6 +20,9 @@ vi.mock("@/features/players/players-cache", () => ({
 vi.mock("@/features/standings/standings-cache", () => ({
   getPublicStandingsSitemapSlug: standingsMock.getSitemapSlug,
 }));
+vi.mock("@/features/articles/articles-cache", () => ({
+  getPublicNewsSitemapEntries: articlesMock.getEntries,
+}));
 vi.mock("@/lib/env", () => ({ getSiteUrl: () => new URL("https://sparta.example/") }));
 
 import sitemap from "@/app/sitemap";
@@ -29,6 +33,22 @@ beforeEach(() => {
     upcomingMatches: { status: "ready", data: [] },
   });
   standingsMock.getSitemapSlug.mockResolvedValue(null);
+  articlesMock.getEntries.mockResolvedValue([]);
+});
+
+describe("news sitemap entries", () => {
+  it("includes only validated published entries supplied by the news cache", async () => {
+    articlesMock.getEntries.mockResolvedValue([
+      { slug: "overena-zprava", publishedAt: "2026-10-08T12:00:00+00:00" },
+    ]);
+    const urls = (await sitemap()).map((entry) => entry.url);
+    expect(urls).toContain("https://sparta.example/novinky");
+    expect(urls).toContain("https://sparta.example/novinky/overena-zprava");
+    articlesMock.getEntries.mockResolvedValue([]);
+    expect((await sitemap()).map((entry) => entry.url)).not.toContain(
+      "https://sparta.example/novinky",
+    );
+  });
 });
 
 describe("standings sitemap entry", () => {
