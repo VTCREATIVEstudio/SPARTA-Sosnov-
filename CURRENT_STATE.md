@@ -47,13 +47,15 @@
   `3cfe94b9d99d3509cf93ea7b510ce2948c715e3c`; post-merge CI
   `37981876443` na přesném SHA skončilo **SUCCESS**. Evidence:
   `docs/T028_PUBLIC_PARTNERS.md`. Produkční deployment neproběhl.
-- T029 F4 Final Quality Gate je **BLOCKED**. PR #32 má dokončené read-only
-  schema-drift porovnání: proti 11-migrační baseline není neobjasněný drift;
-  F4-01 kandidátní grant delta odpovídá migraci. Produkčních 12/12 interních
-  anon `SELECT` práv zůstává neopraveno; obsah, Storage objekty a hosting/env/
-  doména blokují další gates. Evidence: `docs/T029_F4_02_SCHEMA_DRIFT_AUDIT.md`
-  a `docs/F4_FINAL_QUALITY_GATE.md`. Žádný prod zápis, migrace, merge ani
-  deployment neproběhly.
+- T029 F4 Final Quality Gate je **BLOCKED**. PR #32 bylo po schválení vlastníka
+  squash-mergeováno jako `cecb5a9ce7e76dc99fc5d1b66a29398c115111f6`;
+  post-merge CI / verify `38012602877` na přesném SHA skončilo **SUCCESS**.
+  Read-only schema-drift porovnání nenašlo neobjasněný rozdíl proti
+  11-migrační baseline; F4-01 kandidátní grant delta odpovídá migraci.
+  Produkčních 12/12 interních anon `SELECT` práv zůstává neopraveno; obsah,
+  Storage objekty a hosting/env/doména blokují další gates. Evidence:
+  `docs/T029_F4_02_SCHEMA_DRIFT_AUDIT.md` a `docs/F4_FINAL_QUALITY_GATE.md`.
+  Žádný produkční zápis, migrace ani deployment neproběhly.
 - CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se

@@ -125,6 +125,10 @@ HEAD `4df74457ce0814ec208314a16a1eeb4405e384cf` skončilo **SUCCESS**,
 včetně všech veřejných E2E sad. Pro první veřejné vydání vlastník zvolil kontrolovaný
 import zápasů ze zdroje `fotbal.cz` a klubem dodaných článků/fotografií;
 CMS vznikne až ve druhé etapě. Postup je v `docs/T029_PUBLIC_CONTENT_INTAKE.md`.
+PR #32 bylo po schválení vlastníka squash-mergeováno jako
+`cecb5a9ce7e76dc99fc5d1b66a29398c115111f6`; post-merge CI / verify
+`38012602877` na přesném merge SHA skončilo **SUCCESS**. T029 zůstává BLOCKED:
+produkční F4-01 migrace není nasazena a obsah ani hosting nejsou připravené.
 
 T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
 `46b804dc2338323de23a638e92456b312b1bb417`. CI pro finální PR HEAD

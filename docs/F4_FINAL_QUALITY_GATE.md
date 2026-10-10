@@ -38,7 +38,7 @@ CI log má jeden hydration warning při E2E, který test sám vyvolal změnou te
 
 ## Nálezy a zbývající rizika
 
-**Počty: P0 0 / P1 2 / P2 1 / P3 3.** F4-01 oprava je připravena v PR #32,
+**Počty: P0 0 / P1 2 / P2 1 / P3 3.** F4-01 oprava je po PR #32 v `main`,
 ale není nasazena; vzdálené ověření F4-02 je částečné a blokované.
 
 | ID | Priorita | Příčina a dopad | Minimální další krok |
@@ -70,7 +70,10 @@ build a cílené `foundation.spec.ts` prošly. Úplné CI / verify
 skončilo **SUCCESS** na přesném HEAD
 `4df74457ce0814ec208314a16a1eeb4405e384cf`, včetně formátu, lint,
 typecheck, testů, DB/PostgREST, obou buildů, secret/dependency kontrol a všech
-veřejných E2E sad. PR zůstává draft do review a finálního zeleného CI.
+veřejných E2E sad. PR #32 bylo po schválení vlastníka squash-mergeováno jako
+`cecb5a9ce7e76dc99fc5d1b66a29398c115111f6`; post-merge CI / verify
+[38012602877](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/38012602877)
+na tomto přesném SHA skončilo **SUCCESS**, včetně všech veřejných E2E sad.
 
 Vlastník určil `fotbal.cz` jako zdroj zápasů, články a fotografie dodají admin
 a zpravodaj. Pro veřejné MVP schválil kontrolovaný jednorázový import před
@@ -132,7 +135,7 @@ Záznam aktualizován 10. 10. 2026. Přístup Codex CLI k linked projektu zůst�
 omezený (`supabase migration list --linked` vrací 403), ale úplný produkční
 katalogový JSON byl v tomto úkolu získán read-only Supabase konektorem a
 nezávisle porovnán s oddělenými lokálními databázemi. Žádný produkční zápis,
-migrace, merge ani deployment nebyly provedeny.
+migrace ani deployment nebyly provedeny; PR #32 bylo následně sloučeno výše.
 
 | Oblast | Stav | Ověřený rozsah / mez evidence |
 | --- | --- | --- |
