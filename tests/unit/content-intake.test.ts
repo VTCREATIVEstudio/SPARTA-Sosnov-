@@ -327,4 +327,27 @@ describe("offline content intake", () => {
       ]),
     );
   });
+  it("matches PostgreSQL integer limits for dimensions and display order", () => {
+    const fixture = intakeFixture();
+    fixture.batch.records.media_assets[0].width = 2147483648;
+    fixture.batch.records.gallery_media[0].display_order = 2147483648;
+    expect(plan(fixture).status).toBe("BLOCKED");
+  });
+  it("treats equivalent UUID case and ISO offsets as unchanged", () => {
+    const fixture = intakeFixture();
+    fixture.snapshot.records = structuredClone(fixture.batch.records);
+    fixture.batch.records.matches[0].id = fixture.batch.records.matches[0].id.toUpperCase();
+    fixture.batch.records.matches[0].kickoff_at = "2026-10-11T16:00:00+02:00";
+    const result = plan(fixture);
+    expect(result.issues).toEqual([]);
+    expect(result.summary).toEqual({ create: 0, update: 0, unchanged: 6 });
+  });
+  it.each(["../outside.jpg", "/absolute.jpg", "photo/../outside.jpg", "photo\\outside.jpg"])(
+    "rejects unsafe object path %s",
+    (path) => {
+      const fixture = intakeFixture();
+      fixture.batch.records.media_assets[0].object_path = path;
+      expect(plan(fixture).status).toBe("BLOCKED");
+    },
+  );
 });

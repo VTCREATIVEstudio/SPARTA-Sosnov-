@@ -64,8 +64,8 @@ export const mediaSchema = z.strictObject({
   original_filename: text(1, 255).refine((v) => !/[\\/\u0000-\u001f]/u.test(v)),
   mime_type: z.enum(["image/jpeg", "image/png", "image/webp", "image/avif", "image/svg+xml"]),
   size_bytes: z.number().int().min(1).max(26214400),
-  width: z.number().int().positive().nullable(),
-  height: z.number().int().positive().nullable(),
+  width: z.number().int().min(1).max(2147483647).nullable(),
+  height: z.number().int().min(1).max(2147483647).nullable(),
   alt_text: text(0, 300).nullable(),
   source_note: text(0, 500).nullable(),
   uploaded_by: nullableId,
@@ -86,7 +86,7 @@ export const gallerySchema = z.strictObject({
 export const galleryMediaSchema = z.strictObject({
   gallery_id: uuidSchema,
   media_id: uuidSchema,
-  display_order: z.number().int().nonnegative(),
+  display_order: z.number().int().min(0).max(2147483647),
   alt_text: text(0, 300).nullable(),
 });
 

@@ -150,7 +150,7 @@ správnosti práv, souborů, zdroje, snapshotu nebo aktuálních oprávnění.
 ## Kontroly a další práce
 
 Lokálně k 10. 10. 2026: TypeScript, lint, secret scan a produkční build PASS;
-cílené Vitest testy PASS (49), úplná sada 254 PASS / 6 SKIPPED (DB integrační
+cílené Vitest testy PASS (55), úplná sada 260 PASS / 6 SKIPPED (DB integrační
 testy bez lokálního prostředí). Formátování všech změněných zdrojů PASS.
 Celorepozitářový `format:check` FAIL na 139 nezměněných souborech včetně
 lokálního `supabase/.temp` souboru; existující checkout používá CRLF, index LF.
