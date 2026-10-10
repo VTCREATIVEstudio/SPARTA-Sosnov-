@@ -48,7 +48,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T027 | F4-I | Veřejné galerie | DONE |
 | T028 | F4-J | Veřejní partneři | DONE |
 | T029 | F4-QG | Final Quality Gate veřejného MVP | BLOCKED |
-| T030 | F4 / obsah | Offline validace a plán kontrolovaného importu | DONE |
+| T030 | F4 / obsah | Offline validace a plán kontrolovaného importu | REWORK |
 
 T030 dodává první technický krok kontrolovaného příjmu obsahu před CMS:
 validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíle.
@@ -60,8 +60,10 @@ Rozsah, akceptace, formát a zbývající kroky: `docs/T030_CONTENT_INTAKE_PLANN
 T030 bylo po výslovném schválení vlastníka přes PR #34 squash-mergeováno jako
 `678c5c825f544ff4ecde43d458c9128e9e94c6cc`. PR CI `38020984470` na finálním
 HEAD `b1b020bf123f5f417dd17df0a64f8b3d4eb6b331` a post-merge CI
-`38026892031` na přesném merge SHA jsou **SUCCESS**. T030 je **DONE**;
-produkční obsah nebyl importován a T029 zůstává **BLOCKED**.
+`38026892031` na přesném merge SHA jsou **SUCCESS**. Dodatečné review
+PR #34 z 05:21:36 UTC přineslo dvě P1 a čtyři P2, které vyžadují navazující
+opravu a rozšíření regresních testů. T030 je **REWORK**; produkční obsah
+nebyl importován a T029 zůstává **BLOCKED**.
 
 T026 bylo přes PR #29 squash-mergeováno jako
 `e42f3ea9167a2e486b670c1cead2a399eb09fdae`; post-merge CI `37964481541`

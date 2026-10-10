@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T028 a T030 DONE; T029 F4 Final Quality Gate: BLOCKED
+**Stav:** T019–T028 DONE; T030 REWORK po dodatečném review; T029 F4 Final Quality Gate: BLOCKED
 **Poslední kontrola:** 10. 10. 2026
 
 ## 1. Aktuální fáze
@@ -68,12 +68,14 @@
   Evidence a její meze: `docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md`.
   Obsah, Storage objekty a hosting/env/doména nadále blokují T029. V tomto
   navazujícím ověření nebyl proveden produkční zápis ani deployment.
-- T030 — offline validace a plán kontrolovaného importu — je **DONE**. PR #34
+- T030 — offline validace a plán kontrolovaného importu — je **REWORK**. PR #34
   bylo po výslovném schválení vlastníka sloučeno jako
   `678c5c825f544ff4ecde43d458c9128e9e94c6cc`; post-merge CI `38026892031`
   na přesném SHA je **SUCCESS**. `npm run content:plan` kontroluje podklady,
   vazby a změny proti neprodukčnímu snímku a vytváří soukromý report.
   Zápisový import, příprava skutečných fotografií a obsahové preview zbývají.
+  Dodatečné review po merge našlo šest validačních/runtime nedostatků;
+  oprava vzniká v samostatném PR. Zelené CI tyto nové scénáře nepokrývalo.
   Evidence a meze: `docs/T030_CONTENT_INTAKE_PLANNER.md`.
 - CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
@@ -506,7 +508,7 @@ T023 je `DONE`. Podrobnosti jsou v `docs/T023_PUBLIC_PLAYERS.md`.
 - Cíl tvoří `/tabulka` z veřejných `standing_entries` a `/statistiky` s
   pravdivým prázdným stavem bez schváleného autoritativního modelu.
 
-## 23. Dokončené T030 — offline plán importu obsahu
+## 23. T030 — sloučený základ, dodatečné review vyžaduje opravu
 
 - PR #34: vlastník výslovně schválil merge finálního HEAD
   `b1b020bf123f5f417dd17df0a64f8b3d4eb6b331`.
@@ -525,3 +527,8 @@ T023 je `DONE`. Podrobnosti jsou v `docs/T023_PUBLIC_PLAYERS.md`.
   T029 zůstává **BLOCKED**; T030 není schválení publikace nebo release.
 
 Podrobnosti a lokální kontroly: `docs/T030_CONTENT_INTAKE_PLANNER.md`.
+
+Review PR #34 doručené v 05:21:36 UTC, po merge, obsahuje dvě P1 a čtyři P2:
+účast týmu v soutěži, historické sportoviště, Node runtime, typ těla článku,
+NUL v databázovém textu a lokální formát data. T030 je do ověření opravy
+**REWORK**. Žádný skutečný obsah nebyl tímto plánovačem importován.

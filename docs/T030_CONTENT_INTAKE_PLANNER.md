@@ -2,7 +2,7 @@
 
 **Fáze:** F4, příprava skutečného obsahu před veřejným MVP.
 
-**Stav:** DONE; PR #34 sloučeno po výslovném schválení vlastníka, post-merge CI PASS.
+**Stav:** REWORK po dodatečném review; PR #34 sloučeno po výslovném schválení vlastníka, post-merge CI PASS.
 
 **Návaznost:** schválený postup `T029_PUBLIC_CONTENT_INTAKE.md`.
 
@@ -173,7 +173,17 @@ nevypsání privátního obsahu.
 Oba CI běhy zahrnují formát, lint, typecheck, unit/component testy,
 dependency/secret kontroly, oba produkční buildy, DB/RLS, Storage/PostgREST
 a všechny veřejné E2E sady. Produkční import ani UI akceptace se skutečným
-obsahem tím nebyly provedené. T030 je dokončené v rozsahu offline plánovače.
+obsahem tím nebyly provedené.
+
+### Dodatečné review po merge
+
+V 05:21:36 UTC dorazilo do PR #34 šest připomínek (dvě P1 a čtyři P2):
+chybějící kontrola účasti týmu v soutěži, změna sportoviště historického zápasu,
+nesoulad deklarovaného Node runtime, skalární tělo nepublikovaného článku,
+NUL v databázovém textu a závislost porovnání data na pořadí `en-CA` výstupu.
+Připomínky jsou potvrzené proti kódu a modelu; oprava a cílené regresní testy
+vznikají v samostatném PR. Zelené CI původního merge tyto scénáře nepokrývalo.
+T030 je do ověření opravy **REWORK**, bez produkčního importu.
 
 ### Navazující práce
 
