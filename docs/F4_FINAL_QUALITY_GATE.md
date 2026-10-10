@@ -179,8 +179,8 @@ baseline podle T029-F4-02. Teprve poté vlastník samostatně schválí grantovo
 migraci s její fail-closed kontrolou. Ověřit efektivní anon práva i Storage negativně i
 pozitivně na reálných schválených veřejných objektech. Před nasazením webu
 ověřit hosting/env/doménu a smoke všech tras včetně homepage, kontaktu,
-novinek, galerie a partnerů. Produkční zápis, migrace, deployment ani merge
-neproběhly. **F4-01 je potvrzené P1 riziko (12/12); historie migrací má PASS
+novinek, galerie a partnerů. Při tomto původním auditu neproběhl produkční
+zápis, migrace ani deployment. **Tehdejší F4-01 bylo potvrzené P1 riziko (12/12); historie migrací má PASS
 v uvedeném rozsahu, F4-02 má další dílčí PASS a RPC security review, ale zůstává
 BLOCKED; rozhodnutí T029 zůstává BLOCKED.**
 

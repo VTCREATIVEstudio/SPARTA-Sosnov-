@@ -265,6 +265,6 @@ Po dokončení zůstává F4-01 otevřený do doložení těchto výsledků; F4-
 
 ## Historická evidence při přípravě
 
-- PR #32 je draft, pracovní HEAD při přípravě je uveden v completion reportu; produkční SQL nebylo spuštěno.
+- Při přípravě byl PR #32 draft a produkční SQL v tomto úkolu nebylo spuštěno. PR byl následně sloučen jako `cecb5a9ce7e76dc99fc5d1b66a29398c115111f6` s post-merge CI `38012602877` PASS. Aktuální produkční stav popisuje nové ověření nahoře.
 - PR CI ověřuje lokální čerstvou Supabase/PostgREST a E2E, nikoli vzdálenou produkční DB.
 - Vlastníkem dodané F4-02 údaje jsou částečné a owner-reported. Tento runbook je procedura pro budoucí schválené nasazení, nikoli důkaz připravenosti.
