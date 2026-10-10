@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
 import {
@@ -10,11 +10,11 @@ import { getSiteUrl } from "@/lib/env";
 
 import "./globals.css";
 
-const inter = Inter({
+const inter = localFont({
   display: "swap",
-  subsets: ["latin", "latin-ext"],
+  src: "../public/fonts/InterVariable.woff2",
   variable: "--font-inter",
-  weight: ["400", "500", "600", "700"],
+  weight: "400 700",
 });
 
 export const metadata: Metadata = {
