@@ -77,9 +77,12 @@ evidenci; nejde o schválení launch ani merge.
 obsahuje všech 12/12 verzí a názvů včetně F4-01. Anon nemůže číst žádný ze
 12 interních sloupců; všech 31 veřejných sloupců je povolených. Živý
 PostgREST prošel 12 negativními a 7 pozitivními kontrolami. RLS 31/31,
-zákaz anon tabulkových zápisů a pět validních FK jsou ověřené. Záznam
-schválení/provedení migrace (aktér, čas, zdrojový commit) čeká na vlastníka;
-linked CLI nadále vrací 403. Migraci ani evidenci neopakovat. Runbook
+zákaz anon tabulkových zápisů a pět validních FK jsou ověřené. Log Supabase
+doložil automatické nasazení z `main` v 01:18:08 UTC po merge PR #32, před
+dokončením post-merge CI a bez doloženého samostatného produkčního approval.
+Nový **F4-07 / P1 / BLOCKED** vyžaduje ověření a vypnutí `Deploy to production`
+před dalším migračním merge. Dashboard čeká na přihlášení vlastníka;
+linked CLI stále vrací 403. Migraci ani evidenci neopakovat. Runbook
 `docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md` obsahuje rozsah a meze důkazů.
 T029 zůstává **BLOCKED**: 0 veřejných zápasů, článků a galerií, 0 objektů
 v obou bucketech, chybějící hosting/doména a zbývající akceptační evidence.

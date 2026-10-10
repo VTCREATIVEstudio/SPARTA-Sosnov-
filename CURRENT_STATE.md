@@ -56,8 +56,12 @@
   historii 12/12 včetně F4-01 a zákaz všech 12 interních anon `SELECT` práv.
   Všech 31 veřejných sloupců zůstává čitelných; 19 živých PostgREST kontrol
   prošlo (12 zamítnutí a 7 veřejných dotazů). RLS je zapnuté na 31/31 tabulkách.
-  Aktér, čas provedení, schválení a použitý commit této dříve nezdokumentované
-  migrace čekají na doplnění vlastníkem; linked CLI nadále vrací 403.
+  Log Supabase potvrzuje automatické nasazení F4-01 dne 10. 10. 2026
+  v 01:18:08 UTC z Git větve `main` po merge PR #32. GitHub check aplikace
+  Supabase je SUCCESS na tomto merge SHA. Samostatné schválení produkčního
+  kroku není doložené; integrace předběhla i post-merge CI. Nový nález F4-07
+  blokuje další migrační merge do vyřešení automatického nasazování.
+  Linked CLI nadále vrací 403; Dashboard v dostupném prohlížeči vyžaduje login.
   Evidence a její meze: `docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md`.
   Obsah, Storage objekty a hosting/env/doména nadále blokují T029. V tomto
   navazujícím ověření nebyl proveden produkční zápis ani deployment.

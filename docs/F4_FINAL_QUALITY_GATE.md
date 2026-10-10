@@ -40,24 +40,26 @@ CI log má jeden hydration warning při E2E, který test sám vyvolal změnou te
 
 **Původní závažnosti: P0 0 / P1 2 / P2 1 / P3 3.** Nové read-only ověření
 10. 10. 2026 od 02:52 UTC potvrzuje F4-01 v produkční historii a technický
-PASS uvedených postflight kontrol. F4-01 čeká na záznam provedení; F4-02
-zůstává BLOCKED. Podrobná aktuální evidence je v
+PASS uvedených postflight kontrol. Automatické provedení po merge je doložené
+logem Supabase; nový procesní nález F4-07 má P1. F4-02 a F4-07 zůstávají
+BLOCKED. Podrobná aktuální evidence je v
 [`deployment runbooku`](T029_F4_01_DEPLOYMENT_RUNBOOK.md#aktuální-read-only-ověření--10-10-2026).
 
 | ID | Priorita | Příčina a dopad | Minimální další krok |
 | --- | --- | --- | --- |
-| F4-01 | P1 při nálezu | Aktuálně 12/12 interních sloupců zamítnuto katalogově i živým PostgREST (`42501`); všech 31 veřejných sloupců a 7 veřejných embed dotazů prošlo. Historie obsahuje správnou verzi i název migrace. | Doplnit vlastníkem evidenci schválení, aktéra, času a zdrojového commitu. Migraci ani opravu historie neopakovat. Technický postflight nenahrazuje chybějící provozní záznam. |
+| F4-01 | P1 při nálezu | Aktuálně 12/12 interních sloupců zamítnuto katalogově i živým PostgREST (`42501`); všech 31 veřejných sloupců a 7 veřejných embed dotazů prošlo. Historie obsahuje správnou verzi i název migrace. Log Supabase dokládá její provedení 01:18:08 UTC po merge PR #32. | Technická náprava ověřena v uvedeném rozsahu; migraci ani opravu historie neopakovat. Schvalovací proces řeší F4-07. |
 | F4-02 | P1 | Původní úplné katalogové porovnání před F4-01 nenašlo neobjasněný drift. Aktuální omezený postflight potvrzuje RLS 31/31, zákaz anon tabulkových zápisů, pět validních FK a migrační historii 12/12. Obsah i Storage jsou prázdné, hosting/env/doména nepřipravené; linked CLI stále vrací 403. | Získat schválenou obsahovou dávku, veřejná média a hosting; doplnit provozní přístup a akceptační důkazy. F4-02 není PASS jako celek. |
 | F4-03 | P3 | Detailní zápasy chybějí v sitemap podle vědomého T024 omezení (`docs/T024_PUBLIC_MATCHES.md`); vyhledávač je musí objevit přes odkazy. | Samostatný bounded slug-only kontrakt, pokud se SEO rozsah rozšíří. |
 | F4-04 | P3 | Schválený galerijní fallback vrací prázdný `alt`, pokud oba zdroje textu chybí; bez ověření skutečných fotografií nelze potvrdit obsahovou přístupnost. Není to nová implementační regrese. | Při schvalování skutečného obsahu zkontrolovat významové alt texty u všech publikovaných fotografií. |
 | F4-05 | P3 | Windows checkout s CRLF způsobuje lokální selhání výchozího Prettier checku; čistý Linux CI na baseline prošel. | Zachovat cílený check změněných souborů; případnou normalizaci konců řádků řešit samostatně. |
 | F4-06 | P2 | RPC je přímo dostupné roli `anon`; jeho JSON obsahuje i interní UUID a `club_side`, které aplikace drží jen v serverovém data-access DTO. UUID nejsou tajné údaje a audit neprokázal přístup k neveřejným zápasům. PgTAP kontroly přesné úplné sady top-level i položkových klíčů prošly v CI PR #32 a post-merge CI. Nový sloupec v CTE se přes `to_jsonb(row_data)` okamžitě projeví v payloadu a přesný test ho zachytí. | Při dalším schváleném review rozhodnout, zda veřejný RPC kontrakt má UUID ponechat; uzavřít nebo vlastníkem výslovně přijmout nejpozději ve finálním auditu. |
+| F4-07 | P1 | Automatický workflow Supabase nasadil F4-01 po merge PR #32 již 01:18:08 UTC; post-merge CI skončilo až 01:26:32 UTC. Samostatné schválení produkční migrace není doložené. Proces tedy neodděluje merge a produkční DB deploy podle schváleného plánu. | Ověřit a vypnout `Deploy to production` v GitHub integraci Supabase před dalším migračním merge; zaznamenat nastavení a zajistit oprávněný samostatný migrační přístup. Dashboard vyžaduje login, CLI vrací 403. |
 
 ## Produkční hranice a rozhodnutí
 
-V tomto navazujícím ověření neproběhl produkční zápis, upload ani deployment. F4-01 již byla nalezena v produkční historii; její provozní záznam čeká na doplnění. Vlastník hlásí, že hosting není založen; produkční env a doména proto nejsou připravené k ověření a zůstávají **UNKNOWN/BLOCKED**. Při budoucím hostingu musí být dostupné `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` a schválené HTTPS `SITE_URL`; `SUPABASE_SECRET_KEY` smí zůstat pouze serverové tajemství. Žádné hodnoty klíčů nebyly vypsány.
+V tomto navazujícím ověření neproběhl produkční zápis, upload ani deployment. F4-01 již byla nalezena v produkční historii a automatické provedení po dřívějším merge PR #32 je doložené logem; nesoulad schvalovacího procesu řeší F4-07. Vlastník hlásí, že hosting není založen; produkční env a doména proto nejsou připravené k ověření a zůstávají **UNKNOWN/BLOCKED**. Při budoucím hostingu musí být dostupné `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` a schválené HTTPS `SITE_URL`; `SUPABASE_SECRET_KEY` smí zůstat pouze serverové tajemství. Žádné hodnoty klíčů nebyly vypsány.
 
-**BLOCKED** trvá do uzavření evidence F4-01 a zbývajících podmínek F4-02. Omezený postflight není úplný production-readiness PASS. Se schváleným skutečným obsahem opakovat příslušné DB/RLS, Storage, bezpečnostní a public E2E kontroly na přesném release kandidátovi. Merge a launch vyžadují samostatná výslovná schválení vlastníka.
+**BLOCKED** trvá do uzavření F4-07 a zbývajících podmínek F4-02. Omezený postflight není úplný production-readiness PASS. Se schváleným skutečným obsahem opakovat příslušné DB/RLS, Storage, bezpečnostní a public E2E kontroly na přesném release kandidátovi. Merge a launch vyžadují samostatná výslovná schválení vlastníka.
 
 ## T029-F3 — font a obsahový příjem před CMS
 

@@ -1,6 +1,6 @@
 # T029-F4-01 — deployment runbook
 
-**Stav:** APPLIED / HISTORY RECORDED; uzavření čeká na evidenci provedení · **migrace:** `20261009210000_f4_restrict_anon_public_columns.sql`
+**Stav:** APPLIED / HISTORY RECORDED; technický postflight PASS, procesní nález F4-07 otevřený · **migrace:** `20261009210000_f4_restrict_anon_public_columns.sql`
 
 **Rozsah:** pouze granty `anon`/`PUBLIC` na `media_assets`, `articles` a `site_settings`. Tento dokument není schválením produkčního provedení.
 
@@ -15,7 +15,7 @@ před změnou; není pokynem k opakování na dnešní produkci.
 | Kontrola | Výsledek a rozsah |
 | --- | --- |
 | Cíl | Supabase connector `list_projects` potvrzuje `Web_SPARTA_Sosnova`, ref `gugowshjjaooxfpagmje`, `ACTIVE_HEALTHY`; shodný ref je v lokálním linked projektu. |
-| Historie | `list_migrations`: všech 12 verzí a názvů odpovídá souborům v merge commitu PR #32 `cecb5a9ce7e76dc99fc5d1b66a29398c115111f6`, včetně `20261009210000_f4_restrict_anon_public_columns`. Samotná historie nedokazuje aktéra, schválení ani přesný použitý commit. |
+| Historie | `list_migrations`: všech 12 verzí a názvů odpovídá souborům v merge commitu PR #32 `cecb5a9ce7e76dc99fc5d1b66a29398c115111f6`, včetně `20261009210000_f4_restrict_anon_public_columns`. Samotná historie nedokazuje schválení; původ provedení byl následně dohledán v logu níže. |
 | Interní sloupce | Všech 12 existuje; efektivní anon `SELECT` je 12/12 **false**. Živý PostgREST se samostatným publishable klientem bez uživatelské session zamítl každý z 12 sloupců: HTTP 401, PostgreSQL `42501`. |
 | Veřejný allowlist | 13/13 sloupců `articles`, 8/8 `media_assets`, 10/10 `site_settings` má efektivní anon `SELECT=true`; tabulkový `SELECT=false` na všech třech tabulkách. |
 | RLS a vazby | RLS na 31/31 aplikačních tabulkách; anon nemá tabulkový INSERT/UPDATE/DELETE na žádné z nich. Pět FK uvedených v preflightu existuje a je validních. Kontrolované public read policies mají očekávané publikační podmínky. Nejde o nové úplné porovnání katalogových snapshotů. |
@@ -26,14 +26,48 @@ před změnou; není pokynem k opakování na dnešní produkci.
 
 **Dílčí výsledek:** technické kontroly sloupcových práv, uvedených veřejných
 dotazů a migrační historie prošly. Webové UI ani produkční deploy nebyly
-ověřeny. F4-01 se administrativně neuzavírá, dokud vlastník nedoplní záznam
-schválení, aktéra, času provedení a zdrojového commitu. V tomto ověření
+ověřeny. Technická náprava F4-01 je doložena v uvedeném rozsahu; samostatné
+schválení produkčního kroku není doložené a proces řeší nález F4-07 níže. V tomto ověření
 proběhly pouze read-only SQL/Data API operace; žádná migrace, oprava historie,
 import, upload ani deploy. Hodnoty klíčů a privátní řádky nejsou v dokumentaci.
 
 Před další migrací musí být zajištěný oprávněný operátor a řádný způsob
 záznamu historie; přetrvávající 403 je stop podmínka. T029/F4-02 zůstávají
 BLOCKED kvůli obsahu, médiím, hostingu a zbývajícím akceptačním důkazům.
+
+## F4-07 — automatické nasazení po merge
+
+Původ změny byl dohledán read-only v Supabase `workflow_run_logs` pro interval
+10. 10. 2026 01:17–01:20 UTC:
+
+- 01:17:27 UTC: merge PR #32, SHA `cecb5a9ce7e76dc99fc5d1b66a29398c115111f6`.
+- 01:18:04.552964 UTC: workflow klonuje Git větev `main`.
+- 01:18:08.800447 UTC: `Applying migration... file=20261009210000_f4_restrict_anon_public_columns.sql`.
+- 01:18:09 UTC: GitHub check aplikace `supabase`, název `Supabase Preview`,
+  ID `114095882887`, končí SUCCESS na uvedeném merge SHA. Log vynechává seed
+  chráněné větve; žádné funkce k deploymentu nenalezl.
+- 01:26:32 UTC: teprve potom končí post-merge CI / verify `38012602877` SUCCESS.
+
+`list_branches` současně potvrzuje výchozí produkční branch s `git_branch=main`
+a `project_ref=gugowshjjaooxfpagmje`. Provedení migrace tak má doložený
+automatický workflow, čas a návaznost na merge commit. Žádné samostatné
+schválení produkčního provedení před tímto workflow není v tomto úkolu doložené.
+Schválení merge neslouží jako zpětné schválení produkčního zápisu.
+
+Oficiální [dokumentace GitHub integrace](https://supabase.com/docs/guides/deployment/branching/github-integration)
+uvádí, že volba **Deploy to production** nasazuje při push/merge do produkční
+větve. Přesná současná hodnota přepínače v Dashboardu nebyla přečtena: dostupný
+prohlížeč vyžaduje přihlášení. Pozorované automatické provedení je ale doložené
+výše. Nastavení integrace nebylo v tomto ověření změněno.
+
+**Další krok / STOP:** před dalším PR obsahujícím migraci ověřit nastavení a
+vypnout **Deploy to production**, aby merge kódu a samostatné schválení DB
+nasazení byly skutečně oddělené podle schváleného plánu. Zachovat ostatní
+propojení a případné preview; neměnit role, hesla ani data. Výsledek musí být
+ověřen v Dashboardu a zapsán. Dokud není automatické provádění vyřešené,
+další migrační PR se neslučuje. Pro pozdější samostatný DB deploy musí mít
+oprávněný operátor funkční přístup s řádným zápisem migrační historie;
+stávající CLI 403 je další stop podmínka. F4-07 zůstává **P1 / BLOCKED**.
 
 ## Rizika a rozhodnutí
 
