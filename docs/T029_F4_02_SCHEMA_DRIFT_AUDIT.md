@@ -1,7 +1,7 @@
 # T029-F4-02 — reprodukovatelný schema-drift audit
 
-**Stav:** BLOCKED — katalogové porovnání je dokončeno, ale ostatní release gates
-F4-01/F4-02/T029 zůstávají nesplněné.
+**Stav:** katalogové porovnání před F4-01 je dokončeno; F4-02/T029 zůstávají
+BLOCKED. Následná technická náprava F4-01 je doložena v postflightu níže.
 **Rozsah:** read-only porovnání katalogu `public`; žádné aplikační řádky, zápisy,
 migrace, opravy migration history ani deployment.
 

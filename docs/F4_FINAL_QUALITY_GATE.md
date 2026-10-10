@@ -2,7 +2,7 @@
 
 **Ticket:** T029 · **stav:** BLOCKED · **audit:** 10. 10. 2026
 
-**Původní baseline auditu:** `origin/main` = `3cfe94b9d99d3509cf93ea7b510ce2948c715e3c`; čistý strom před založením `codex/f4-final-quality-gate`. Aktuální ověřený `main` po PR #32 je `cecb5a9ce7e76dc99fc5d1b66a29398c115111f6`.
+**Původní baseline auditu:** `origin/main` = `3cfe94b9d99d3509cf93ea7b510ce2948c715e3c`; čistý strom před založením `codex/f4-final-quality-gate`. Auditní opravy PR #32 vstoupily do `main` v commitu `cecb5a9ce7e76dc99fc5d1b66a29398c115111f6`. Pozdější T030 a jeho merge/CI evidenci uvádí `T030_CONTENT_INTAKE_PLANNER.md` a `CURRENT_STATE.md`.
 
 **T028:** PR #31, merge SHA shodné s baseline, post-merge CI / verify [37981876443](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/37981876443) **SUCCESS** na přesném SHA.
 **Rozhodnutí:** **BLOCKED pro přijetí F4 a předprodukční přípravu**. Jde o auditní výsledek, nikoli o schválení produkčního nasazení.
