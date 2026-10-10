@@ -29,8 +29,9 @@ stránku, homepage sekce zůstává zachována.
 
 ## Stav a evidence
 
-T028 je připravené k PR review ve větvi `codex/t028-public-partners` z
-`45a478974bf7a40a973a4a5a489ab2bde20e870c`.
+T028 je **DONE**. PR #31 byl squash-mergeován jako
+`3cfe94b9d99d3509cf93ea7b510ce2948c715e3c`; post-merge CI / verify
+`37981876443` na přesném merge SHA skončilo **SUCCESS**.
 
 - Lokálně `npm test`: **205 passed / 4 skipped**; cílené partnerské a homepage
   testy zahrnují pořadí kategorií, odkazy, prázdný a chybový stav.
@@ -43,5 +44,6 @@ T028 je připravené k PR review ve větvi `codex/t028-public-partners` z
   souborů; formátování všech změněných souborů prošlo s `--end-of-line auto`.
 - Nezávislé read-only review našlo dva nálezy (řazení kategorií při shodě a
   historický text T027); oba jsou opravené. Další prokázaný nález není.
-- DB/RLS a finální Quality Gate ověří PR CI. Merge a produkční deployment
-  čekají na samostatný souhlas vlastníka.
+- Post-merge CI ověřilo čistý Supabase start, Storage smoke, DB lint/advisors,
+  168 pgTAP testů, build a všechny E2E sady včetně T028. Produkční deployment
+  ani vzdálený obsah tím nejsou ověřené; řeší je F4 Final Quality Gate.

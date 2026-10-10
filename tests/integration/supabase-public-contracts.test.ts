@@ -9,16 +9,25 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
-import { getPublicArticles } from "@/data-access/articles";
+import {
+  getPublicArticleBySlug,
+  getPublicArticles,
+  getPublicArticleSitemapPage,
+} from "@/data-access/articles";
 import { getPublicCompetitionEditions } from "@/data-access/competitions";
 import { getPublicEvents } from "@/data-access/events";
-import { getPublicGalleries } from "@/data-access/galleries";
+import {
+  getPublicGalleries,
+  getPublicGalleryBySlug,
+  getPublicGallerySitemapPage,
+} from "@/data-access/galleries";
 import { getPublicMatches } from "@/data-access/matches";
 import { getPublicPartners } from "@/data-access/partners";
 import { getPublicSiteSettings } from "@/data-access/site";
 import { getPublicStandings } from "@/data-access/standings";
 import { getPublicTeamBySlug, getPublicTeams } from "@/data-access/teams";
 import { getPublicPlayerBySlug, getPublicPlayers } from "@/data-access/players";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
 
 const hasRemoteEnvironment = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
@@ -79,5 +88,32 @@ describe.skipIf(!hasRemoteEnvironment)("Supabase public data contracts", () => {
     expect(events.items.length).toBeLessThanOrEqual(10);
     expect(partners.total).toBeGreaterThan(0);
     expect(settings.officialName).toBe("SPARTA Sosnová");
+  });
+
+  it("ověří skutečné PostgREST embedy detailů a sitemap i na prázdném obsahu", async () => {
+    await expect(getPublicArticleBySlug("neexistujici-clanek")).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await expect(getPublicGalleryBySlug("neexistujici-galerie")).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    const [articles, galleries] = await Promise.all([
+      getPublicArticleSitemapPage(1),
+      getPublicGallerySitemapPage(1),
+    ]);
+    expect(articles.items).toBeInstanceOf(Array);
+    expect(galleries.items).toBeInstanceOf(Array);
+  });
+
+  it("odmítne přímé PostgREST čtení interních sloupců", async () => {
+    const client = createSupabasePublicClient();
+    const probes = [
+      client.from("media_assets").select("original_filename").limit(1),
+      client.from("articles").select("author_profile_id").limit(1),
+      client.from("site_settings").select("updated_by").limit(1),
+    ];
+    for (const result of await Promise.all(probes)) {
+      expect(result.error?.code).toBe("42501");
+    }
   });
 });

@@ -42,6 +42,13 @@ nezakládají klubové barevné tokeny. CMYK a Pantone hodnoty nejsou pro MVP de
 - Jazyková podpora: česká diakritika přes `latin` a `latin-ext`
 - Další body font není pro MVP schválený
 
+Soubor `public/fonts/InterVariable.woff2` je původní Inter v4.1 z
+[`rsms/inter` commitu `e3a3d4c`](https://github.com/rsms/inter/blob/e3a3d4c57d5ecc01453a575621882a384c1995a3/docs/font-files/InterVariable.woff2)
+(Git blob SHA `5a8d3e72ad7ffb62af3b146e1b1f54ab5813a212`). Licence SIL OFL 1.1
+je v `public/fonts/OFL.txt`. Aplikace jej načítá přes `next/font/local`, aby build
+a vývojové E2E nezávisely na dostupnosti Google Fonts; schválené řezy zůstávají
+400, 500, 600 a 700.
+
 ## 4. Oficiální klubová loga
 
 Oficiální logo identity existuje pouze pod `public/brand/`:

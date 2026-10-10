@@ -46,7 +46,8 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T025 | F4-G | Veřejná tabulka a statistiky | DONE |
 | T026 | F4-H | Veřejné novinky | DONE |
 | T027 | F4-I | Veřejné galerie | DONE |
-| T028 | F4-J | Veřejní partneři | REVIEW |
+| T028 | F4-J | Veřejní partneři | DONE |
+| T029 | F4-QG | Final Quality Gate veřejného MVP | BLOCKED |
 
 T026 bylo přes PR #29 squash-mergeováno jako
 `e42f3ea9167a2e486b670c1cead2a399eb09fdae`; post-merge CI `37964481541`
@@ -58,9 +59,72 @@ T027 Public Gallery bylo přes PR #30 sloučeno jako
 nad přesným merge SHA skončilo **SUCCESS**; T027 je **DONE**. Detail:
 `docs/T027_PUBLIC_GALLERY.md`.
 
-T028 Public Partners je připravené k review ve větvi `codex/t028-public-partners` z
-aktuálního `origin/main` `45a478974bf7a40a973a4a5a489ab2bde20e870c`.
+T028 Public Partners bylo přes PR #31 squash-mergeováno jako
+`3cfe94b9d99d3509cf93ea7b510ce2948c715e3c`; post-merge CI / verify
+`37981876443` na přesném merge SHA skončilo **SUCCESS**. T028 je **DONE**.
 Kontrakt a acceptance evidence: `docs/T028_PUBLIC_PARTNERS.md`.
+
+T029 má cíl provést závěrečný audit všech veřejných tras a vydat doložené
+READY/BLOCKED rozhodnutí pro předprodukční přípravu. Rozsah zahrnuje data,
+bezpečnost, funkčnost, SEO, přístupnost, responzivitu, regresní kontroly a
+read-only kontrolu produkčních předpokladů; mimo rozsah jsou nové funkce,
+produkční migrace, deployment a merge bez schválení vlastníka. Acceptance:
+`docs/F4_FINAL_QUALITY_GATE.md` s klasifikací nálezů, přesným CI HEAD a
+nezávislým review. Stav **BLOCKED** vyjadřuje nálezy a chybějící vzdálenou
+evidenci; nejde o schválení launch ani merge.
+
+T029-F1 v PR #32 (výchozí HEAD `fe108935e71ed575be855e0dd4bfbcdea7267e15`)
+připravil úzkou migraci anon sloupcových grantů pro F4-01, negativní pgTAP
+a PostgREST regresní testy. CI `37993410256` na HEAD
+`009fd457f3b5719d29f4b7020a88a8185b513c2e` prošlo proti čerstvé lokální DB.
+F4-01 však zůstává P1 do bezpečného zavedení migrace na vzdáleném projektu.
+
+T029-F2: read-only produkční audit potvrdil přesnou shodu 11/11 verzí a názvů
+migrací (**PASS v tomto rozsahu**), RLS na kontrolovaných tabulkách, anon počty
+a Storage konfiguraci s nulou objektů. Potvrdil také existenci všech 12
+chráněných sloupců a pět validních FK; v `public` nejsou žádné views.
+`has_column_privilege` je true pro všech 12 interních sloupců z F4-01 migrace;
+údaj 10 byl neúplný audit. F4-01 zůstává P1 a migrace není nasazena. Schéma/
+drift, úplné granty, obsahová připravenost, veřejné objekty, produkční env,
+doména a hosting nejsou PASS/ověřené. F4-02 má dílčí PASS, zůstává P1/BLOCKED;
+detail a další krok jsou v `docs/F4_FINAL_QUALITY_GATE.md`. T029 zůstává BLOCKED.
+Runbook pro bezpečné budoucí nasazení F4-01, read-only SQL a recovery je
+`docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md`; jeho příprava nemění BLOCKED stav ani
+neznamená produkční schválení.
+
+T029-F4-02: audit `public.get_public_matches` zjistil veřejné `SECURITY
+DEFINER` volání jako `anon` s `items: []`, `total: 0`. Repo migrace T024
+odpovídá popsaným bezpečnostním vlastnostem: prázdný `search_path`, explicitní
+výběr, pevný `m.is_public`, limit 1–100 a `EXECUTE` pouze pro `anon`. Parametry
+repo funkce neumožňují změnit filtr ani vybírat sloupce. Přímá RPC odpověď ale obsahuje i
+UUID a `club_side`; audit neprokázal přístup k neveřejným řádkům. Přesnou úplnou
+sadu JSON klíčů nově ověřuje pgTAP regresní test v PR #32; DB
+výsledek tohoto HEAD zatím čeká na CI. F4-06/P2 tak zůstává otevřené do CI a
+schváleného rozhodnutí o rozsahu veřejného RPC API.
+Přesné produkční SQL tělo nebylo přiloženo a prázdná produkční odpověď
+neověřuje neprázdný payload. F4-01, F4-02 a T029 zůstávají BLOCKED. Podrobnosti
+a další krok jsou v `docs/F4_FINAL_QUALITY_GATE.md`.
+
+T029-F4-02 schema-drift postup je v `docs/T029_F4_02_SCHEMA_DRIFT_AUDIT.md`.
+Předaná nová evidence uvádí `public` 31 tabulek, 288 sloupců, 213 constraints,
+142 policies a 6 funkcí; RLS i zákaz anon tabulkových zápisů na 31/31 tabulkách;
+čitelnost `articles` 16/16, `media_assets` 14/14 a `site_settings` 13/13; a
+efektivní anon SELECT 12/12 chráněných sloupců F4-01. Jde o owner evidence.
+Produkční a lokální katalogové snapshoty nebyly porovnány, takže skutečný drift
+zůstává UNKNOWN a F4-02/T029 BLOCKED. F4-01 stále není nasazena.
+
+Pozdější read-only porovnání v `docs/T029_F4_02_SCHEMA_DRIFT_AUDIT.md` už
+potvrdilo shodu produkčního katalogu s čistou 11-migrační baseline v jeho
+uvedeném rozsahu; výše uvedené UNKNOWN popisuje dřívější stav. F4-02/T029
+zůstávají BLOCKED kvůli F4-01, chybějícímu schválenému obsahu, médiím a
+hostingu. Následný CI běh `38007068228` na HEAD
+`6028fcff7628e51c24532e27411d7c82bc8658e7` selhal při spuštění
+obecných E2E na `next/font/google`/Turbopack. Oprava v PR #32 přepíná
+schválený Inter na lokálně hostovaný soubor. CI / verify `38010940076` na
+HEAD `4df74457ce0814ec208314a16a1eeb4405e384cf` skončilo **SUCCESS**,
+včetně všech veřejných E2E sad. Pro první veřejné vydání vlastník zvolil kontrolovaný
+import zápasů ze zdroje `fotbal.cz` a klubem dodaných článků/fotografií;
+CMS vznikne až ve druhé etapě. Postup je v `docs/T029_PUBLIC_CONTENT_INTAKE.md`.
 
 T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
 `46b804dc2338323de23a638e92456b312b1bb417`. CI pro finální PR HEAD
