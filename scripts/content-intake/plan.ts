@@ -100,6 +100,11 @@ export function planContentIntake(input: unknown, baseline: unknown, now = new D
   }
   for (const [name, rows] of Object.entries(snapshot.catalogue))
     unique(rows, (r) => r.id, `snapshot.catalogue.${name}`);
+  unique(
+    snapshot.catalogue.competition_team_entries,
+    (r) => `${r.competition_edition_id}/${r.team_season_id}`,
+    "snapshot.catalogue.competition_team_entries",
+  );
   // Never collapse duplicate IDs into a map and silently choose a winner.
   if (issues.length) return report();
   const final = Object.fromEntries(
@@ -145,6 +150,20 @@ export function planContentIntake(input: unknown, baseline: unknown, now = new D
   for (const [index, season] of catalogue.seasons.entries())
     if (season.starts_on >= season.ends_on)
       fail(`snapshot.catalogue.seasons.${index}`, "invalid-season-range");
+  for (const [index, entry] of catalogue.competition_team_entries.entries()) {
+    const path = `snapshot.catalogue.competition_team_entries.${index}`;
+    has(catalogue.team_seasons, entry.team_season_id, `${path}.team_season_id`);
+    has(
+      catalogue.competition_editions,
+      entry.competition_edition_id,
+      `${path}.competition_edition_id`,
+    );
+    const team = catalogue.team_seasons.find((r) => r.id === entry.team_season_id);
+    const edition = catalogue.competition_editions.find(
+      (r) => r.id === entry.competition_edition_id,
+    );
+    if (team && edition && team.season_id !== edition.season_id) fail(path, "season-mismatch");
+  }
   const publicMedia = (id: string | null, path: string) => {
     has(final.media_assets, id, path);
     const media = final.media_assets.find((m) => m.id === id);
@@ -188,13 +207,25 @@ export function planContentIntake(input: unknown, baseline: unknown, now = new D
     const ts = catalogue.team_seasons.find((r) => r.id === match.team_season_id);
     const ce = catalogue.competition_editions.find((r) => r.id === match.competition_edition_id);
     if (ts && ce && ts.season_id !== ce.season_id) fail(path, "season-mismatch");
+    if (
+      !catalogue.competition_team_entries.some(
+        (r) =>
+          r.team_season_id === match.team_season_id &&
+          r.competition_edition_id === match.competition_edition_id,
+      )
+    )
+      fail(path, "missing-competition-entry");
     const season = catalogue.seasons.find((r) => r.id === ce?.season_id);
-    const day = new Intl.DateTimeFormat("en-CA", {
+    const parts = new Intl.DateTimeFormat("en", {
       timeZone: "Europe/Prague",
+      calendar: "gregory",
+      numberingSystem: "latn",
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
-    }).format(new Date(match.kickoff_at));
+    }).formatToParts(new Date(match.kickoff_at));
+    const date = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+    const day = `${date.year.padStart(4, "0")}-${date.month}-${date.day}`;
     if (season && (day < season.starts_on || day > season.ends_on))
       fail(path, "kickoff-outside-season-review-required");
     if (
@@ -221,7 +252,7 @@ export function planContentIntake(input: unknown, baseline: unknown, now = new D
     if (previous && terminal.has(previous.status)) {
       if (
         !terminal.has(match.status) ||
-        ["team_season_id", "opponent_id", "competition_edition_id", "club_side"].some(
+        ["team_season_id", "opponent_id", "competition_edition_id", "club_side", "venue_id"].some(
           (field) =>
             previous[field as keyof typeof previous] !== match[field as keyof typeof match],
         )

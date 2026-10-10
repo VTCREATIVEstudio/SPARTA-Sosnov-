@@ -25,7 +25,7 @@ Tohle je první část importního postupu. Samotný import, příprava fotograf
 
 ## Spuštění
 
-Použít Node 24 jako v CI; minimum pro tento pomocný příkaz je Node 22.18
+Použít Node 24 jako v CI; podporované verze jsou Node 22.18+ v řadě 22 nebo 24+
 (nativní spouštění TypeScriptu). `allowImportingTsExtensions` je zapnuté pro
 existující konfiguraci `noEmit`, aby CLI mohlo používat stejné TS kontrakty.
 Nastavení runtime aplikace se nemění.
@@ -103,13 +103,18 @@ zahrnout i příslušnou galerii a její schválení.
 
 | Pole | Obsah |
 |---|---|
-| `schema_version`, `target` | Verze `1` a stejný cíl jako dávka. |
+| `schema_version`, `target` | Verze `2` a stejný cíl jako dávka. Dávka nadále používá verzi `1`; starý snímek verze `1` je odmítnut. |
 | `environment` | Pouze `local` nebo `preview`; `production` je odmítnuto. |
 | `captured_at` | Čas získání, nejvýše 24 hodin před kontrolou; provozní limit tohoto nástroje. |
 | `export_ref` | Identifikátor soukromé evidence exportu. |
 | `scope` | `complete-admin-export`. Toto pole je prohlášení správce, nástroj jej nemůže ověřit. |
 | `records` | Úplné stejné projekce pěti tabulek, včetně draftů a neveřejných řádků, bez evidence z dávky. |
-| `catalogue` | `profiles`, `teams`, `seasons`, `team_seasons`, `competition_editions`, `opponents`, `venues`, `article_categories`. |
+| `catalogue` | `profiles`, `teams`, `seasons`, `team_seasons`, `competition_editions`, `competition_team_entries`, `opponents`, `venues`, `article_categories`. |
+
+`competition_team_entries` obsahuje `id`, `competition_edition_id` a
+`team_season_id`. Vyžaduje platné reference, společnou sezónu týmu a edice a
+unikátní dvojici edice–týmová sezóna. Každý zápas musí mít tuto přesnou účast;
+samotná shoda sezóny nestačí. Katalog se doplní novým úplným exportem.
 
 Snímek musí zahrnout všechny řádky kvůli unikátním omezením a vazbám. Nesmí
 se připravit z veřejného DTO, anon dotazu, první stránky API ani jen z dávky.
@@ -120,14 +125,17 @@ exporter do tohoto formátu je navazující úkol, nikoli dodaná funkce.
 
 ## Pravidla porovnání a akceptace T030
 
-- UUID se normalizují na malá písmena, časové instanty na UTC; tělo článku
-  ověřuje veřejný kontrakt. Sémanticky stejný řádek se plánuje jako `unchanged`.
+- UUID se normalizují na malá písmena, časové instanty na UTC. Tělo článku je
+  v každém publikačním stavu objekt nebo pole; publikované tělo navíc ověřuje
+  veřejný kontrakt. Texty i klíče a hodnoty JSON těla odmítají NUL znaky.
+  Sémanticky stejný řádek se plánuje jako `unchanged`.
 - Detekují se duplicity UUID, slugu, edice + externího ID zápasu, zápasového
   reportu, bucketu + objektové cesty, média a pořadí v galerii. Žádné tiché
   rozhodnutí, který konfliktní záznam vyhraje.
-- Kontrolují se FK, společná sezóna týmu a edice, termín v sezóně v pásmu
-  Europe/Prague, skóre podle stavu a úplný pár poločasových výsledků.
-- Terminální zápas nemění historické vazby ani domácí/hostující stranu a
+- Kontrolují se FK, účast týmu v edici, společná sezóna týmu a edice, termín
+  v sezóně v pásmu Europe/Prague (ISO datum sestavené z částí bez závislosti
+  na pořadí formátování locale), skóre podle stavu a úplný pár poločasových výsledků.
+- Terminální zápas nemění historické vazby včetně sportoviště ani domácí/hostující stranu a
   nevrací se do plánovaného stavu. Oprava termínu nebo výsledku je uvedena v
   `reviews` a vyžaduje kontrolu oficiálního zdroje.
 - Změna veřejného slugu nebo existující oficiální identity je zablokovaná pro

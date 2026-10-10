@@ -32,7 +32,7 @@ administrace a CMS zatím nejsou součástí aplikace.
 
 ## Požadavky
 
-- Node.js `>=22.0.0`
+- Node.js `^22.18.0 || >=24.0.0` (doporučená verze 24 jako v CI)
 - npm `>=10`
 - Docker-kompatibilní runtime pouze pro lokální Supabase
 
