@@ -48,6 +48,14 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T027 | F4-I | Veřejné galerie | DONE |
 | T028 | F4-J | Veřejní partneři | DONE |
 | T029 | F4-QG | Final Quality Gate veřejného MVP | BLOCKED |
+| T030 | F4 / obsah | Offline validace a plán kontrolovaného importu | REVIEW |
+
+T030 dodává první technický krok kontrolovaného příjmu obsahu před CMS:
+validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíle.
+`npm run content:plan` vytváří soukromý report bez vzdáleného čtení nebo zápisu.
+Výsledek `OFFLINE_PLAN` není schválení importu ani READY pro T029. Zápisový
+executor, zpracování souborů a preview jsou navazující práce před prvním vydáním.
+Rozsah, akceptace, formát a zbývající kroky: `docs/T030_CONTENT_INTAKE_PLANNER.md`.
 
 T026 bylo přes PR #29 squash-mergeováno jako
 `e42f3ea9167a2e486b670c1cead2a399eb09fdae`; post-merge CI `37964481541`

@@ -32,6 +32,11 @@ znovu ověřit; tento odkaz sám o sobě není schválenou dávkou k importu.
 
 ## Kontrolovaný import před CMS
 
+První technickou část přípravy zajišťuje offline nástroj T030:
+`npm run content:plan`. [Návod a meze nástroje](T030_CONTENT_INTAKE_PLANNER.md)
+popisují dávku, snímek a validační report. Tento nástroj neprovádí import,
+upload ani automatické ověření práv; následující proces zůstává závazný.
+
 1. Pověřená osoba předá podklady a schválení mimo repozitář. V repozitáři ani
    CI artefaktech se neukládají produkční privátní fotografie, osobní podklady
    nebo přístupové klíče.
