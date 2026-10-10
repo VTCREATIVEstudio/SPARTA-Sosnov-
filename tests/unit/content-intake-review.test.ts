@@ -2,16 +2,19 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { planContentIntake } from "../../scripts/content-intake/plan.ts";
+import type { Batch } from "../../scripts/content-intake/schema.ts";
 import { intakeFixture, intakeId } from "../fixtures/content-intake.ts";
 
 const run = (f = intakeFixture()) => planContentIntake(f.batch, f.snapshot, f.now);
+type ArticleBody = Batch["records"]["articles"][number]["body"];
 afterEach(() => vi.restoreAllMocks());
 
 describe("T030 post-merge review regressions", () => {
   it("requires a v2 snapshot with an explicit competition entry catalogue", () => {
     const f = intakeFixture();
     expect(run(f).issues).toEqual([]);
-    const { competition_team_entries: _entries, ...catalogue } = f.snapshot.catalogue;
+    const { competition_team_entries: entries, ...catalogue } = f.snapshot.catalogue;
+    expect(entries).toHaveLength(1);
     expect(planContentIntake(f.batch, { ...f.snapshot, catalogue }, f.now).status).toBe("BLOCKED");
     expect(planContentIntake(f.batch, { ...f.snapshot, schema_version: 1 }, f.now).status).toBe(
       "BLOCKED",
@@ -105,7 +108,8 @@ describe("T030 post-merge review regressions", () => {
   it.each(["draft", "archived"] as const)(
     "accepts object and array bodies in %s state",
     (state) => {
-      for (const body of [{}, [], { nested: [null, true, 123] }]) {
+      const bodies: ArticleBody[] = [{}, [], { nested: [null, true, 123] }];
+      for (const body of bodies) {
         const f = intakeFixture();
         f.batch.records.articles[0].publication_status = state;
         f.batch.records.articles[0].body = body;
@@ -147,7 +151,7 @@ describe("T030 post-merge review regressions", () => {
     },
   );
 
-  it.each([{ nested: ["invalid\u0000text"] }, { ["invalid\u0000key"]: "text" }])(
+  it.each<ArticleBody>([{ nested: ["invalid\u0000text"] }, { ["invalid\u0000key"]: "text" }])(
     "rejects NUL within a JSON body",
     (body) => {
       const f = intakeFixture();
