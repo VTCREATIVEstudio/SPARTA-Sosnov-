@@ -113,6 +113,19 @@ efektivní anon SELECT 12/12 chráněných sloupců F4-01. Jde o owner evidence.
 Produkční a lokální katalogové snapshoty nebyly porovnány, takže skutečný drift
 zůstává UNKNOWN a F4-02/T029 BLOCKED. F4-01 stále není nasazena.
 
+Pozdější read-only porovnání v `docs/T029_F4_02_SCHEMA_DRIFT_AUDIT.md` už
+potvrdilo shodu produkčního katalogu s čistou 11-migrační baseline v jeho
+uvedeném rozsahu; výše uvedené UNKNOWN popisuje dřívější stav. F4-02/T029
+zůstávají BLOCKED kvůli F4-01, chybějícímu schválenému obsahu, médiím a
+hostingu. Následný CI běh `38007068228` na HEAD
+`6028fcff7628e51c24532e27411d7c82bc8658e7` selhal při spuštění
+obecných E2E na `next/font/google`/Turbopack. Oprava v PR #32 přepíná
+schválený Inter na lokálně hostovaný soubor. CI / verify `38010940076` na
+HEAD `4df74457ce0814ec208314a16a1eeb4405e384cf` skončilo **SUCCESS**,
+včetně všech veřejných E2E sad. Pro první veřejné vydání vlastník zvolil kontrolovaný
+import zápasů ze zdroje `fotbal.cz` a klubem dodaných článků/fotografií;
+CMS vznikne až ve druhé etapě. Postup je v `docs/T029_PUBLIC_CONTENT_INTAKE.md`.
+
 T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
 `46b804dc2338323de23a638e92456b312b1bb417`. CI pro finální PR HEAD
 `a059d69d9e732f4057f4ec0b8e2fca5a0c46d85a` (run `36515125994`) i post-merge

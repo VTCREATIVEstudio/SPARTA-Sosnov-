@@ -33,6 +33,27 @@ F1 foundation
 
 Nejde o implementaci „stránku po stránce“ bez základů. Nejdříve vznikne jediný bezpečný datový zdroj, role a ochrany médií; až poté se nad ním vytvářejí public routy a administrace. Výsledkem má být malý, udržitelný full-stack monolit se společným modelem pro návštěvníky i administrátory.
 
+### Schválené dvouetapové vydání od T029
+
+Po dokončení veřejných tras F4 se nejprve vydá veřejné MVP a následně plná
+platforma s CMS. T029 zůstává BLOCKED do odstranění bezpečnostních nálezů,
+doplnění schváleného obsahu, hostingu a opakování veřejného Quality Gate.
+Před plným F5/F6 může pověřený technický správce jednorázově vložit skutečný
+obsah podle [`docs/T029_PUBLIC_CONTENT_INTAKE.md`](docs/T029_PUBLIC_CONTENT_INTAKE.md):
+ověřený zdroj, dry-run, schválené preview, samostatné schválení produkčního
+zápisu a kontrola po vložení. Zápasy se ručně ověřují na `fotbal.cz`; články
+a fotografie dodají admin a zpravodaj. Nevzniká automatická sportovní integrace.
+Vlastník bude spravovat DNS, Supabase a budoucí hosting; konkrétní doména,
+hostingový účet a produkční prostředí zatím nejsou potvrzené.
+
+Po prvním vydání se dokončí F3 admin shell, F5 CMS a F6 plná obsahová správa;
+v této druhé etapě se doplní vazba článek–galerie a přístupný prohlížeč
+fotografií. F7–F9 pak ověří a vydají kompletní web. Rozhodovací a produkční
+stop body zůstávají stejné pro obě vydání. Pro F5 je zvolen model, v němž
+Content a Sports Administrator publikují pouze ve své oblasti a změny cíleně
+invalidují odpovídající veřejné stránky. Pro audit log je plánovaná retence
+24 měsíců; provozní a právní vlastník ji musí potvrdit před produkčním CMS.
+
 ---
 
 ## 2. Implementation Principles

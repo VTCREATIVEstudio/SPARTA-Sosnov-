@@ -56,6 +56,30 @@ Nebyla provedena produkční migrace, zápis do Supabase, upload ani deployment.
 
 **BLOCKED** trvá do bezpečného vyřešení F4-01 a doplnění zbývající evidence F4-02. Vlastník dodal částečný vzdálený audit popsaný níže; ten není úplný production-readiness PASS. Poté opakovat cílené DB/RLS, Storage, bezpečnostní a public E2E kontroly na přesném PR HEAD, nechat projít CI / verify, předložit změnu k review a vyžádat si výslovné schválení vlastníka před merge. Launch vyžaduje samostatné rozhodnutí.
 
+## T029-F3 — font a obsahový příjem před CMS
+
+Původní běh CI / verify [38007068228](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/38007068228)
+na PR HEAD `6028fcff7628e51c24532e27411d7c82bc8658e7` selhal při spuštění
+obecných E2E: Turbopack nedokázal vyřešit interní modul fontu pro
+`next/font/google`. Ostatní předchozí kroky tohoto běhu prošly; veřejné E2E
+proto nelze z tohoto běhu prohlásit za PASS. PR #32 nyní používá schválený
+Inter z lokálního souboru přes `next/font/local`; zdroj a licence jsou v
+`docs/brand/BRAND_CONFIRMATION.md`. Lokální lint, typecheck, unit testy,
+build a cílené `foundation.spec.ts` prošly. Úplné CI / verify
+[38010940076](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/38010940076)
+skončilo **SUCCESS** na přesném HEAD
+`4df74457ce0814ec208314a16a1eeb4405e384cf`, včetně formátu, lint,
+typecheck, testů, DB/PostgREST, obou buildů, secret/dependency kontrol a všech
+veřejných E2E sad. PR zůstává draft do review a finálního zeleného CI.
+
+Vlastník určil `fotbal.cz` jako zdroj zápasů, články a fotografie dodají admin
+a zpravodaj. Pro veřejné MVP schválil kontrolovaný jednorázový import před
+vznikem CMS; postup a podmínky jsou v
+[`T029_PUBLIC_CONTENT_INTAKE.md`](T029_PUBLIC_CONTENT_INTAKE.md). Reálná
+obsahová dávka, schválení publikace a veřejné mediální objekty dosud chybí.
+Vlastník bude spravovat DNS, Supabase a budoucí hosting, ale hostovací služba,
+Vercel účet ani produkční doména zatím nejsou potvrzené. T029 zůstává BLOCKED.
+
 ## T029-F1 — návrh nápravy F4-01 v PR #32
 
 Výchozí PR HEAD `fe108935e71ed575be855e0dd4bfbcdea7267e15`.
