@@ -52,10 +52,15 @@
   post-merge CI / verify `38012602877` na přesném SHA skončilo **SUCCESS**.
   Read-only schema-drift porovnání nenašlo neobjasněný rozdíl proti
   11-migrační baseline; F4-01 kandidátní grant delta odpovídá migraci.
-  Produkčních 12/12 interních anon `SELECT` práv zůstává neopraveno; obsah,
-  Storage objekty a hosting/env/doména blokují další gates. Evidence:
-  `docs/T029_F4_02_SCHEMA_DRIFT_AUDIT.md` a `docs/F4_FINAL_QUALITY_GATE.md`.
-  Žádný produkční zápis, migrace ani deployment neproběhly.
+  Nová read-only kontrola 10. 10. 2026 od 02:52 UTC už potvrzuje produkční
+  historii 12/12 včetně F4-01 a zákaz všech 12 interních anon `SELECT` práv.
+  Všech 31 veřejných sloupců zůstává čitelných; 19 živých PostgREST kontrol
+  prošlo (12 zamítnutí a 7 veřejných dotazů). RLS je zapnuté na 31/31 tabulkách.
+  Aktér, čas provedení, schválení a použitý commit této dříve nezdokumentované
+  migrace čekají na doplnění vlastníkem; linked CLI nadále vrací 403.
+  Evidence a její meze: `docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md`.
+  Obsah, Storage objekty a hosting/env/doména nadále blokují T029. V tomto
+  navazujícím ověření nebyl proveden produkční zápis ani deployment.
 - CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se

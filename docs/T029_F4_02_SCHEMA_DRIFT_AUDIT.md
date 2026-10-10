@@ -5,6 +5,15 @@ F4-01/F4-02/T029 zůstávají nesplněné.
 **Rozsah:** read-only porovnání katalogu `public`; žádné aplikační řádky, zápisy,
 migrace, opravy migration history ani deployment.
 
+**Časový rozsah:** katalogové porovnání níže zachycuje stav před aplikací
+F4-01. Následná read-only kontrola 10. 10. 2026 od 02:52 UTC už nalezla
+produkční historii 12/12 a všech 12 interních sloupců nepřístupných jako anon.
+Aktuální postflight a jeho omezení jsou v
+[`T029_F4_01_DEPLOYMENT_RUNBOOK.md`](T029_F4_01_DEPLOYMENT_RUNBOOK.md).
+Následující výroky „není nasazena“ a 11-migrační baseline jsou historické;
+nelze podle nich znovu aplikovat migraci ani posuzovat dnešní stav produkce.
+Nové úplné porovnání katalogových snapshotů v následném ověření neproběhlo.
+
 ## Baseline a očekávaný rozdíl
 
 Schválená produkční baseline obsahuje přesně těchto 11 migrací:
@@ -83,7 +92,7 @@ Tento kandidátní rozdíl je očekávaný pouze vůči 11-migrační baseline. 
 údaj `anon SELECT = true` pro 12/12 je samostatně doložené neopravené riziko;
 F4-01 není nasazena.
 
-## Doložená produkční evidence k 10. 10. 2026
+## Doložená produkční evidence před následným postflightem
 
 Read-only Supabase connector ověřil úplnou produkční historii: přesných 11/11
 verzí i názvů odpovídá schváleným migracím `main`; F4-01 v ní není. `public` má

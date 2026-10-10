@@ -1,11 +1,43 @@
 # T029-F4-01 — deployment runbook
 
-**Stav:** příprava / BLOCKED · **migrace:** `20261009210000_f4_restrict_anon_public_columns.sql`  
+**Stav:** APPLIED / HISTORY RECORDED; uzavření čeká na evidenci provedení · **migrace:** `20261009210000_f4_restrict_anon_public_columns.sql`
+
 **Rozsah:** pouze granty `anon`/`PUBLIC` na `media_assets`, `articles` a `site_settings`. Tento dokument není schválením produkčního provedení.
+
+## Aktuální read-only ověření — 10. 10. 2026
+
+Následná kontrola od 02:52 UTC zjistila změnu proti původnímu preflightu:
+produkce již obsahuje verzi `20261009210000` a odpovídající sloupcová práva.
+Migrace se **nespouští znovu** a neprovádí se `migration repair`, protože je
+již evidovaná. Níže uvedený postup nasazení popisuje původní očekávaný stav
+před změnou; není pokynem k opakování na dnešní produkci.
+
+| Kontrola | Výsledek a rozsah |
+| --- | --- |
+| Cíl | Supabase connector `list_projects` potvrzuje `Web_SPARTA_Sosnova`, ref `gugowshjjaooxfpagmje`, `ACTIVE_HEALTHY`; shodný ref je v lokálním linked projektu. |
+| Historie | `list_migrations`: všech 12 verzí a názvů odpovídá souborům v merge commitu PR #32 `cecb5a9ce7e76dc99fc5d1b66a29398c115111f6`, včetně `20261009210000_f4_restrict_anon_public_columns`. Samotná historie nedokazuje aktéra, schválení ani přesný použitý commit. |
+| Interní sloupce | Všech 12 existuje; efektivní anon `SELECT` je 12/12 **false**. Živý PostgREST se samostatným publishable klientem bez uživatelské session zamítl každý z 12 sloupců: HTTP 401, PostgreSQL `42501`. |
+| Veřejný allowlist | 13/13 sloupců `articles`, 8/8 `media_assets`, 10/10 `site_settings` má efektivní anon `SELECT=true`; tabulkový `SELECT=false` na všech třech tabulkách. |
+| RLS a vazby | RLS na 31/31 aplikačních tabulkách; anon nemá tabulkový INSERT/UPDATE/DELETE na žádné z nich. Pět FK uvedených v preflightu existuje a je validních. Kontrolované public read policies mají očekávané publikační podmínky. Nejde o nové úplné porovnání katalogových snapshotů. |
+| Ostatní role | Všech 6 reprezentativních kontrol `authenticated`/`service_role` z části D postflightu zůstává `true`. |
+| Veřejné Data API | Sedm PostgREST dotazů vrací HTTP 200 bez chyby: seznam/detail/sitemap článků, nastavení s favicon, seznam/detail galerií a partneři s logem. Dotazy používají veřejné sloupce a embedy podle současné datové vrstvy. Nastavení a partneři vrátili po jednom řádku; obsah řádků se do evidence nevypisoval. |
+| Obsah a Storage | Read-only dotazy jako anon: 0 veřejných zápasů, článků a galerií. Oba buckety mají 0 objektů; `club-public` je public a `club-originals` private. Prázdné odpovědi neověřují render skutečného článku, fotografie ani galerie. |
+| CLI | Supabase CLI 2.118.0: `supabase migration list --linked` stále končí `DbConfigLoginRoleStatusError`, HTTP 403, nedostatečné oprávnění k endpointu login role. Jde o blokaci tohoto CLI přístupu, nikoli důkaz chybějící historie; tu přečetl connector. |
+
+**Dílčí výsledek:** technické kontroly sloupcových práv, uvedených veřejných
+dotazů a migrační historie prošly. Webové UI ani produkční deploy nebyly
+ověřeny. F4-01 se administrativně neuzavírá, dokud vlastník nedoplní záznam
+schválení, aktéra, času provedení a zdrojového commitu. V tomto ověření
+proběhly pouze read-only SQL/Data API operace; žádná migrace, oprava historie,
+import, upload ani deploy. Hodnoty klíčů a privátní řádky nejsou v dokumentaci.
+
+Před další migrací musí být zajištěný oprávněný operátor a řádný způsob
+záznamu historie; přetrvávající 403 je stop podmínka. T029/F4-02 zůstávají
+BLOCKED kvůli obsahu, médiím, hostingu a zbývajícím akceptačním důkazům.
 
 ## Rizika a rozhodnutí
 
-- Owner-reported audit potvrdil efektivní `anon SELECT` na všech 12 interních sloupcích. Do provedení nápravy trvá P1 riziko.
+- Původní owner-reported audit potvrdil efektivní `anon SELECT` na všech 12 interních sloupcích. Aktuální kontrola výše již ověřila jejich zákaz; tento historický nález nelze používat jako aktuální stav produkce.
 - Migrace nejprve odebere tabulkový i sloupcový `SELECT` rolím `anon` a `PUBLIC`, poté přidá minimální allowlist. `authenticated` a `service_role` nemění. `has_column_privilege` kontroluje efektivní právo; neočekávaný grant vyvolá výjimku a transakce se vrátí zpět.
 - RLS ani řádky se nemění. RLS zůstává druhou hranicí; sloupcové granty omezují, která pole PostgREST může vrátit.
 - Zachované relace PostgREST používají FK `articles.category_id`, `articles.cover_media_id`, `articles.team_id`, `articles.match_id` a `site_settings.favicon_media_id`. Média si ponechávají `id` a veřejná metadata pro cover, favicon, galerii a partnerská loga.
@@ -23,6 +55,7 @@ Před SQL Editorem musí vlastník ověřit:
 2. Schválený merge commit obsahuje přesně uvedený migrační soubor a plnou historii předchozích migrací odpovídající produkci. Katalogová baseline a historie 11/11 jsou nyní doloženy v auditní evidenci; před provedením znovu ověř přesný cíl a aktuální vzdálenou historii. Jakýkoli rozdíl znamená **STOP**.
 3. Preflight SQL níže potvrdil existenci tabulek/sloupců, očekávané FK, RLS, politiky a absenci verze `20261009210000` ve vzdálené historii. Neočekávaný výsledek znamená **STOP**, žádnou ruční opravu schématu/grantů.
 4. Zaznamenána je kopie aktuálního výsledku preflightu, čas, projekt, provádějící osoba a merge SHA. SQL skript pochází z ověřeného merge commitu, nikoli ručně přepisované kopie.
+5. Ještě před jakýmkoli SQL zápisem musí oprávněný operátor úspěšně ověřit linked přístup pro následnou řádnou evidenci migrace. Přetrvávající 403 znamená **STOP před zápisem**, nikoli povolení obejít evidenci přes SQL Editor.
 
 ## Read-only preflight SQL
 
@@ -230,7 +263,7 @@ Po dokončení zůstává F4-01 otevřený do doložení těchto výsledků; F4-
 - **DB správná, migrace chybí v historii:** nepouštěj SQL znovu a nevkládej řádek ručně. Po ověření stejného produkčního projektu a postflightu autorizovaný CLI operátor použije `migration repair --status applied` pro přesnou verzi. Pokud není dostupný nebo historie nesedí, ponech stav `APPLIED / HISTORY UNRECORDED / BLOCKED` a eskaluj vlastníkovi.
 - **Potřeba návratu:** žádný automatický rollback grantů. Nejprve zdokumentuj incident a připrav úzce cílenou, reviewovanou forward migraci, která zachová zákaz interních polí a obnoví pouze prokázané veřejné sloupce. Zpětné udělení tabulkového SELECT není přijatelný recovery krok.
 
-## Evidence při přípravě
+## Historická evidence při přípravě
 
 - PR #32 je draft, pracovní HEAD při přípravě je uveden v completion reportu; produkční SQL nebylo spuštěno.
 - PR CI ověřuje lokální čerstvou Supabase/PostgREST a E2E, nikoli vzdálenou produkční DB.

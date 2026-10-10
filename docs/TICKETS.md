@@ -73,6 +73,20 @@ produkční migrace, deployment a merge bez schválení vlastníka. Acceptance:
 nezávislým review. Stav **BLOCKED** vyjadřuje nálezy a chybějící vzdálenou
 evidenci; nejde o schválení launch ani merge.
 
+**Aktuální T029 postflight — 10. 10. 2026 od 02:52 UTC:** produkční historie
+obsahuje všech 12/12 verzí a názvů včetně F4-01. Anon nemůže číst žádný ze
+12 interních sloupců; všech 31 veřejných sloupců je povolených. Živý
+PostgREST prošel 12 negativními a 7 pozitivními kontrolami. RLS 31/31,
+zákaz anon tabulkových zápisů a pět validních FK jsou ověřené. Záznam
+schválení/provedení migrace (aktér, čas, zdrojový commit) čeká na vlastníka;
+linked CLI nadále vrací 403. Migraci ani evidenci neopakovat. Runbook
+`docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md` obsahuje rozsah a meze důkazů.
+T029 zůstává **BLOCKED**: 0 veřejných zápasů, článků a galerií, 0 objektů
+v obou bucketech, chybějící hosting/doména a zbývající akceptační evidence.
+
+Následující T029-F1/F2/F4-02 záznamy popisují starší průběh před tímto
+postflightem; jejich údaje 11/11 a čitelnost 12 sloupců už nejsou aktuální.
+
 T029-F1 v PR #32 (výchozí HEAD `fe108935e71ed575be855e0dd4bfbcdea7267e15`)
 připravil úzkou migraci anon sloupcových grantů pro F4-01, negativní pgTAP
 a PostgREST regresní testy. CI `37993410256` na HEAD
@@ -127,8 +141,8 @@ import zápasů ze zdroje `fotbal.cz` a klubem dodaných článků/fotografií;
 CMS vznikne až ve druhé etapě. Postup je v `docs/T029_PUBLIC_CONTENT_INTAKE.md`.
 PR #32 bylo po schválení vlastníka squash-mergeováno jako
 `cecb5a9ce7e76dc99fc5d1b66a29398c115111f6`; post-merge CI / verify
-`38012602877` na přesném merge SHA skončilo **SUCCESS**. T029 zůstává BLOCKED:
-produkční F4-01 migrace není nasazena a obsah ani hosting nejsou připravené.
+`38012602877` na přesném merge SHA skončilo **SUCCESS**. Aktuální vzdálený
+stav uvádí T029 postflight výše; obsah ani hosting nejsou připravené.
 
 T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
 `46b804dc2338323de23a638e92456b312b1bb417`. CI pro finální PR HEAD
