@@ -41,8 +41,10 @@ CI log má jeden hydration warning při E2E, který test sám vyvolal změnou te
 **Původní závažnosti: P0 0 / P1 2 / P2 1 / P3 3.** Nové read-only ověření
 10. 10. 2026 od 02:52 UTC potvrzuje F4-01 v produkční historii a technický
 PASS uvedených postflight kontrol. Automatické provedení po merge je doložené
-logem Supabase; nový procesní nález F4-07 má P1. F4-02 a F4-07 zůstávají
-BLOCKED. Podrobná aktuální evidence je v
+logem Supabase; procesní nález F4-07 měl P1. Vlastník následně potvrdil vypnutí
+`Deploy to production`: F4-07 je **MITIGATED / OWNER-CONFIRMED** pro nastavení
+integrace, bez přímého přečtení přepínače Codexem. F4-02 a T029 zůstávají
+BLOCKED. Podrobná aktuální evidence a preflight pro další migrace jsou v
 [`deployment runbooku`](T029_F4_01_DEPLOYMENT_RUNBOOK.md#aktuální-read-only-ověření--10-10-2026).
 
 | ID | Priorita | Příčina a dopad | Minimální další krok |
@@ -53,13 +55,13 @@ BLOCKED. Podrobná aktuální evidence je v
 | F4-04 | P3 | Schválený galerijní fallback vrací prázdný `alt`, pokud oba zdroje textu chybí; bez ověření skutečných fotografií nelze potvrdit obsahovou přístupnost. Není to nová implementační regrese. | Při schvalování skutečného obsahu zkontrolovat významové alt texty u všech publikovaných fotografií. |
 | F4-05 | P3 | Windows checkout s CRLF způsobuje lokální selhání výchozího Prettier checku; čistý Linux CI na baseline prošel. | Zachovat cílený check změněných souborů; případnou normalizaci konců řádků řešit samostatně. |
 | F4-06 | P2 | RPC je přímo dostupné roli `anon`; jeho JSON obsahuje i interní UUID a `club_side`, které aplikace drží jen v serverovém data-access DTO. UUID nejsou tajné údaje a audit neprokázal přístup k neveřejným zápasům. PgTAP kontroly přesné úplné sady top-level i položkových klíčů prošly v CI PR #32 a post-merge CI. Nový sloupec v CTE se přes `to_jsonb(row_data)` okamžitě projeví v payloadu a přesný test ho zachytí. | Při dalším schváleném review rozhodnout, zda veřejný RPC kontrakt má UUID ponechat; uzavřít nebo vlastníkem výslovně přijmout nejpozději ve finálním auditu. |
-| F4-07 | P1 | Automatický workflow Supabase nasadil F4-01 po merge PR #32 již 01:18:08 UTC; post-merge CI skončilo až 01:26:32 UTC. Samostatné schválení produkční migrace není doložené. Proces tedy neodděluje merge a produkční DB deploy podle schváleného plánu. | Ověřit a vypnout `Deploy to production` v GitHub integraci Supabase před dalším migračním merge; zaznamenat nastavení a zajistit oprávněný samostatný migrační přístup. Dashboard vyžaduje login, CLI vrací 403. |
+| F4-07 | P1 při nálezu | Automatický workflow Supabase nasadil F4-01 po merge PR #32 již 01:18:08 UTC; post-merge CI skončilo až 01:26:32 UTC. Samostatné schválení produkční migrace není doložené. Vlastník 10. 10. 2026 potvrdil vypnutí `Deploy to production`; náprava nastavení je MITIGATED / OWNER-CONFIRMED. Codex přepínač přímo nepřečetl, Dashboard vyžaduje login. | Před dalším migračním merge ověřit, že automatický deploy zůstává vypnutý. Samostatný produkční approval a oprávněná migrační cesta s evidencí historie zůstávají povinné; CLI 403 je nadále stop podmínka pro tuto cestu. |
 
 ## Produkční hranice a rozhodnutí
 
 V tomto navazujícím ověření neproběhl produkční zápis, upload ani deployment. F4-01 již byla nalezena v produkční historii a automatické provedení po dřívějším merge PR #32 je doložené logem; nesoulad schvalovacího procesu řeší F4-07. Vlastník hlásí, že hosting není založen; produkční env a doména proto nejsou připravené k ověření a zůstávají **UNKNOWN/BLOCKED**. Při budoucím hostingu musí být dostupné `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` a schválené HTTPS `SITE_URL`; `SUPABASE_SECRET_KEY` smí zůstat pouze serverové tajemství. Žádné hodnoty klíčů nebyly vypsány.
 
-**BLOCKED** trvá do uzavření F4-07 a zbývajících podmínek F4-02. Omezený postflight není úplný production-readiness PASS. Se schváleným skutečným obsahem opakovat příslušné DB/RLS, Storage, bezpečnostní a public E2E kontroly na přesném release kandidátovi. Merge a launch vyžadují samostatná výslovná schválení vlastníka.
+**BLOCKED** trvá kvůli zbývajícím podmínkám F4-02. Owner-confirmed náprava F4-07 ani omezený postflight nejsou úplný production-readiness PASS. Se schváleným skutečným obsahem opakovat příslušné DB/RLS, Storage, bezpečnostní a public E2E kontroly na přesném release kandidátovi. Merge a launch vyžadují samostatná výslovná schválení vlastníka.
 
 ## T029-F3 — font a obsahový příjem před CMS
 

@@ -1,6 +1,6 @@
 # T029-F4-01 — deployment runbook
 
-**Stav:** APPLIED / HISTORY RECORDED; technický postflight PASS, procesní nález F4-07 otevřený · **migrace:** `20261009210000_f4_restrict_anon_public_columns.sql`
+**Stav:** APPLIED / HISTORY RECORDED; technický postflight PASS; F4-07 nastavení MITIGATED / OWNER-CONFIRMED, migrační přístup stále omezen CLI 403 · **migrace:** `20261009210000_f4_restrict_anon_public_columns.sql`
 
 **Rozsah:** pouze granty `anon`/`PUBLIC` na `media_assets`, `articles` a `site_settings`. Tento dokument není schválením produkčního provedení.
 
@@ -35,6 +35,11 @@ Před další migrací musí být zajištěný oprávněný operátor a řádný
 záznamu historie; přetrvávající 403 je stop podmínka. T029/F4-02 zůstávají
 BLOCKED kvůli obsahu, médiím, hostingu a zbývajícím akceptačním důkazům.
 
+Po potvrzení vypnutí automatického deploye byly kolem 05:18 UTC zopakovány
+pouze kontroly historie a CLI: connector nadále vrací stejných 12 verzí a
+názvů; linked CLI znovu vrací `DbConfigLoginRoleStatusError` / 403. Tato dílčí
+kontrola neopakuje výše uvedený kompletní sloupcový/Data API postflight.
+
 ## F4-07 — automatické nasazení po merge
 
 Původ změny byl dohledán read-only v Supabase `workflow_run_logs` pro interval
@@ -58,16 +63,24 @@ Oficiální [dokumentace GitHub integrace](https://supabase.com/docs/guides/depl
 uvádí, že volba **Deploy to production** nasazuje při push/merge do produkční
 větve. Přesná současná hodnota přepínače v Dashboardu nebyla přečtena: dostupný
 prohlížeč vyžaduje přihlášení. Pozorované automatické provedení je ale doložené
-výše. Nastavení integrace nebylo v tomto ověření změněno.
+výše. Codex nastavení integrace neměnil.
 
-**Další krok / STOP:** před dalším PR obsahujícím migraci ověřit nastavení a
-vypnout **Deploy to production**, aby merge kódu a samostatné schválení DB
-nasazení byly skutečně oddělené podle schváleného plánu. Zachovat ostatní
-propojení a případné preview; neměnit role, hesla ani data. Výsledek musí být
-ověřen v Dashboardu a zapsán. Dokud není automatické provádění vyřešené,
-další migrační PR se neslučuje. Pro pozdější samostatný DB deploy musí mít
-oprávněný operátor funkční přístup s řádným zápisem migrační historie;
-stávající CLI 403 je další stop podmínka. F4-07 zůstává **P1 / BLOCKED**.
+### Potvrzení vlastníka — 10. 10. 2026
+
+Vlastník v tomto projektovém chatu sdělil: **„Deploy to production na supabase
+bylo vypnuto“**. Jde o odpověď na požadavek vypnout tuto volbu pro projekt
+`gugowshjjaooxfpagmje`. Náprava nastavení F4-07 se eviduje jako
+**MITIGATED / OWNER-CONFIRMED**. Není to tvrzení o přímém ověření Codexem:
+read-only kontrola stejného Dashboardu nadále ukázala přihlašovací stránku.
+Přesný čas změny přepínače ani její auditní záznam nebyly získány.
+
+**Další migrační preflight:** ověřit, že **Deploy to production** zůstává
+vypnuté, a zapsat stav cílového projektu před dalším migračním merge. Změna
+nastavení není souhlas s merge ani s produkčním nasazením. Samostatný DB deploy
+vyžaduje explicitní approval vlastníka a oprávněného operátora s funkčním
+přístupem a řádným zápisem migrační historie; stávající CLI 403 je nadále stop
+podmínkou pro použití této cesty. F4-01 se znovu nespouští ani neopravuje její
+již doložená historie. F4-02/T029 nejsou tímto připravené k vydání.
 
 ## Rizika a rozhodnutí
 

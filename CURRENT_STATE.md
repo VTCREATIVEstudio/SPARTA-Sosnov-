@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED
+**Stav:** T019–T028 a T030 DONE; T029 F4 Final Quality Gate: BLOCKED
 **Poslední kontrola:** 10. 10. 2026
 
 ## 1. Aktuální fáze
@@ -59,12 +59,22 @@
   Log Supabase potvrzuje automatické nasazení F4-01 dne 10. 10. 2026
   v 01:18:08 UTC z Git větve `main` po merge PR #32. GitHub check aplikace
   Supabase je SUCCESS na tomto merge SHA. Samostatné schválení produkčního
-  kroku není doložené; integrace předběhla i post-merge CI. Nový nález F4-07
-  blokuje další migrační merge do vyřešení automatického nasazování.
+  kroku není doložené; integrace předběhla i post-merge CI. Vlastník následně
+  10. 10. 2026 potvrdil vypnutí `Deploy to production`. F4-07 je nyní
+  **MITIGATED / OWNER-CONFIRMED** v rozsahu nápravy nastavení; Codex stav
+  přepínače přímo nepřečetl. Před dalším migračním merge patří kontrola
+  vypnutého automatického deploye do preflightu; samostatný produkční approval trvá.
   Linked CLI nadále vrací 403; Dashboard v dostupném prohlížeči vyžaduje login.
   Evidence a její meze: `docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md`.
   Obsah, Storage objekty a hosting/env/doména nadále blokují T029. V tomto
   navazujícím ověření nebyl proveden produkční zápis ani deployment.
+- T030 — offline validace a plán kontrolovaného importu — je **DONE**. PR #34
+  bylo po výslovném schválení vlastníka sloučeno jako
+  `678c5c825f544ff4ecde43d458c9128e9e94c6cc`; post-merge CI `38026892031`
+  na přesném SHA je **SUCCESS**. `npm run content:plan` kontroluje podklady,
+  vazby a změny proti neprodukčnímu snímku a vytváří soukromý report.
+  Zápisový import, příprava skutečných fotografií a obsahové preview zbývají.
+  Evidence a meze: `docs/T030_CONTENT_INTAKE_PLANNER.md`.
 - CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se
@@ -495,3 +505,23 @@ T023 je `DONE`. Podrobnosti jsou v `docs/T023_PUBLIC_PLAYERS.md`.
   `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`. T026 probíhá v samostatné větvi.
 - Cíl tvoří `/tabulka` z veřejných `standing_entries` a `/statistiky` s
   pravdivým prázdným stavem bez schváleného autoritativního modelu.
+
+## 23. Dokončené T030 — offline plán importu obsahu
+
+- PR #34: vlastník výslovně schválil merge finálního HEAD
+  `b1b020bf123f5f417dd17df0a64f8b3d4eb6b331`.
+- PR CI `38020984470`: **SUCCESS** na tomto HEAD.
+- Squash merge dne 10. 10. 2026 v 05:15:27 UTC:
+  `678c5c825f544ff4ecde43d458c9128e9e94c6cc`.
+- Post-merge CI `38026892031`: **SUCCESS** na přesném merge SHA;
+  dokončeno v 05:24:03 UTC. Prošly formát, lint, TypeScript, unit/component
+  testy, dependency/secret kontroly, oba buildy, DB/RLS, Storage/PostgREST
+  kontroly a všechny veřejné E2E sady.
+- CLI neprovádí síťové volání, upload ani DB zápis; report má vždy
+  `can_apply: false`. Kontroluje existující model zápasů, článků, médií,
+  galerií a položek galerie. Žádná nová závislost ani migrace.
+- Zbývá autorizovaný export snímku, zpracování skutečných médií, zápisový
+  executor, klubem schválené podklady, neprodukční import a preview.
+  T029 zůstává **BLOCKED**; T030 není schválení publikace nebo release.
+
+Podrobnosti a lokální kontroly: `docs/T030_CONTENT_INTAKE_PLANNER.md`.

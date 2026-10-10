@@ -48,7 +48,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T027 | F4-I | Veřejné galerie | DONE |
 | T028 | F4-J | Veřejní partneři | DONE |
 | T029 | F4-QG | Final Quality Gate veřejného MVP | BLOCKED |
-| T030 | F4 / obsah | Offline validace a plán kontrolovaného importu | REVIEW |
+| T030 | F4 / obsah | Offline validace a plán kontrolovaného importu | DONE |
 
 T030 dodává první technický krok kontrolovaného příjmu obsahu před CMS:
 validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíle.
@@ -56,6 +56,12 @@ validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíl
 Výsledek `OFFLINE_PLAN` není schválení importu ani READY pro T029. Zápisový
 executor, zpracování souborů a preview jsou navazující práce před prvním vydáním.
 Rozsah, akceptace, formát a zbývající kroky: `docs/T030_CONTENT_INTAKE_PLANNER.md`.
+
+T030 bylo po výslovném schválení vlastníka přes PR #34 squash-mergeováno jako
+`678c5c825f544ff4ecde43d458c9128e9e94c6cc`. PR CI `38020984470` na finálním
+HEAD `b1b020bf123f5f417dd17df0a64f8b3d4eb6b331` a post-merge CI
+`38026892031` na přesném merge SHA jsou **SUCCESS**. T030 je **DONE**;
+produkční obsah nebyl importován a T029 zůstává **BLOCKED**.
 
 T026 bylo přes PR #29 squash-mergeováno jako
 `e42f3ea9167a2e486b670c1cead2a399eb09fdae`; post-merge CI `37964481541`
@@ -88,9 +94,12 @@ PostgREST prošel 12 negativními a 7 pozitivními kontrolami. RLS 31/31,
 zákaz anon tabulkových zápisů a pět validních FK jsou ověřené. Log Supabase
 doložil automatické nasazení z `main` v 01:18:08 UTC po merge PR #32, před
 dokončením post-merge CI a bez doloženého samostatného produkčního approval.
-Nový **F4-07 / P1 / BLOCKED** vyžaduje ověření a vypnutí `Deploy to production`
-před dalším migračním merge. Dashboard čeká na přihlášení vlastníka;
-linked CLI stále vrací 403. Migraci ani evidenci neopakovat. Runbook
+**F4-07 / P1 při nálezu / MITIGATED — OWNER-CONFIRMED:** vlastník 10. 10. 2026
+potvrdil vypnutí `Deploy to production`. Codex přepínač přímo nepřečetl;
+dostupný Dashboard stále vyžaduje login. Před dalším migračním merge ověřit
+vypnutý automatický deploy v preflightu. Samostatný souhlas s produkčním
+nasazením zůstává povinný, linked CLI 403 zůstává stop podmínkou pro použití
+této migrační cesty. Migraci F4-01 ani její evidenci neopakovat. Runbook
 `docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md` obsahuje rozsah a meze důkazů.
 T029 zůstává **BLOCKED**: 0 veřejných zápasů, článků a galerií, 0 objektů
 v obou bucketech, chybějící hosting/doména a zbývající akceptační evidence.
