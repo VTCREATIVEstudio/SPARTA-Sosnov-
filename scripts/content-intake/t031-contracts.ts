@@ -164,14 +164,22 @@ export function inspectT031Contracts(
   const report = offlineReportSchema.safeParse(input.offlineReport);
   const protocol = exportProtocolSchema.safeParse(input.exportProtocol);
   const envelope = envelopeSchema.safeParse(input.envelope);
+  const manifest = z
+    .json()
+    .refine((value) => value !== null && typeof value === "object" && !Array.isArray(value))
+    .safeParse(input.mediaManifest);
+  if (!manifest.success) issues.push("invalid-media-manifest");
   if (!batch.success) issues.push("invalid-batch");
   if (!snapshot.success) issues.push("invalid-snapshot");
   if (!report.success) issues.push("invalid-offline-report");
   if (!protocol.success) issues.push("invalid-export-protocol");
   if (!envelope.success) issues.push("invalid-envelope");
-  if (issues.length) return { status: "BLOCKED" as const, can_apply: false as const, issues };
+  if (!batch.success || !snapshot.success || !report.success || !protocol.success ||
+      !envelope.success || !manifest.success) {
+    return { status: "BLOCKED" as const, can_apply: false as const, issues };
+  }
 
-  // Each successful parse is checked above. Never return private submitted content.
+  // Parse success is explicit. Never return private submitted content.
   const b = batch.data;
   const s = snapshot.data;
   const r = report.data;
@@ -203,7 +211,7 @@ export function inspectT031Contracts(
   if (e.batch_id !== b.batch_id || e.migration_fingerprint !== p.migration_fingerprint ||
       e.hashes.batch !== digest(b) || e.hashes.snapshot !== digest(s) ||
       e.hashes.offline_report !== digest(input.offlineReport) ||
-      e.hashes.media_manifest !== digest(input.mediaManifest) ||
+      e.hashes.media_manifest !== digest(manifest.data) ||
       e.hashes.export_protocol !== digest(p)) issues.push("envelope-hash-mismatch");
   if (r.status !== "OFFLINE_PLAN" || r.issues.length > 0 ||
       r.batch_sha256 !== digest(b) || r.snapshot_sha256 !== digest(s)) {
