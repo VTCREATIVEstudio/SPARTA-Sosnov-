@@ -135,11 +135,11 @@ describe("T031-01 offline contracts", () => {
 
   it("rejects a production environment regardless of matching target", () => {
     const { input, trust, now } = setup();
-    input.envelope.target = {
-      ...input.envelope.target,
-      environment: "production",
-    } as TargetIdentity;
-    expect(inspectT031Contracts(input, trust, now)).toMatchObject({
+    const forged = {
+      ...input.envelope,
+      target: { ...input.envelope.target, environment: "production" },
+    };
+    expect(inspectT031Contracts({ ...input, envelope: forged }, trust, now)).toMatchObject({
       status: "BLOCKED",
       can_apply: false,
     });
