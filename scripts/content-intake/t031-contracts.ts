@@ -207,6 +207,9 @@ export function inspectT031Contracts(
   const p = protocol.data;
   const e = envelope.data;
   const target = e.target;
+  // T030 hashes canonical JSON of the supplied file, before Zod normalizes dates/UUIDs.
+  const batchHash = digest(input.batch);
+  const snapshotHash = digest(input.snapshot);
 
   const knownTarget = trust.allowedTargets.some(
     (candidate) =>
@@ -232,11 +235,11 @@ export function inspectT031Contracts(
   if (
     p.export_ref !== s.export_ref ||
     Date.parse(p.captured_at) !== Date.parse(s.captured_at) ||
-    p.snapshot_sha256 !== digest(s)
+    p.snapshot_sha256 !== snapshotHash
   )
     issues.push("snapshot-binding-mismatch");
   for (const name of projectionNames) {
-    const projection = rows(s, name) as readonly unknown[];
+    const projection = rows(input.snapshot as Snapshot, name) as readonly unknown[];
     if (
       p.table_counts[name] !== projection.length ||
       p.projection_sha256[name] !== digest(projection)
@@ -246,8 +249,8 @@ export function inspectT031Contracts(
   if (
     e.batch_id !== b.batch_id ||
     e.migration_fingerprint !== p.migration_fingerprint ||
-    e.hashes.batch !== digest(b) ||
-    e.hashes.snapshot !== digest(s) ||
+    e.hashes.batch !== batchHash ||
+    e.hashes.snapshot !== snapshotHash ||
     e.hashes.offline_report !== digest(input.offlineReport) ||
     e.hashes.media_manifest !== digest(manifest.data) ||
     e.hashes.export_protocol !== digest(p)
@@ -256,8 +259,8 @@ export function inspectT031Contracts(
   if (
     r.status !== "OFFLINE_PLAN" ||
     r.issues.length > 0 ||
-    r.batch_sha256 !== digest(b) ||
-    r.snapshot_sha256 !== digest(s)
+    r.batch_sha256 !== batchHash ||
+    r.snapshot_sha256 !== snapshotHash
   )
     issues.push("offline-report-not-clean");
 
