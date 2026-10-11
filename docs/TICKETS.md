@@ -48,7 +48,9 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T027 | F4-I | Veřejné galerie | DONE |
 | T028 | F4-J | Veřejní partneři | DONE |
 | T029 | F4-QG | Final Quality Gate veřejného MVP | BLOCKED |
-| T030 | F4 / obsah | Offline validace a plán kontrolovaného importu | REVIEW |
+| T030 | F4 / obsah | Offline validace a plán kontrolovaného importu včetně REWORK | DONE |
+| T031-01 | F4 / obsah | Offline exportní kontrakty | DONE |
+| T031-02 | F4 / obsah | Živý read-only exporter | NOT STARTED |
 
 T030 dodává první technický krok kontrolovaného příjmu obsahu před CMS:
 validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíle.
@@ -56,6 +58,21 @@ validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíl
 Výsledek `OFFLINE_PLAN` není schválení importu ani READY pro T029. Zápisový
 executor, zpracování souborů a preview jsou navazující práce před prvním vydáním.
 Rozsah, akceptace, formát a zbývající kroky: `docs/T030_CONTENT_INTAKE_PLANNER.md`.
+
+T030 bylo po výslovném schválení vlastníka přes PR #34 squash-mergeováno jako
+`678c5c825f544ff4ecde43d458c9128e9e94c6cc`. PR CI `38020984470` na finálním
+HEAD `b1b020bf123f5f417dd17df0a64f8b3d4eb6b331` a post-merge CI
+`38026892031` na přesném merge SHA jsou **SUCCESS**. Dodatečné review
+PR #34 z 05:21:36 UTC přineslo dvě P1 a čtyři P2 a historický stav REWORK.
+Oprava a rozšíření regresních testů byly dokončeny přes PR #36, merge
+`ae263d958aef36aa7878253adb9b9d833fff65ff`; post-merge CI `38048737262`
+je **SUCCESS** nad přesným SHA. T030-REWORK je **DONE**.
+
+T031-01 je **DONE** přes PR #39, merge
+`f8bcd3d0c761ff28772f67a37c1959785f5c972c`; post-merge CI `38115531619`
+je **SUCCESS** nad přesným SHA. Evidence: `docs/T031_01_EXPORT_CONTRACTS.md`.
+T031-02 je **NOT STARTED**; F5 Admin/CMS zůstává odloženo. Produkční obsah
+nebyl těmito offline nástroji importován a T029 zůstává **BLOCKED**.
 
 T026 bylo přes PR #29 squash-mergeováno jako
 `e42f3ea9167a2e486b670c1cead2a399eb09fdae`; post-merge CI `37964481541`
@@ -80,6 +97,30 @@ produkční migrace, deployment a merge bez schválení vlastníka. Acceptance:
 `docs/F4_FINAL_QUALITY_GATE.md` s klasifikací nálezů, přesným CI HEAD a
 nezávislým review. Stav **BLOCKED** vyjadřuje nálezy a chybějící vzdálenou
 evidenci; nejde o schválení launch ani merge.
+
+**Historický T029 postflight — 10. 10. 2026 od 02:52 UTC:** produkční historie
+obsahuje všech 12/12 verzí a názvů včetně F4-01. Anon nemůže číst žádný ze
+12 interních sloupců; všech 31 veřejných sloupců je povolených. Živý
+PostgREST prošel 12 negativními a 7 pozitivními kontrolami. RLS 31/31,
+zákaz anon tabulkových zápisů a pět validních FK jsou ověřené. Log Supabase
+doložil automatické nasazení z `main` v 01:18:08 UTC po merge PR #32, před
+dokončením post-merge CI a bez doloženého samostatného produkčního approval.
+**F4-07 / P1 při nálezu / MITIGATED / OWNER-CONFIRMED:** vlastník 10. 10. 2026
+potvrdil vypnutí `Deploy to production`. Codex přepínač přímo nepřečetl;
+při tehdejší kontrole Dashboard vyžadoval login. Aktuální nastavení nebylo
+nezávisle ověřeno ani v dokumentačním REWORK 11. 10. 2026. Před dalším migračním merge ověřit
+vypnutý automatický deploy v preflightu. Samostatný souhlas s produkčním
+nasazením zůstává povinný, linked CLI 403 zůstává stop podmínkou pro použití
+této migrační cesty. Migraci F4-01 ani její evidenci neopakovat. Runbook
+`docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md` obsahuje rozsah a meze důkazů.
+T029 zůstává **BLOCKED**: schválený veřejný obsah a média, doplnění obsahu
+a Storage objektů, hosting/produkční konfigurace, doména/DNS/TLS a zbývající
+release, akceptační a bezpečnostní evidence. Nulové počty veřejných zápasů,
+článků, galerií a Storage objektů jsou stav při historickém postflightu;
+tento REWORK neprovedl nové živé ověření produkce.
+
+Následující T029-F1/F2/F4-02 záznamy popisují starší průběh před tímto
+postflightem; jejich údaje 11/11 a čitelnost 12 sloupců už nejsou aktuální.
 
 T029-F1 v PR #32 (výchozí HEAD `fe108935e71ed575be855e0dd4bfbcdea7267e15`)
 připravil úzkou migraci anon sloupcových grantů pro F4-01, negativní pgTAP
@@ -133,6 +174,10 @@ HEAD `4df74457ce0814ec208314a16a1eeb4405e384cf` skončilo **SUCCESS**,
 včetně všech veřejných E2E sad. Pro první veřejné vydání vlastník zvolil kontrolovaný
 import zápasů ze zdroje `fotbal.cz` a klubem dodaných článků/fotografií;
 CMS vznikne až ve druhé etapě. Postup je v `docs/T029_PUBLIC_CONTENT_INTAKE.md`.
+PR #32 bylo po schválení vlastníka squash-mergeováno jako
+`cecb5a9ce7e76dc99fc5d1b66a29398c115111f6`; post-merge CI / verify
+`38012602877` na přesném merge SHA skončilo **SUCCESS**. Historický vzdálený
+stav uvádí T029 postflight výše; připravenost obsahu a hostingu není doložená.
 
 T025 bylo přes PR #27 squash-mergeováno 29. 9. 2026 jako
 `46b804dc2338323de23a638e92456b312b1bb417`. CI pro finální PR HEAD

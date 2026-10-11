@@ -1,11 +1,21 @@
 # T029-F4-02 — reprodukovatelný schema-drift audit
 
-**Stav:** BLOCKED — katalogové porovnání je dokončeno, ale ostatní release gates
-F4-01/F4-02/T029 zůstávají nesplněné.
+**Stav:** katalogové porovnání před F4-01 je dokončeno; F4-02/T029 zůstávají
+BLOCKED. Následná technická náprava F4-01 je doložena v postflightu níže.
 **Rozsah:** read-only porovnání katalogu `public`; žádné aplikační řádky, zápisy,
 migrace, opravy migration history ani deployment.
 
-## Baseline a očekávaný rozdíl
+**Časový rozsah:** katalogové porovnání níže zachycuje stav před aplikací
+F4-01. Následná read-only kontrola 10. 10. 2026 od 02:52 UTC už nalezla
+produkční historii 12/12 a všech 12 interních sloupců nepřístupných jako anon.
+Historický postflight a jeho omezení jsou v
+[`T029_F4_01_DEPLOYMENT_RUNBOOK.md`](T029_F4_01_DEPLOYMENT_RUNBOOK.md).
+Následující výroky „není nasazena“ a 11-migrační baseline jsou historické;
+nelze podle nich znovu aplikovat migraci ani posuzovat dnešní stav produkce.
+Nové úplné porovnání katalogových snapshotů v následném ověření neproběhlo.
+Dokumentační REWORK 11. 10. 2026 neprováděl nové živé ověření produkce.
+
+## Historická baseline a očekávaný rozdíl
 
 Schválená produkční baseline obsahuje přesně těchto 11 migrací:
 
@@ -20,7 +30,7 @@ vytvořené z aktuálního PR (12 migrací) ukazuje **očekávaný kandidátní 
 F4-01**. Tato očekávaná změna grantů se nesmí zaměnit za drift ani započítat
 jako nasazenou opravu.
 
-## Reprodukce
+## Reprodukce historického porovnání před F4-01
 
 1. Zaznamenej přesný `origin/main` SHA a ověř, že odpovídá schválené baseline.
    V této revizi je to `3cfe94b9d99d3509cf93ea7b510ce2948c715e3c`. Pro baseline
@@ -83,7 +93,7 @@ Tento kandidátní rozdíl je očekávaný pouze vůči 11-migrační baseline. 
 údaj `anon SELECT = true` pro 12/12 je samostatně doložené neopravené riziko;
 F4-01 není nasazena.
 
-## Doložená produkční evidence k 10. 10. 2026
+## Doložená produkční evidence před následným postflightem
 
 Read-only Supabase connector ověřil úplnou produkční historii: přesných 11/11
 verzí i názvů odpovídá schváleným migracím `main`; F4-01 v ní není. `public` má
@@ -124,7 +134,7 @@ Výstup odpovídá evidovaným počtům. Produkční JSON není součástí PR.
 - Produkce nadále zpřístupňuje všech 12 interních sloupců roli `anon`; F4-01
   proto není nasazena a tato evidence není schválením její migrace.
 
-## Výsledek / blokace
+## Historický výsledek před F4-01
 
 - **Skutečný drift:** žádný neobjasněný katalogový drift proti baseline.
   Surový rozdíl `rls_auto_enable()` je zdokumentovaný a zabezpečený hostovaný
@@ -137,3 +147,14 @@ Výstup odpovídá evidovaným počtům. Produkční JSON není součástí PR.
   produkční postflight kontroly.
 - **T029:** BLOCKED. Tento postup ani jeho budoucí PASS neschvaluje migraci,
   merge, deployment ani launch.
+
+## Platné zbývající blokace po postflightu
+
+Historický postflight z 10. 10. 2026 doložil historii 12/12, zákaz všech
+12 interních anon SELECT práv a zachované veřejné přístupy. F4-01 proto
+není vedena jako nadále neopravená produkční chyba a migrace se neopakuje.
+F4-07 je **MITIGATED / OWNER-CONFIRMED**, bez nezávislého ověření nastavení.
+F4-02/T029 zůstávají **BLOCKED** kvůli schválenému obsahu a médiím, doplnění
+Storage objektů, hostingu a produkční konfiguraci, doméně/DNS/TLS a zbývajícím
+release, akceptačním a bezpečnostním důkazům. Tato dokumentační aktualizace
+není nový produkční audit ani schválení merge, importu nebo deploymentu.

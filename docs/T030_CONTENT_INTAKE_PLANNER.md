@@ -2,7 +2,7 @@
 
 **Fáze:** F4, příprava skutečného obsahu před veřejným MVP.
 
-**Stav:** REVIEW; samostatná větev z `main` `cecb5a9`.
+**Stav:** DONE včetně T030-REWORK přes PR #36; merge a post-merge CI jsou doloženy níže.
 
 **Návaznost:** schválený postup `T029_PUBLIC_CONTENT_INTAKE.md`.
 
@@ -157,7 +157,7 @@ správnosti práv, souborů, zdroje, snapshotu nebo aktuálních oprávnění.
 
 ## Kontroly a další práce
 
-Lokálně k 10. 10. 2026: TypeScript, lint, secret scan a produkční build PASS;
+Historické lokální kontroly původního T030 před merge PR #34 (10. 10. 2026): TypeScript, lint, secret scan a produkční build PASS;
 cílené Vitest testy PASS (55), úplná sada 260 PASS / 6 SKIPPED (DB integrační
 testy bez lokálního prostředí). Formátování všech změněných zdrojů PASS.
 Celorepozitářový `format:check` FAIL na 139 nezměněných souborech včetně
@@ -165,13 +165,53 @@ lokálního `supabase/.temp` souboru; existující checkout používá CRLF, ind
 Tento ticket neprovádí plošné přeformátování. CI na Linuxu je samostatná brána.
 CLI scénáře zahrnují oba návratové stavy, ochranu reportu/vstupů, chybné JSON,
 limit souboru, cesty v repozitáři včetně junction, odmítnuté `apply`/tokeny a
-nevypsání privátního obsahu. Úplné CI nad finálním PR HEAD je samostatná
-podmínka merge; aktuální odkaz a výsledek patří do PR completion reportu.
+nevypsání privátního obsahu.
+
+### Merge a CI evidence — 10. 10. 2026
+
+- Finální PR HEAD: `b1b020bf123f5f417dd17df0a64f8b3d4eb6b331`.
+- [PR CI 38020984470](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/38020984470):
+  **SUCCESS** na tomto HEAD.
+- [PR #34](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/34):
+  squash merge po výslovném schválení vlastníka v 05:15:27 UTC.
+- Merge SHA: `678c5c825f544ff4ecde43d458c9128e9e94c6cc`.
+- [Post-merge CI 38026892031](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/38026892031):
+  **SUCCESS** na přesném merge SHA, dokončeno v 05:24:03 UTC.
+
+Oba CI běhy zahrnují formát, lint, typecheck, unit/component testy,
+dependency/secret kontroly, oba produkční buildy, DB/RLS, Storage/PostgREST
+a všechny veřejné E2E sady. Produkční import ani UI akceptace se skutečným
+obsahem tím nebyly provedené.
+
+### Historické dodatečné review PR #34 a dokončený REWORK
+
+V 05:21:36 UTC dorazilo do PR #34 šest připomínek (dvě P1 a čtyři P2):
+chybějící kontrola účasti týmu v soutěži, změna sportoviště historického zápasu,
+nesoulad deklarovaného Node runtime, skalární tělo nepublikovaného článku,
+NUL v databázovém textu a závislost porovnání data na pořadí `en-CA` výstupu.
+Tehdy potvrzené připomínky vedly ke stavu REWORK; zelené CI původního merge
+tyto scénáře nepokrývalo. Opravy a rozšířené regresní testy následně vstoupily
+do `main` přes [PR #36](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/36):
+
+- Merge SHA: `ae263d958aef36aa7878253adb9b9d833fff65ff`.
+- [Post-merge CI 38048737262](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/38048737262):
+  **SUCCESS** na přesném merge SHA.
+- Aktuální stav T030-REWORK je **DONE**, bez produkčního importu.
+
+T031-01 offline exportní kontrakty jsou také **DONE** přes PR #39, merge
+`f8bcd3d0c761ff28772f67a37c1959785f5c972c`, post-merge CI `38115531619`
+**SUCCESS**. Rozsah je v `T031_01_EXPORT_CONTRACTS.md`. Živý exporter T031-02
+je **NOT STARTED** a vyžaduje samostatné zadání; F5 Admin/CMS zůstává odloženo.
+
+### Navazující práce
 
 Navazující kroky před skutečným veřejným vydáním:
 
-1. Vyřešit produkční provozní brány T029, včetně nastavení automatického
-   nasazování migrací (novější postflight evidence je v navazujícím PR #33).
+1. Vyřešit zbývající produkční provozní brány T029. Vlastník potvrdil vypnutí
+   automatického nasazování migrací; stav se znovu ověří před příštím migračním
+   merge. CLI při postflightu 10. 10. 2026 vracelo 403; aktuální přístup
+   nebyl znovu ověřen. Rozsah důkazů a samostatné
+   schvalovací brány popisuje `T029_F4_01_DEPLOYMENT_RUNBOOK.md`.
 2. Dodat klubem schválené neprázdné podklady a evidenci zdrojů/práv. Připravit
    autorizovaný úplný snímek neprodukčního prostředí a mapování FK.
 3. Implementovat ověření skutečných fotografických souborů, odstranění

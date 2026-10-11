@@ -58,9 +58,8 @@
   10. 10. 2026 v 01:18:08 UTC po merge PR #32. F4-07: vypnutí automatického
   `Deploy to production` potvrdil vlastník 10. 10. 2026, stav je
   **MITIGATED / OWNER-CONFIRMED**; aktuální nastavení nebylo nezávisle znovu
-  přečteno. Zdrojem těchto časově vymezených zjištění je dosud otevřený draft
-  [PR #33](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/33),
-  zejména jeho `docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md`; tato aktualizace
+  přečteno. Historickou evidenci převzatou z PR #33 uchovává
+  `docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md`; tato aktualizace
   neprovedla nové živé ověření produkce. Chybějící schválený obsah a média,
   prázdné Storage buckety při postflightu, hosting/env/doména a zbývající
   release kontroly nadále blokují T029. Linked CLI při uvedeném ověření vracelo
@@ -68,8 +67,8 @@
 - T030-REWORK je **DONE** přes PR #36, sloučené jako
   `ae263d958aef36aa7878253adb9b9d833fff65ff`; post-merge CI
   `38048737262` nad přesným SHA skončilo **SUCCESS**. T030 zůstává offline
-  plánovačem bez importu, uploadu a produkčního oprávnění. Starší stav REWORK
-  v dalších dokumentech řeší samostatný dokumentační PR #33.
+  plánovačem bez importu, uploadu a produkčního oprávnění. Historie review
+  a dokončené opravy je v `docs/T030_CONTENT_INTAKE_PLANNER.md`.
 - T031-01 offline exportní kontrakty jsou **DONE**. PR #39 byl squash-mergeován
   do `main` jako `f8bcd3d0c761ff28772f67a37c1959785f5c972c`; post-merge CI
   `38115531619` nad přesným SHA skončilo **SUCCESS**. T031-02 nebylo zahájeno;
@@ -86,6 +85,9 @@
 ## 2. Source of truth
 
 - Autoritativní větev: `main`
+- Dokumentační synchronizace PR #33 ověřena 11. 10. 2026 proti
+  `9e9e892defd080411870a5cf1be591b551f262d8` (PR #40); post-merge CI
+  `38138097688` na přesném SHA je **SUCCESS**. Nejde o nový produkční audit.
 - F2 bylo dodáno přes Pull Request #4 z větve `codex/f2-database-backend`.
 - T014 bylo dodáno přes Pull Request #5 a je součástí `main` od commitu `2ae12fc`.
 - T015 bylo dodáno přes Pull Request #6 a je součástí `main` od merge commitu
