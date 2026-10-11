@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED
-**Poslední kontrola:** 10. 10. 2026
+**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T031-01 DONE
+**Poslední kontrola:** 11. 10. 2026
 
 ## 1. Aktuální fáze
 
@@ -54,6 +54,10 @@
   doména blokují další gates. Evidence: `docs/T029_F4_02_SCHEMA_DRIFT_AUDIT.md`
   a `docs/F4_FINAL_QUALITY_GATE.md`. Žádný prod zápis, migrace, merge ani
   deployment neproběhly.
+- T031-01 offline exportní kontrakty jsou **DONE**. PR #39 byl squash-mergeován
+  do `main` jako `f8bcd3d0c761ff28772f67a37c1959785f5c972c`; post-merge CI
+  `38115531619` nad přesným SHA skončilo **SUCCESS**. T031-02 nebylo zahájeno;
+  žádný živý export, upload ani zápis neproběhl.
 - CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se

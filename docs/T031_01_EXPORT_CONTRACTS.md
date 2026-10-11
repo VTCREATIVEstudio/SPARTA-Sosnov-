@@ -1,9 +1,9 @@
-# T031-01 — offline exportní kontrakty (návrh k review)
+# T031-01 — offline exportní kontrakty
 
-**Stav:** IMPLEMENTED IN DRAFT / NOT APPROVED FOR MERGE. **T029: BLOCKED.**
+**Stav:** DONE — PR #39 squash-mergeován jako `f8bcd3d0c761ff28772f67a37c1959785f5c972c`; post-merge CI `38115531619` **SUCCESS**. **T029: BLOCKED.**
 **Rozsah:** striktní verzované kontrakty, syntetické fixtures a negativní testy.
 Tento ticket **neobsahuje exporter, připojení, upload, executor ani produkční operace**.
-Detailní budoucí postup je v [návrhu PR #37](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/37).
+Detailní budoucí postup je ve [schváleném plánu PR #37](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/37).
 
 ## Přidané kontrakty
 
@@ -31,4 +31,4 @@ Detailní budoucí postup je v [návrhu PR #37](https://github.com/VTCREATIVEstu
 
 Výstup `CONTRACT_CHECK_ONLY` znamená pouze **lokální strukturální shodu poskytnutých souborů**, ne důkaz DB úplnosti, skutečného schválení či práva spouštět další krok. Exporter T031-02 musí samostatně prokázat identitu živého cíle, RLS completeness, konzistentní počty a migrační historii. Produkční režim je zakázán.
 
-**STOP:** Žádné živé připojení/export/zápis; žádný merge; žádné zahájení T031-02. Vlastník musí zkontrolovat změny a otevřená rozhodnutí.
+**STOP:** Žádné živé připojení/export/zápis neproběhlo. T031-02 nebylo zahájeno a vyžaduje samostatné schválení vlastníka.
