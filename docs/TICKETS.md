@@ -50,7 +50,11 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T029 | F4-QG | Final Quality Gate veřejného MVP | BLOCKED |
 | T030 | F4 / obsah | Offline validace a plán kontrolovaného importu včetně REWORK | DONE |
 | T031-01 | F4 / obsah | Offline exportní kontrakty | DONE |
-| T031-02 | F4 / obsah | Živý read-only exporter | NOT STARTED |
+| T031-02 | F4 / obsah | Read-only exporter v2 | IN PROGRESS |
+
+T031-02 se implementuje na syntetických datech. Živé připojení vyžaduje
+samostatně schválený exportní účet/projekt a explicitní povolení prvního živého
+exportu; tato vývojová větev žádný takový cíl ani registry nepřidává.
 
 T030 dodává první technický krok kontrolovaného příjmu obsahu před CMS:
 validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíle.

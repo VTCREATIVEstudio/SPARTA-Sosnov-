@@ -16,6 +16,35 @@ Tento seznam zachycuje pouze dependencies přidané pro F1 — Project Foundatio
 
 Významnou novou dependency lze přidat až s aktualizací této tabulky a konkrétním důvodem.
 
+## T031-02 — read-only exportní nástroj
+
+| Dependency | Verze | Účel | Proč není nativní alternativa dostačující | Zvážená alternativa | Riziko / kde se používá |
+|---|---:|---|---|---|---|
+| `pg` (dev only) | `8.23.1` | Přímé PostgreSQL připojení pro operátorský CLI export v jediné read-only transakci | Node.js nemá vestavěný PostgreSQL klient; Supabase REST API nedává společný transakční snapshot ani tento přímý SQL preflight | Supabase REST — nesplňuje transakční a úplnostní kontrakt | Pouze `scripts/content-export.mjs`; není součástí webového runtime |
+| `@types/pg` (dev only) | `8.23.1` | Typy pro exportní CLI | Nativní typy Node.js protokol PostgreSQL nepokrývají | Vlastní ruční typy — duplicitní a křehké | Pouze TypeScript kontrola exportního CLI |
+
+Obě balíčky jsou přesně připnuté vývojové závislosti; produkční závislosti,
+webový bundle ani runtime autentizace se nemění. Export vyžaduje mimo-repo
+trust konfiguraci s výslovným schválením cíle, role a prvního živého exportu.
+
+### Existující bezpečnostní dluh ve vývojových závislostech — 11. 10. 2026
+
+Plný `npm audit` nad PR #41 hlásí 7 HIGH záznamů v nástrojovém řetězci:
+`brace-expansion` (včetně vnořených verzí), `braces`, `js-yaml`,
+`@next/eslint-plugin-next`, `eslint-config-next`, `fast-glob` a `micromatch`.
+Přímé advisories se týkají DoS v parsování závorek a YAML merge klíčů; další
+záznamy jsou tranzitivní dopad lint řetězce. Konkrétní odkazy: GHSA-q2hr-2g5m-vwhr,
+GHSA-qhr7-859c-m2p7, GHSA-6j4f-fj2g-mc7p, GHSA-vfj7-8cjw-p6xm a
+GHSA-2883-xcg3-v3hh.
+
+Srovnání `package-lock.json` s `origin/main` potvrzuje, že verze všech
+zranitelných balíčků jsou stejné jako před PR #41. Nové `pg` a `@types/pg` jsou
+jen vývojové závislosti a produkční audit je bez nálezů. NPM nabízí pro část
+lint řetězce downgrade `eslint-config-next` na 14.2.35, který není kompatibilní
+s používaným Next 16; automatický downgrade ani nesouvisející změny dependency
+řetězce se proto neprovádějí. Tento stav zůstává evidovaným bezpečnostním dluhem
+k samostatnému posouzení a opravě.
+
 ## T022 — bezpečnostní patch Next.js a sharp
 
 Vlastník dne 9. 9. 2026 schválil samostatný ticket až po PR a review.
