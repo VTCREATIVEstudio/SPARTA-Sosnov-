@@ -1,11 +1,17 @@
 # F4 Final Quality Gate — veřejné MVP
 
-**Ticket:** T029 · **stav:** BLOCKED · **audit:** 10. 10. 2026
+**Ticket:** T029 · **stav:** BLOCKED · **historický audit:** 10. 10. 2026 · **dokumentační synchronizace:** 11. 10. 2026
 
 **Původní baseline auditu:** `origin/main` = `3cfe94b9d99d3509cf93ea7b510ce2948c715e3c`; čistý strom před založením `codex/f4-final-quality-gate`. Auditní opravy PR #32 vstoupily do `main` v commitu `cecb5a9ce7e76dc99fc5d1b66a29398c115111f6`. Pozdější T030 a jeho merge/CI evidenci uvádí `T030_CONTENT_INTAKE_PLANNER.md` a `CURRENT_STATE.md`.
 
 **T028:** PR #31, merge SHA shodné s baseline, post-merge CI / verify [37981876443](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/37981876443) **SUCCESS** na přesném SHA.
 **Rozhodnutí:** **BLOCKED pro přijetí F4 a předprodukční přípravu**. Jde o auditní výsledek, nikoli o schválení produkčního nasazení.
+
+Dokumentační REWORK PR #33 vychází z `origin/main`
+`9e9e892defd080411870a5cf1be591b551f262d8` (PR #40, post-merge CI
+`38138097688` SUCCESS). Nepřináší nové nezávislé ověření produkce.
+T030-REWORK je DONE (PR #36), T031-01 DONE (PR #39), T031-02 NOT STARTED;
+přesná merge/CI evidence je v `CURRENT_STATE.md` a příslušných dokumentech.
 
 ## Rozsah a evidence veřejných tras
 
@@ -25,7 +31,7 @@ Repozitářové kontrakty byly čteny na baseline; níže uvedený CI běh ově�
 
 Veřejné repository jsou `server-only`, vybírají konkrétní pole a převádějí je na veřejná DTO. Aplikační chyby nevracejí DB detail; `app/error.tsx` zobrazuje obecný stav. Testy ověřují empty/error, 404, publikaci, navigaci, pořadí, stránkování, klávesnici a horizontální overflow v relevantních trasách. Nejde o vizuální ani automatizovaný WCAG audit skutečného nasazení; ten čeká na preview se schváleným obsahem.
 
-## Kontroly
+## Historické kontroly původního auditu
 
 | Prostředí | Výsledek |
 | --- | --- |
@@ -36,21 +42,43 @@ Veřejné repository jsou `server-only`, vybírají konkrétní pole a převád�
 
 CI log má jeden hydration warning při E2E, který test sám vyvolal změnou textu dlouhého jména v DOM před dokončením hydratace (`tests/e2e/players.spec.ts`); všech 48 obecných E2E testů prošlo. Další LCP/smooth-scroll upozornění zůstávají neblokující výkonový follow-up, bez naměřeného produkčního dopadu.
 
+## Dokumentační REWORK PR #33 — lokální kontrola 11. 10. 2026
+
+- Nedestruktivní merge převzal PR #40; aplikační kód, testy, CI a migrace
+  se proti ověřenému `origin/main` nemění. Diff tvoří šest dokumentů.
+- Lokálně: lint, typecheck, secret scan a produkční build bez public Supabase
+  env (`SITE_URL=http://127.0.0.1:3000`) PASS; Vitest **304 PASS / 6 SKIP**
+  (DB integrace bez lokálního Supabase).
+- T024 public match E2E: **10/10 PASS**, včetně canonical při stránkování
+  archivu, klávesnice a overflow kontrol při 320/390/768/1440 px.
+- Historické CI `38027976956` na `38bbe3714406fd4ffdc7c221da6ca22916634a7b`
+  selhalo v archive pagination testu: canonical count očekával 1, dostal 2.
+  Na aktualizované větvi se chyba lokálně nereprodukovala. To nedokazuje
+  trvalou opravu ani příčinu; aplikační oprava není součástí tohoto REWORK.
+- Markdown je v `.prettierignore` ignorován; cílený Prettier check jej
+  nevaliduje. Samostatně zkontrolovány whitespace, konfliktní značky,
+  Markdown bloky, místní odkazy, časový rozsah evidence a konzistence SHA/stavů.
+- Přesný finální HEAD, GitHub CI / verify a výsledek T024 na Linuxu patří
+  do popisu [PR #33](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/33).
+  Lokální PASS nenahrazuje CI ani závěrečné review vlastníka.
+- Produkce, skutečný obsah a vizuální/WCAG akceptace nasazeného webu nebyly
+  nově ověřeny. T029 zůstává **BLOCKED**; PR zůstává DRAFT do rozhodnutí vlastníka.
+
 ## Nálezy a zbývající rizika
 
-**Původní závažnosti: P0 0 / P1 2 / P2 1 / P3 3.** Nové read-only ověření
+**Původní závažnosti: P0 0 / P1 2 / P2 1 / P3 3.** Historické read-only ověření
 10. 10. 2026 od 02:52 UTC potvrzuje F4-01 v produkční historii a technický
 PASS uvedených postflight kontrol. Automatické provedení po merge je doložené
 logem Supabase; procesní nález F4-07 měl P1. Vlastník následně potvrdil vypnutí
 `Deploy to production`: F4-07 je **MITIGATED / OWNER-CONFIRMED** pro nastavení
 integrace, bez přímého přečtení přepínače Codexem. F4-02 a T029 zůstávají
-BLOCKED. Podrobná aktuální evidence a preflight pro další migrace jsou v
-[`deployment runbooku`](T029_F4_01_DEPLOYMENT_RUNBOOK.md#aktuální-read-only-ověření--10-10-2026).
+BLOCKED. Podrobná historická evidence a preflight pro další migrace jsou v
+[`deployment runbooku`](T029_F4_01_DEPLOYMENT_RUNBOOK.md#historický-read-only-postflight--10-10-2026).
 
 | ID | Priorita | Příčina a dopad | Minimální další krok |
 | --- | --- | --- | --- |
-| F4-01 | P1 při nálezu | Aktuálně 12/12 interních sloupců zamítnuto katalogově i živým PostgREST (`42501`); všech 31 veřejných sloupců a 7 veřejných embed dotazů prošlo. Historie obsahuje správnou verzi i název migrace. Log Supabase dokládá její provedení 01:18:08 UTC po merge PR #32. | Technická náprava ověřena v uvedeném rozsahu; migraci ani opravu historie neopakovat. Schvalovací proces řeší F4-07. |
-| F4-02 | P1 | Původní úplné katalogové porovnání před F4-01 nenašlo neobjasněný drift. Aktuální omezený postflight potvrzuje RLS 31/31, zákaz anon tabulkových zápisů, pět validních FK a migrační historii 12/12. Obsah i Storage jsou prázdné, hosting/env/doména nepřipravené; linked CLI stále vrací 403. | Získat schválenou obsahovou dávku, veřejná média a hosting; doplnit provozní přístup a akceptační důkazy. F4-02 není PASS jako celek. |
+| F4-01 | P1 při nálezu | Při postflightu 10. 10. 2026 12/12 interních sloupců zamítnuto katalogově i živým PostgREST (`42501`); všech 31 veřejných sloupců a 7 veřejných embed dotazů prošlo. Historie obsahuje správnou verzi i název migrace. Log Supabase dokládá její provedení 01:18:08 UTC po merge PR #32. | Technická náprava ověřena v uvedeném rozsahu; migraci ani opravu historie neopakovat. Schvalovací proces řeší F4-07. |
+| F4-02 | P1 | Původní úplné katalogové porovnání před F4-01 nenašlo neobjasněný drift. Omezený postflight z 10. 10. 2026 potvrdil RLS 31/31, zákaz anon tabulkových zápisů, pět validních FK a migrační historii 12/12. Obsah i Storage byly při postflightu prázdné, hosting/env/doména nepřipravené; linked CLI tehdy vracelo 403. | Získat schválenou obsahovou dávku, veřejná média a hosting; doplnit provozní přístup a akceptační důkazy. F4-02 není PASS jako celek. |
 | F4-03 | P3 | Detailní zápasy chybějí v sitemap podle vědomého T024 omezení (`docs/T024_PUBLIC_MATCHES.md`); vyhledávač je musí objevit přes odkazy. | Samostatný bounded slug-only kontrakt, pokud se SEO rozsah rozšíří. |
 | F4-04 | P3 | Schválený galerijní fallback vrací prázdný `alt`, pokud oba zdroje textu chybí; bez ověření skutečných fotografií nelze potvrdit obsahovou přístupnost. Není to nová implementační regrese. | Při schvalování skutečného obsahu zkontrolovat významové alt texty u všech publikovaných fotografií. |
 | F4-05 | P3 | Windows checkout s CRLF způsobuje lokální selhání výchozího Prettier checku; čistý Linux CI na baseline prošel. | Zachovat cílený check změněných souborů; případnou normalizaci konců řádků řešit samostatně. |
@@ -59,9 +87,9 @@ BLOCKED. Podrobná aktuální evidence a preflight pro další migrace jsou v
 
 ## Produkční hranice a rozhodnutí
 
-V tomto navazujícím ověření neproběhl produkční zápis, upload ani deployment. F4-01 již byla nalezena v produkční historii a automatické provedení po dřívějším merge PR #32 je doložené logem; nesoulad schvalovacího procesu řeší F4-07. Vlastník hlásí, že hosting není založen; produkční env a doména proto nejsou připravené k ověření a zůstávají **UNKNOWN/BLOCKED**. Při budoucím hostingu musí být dostupné `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` a schválené HTTPS `SITE_URL`; `SUPABASE_SECRET_KEY` smí zůstat pouze serverové tajemství. Žádné hodnoty klíčů nebyly vypsány.
+V historickém postflightu ani v dokumentačním REWORK 11. 10. 2026 neproběhl produkční zápis, upload ani deployment. F4-01 již byla nalezena v produkční historii a automatické provedení po dřívějším merge PR #32 je doložené logem; nesoulad schvalovacího procesu řeší F4-07. Vlastník hlásí, že hosting není založen; produkční env a doména proto nejsou připravené k ověření a zůstávají **UNKNOWN/BLOCKED**. Při budoucím hostingu musí být dostupné `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` a schválené HTTPS `SITE_URL`; `SUPABASE_SECRET_KEY` smí zůstat pouze serverové tajemství. Žádné hodnoty klíčů nebyly vypsány.
 
-**BLOCKED** trvá kvůli zbývajícím podmínkám F4-02. Owner-confirmed náprava F4-07 ani omezený postflight nejsou úplný production-readiness PASS. Se schváleným skutečným obsahem opakovat příslušné DB/RLS, Storage, bezpečnostní a public E2E kontroly na přesném release kandidátovi. Merge a launch vyžadují samostatná výslovná schválení vlastníka.
+**BLOCKED** trvá kvůli zbývajícím podmínkám F4-02: schválený veřejný obsah a média, doplnění obsahu a Storage objektů, hosting a produkční konfigurace, doména/DNS/TLS a zbývající release, akceptační a bezpečnostní evidence. Owner-confirmed náprava F4-07 ani omezený postflight nejsou úplný production-readiness PASS. Se schváleným skutečným obsahem opakovat příslušné DB/RLS, Storage, bezpečnostní a public E2E kontroly na přesném release kandidátovi. Merge a launch vyžadují samostatná výslovná schválení vlastníka.
 
 ## T029-F3 — font a obsahový příjem před CMS
 
@@ -133,7 +161,7 @@ Integrační testy detailů s neexistujícími slugy ověřují syntaxi a opráv
 embed dotazů, nikoli tvar neprázdných záznamů; existující E2E fixtures kryjí
 aplikační převod publikovaných dat.
 
-## T029-F2 — vzdálená evidence od vlastníka
+## T029-F2 — historická vzdálená evidence před postflightem F4-01
 
 Příprava deploymentu F4-01 v PR #32 je popsána v
 [`T029_F4_01_DEPLOYMENT_RUNBOOK.md`](T029_F4_01_DEPLOYMENT_RUNBOOK.md).
@@ -177,7 +205,7 @@ PASS. Hosting není založen, takže `NEXT_PUBLIC_SUPABASE_URL`,
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, HTTPS `SITE_URL`, DNS a produkční
 canonical/sitemap kontrola zůstávají **UNKNOWN**.
 
-**Pořadí budoucího nasazení po samostatném schválení:** před jakýmkoli
+**Historické pořadí navržené před aplikací F4-01 (neopakovat migraci):** před jakýmkoli
 provedením znovu potvrdit produkční projekt, plnou historii 11/11 a katalogovou
 baseline podle T029-F4-02. Teprve poté vlastník samostatně schválí grantovou
 migraci s její fail-closed kontrolou. Ověřit efektivní anon práva i Storage negativně i
@@ -245,6 +273,7 @@ V souladu s T024 a T025 je anonymní veřejné čtení záměrem. V repozitářo
 kontraktu review nenalezlo cestu parametry k obejití `m.is_public` ani
 dynamickému SQL; živé tělo produkce se shoduje s tímto kontraktem po normalizaci
 line endings. Tento dílčí nález
-neuzavírá F4-02: 12/12 interních sloupců má stále efektivní anon `SELECT` a
+tehdy neuzavíral F4-02: 12/12 interních sloupců mělo efektivní anon `SELECT` a
 hosting, úplná grant audit evidence i obsahová připravenost zůstávají blokované.
-F4-01, F4-02 a T029 proto zůstávají **BLOCKED**.
+F4-01, F4-02 a T029 proto tehdy zůstávaly **BLOCKED**. Pozdější postflight
+F4-01 je doložen nahoře; současné blokace T029 nejsou nezavedené granty.

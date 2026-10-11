@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./canonical-diagnostics";
 
 test("matches overview links to a scheduled detail and exposes only verified score", async ({
   page,

@@ -9,7 +9,19 @@ import {
 // These are explicit import projections, not replacements for DB constraints/RLS.
 const uuidSchema = baseUuidSchema.transform((v) => v.toLowerCase());
 const text = (min: number, max: number) =>
-  z.string().refine((v) => v === v.trim() && [...v].length >= min && [...v].length <= max);
+  z
+    .string()
+    .refine(
+      (v) =>
+        !v.includes("\u0000") && v === v.trim() && [...v].length >= min && [...v].length <= max,
+    );
+function hasNoNul(value: unknown): boolean {
+  if (typeof value === "string") return !value.includes("\u0000");
+  if (Array.isArray(value)) return value.every(hasNoNul);
+  if (value !== null && typeof value === "object")
+    return Object.entries(value).every(([key, item]) => hasNoNul(key) && hasNoNul(item));
+  return true;
+}
 const time = isoDateTimeSchema.transform((v) => new Date(v).toISOString());
 const nullableId = uuidSchema.nullable();
 const status = z.enum(["active", "inactive", "archived"]);
@@ -43,7 +55,7 @@ export const articleSchema = z.strictObject({
   slug: slugSchema,
   title: text(3, 180),
   excerpt: text(20, 500),
-  body: z.json(),
+  body: z.json().refine((v) => v !== null && typeof v === "object" && hasNoNul(v)),
   ...publication,
   author_profile_id: nullableId,
   category_id: uuidSchema,
@@ -152,7 +164,7 @@ export const batchSchema = z.strictObject({
 
 const reference = { id: uuidSchema };
 export const snapshotSchema = z.strictObject({
-  schema_version: z.literal(1),
+  schema_version: z.literal(2),
   target: slugSchema,
   environment: z.enum(["local", "preview"]),
   captured_at: time,
@@ -185,6 +197,15 @@ export const snapshotSchema = z.strictObject({
       .max(10000),
     competition_editions: z
       .array(z.strictObject({ ...reference, season_id: uuidSchema, status }))
+      .max(10000),
+    competition_team_entries: z
+      .array(
+        z.strictObject({
+          ...reference,
+          competition_edition_id: uuidSchema,
+          team_season_id: uuidSchema,
+        }),
+      )
       .max(10000),
     opponents: z.array(z.strictObject({ ...reference, name: text(2, 150), status })).max(10000),
     venues: z.array(z.strictObject({ ...reference, slug: slugSchema, status })).max(10000),

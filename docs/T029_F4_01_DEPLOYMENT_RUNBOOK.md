@@ -1,10 +1,14 @@
 # T029-F4-01 — deployment runbook
 
-**Stav:** APPLIED / HISTORY RECORDED; technický postflight PASS; F4-07 nastavení MITIGATED / OWNER-CONFIRMED, migrační přístup stále omezen CLI 403 · **migrace:** `20261009210000_f4_restrict_anon_public_columns.sql`
+**Stav dle postflightu 10. 10. 2026:** APPLIED / HISTORY RECORDED; technický postflight PASS; F4-07 nastavení MITIGATED / OWNER-CONFIRMED, tehdejší migrační přístup omezen CLI 403 · **migrace:** `20261009210000_f4_restrict_anon_public_columns.sql`
 
 **Rozsah:** pouze granty `anon`/`PUBLIC` na `media_assets`, `articles` a `site_settings`. Tento dokument není schválením produkčního provedení.
 
-## Aktuální read-only ověření — 10. 10. 2026
+## Historický read-only postflight — 10. 10. 2026
+
+Dokumentační REWORK PR #33 dne 11. 10. 2026 zachovává tuto časově vymezenou
+evidenci. Neprovedl nové nezávislé ověření produkce, nastavení integrace ani
+CLI přístupu; níže uvedené výsledky nejsou potvrzením jejich dnešního stavu.
 
 Následná kontrola od 02:52 UTC zjistila změnu proti původnímu preflightu:
 produkce již obsahuje verzi `20261009210000` a odpovídající sloupcová práva.
@@ -84,13 +88,20 @@ již doložená historie. F4-02/T029 nejsou tímto připravené k vydání.
 
 ## Rizika a rozhodnutí
 
-- Původní owner-reported audit potvrdil efektivní `anon SELECT` na všech 12 interních sloupcích. Aktuální kontrola výše již ověřila jejich zákaz; tento historický nález nelze používat jako aktuální stav produkce.
+- Původní owner-reported audit potvrdil efektivní `anon SELECT` na všech 12 interních sloupcích. Postflight z 10. 10. 2026 výše již ověřil jejich zákaz; tento historický nález nelze používat jako aktuální stav produkce.
 - Migrace nejprve odebere tabulkový i sloupcový `SELECT` rolím `anon` a `PUBLIC`, poté přidá minimální allowlist. `authenticated` a `service_role` nemění. `has_column_privilege` kontroluje efektivní právo; neočekávaný grant vyvolá výjimku a transakce se vrátí zpět.
 - RLS ani řádky se nemění. RLS zůstává druhou hranicí; sloupcové granty omezují, která pole PostgREST může vrátit.
 - Zachované relace PostgREST používají FK `articles.category_id`, `articles.cover_media_id`, `articles.team_id`, `articles.match_id` a `site_settings.favicon_media_id`. Média si ponechávají `id` a veřejná metadata pro cover, favicon, galerii a partnerská loga.
 - Veřejné DTO jsou allowlistová: články vybírají veřejná pole a embed kategorie/cover/team/match; nastavení vrací kontakt, SEO, sociální odkazy, featured ID a favicon; media DTO vrací ID, object path, MIME, rozměry a alt text. Interní autor, provenance, název originálu, velikost a auditní časy se do DTO nepřenášejí.
 - SQL Editor neaktualizuje automaticky `supabase_migrations.schema_migrations`. Přímé použití na vzdáleném projektu proto vyžaduje zvláštní následný krok pro evidenci verze; nepřidávej záznam ručně SQL příkazem. Supabase doporučuje vzdálené změny řídit migracemi a upozorňuje, že ruční SQL obchází historii ([Supabase Database Migrations](https://supabase.com/docs/guides/deployment/database-migrations)).
-- Read-only katalogové porovnání a přesná 11-migrační baseline jsou doloženy v `docs/T029_F4_02_SCHEMA_DRIFT_AUDIT.md`; nebyl zjištěn neobjasněný drift. Produkční helper `rls_auto_enable()` je očekávaný platformní objekt, který migrace zabezpečuje. F4-02 a T029 zůstávají BLOCKED i po případném úspěšném F4-01, dokud neprojdou obsahové, hostingové a postflight gates.
+- Read-only katalogové porovnání a přesná 11-migrační baseline jsou doloženy v `docs/T029_F4_02_SCHEMA_DRIFT_AUDIT.md`; nebyl zjištěn neobjasněný drift. Produkční helper `rls_auto_enable()` je očekávaný platformní objekt, který migrace zabezpečuje. F4-02 a T029 zůstávají BLOCKED i po doloženém technickém postflightu F4-01, dokud neprojdou obsahové, hostingové a postflight gates.
+
+## Historický postup před aplikací F4-01
+
+Následující preflight, provedení a postflight uchovávají původní postup pro
+tehdy neaplikovanou migraci. Produkční historie při kontrole 10. 10. 2026
+už obsahovala 12/12 migrací; podmínka absence F4-01 proto pro tento projekt
+není splněna. Nespouštět migraci ani opravu její existující historie znovu.
 
 ## Předpoklady a stop podmínky
 
@@ -312,6 +323,6 @@ Po dokončení zůstává F4-01 otevřený do doložení těchto výsledků; F4-
 
 ## Historická evidence při přípravě
 
-- Při přípravě byl PR #32 draft a produkční SQL v tomto úkolu nebylo spuštěno. PR byl následně sloučen jako `cecb5a9ce7e76dc99fc5d1b66a29398c115111f6` s post-merge CI `38012602877` PASS. Aktuální produkční stav popisuje nové ověření nahoře.
+- Při přípravě byl PR #32 draft a produkční SQL v tomto úkolu nebylo spuštěno. PR byl následně sloučen jako `cecb5a9ce7e76dc99fc5d1b66a29398c115111f6` s post-merge CI `38012602877` PASS. Pozdější historický postflight z 10. 10. 2026 je uveden nahoře.
 - PR CI ověřuje lokální čerstvou Supabase/PostgREST a E2E, nikoli vzdálenou produkční DB.
-- Vlastníkem dodané F4-02 údaje jsou částečné a owner-reported. Tento runbook je procedura pro budoucí schválené nasazení, nikoli důkaz připravenosti.
+- Vlastníkem dodané F4-02 údaje jsou částečné a owner-reported. Runbook uchovává původní proceduru; není pokynem k opakování migrace ani důkazem připravenosti release.

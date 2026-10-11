@@ -51,7 +51,7 @@ try {
   });
   if (values.help) {
     console.log(
-      "npm run content:plan -- --batch <JSON> --snapshot <JSON> --report <new JSON>\nOffline only. Files must be outside the repository; Node >=22.18 required. No apply mode.",
+      "npm run content:plan -- --batch <JSON> --snapshot <JSON> --report <new JSON>\nOffline only. Files must be outside the repository; Node 22.18+ (22.x) or 24+ required. No apply mode.",
     );
   } else {
     if (!values.batch || !values.snapshot || !values.report) throw new Error("missing-options");

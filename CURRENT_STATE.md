@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T028 DONE; T030 REWORK po dodatečném review; T029 F4 Final Quality Gate: BLOCKED
-**Poslední kontrola:** 10. 10. 2026
+**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 NOT STARTED
+**Poslední kontrola:** 11. 10. 2026
 
 ## 1. Aktuální fáze
 
@@ -46,37 +46,33 @@
 - T028 Public Partners je **DONE**. PR #31 bylo squash-mergeováno jako
   `3cfe94b9d99d3509cf93ea7b510ce2948c715e3c`; post-merge CI
   `37981876443` na přesném SHA skončilo **SUCCESS**. Evidence:
-  `docs/T028_PUBLIC_PARTNERS.md`. Produkční deployment neproběhl.
-- T029 F4 Final Quality Gate je **BLOCKED**. PR #32 bylo po schválení vlastníka
-  squash-mergeováno jako `cecb5a9ce7e76dc99fc5d1b66a29398c115111f6`;
-  post-merge CI / verify `38012602877` na přesném SHA skončilo **SUCCESS**.
-  Read-only schema-drift porovnání nenašlo neobjasněný rozdíl proti
-  11-migrační baseline; F4-01 kandidátní grant delta odpovídá migraci.
-  Nová read-only kontrola 10. 10. 2026 od 02:52 UTC už potvrzuje produkční
-  historii 12/12 včetně F4-01 a zákaz všech 12 interních anon `SELECT` práv.
-  Všech 31 veřejných sloupců zůstává čitelných; 19 živých PostgREST kontrol
-  prošlo (12 zamítnutí a 7 veřejných dotazů). RLS je zapnuté na 31/31 tabulkách.
-  Log Supabase potvrzuje automatické nasazení F4-01 dne 10. 10. 2026
-  v 01:18:08 UTC z Git větve `main` po merge PR #32. GitHub check aplikace
-  Supabase je SUCCESS na tomto merge SHA. Samostatné schválení produkčního
-  kroku není doložené; integrace předběhla i post-merge CI. Vlastník následně
-  10. 10. 2026 potvrdil vypnutí `Deploy to production`. F4-07 je nyní
-  **MITIGATED / OWNER-CONFIRMED** v rozsahu nápravy nastavení; Codex stav
-  přepínače přímo nepřečetl. Před dalším migračním merge patří kontrola
-  vypnutého automatického deploye do preflightu; samostatný produkční approval trvá.
-  Linked CLI nadále vrací 403; Dashboard v dostupném prohlížeči vyžaduje login.
-  Evidence a její meze: `docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md`.
-  Obsah, Storage objekty a hosting/env/doména nadále blokují T029. V tomto
-  navazujícím ověření nebyl proveden produkční zápis ani deployment.
-- T030 — offline validace a plán kontrolovaného importu — je **REWORK**. PR #34
-  bylo po výslovném schválení vlastníka sloučeno jako
-  `678c5c825f544ff4ecde43d458c9128e9e94c6cc`; post-merge CI `38026892031`
-  na přesném SHA je **SUCCESS**. `npm run content:plan` kontroluje podklady,
-  vazby a změny proti neprodukčnímu snímku a vytváří soukromý report.
-  Zápisový import, příprava skutečných fotografií a obsahové preview zbývají.
-  Dodatečné review po merge našlo šest validačních/runtime nedostatků;
-  oprava vzniká v samostatném PR. Zelené CI tyto nové scénáře nepokrývalo.
-  Evidence a meze: `docs/T030_CONTENT_INTAKE_PLANNER.md`.
+  `docs/T028_PUBLIC_PARTNERS.md`. V rámci T028 neproběhl produkční deployment.
+- T029 F4 Final Quality Gate zůstává **BLOCKED**. PR #32 bylo sloučeno jako
+  `cecb5a9ce7e76dc99fc5d1b66a29398c115111f6`; post-merge CI
+  `38012602877` nad tímto SHA skončilo **SUCCESS**. Původní porovnání proti
+  11-migrační baseline a kandidátní F4-01 grant delta jsou historická evidence.
+  Read-only produkční postflight z 10. 10. 2026 od 02:52 UTC doložil F4-01
+  v migrační historii 12/12, zákaz anon `SELECT` pro všech 12 interních sloupců
+  a zachování 31 veřejných sloupců; 12 negativních a 7 veřejných PostgREST
+  kontrol prošlo. Log Supabase doložil automatické produkční nasazení migrace
+  10. 10. 2026 v 01:18:08 UTC po merge PR #32. F4-07: vypnutí automatického
+  `Deploy to production` potvrdil vlastník 10. 10. 2026, stav je
+  **MITIGATED / OWNER-CONFIRMED**; aktuální nastavení nebylo nezávisle znovu
+  přečteno. Historickou evidenci převzatou z PR #33 uchovává
+  `docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md`; tato aktualizace
+  neprovedla nové živé ověření produkce. Chybějící schválený obsah a média,
+  prázdné Storage buckety při postflightu, hosting/env/doména a zbývající
+  release kontroly nadále blokují T029. Linked CLI při uvedeném ověření vracelo
+  403; před dalším migračním krokem je nutný nový preflight.
+- T030-REWORK je **DONE** přes PR #36, sloučené jako
+  `ae263d958aef36aa7878253adb9b9d833fff65ff`; post-merge CI
+  `38048737262` nad přesným SHA skončilo **SUCCESS**. T030 zůstává offline
+  plánovačem bez importu, uploadu a produkčního oprávnění. Historie review
+  a dokončené opravy je v `docs/T030_CONTENT_INTAKE_PLANNER.md`.
+- T031-01 offline exportní kontrakty jsou **DONE**. PR #39 byl squash-mergeován
+  do `main` jako `f8bcd3d0c761ff28772f67a37c1959785f5c972c`; post-merge CI
+  `38115531619` nad přesným SHA skončilo **SUCCESS**. T031-02 nebylo zahájeno;
+  žádný živý export, upload ani zápis neproběhl.
 - CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se
@@ -89,6 +85,9 @@
 ## 2. Source of truth
 
 - Autoritativní větev: `main`
+- Dokumentační synchronizace PR #33 ověřena 11. 10. 2026 proti
+  `9e9e892defd080411870a5cf1be591b551f262d8` (PR #40); post-merge CI
+  `38138097688` na přesném SHA je **SUCCESS**. Nejde o nový produkční audit.
 - F2 bylo dodáno přes Pull Request #4 z větve `codex/f2-database-backend`.
 - T014 bylo dodáno přes Pull Request #5 a je součástí `main` od commitu `2ae12fc`.
 - T015 bylo dodáno přes Pull Request #6 a je součástí `main` od merge commitu
@@ -507,28 +506,3 @@ T023 je `DONE`. Podrobnosti jsou v `docs/T023_PUBLIC_PLAYERS.md`.
   `docs/T025_PUBLIC_STANDINGS_STATISTICS.md`. T026 probíhá v samostatné větvi.
 - Cíl tvoří `/tabulka` z veřejných `standing_entries` a `/statistiky` s
   pravdivým prázdným stavem bez schváleného autoritativního modelu.
-
-## 23. T030 — sloučený základ, dodatečné review vyžaduje opravu
-
-- PR #34: vlastník výslovně schválil merge finálního HEAD
-  `b1b020bf123f5f417dd17df0a64f8b3d4eb6b331`.
-- PR CI `38020984470`: **SUCCESS** na tomto HEAD.
-- Squash merge dne 10. 10. 2026 v 05:15:27 UTC:
-  `678c5c825f544ff4ecde43d458c9128e9e94c6cc`.
-- Post-merge CI `38026892031`: **SUCCESS** na přesném merge SHA;
-  dokončeno v 05:24:03 UTC. Prošly formát, lint, TypeScript, unit/component
-  testy, dependency/secret kontroly, oba buildy, DB/RLS, Storage/PostgREST
-  kontroly a všechny veřejné E2E sady.
-- CLI neprovádí síťové volání, upload ani DB zápis; report má vždy
-  `can_apply: false`. Kontroluje existující model zápasů, článků, médií,
-  galerií a položek galerie. Žádná nová závislost ani migrace.
-- Zbývá autorizovaný export snímku, zpracování skutečných médií, zápisový
-  executor, klubem schválené podklady, neprodukční import a preview.
-  T029 zůstává **BLOCKED**; T030 není schválení publikace nebo release.
-
-Podrobnosti a lokální kontroly: `docs/T030_CONTENT_INTAKE_PLANNER.md`.
-
-Review PR #34 doručené v 05:21:36 UTC, po merge, obsahuje dvě P1 a čtyři P2:
-účast týmu v soutěži, historické sportoviště, Node runtime, typ těla článku,
-NUL v databázovém textu a lokální formát data. T030 je do ověření opravy
-**REWORK**. Žádný skutečný obsah nebyl tímto plánovačem importován.

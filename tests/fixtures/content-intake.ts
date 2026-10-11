@@ -130,7 +130,7 @@ export function intakeFixture() {
     },
   };
   const snapshot: Snapshot = {
-    schema_version: 1,
+    schema_version: 2,
     target: "local-intake",
     environment: "local",
     captured_at: time,
@@ -153,6 +153,9 @@ export function intakeFixture() {
         { id: intakeId(4), team_id: intakeId(2), season_id: intakeId(3), is_active: true },
       ],
       competition_editions: [{ id: intakeId(5), season_id: intakeId(3), status: "active" }],
+      competition_team_entries: [
+        { id: intakeId(9), competition_edition_id: intakeId(5), team_season_id: intakeId(4) },
+      ],
       opponents: [{ id: intakeId(6), name: "Syntetický soupeř", status: "active" }],
       venues: [{ id: intakeId(7), slug: "synthetic-venue", status: "active" }],
       article_categories: [{ id: intakeId(8), slug: "synthetic-category", is_active: true }],

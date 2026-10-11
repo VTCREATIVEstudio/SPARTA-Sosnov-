@@ -269,7 +269,16 @@ jobs:
         run: npm run test:e2e
 
       - name: T024 public match E2E
+        id: t024_public_e2e
         run: npx playwright test --config playwright.t024.config.ts
+
+      - name: Upload T024 failure diagnostics
+        if: ${{ failure() && steps.t024_public_e2e.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: t024-failure-diagnostics-${{ github.sha }}-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 1
 
       - name: T024 missing public environment E2E
         run: npx playwright test --config playwright.t024.no-env.config.ts
