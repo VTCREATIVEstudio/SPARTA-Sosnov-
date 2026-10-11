@@ -49,7 +49,10 @@ function setup() {
   };
   const offlineReport = planContentIntake(fixture.batch, fixture.snapshot, fixture.now);
   expect(offlineReport.issues).toEqual([]);
-  const mediaManifest = { schema_version: 1, synthetic_files: [] };
+  const mediaManifest: { schema_version: number; synthetic_files: string[] } = {
+    schema_version: 1,
+    synthetic_files: [],
+  };
   const base: Omit<PlanningEnvelope, "review"> = {
     schema_version: 1,
     run_id: intakeId(91),
