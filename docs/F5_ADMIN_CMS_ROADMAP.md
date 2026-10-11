@@ -186,11 +186,11 @@ Každé PR má vlastní acceptance a STOP. Všechny závisejí na vstupní brán
 
 ### F5-P07 — sezony, týmy a týmové sezony
 
-- **Cíl/rozsah:** CRUD a deaktivace dle skutečných statusů, výběr aktuální sezony, seasonal profil/image; založení nové sezony bez přepsání historie.
+- **Cíl/rozsah:** CRUD a deaktivace dle skutečných statusů, výběr aktuální sezony, seasonal profil/image; založení nové sezony bez přepsání historie. Změna `teams.name` nebo `team_seasons.name_override` musí obnovit `team_name_snapshot` všech dotčených neterminálních zápasů (`scheduled`, `postponed`) ve stejné DB transakci s editací a auditem. Terminální `played`, `cancelled`, `abandoned` snapshoty se nemění. Před implementací schválit command/trigger mechanismus dle D11; klient nesmí zadávat snapshot hodnoty.
 - **Prerekvizity:** P04/P06; schválená aktuální sezona/týmy.
 - **Dotčeno:** `seasons`, `teams`, `team_seasons`, `/admin/seasons`, `/admin/teams`; public T021 a tag mapa.
 - **Bezpečnost:** `sports.manage`, explicitní změna current/active, žádný cascade hard delete běžným editorem.
-- **Akceptace/testy:** unikátní slug/season, datum sezony, dvě current volby, archive s referencemi; historický zápas po deaktivaci rodiče zůstává dle T024. Zod/DB/RLS + T021 public regresní E2E.
+- **Akceptace/testy:** unikátní slug/season, datum sezony, dvě current volby, archive s referencemi; historický zápas po deaktivaci rodiče zůstává dle T024. Přejmenování týmu, nastavení/změna/zrušení `name_override` obnoví odpovídající scheduled/postponed názvy přes `get_public_matches` i zahřátou veřejnou cache; týmová override má přednost a nedotčené týmy i všechny terminální snapshoty zůstanou stejné. Selhání obnovy/auditu vrátí celou transakci. Zod/DB/RLS + T021/T024 public regresní E2E.
 - **Riziko/STOP:** směšování týmu a ročníku; owner review přechodu na další sezonu a historické viditelnosti D11.
 
 ### F5-P08 — soutěže, účasti, soupeři a sportoviště
@@ -328,6 +328,8 @@ Všechny následující položky mají stav **REQUIRES OWNER DECISION**. Návrhy
 | D10 | Spec configurable hero/highlights/favicon/global SEO vs. část DB polí bez public consumeru, statická ikona v layoutu a žádný hero builder; DB redirects nemají runtime consumer                   | Schválit funkční omezený subset a případně cílené public consumer PR v P17; do té doby nevystavovat neúčinné controls, změnu public chování nepřijmout skrytě                                                | P17                            |
 | D11 | Spec archive ukrývá obsah, ale současně chce zachovat historii; public historical match RPC může číst po deaktivaci rodičů; mládež vyžaduje skutečný publikační proces                            | Potvrdit význam jednotlivých archive/deactivate akcí a mládežní práva; UI vždy vysvětlí dopad, nic se nemaže kvůli nové sezoně                                                                               | P07/P09/P10                    |
 | D12 | Architektura připouští omezené Content settings, ale seed nemá scoped capability a `settings.manage` povoluje celý singleton                                                                      | První verze Super-only settings; Content spravuje club_pages. Pokud klub chce settings delegation, samostatná explicitní field allowlist/server/DB strategie, ne přidání celé capability                     | P17                            |
+
+D11 před F5-P07 zahrnuje schválení transakčního command/trigger mechanismu obnovy názvů neterminálních zápasů po editaci týmu/týmové sezony. Současný `set_match_name_snapshots` běží jen při INSERT/UPDATE `matches`; invalidace tagů sama uložený snapshot nezmění. Obnova snapshotů musí předcházet invalidaci po commitu, se zachováním všech terminálních snapshotů a regresním testem F5-P07.
 
 D11 před F5-P10 zahrnuje také schválení konkrétního DB mechanismu neměnnosti historického `venue_id` a jeho migračního rozsahu. Doložená mezera: T030 chrání sportoviště pouze v offline planneru, současný DB trigger nikoli. Akceptace musí prokázat odmítnutí změny i při přímém DB/API zápisu, nikoli pouze ve formuláři. Tento plán žádnou migraci neprovádí ani neschvaluje její produkční nasazení.
 
