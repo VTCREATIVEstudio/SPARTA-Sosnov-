@@ -1,9 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import {
-  digest,
-  planContentIntake,
-} from "../../scripts/content-intake/plan.ts";
+import { digest, planContentIntake } from "../../scripts/content-intake/plan.ts";
 import {
   envelopeSubject,
   inspectT031Contracts,
@@ -122,9 +119,7 @@ describe("T031-01 offline contracts", () => {
     const { input, trust, now } = setup();
     trust.allowedTargets = [];
     expect(inspectT031Contracts(input, trust, now).issues).toContain("unknown-target");
-    trust.allowedTargets = [
-      { ...input.envelope.target, storage_origin: "https://other.example" },
-    ];
+    trust.allowedTargets = [{ ...input.envelope.target, storage_origin: "https://other.example" }];
     expect(inspectT031Contracts(input, trust, now).issues).toContain("unknown-target");
   });
 
@@ -160,9 +155,7 @@ describe("T031-01 offline contracts", () => {
   it("rejects altered batch, media manifest, project and migration fingerprint", () => {
     const { input, trust, now } = setup();
     input.batch.records.matches[0].status = "postponed";
-    expect(inspectT031Contracts(input, trust, now).issues).toContain(
-      "envelope-hash-mismatch",
-    );
+    expect(inspectT031Contracts(input, trust, now).issues).toContain("envelope-hash-mismatch");
     const other = setup();
     other.input.mediaManifest.synthetic_files.push("changed");
     expect(inspectT031Contracts(other.input, other.trust, other.now).issues).toContain(
@@ -184,9 +177,7 @@ describe("T031-01 offline contracts", () => {
     );
     const other = setup();
     delete (
-      other.input.exportProtocol.projection_sha256 as Partial<
-        ExportProtocol["projection_sha256"]
-      >
+      other.input.exportProtocol.projection_sha256 as Partial<ExportProtocol["projection_sha256"]>
     ).venues;
     expect(inspectT031Contracts(other.input, other.trust, other.now).issues).toContain(
       "invalid-export-protocol",
@@ -196,19 +187,13 @@ describe("T031-01 offline contracts", () => {
   it("rejects a changed approval, missing independent receipt and revoked review", () => {
     const { input, trust, now } = setup();
     input.envelope.source_git_sha = "e".repeat(40);
-    expect(inspectT031Contracts(input, trust, now).issues).toContain(
-      "missing-or-changed-review",
-    );
+    expect(inspectT031Contracts(input, trust, now).issues).toContain("missing-or-changed-review");
     const without = setup();
     without.trust.review = null;
-    expect(inspectT031Contracts(without.input, without.trust, without.now).status).toBe(
-      "BLOCKED",
-    );
+    expect(inspectT031Contracts(without.input, without.trust, without.now).status).toBe("BLOCKED");
     const revoked = setup();
     if (revoked.trust.review) revoked.trust.review.state = "revoked";
-    expect(inspectT031Contracts(revoked.input, revoked.trust, revoked.now).status).toBe(
-      "BLOCKED",
-    );
+    expect(inspectT031Contracts(revoked.input, revoked.trust, revoked.now).status).toBe("BLOCKED");
   });
 
   it("blocks stale snapshots and expired approvals", () => {
