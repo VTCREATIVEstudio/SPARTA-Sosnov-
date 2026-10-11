@@ -13,13 +13,13 @@ Detailní budoucí postup je v [návrhu PR #37](https://github.com/VTCREATIVEstu
 - `exportProtocolSchema` v1: snapshot v2, export ref, čas, konzistentní read-only isolation, 14 explicitních počtů a SHA-256 projekcí (5 datových tabulek a 9 katalogů), migrační fingerprint a hash snapshotu. Označení `not-yet-proven` je povinné: vytvořený JSON není důkaz skutečné úplnosti ani oprávněného čtení.
 - `envelopeSchema` v1: run/batch ID, jednoznačný cíl, git SHA, verzi nástroje, fingerprint a kanonické hashe dávky, snapshotu, offline reportu, manifestu a exportního protokolu.
 - Nezávislá review reference, časové omezení a SHA-256 přes celý obsah obálky mimo review. Hash **není digitální podpis** a reference nemůže sama autorizovat zápis.
-- `inspectT031Contracts`: čistá offline kontrola, která vyžaduje důvěryhodný allowlist přesných cílů, explicitní seznam zakázaných produkčních refs/DB hostů a nezávislý review záznam `accepted-for-planning`. Neznámý cíl, nesoulad hashů/počtů, chybějící nebo odvolané review, stale snapshot, neplatné časy či schéma znamenají `BLOCKED`. Výstup obsahuje pouze kódy chyb a **vždy `can_apply: false`**.
+- `inspectT031Contracts`: čistá offline kontrola, která vyžaduje důvěryhodný allowlist přesných cílů, explicitní seznam zakázaných produkčních refs/DB hostů a nezávislý review záznam `accepted-for-planning`. Neznámý cíl, nesoulad hashů/počtů, chybějící nebo odvolané review, stale snapshot, neplatné časy či schéma znamenají `BLOCKED`. Plný report se znovu přepočítá pomocí původního T030 plánovače; podvržený report nebo dosud otevřené položky `reviews` jsou rovněž `BLOCKED`. Výstup obsahuje pouze kódy chyb a **vždy `can_apply: false`**.
 
 Žádný důvěryhodný cíl, seznam produkčních cílů, skutečný approval či schválený operátor není uložen do repozitáře. Hodnoty v testech jsou výhradně syntetické a nezakládají skutečný grant.
 
 ## Testy
 
-`tests/unit/t031-contracts.test.ts` používá existující syntetickou T030 fixture a offline planner. Ověřuje kontrakty, přesných 14 projekcí, immutable hash binding, unknown/production spoofing, zákaz non-loopback HTTP, altered/expired/revoked approval, chybějící manifest, report s falešným `can_apply`, neznámé pole s tajemstvím, neměnnost vstupů a nepovolení apply.
+`tests/unit/t031-contracts.test.ts` používá existující syntetickou T030 fixture a offline planner. Ověřuje kontrakty, přesných 14 projekcí, immutable hash binding, unknown/production spoofing, zákaz non-loopback HTTP, altered/expired/revoked approval, chybějící manifest, report s falešným `can_apply`, podvržený bezchybný report, otevřené `reviews`, neznámé pole s tajemstvím, neměnnost vstupů a nepovolení apply.
 
 ## Hranice a otevřená rozhodnutí vlastníka
 
