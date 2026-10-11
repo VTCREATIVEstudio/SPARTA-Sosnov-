@@ -90,7 +90,7 @@ Zpravodaj je pracovní označení uživatele s Content Administrator rolí, niko
 
 Sportovní pořadí: sezona a trvalý tým → týmová sezona → soutěž/edice/účast → soupeř/sportoviště → hráči a staff/členství → zápas → oficiální tabulka. Roční přechod vytváří nové vazby, nepřepisuje historii. Hráčská čísla/kapitán/pozice a platnost jsou na členství podle modelu, ne nový globální atribut hráče. Osobní data zůstávají v approved MVP rozsahu.
 
-Zápas: existující `club_side`, skóre home/away, stavy enumu, timezone Europe/Prague, vazby na přesnou účast v edici. Nový zápas před publikací explicitně uložit s `is_public: false` (DB default true). Terminální snapshoty a chráněné vazby řídí DB; formulář je nepřepisuje. Oprava výsledku potřebuje kontrolu zdroje a audit. Report tvoří článek, nikoli druhou kopii výsledku; galerie už má `match_id`, článek nemá `gallery_id`.
+Zápas: existující `club_side`, skóre home/away, stavy enumu, timezone Europe/Prague, vazby na přesnou účast v edici. Nový zápas před publikací explicitně uložit s `is_public: false` (DB default true). Terminální snapshoty a chráněné vazby řídí DB; formulář je nepřepisuje. Výjimkou v současné DB ochraně je `venue_id`: T030 planner jeho změnu u `played`, `cancelled` a `abandoned` odmítá, ale trigger `set_match_name_snapshots` tuto vazbu nechrání. F5 musí zachovat stejnou neměnnost sportoviště i při přímém API zápisu; mechanismus DB vynucení a případný samostatný migrační rozsah se schválí před implementací F5-P10 (D11). Oprava výsledku potřebuje kontrolu zdroje a audit. Report tvoří článek, nikoli druhou kopii výsledku; galerie už má `match_id`, článek nemá `gallery_id`.
 
 Tabulka spravuje ověřené `standing_entries`: `position` a `points` jsou oficiální hodnoty; `goal_difference` je generated. Nekonstruovat pořadí/body z `matches` ani ze vzorce 3×výhra + remíza. Vložit nové řádky neveřejné až do potvrzení celé sady. `/admin/statistics` v první F5 verzi vysvětlí dostupný zdroj a empty stav bez smyšlených hráčských hodnot; žádný write formulář bez modelu (D06).
 
@@ -214,10 +214,10 @@ Každé PR má vlastní acceptance a STOP. Všechny závisejí na vstupní brán
 ### F5-P10 — zápasy, výsledek a sportovní preview
 
 - **Cíl/rozsah:** fixture→status→výsledek→explicitní public; session-only `MatchPresentation` preview, oficiální external ID/zdrojová kontrola, čtení existující report/gallery vazby.
-- **Prerekvizity:** P08/P09/P04; report editor až P13, galerie až P14.
+- **Prerekvizity:** P08/P09/P04 a schválený mechanismus ochrany historického `venue_id` dle D11; report editor až P13, galerie až P14.
 - **Dotčeno:** `matches` a snapshot trigger, `/admin/matches`, T024 public RPC/DTO a cache.
-- **Bezpečnost:** `sports.manage`, server odvozuje chráněná pole; create neveřejné, audit výsledku; žádné obcházení terminálních constraints nebo ruční snapshot import.
-- **Akceptace/testy:** obě club sides, skóre/stavy/poločasy, Prague DST, exact competition entry, duplicate external ID, oprava výsledku/conflict, immediate public změna. DB `040_public_matches` včetně přesných JSON keys + E2E.
+- **Bezpečnost:** `sports.manage`, server odvozuje chráněná pole; create neveřejné, audit výsledku; žádné obcházení terminálních constraints nebo ruční snapshot import. U `played`, `cancelled` a `abandoned` nesmí změna `venue_id` projít serverovým commandem ani přímým DB/API zápisem oprávněného editora; schování či disable pole není bezpečnostní hranice.
+- **Akceptace/testy:** obě club sides, skóre/stavy/poločasy, Prague DST, exact competition entry, duplicate external ID, oprava výsledku/conflict, immediate public změna. Pro všechny tři terminální stavy odmítnout výměnu sportoviště i změny null→UUID a UUID→null přes command i přímé DB/API; nezměněné sportoviště projde a plánovaný zápas jej smí změnit. DB `040_public_matches` včetně přesných JSON keys, cílený negativní test historického sportoviště + E2E.
 - **Riziko/STOP:** obrácený výsledek nebo změna historie; owner schválí fixture/result workflow; žádný statistikový event editor.
 
 ### F5-P11 — autoritativní tabulky
@@ -259,9 +259,9 @@ Každé PR má vlastní acceptance a STOP. Všechny závisejí na vstupní brán
 ### F5-P15 — partneři
 
 - **Cíl/rozsah:** správa identit, tier/order/logo/HTTPS URL a aktivace/deaktivace; jen schválené údaje.
-- **Prerekvizity:** P06/P04, klubem schválené identity; tier policies ověřit zvlášť (dnes správa přes content capability).
+- **Prerekvizity:** P06/P04, klubem schválené identity; tier policies ověřit zvlášť (dnes čtení přes `content.read`, INSERT/UPDATE/DELETE přes `partners.manage`).
 - **Dotčeno:** `partners`, `partner_tiers`, public T028 a homepage.
-- **Bezpečnost:** `partners.manage`, pro tier odpovídající `content.manage`; create explicitně inactive do potvrzení, ne DB default active; žádné neověřené logo.
+- **Bezpečnost:** `partners.manage` pro zápisy partnerů i `partner_tiers`, `content.read` pro jejich administrativní čtení; create partnera explicitně inactive do potvrzení, ne DB default active; žádné neověřené logo. Hard delete navíc respektuje schválené Super-only dorovnání D02.
 - **Akceptace/testy:** URL protocol, duplicate identity, deterministic tier/order, inactive logo/partner, immediate public změna; RLS/form + T028 E2E.
 - **Riziko/STOP:** zásah do schválené partnerské hierarchie; owner schválí pořadí a publikační workflow.
 
@@ -328,6 +328,8 @@ Všechny následující položky mají stav **REQUIRES OWNER DECISION**. Návrhy
 | D10 | Spec configurable hero/highlights/favicon/global SEO vs. část DB polí bez public consumeru, statická ikona v layoutu a žádný hero builder; DB redirects nemají runtime consumer                   | Schválit funkční omezený subset a případně cílené public consumer PR v P17; do té doby nevystavovat neúčinné controls, změnu public chování nepřijmout skrytě                                                | P17                            |
 | D11 | Spec archive ukrývá obsah, ale současně chce zachovat historii; public historical match RPC může číst po deaktivaci rodičů; mládež vyžaduje skutečný publikační proces                            | Potvrdit význam jednotlivých archive/deactivate akcí a mládežní práva; UI vždy vysvětlí dopad, nic se nemaže kvůli nové sezoně                                                                               | P07/P09/P10                    |
 | D12 | Architektura připouští omezené Content settings, ale seed nemá scoped capability a `settings.manage` povoluje celý singleton                                                                      | První verze Super-only settings; Content spravuje club_pages. Pokud klub chce settings delegation, samostatná explicitní field allowlist/server/DB strategie, ne přidání celé capability                     | P17                            |
+
+D11 před F5-P10 zahrnuje také schválení konkrétního DB mechanismu neměnnosti historického `venue_id` a jeho migračního rozsahu. Doložená mezera: T030 chrání sportoviště pouze v offline planneru, současný DB trigger nikoli. Akceptace musí prokázat odmítnutí změny i při přímém DB/API zápisu, nikoli pouze ve formuláři. Tento plán žádnou migraci neprovádí ani neschvaluje její produkční nasazení.
 
 Cookie odchylka ověřena také v [Supabase SSR advanced guide](https://supabase.com/docs/guides/auth/server-side/advanced-guide): browser refresh potřebuje sdílenou session; proto samotné přepsání defaultu není hotové řešení. [Storage access control](https://supabase.com/docs/guides/storage/security/access-control) odlišuje upload/upsert oprávnění; úspěšný INSERT sám neprokazuje bezpečnou náhradu ani byte validation. Tyto vendor zdroje upřesňují rizika, nemění schválenou klubovou architekturu.
 
