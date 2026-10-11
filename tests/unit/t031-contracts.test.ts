@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { digest, planContentIntake } from "../../scripts/content-intake/plan.ts";
+import {
+  digest,
+  planContentIntake,
+} from "../../scripts/content-intake/plan.ts";
 import {
   envelopeSubject,
   inspectT031Contracts,
@@ -26,10 +29,10 @@ function setup() {
     db_name: "postgres",
     storage_origin: "http://127.0.0.1:54321",
   };
-  const projection = (name: ProjectionName) =>
-    name in fixture.snapshot.records
-      ? fixture.snapshot.records[name as keyof typeof fixture.snapshot.records]
-      : fixture.snapshot.catalogue[name as keyof typeof fixture.snapshot.catalogue];
+  const projections: Record<ProjectionName, readonly unknown[]> = {
+    ...fixture.snapshot.records,
+    ...fixture.snapshot.catalogue,
+  };
   const exportProtocol: ExportProtocol = {
     schema_version: 1,
     target: identity,
@@ -41,9 +44,11 @@ function setup() {
     operator_access: "requires-owner-decision",
     completeness_attestation: "not-yet-proven",
     migration_fingerprint: "c".repeat(64),
-    table_counts: Object.fromEntries(projectionNames.map((name) => [name, projection(name).length])) as ExportProtocol["table_counts"],
+    table_counts: Object.fromEntries(
+      projectionNames.map((name) => [name, projections[name].length]),
+    ) as ExportProtocol["table_counts"],
     projection_sha256: Object.fromEntries(
-      projectionNames.map((name) => [name, digest(projection(name))]),
+      projectionNames.map((name) => [name, digest(projections[name])]),
     ) as ExportProtocol["projection_sha256"],
     snapshot_sha256: digest(fixture.snapshot),
   };
@@ -117,7 +122,9 @@ describe("T031-01 offline contracts", () => {
     const { input, trust, now } = setup();
     trust.allowedTargets = [];
     expect(inspectT031Contracts(input, trust, now).issues).toContain("unknown-target");
-    trust.allowedTargets = [{ ...input.envelope.target, storage_origin: "https://other.example" }];
+    trust.allowedTargets = [
+      { ...input.envelope.target, storage_origin: "https://other.example" },
+    ];
     expect(inspectT031Contracts(input, trust, now).issues).toContain("unknown-target");
   });
 
@@ -133,7 +140,10 @@ describe("T031-01 offline contracts", () => {
 
   it("rejects a production environment regardless of matching target", () => {
     const { input, trust, now } = setup();
-    input.envelope.target = { ...input.envelope.target, environment: "production" } as TargetIdentity;
+    input.envelope.target = {
+      ...input.envelope.target,
+      environment: "production",
+    } as TargetIdentity;
     expect(inspectT031Contracts(input, trust, now)).toMatchObject({
       status: "BLOCKED",
       can_apply: false,
@@ -150,7 +160,9 @@ describe("T031-01 offline contracts", () => {
   it("rejects altered batch, media manifest, project and migration fingerprint", () => {
     const { input, trust, now } = setup();
     input.batch.records.matches[0].status = "postponed";
-    expect(inspectT031Contracts(input, trust, now).issues).toContain("envelope-hash-mismatch");
+    expect(inspectT031Contracts(input, trust, now).issues).toContain(
+      "envelope-hash-mismatch",
+    );
     const other = setup();
     other.input.mediaManifest.synthetic_files.push("changed");
     expect(inspectT031Contracts(other.input, other.trust, other.now).issues).toContain(
@@ -171,7 +183,11 @@ describe("T031-01 offline contracts", () => {
       "projection-mismatch:competition_team_entries",
     );
     const other = setup();
-    delete (other.input.exportProtocol.projection_sha256 as Partial<ExportProtocol["projection_sha256"]>).venues;
+    delete (
+      other.input.exportProtocol.projection_sha256 as Partial<
+        ExportProtocol["projection_sha256"]
+      >
+    ).venues;
     expect(inspectT031Contracts(other.input, other.trust, other.now).issues).toContain(
       "invalid-export-protocol",
     );
