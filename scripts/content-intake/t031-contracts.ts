@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isoDateTimeSchema, slugSchema, uuidSchema } from "../../lib/application/contracts.ts";
-import { digest } from "./plan.ts";
+import { digest, planContentIntake } from "./plan.ts";
 import { batchSchema, snapshotSchema, tables } from "./schema.ts";
 import type { Snapshot } from "./schema.ts";
 
@@ -263,6 +263,15 @@ export function inspectT031Contracts(
     r.snapshot_sha256 !== snapshotHash
   )
     issues.push("offline-report-not-clean");
+
+  // A self-consistent SHA-256 envelope cannot prove that a submitted T030
+  // report came from the actual offline planner. Recompute before accepting.
+  const recomputed = planContentIntake(input.batch, input.snapshot, new Date(r.checked_at));
+  if (digest(recomputed) !== digest(input.offlineReport))
+    issues.push("offline-report-planner-mismatch");
+  // Resolution of actual source/rights reviews is a later, separately
+  // approved gate: this contract-only checker has no verified review evidence.
+  if (recomputed.reviews.length > 0) issues.push("offline-report-pending-reviews");
 
   const { review, ...subject } = e;
   const computedSubject = envelopeSubject(subject);
