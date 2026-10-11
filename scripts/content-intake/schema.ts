@@ -110,6 +110,50 @@ export const tables = [
   "gallery_media",
 ] as const;
 export type Table = (typeof tables)[number];
+const reference = { id: uuidSchema };
+export const catalogueSchemas = {
+  profiles: z.strictObject(reference),
+  teams: z.strictObject({ ...reference, slug: slugSchema, status }),
+  seasons: z.strictObject({
+    ...reference,
+    slug: slugSchema,
+    starts_on: z.iso.date(),
+    ends_on: z.iso.date(),
+    status,
+  }),
+  team_seasons: z.strictObject({
+    ...reference,
+    team_id: uuidSchema,
+    season_id: uuidSchema,
+    is_active: z.boolean(),
+  }),
+  competition_editions: z.strictObject({ ...reference, season_id: uuidSchema, status }),
+  competition_team_entries: z.strictObject({
+    ...reference,
+    competition_edition_id: uuidSchema,
+    team_season_id: uuidSchema,
+  }),
+  opponents: z.strictObject({ ...reference, name: text(2, 150), status }),
+  venues: z.strictObject({ ...reference, slug: slugSchema, status }),
+  article_categories: z.strictObject({ ...reference, slug: slugSchema, is_active: z.boolean() }),
+} as const;
+export const recordSchemas = {
+  media_assets: mediaSchema,
+  matches: matchSchema,
+  articles: articleSchema,
+  galleries: gallerySchema,
+  gallery_media: galleryMediaSchema,
+} as const;
+export const snapshotProjectionSchemas = { ...recordSchemas, ...catalogueSchemas } as const;
+export const snapshotProjectionNames = Object.keys(
+  snapshotProjectionSchemas,
+) as (keyof typeof snapshotProjectionSchemas)[];
+export const snapshotProjectionColumns = Object.fromEntries(
+  Object.entries(snapshotProjectionSchemas).map(([name, schema]) => [
+    name,
+    Object.keys(schema.shape),
+  ]),
+) as { [Name in keyof typeof snapshotProjectionSchemas]: string[] };
 const recordsSchema = z.strictObject({
   media_assets: z.array(mediaSchema).max(10000),
   matches: z.array(matchSchema).max(10000),
@@ -162,7 +206,6 @@ export const batchSchema = z.strictObject({
   }),
 });
 
-const reference = { id: uuidSchema };
 export const snapshotSchema = z.strictObject({
   schema_version: z.literal(2),
   target: slugSchema,
@@ -171,48 +214,11 @@ export const snapshotSchema = z.strictObject({
   export_ref: slugSchema,
   scope: z.literal("complete-admin-export"),
   records: recordsSchema,
-  catalogue: z.strictObject({
-    profiles: z.array(z.strictObject(reference)).max(10000),
-    teams: z.array(z.strictObject({ ...reference, slug: slugSchema, status })).max(10000),
-    seasons: z
-      .array(
-        z.strictObject({
-          ...reference,
-          slug: slugSchema,
-          starts_on: z.iso.date(),
-          ends_on: z.iso.date(),
-          status,
-        }),
-      )
-      .max(10000),
-    team_seasons: z
-      .array(
-        z.strictObject({
-          ...reference,
-          team_id: uuidSchema,
-          season_id: uuidSchema,
-          is_active: z.boolean(),
-        }),
-      )
-      .max(10000),
-    competition_editions: z
-      .array(z.strictObject({ ...reference, season_id: uuidSchema, status }))
-      .max(10000),
-    competition_team_entries: z
-      .array(
-        z.strictObject({
-          ...reference,
-          competition_edition_id: uuidSchema,
-          team_season_id: uuidSchema,
-        }),
-      )
-      .max(10000),
-    opponents: z.array(z.strictObject({ ...reference, name: text(2, 150), status })).max(10000),
-    venues: z.array(z.strictObject({ ...reference, slug: slugSchema, status })).max(10000),
-    article_categories: z
-      .array(z.strictObject({ ...reference, slug: slugSchema, is_active: z.boolean() }))
-      .max(10000),
-  }),
+  catalogue: z.strictObject(
+    Object.fromEntries(
+      Object.entries(catalogueSchemas).map(([name, schema]) => [name, z.array(schema).max(10000)]),
+    ) as { [Name in keyof typeof catalogueSchemas]: z.ZodArray<(typeof catalogueSchemas)[Name]> },
+  ),
 });
 
 export function hasValidArticleBody(body: unknown) {

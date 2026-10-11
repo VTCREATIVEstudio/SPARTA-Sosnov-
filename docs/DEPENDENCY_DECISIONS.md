@@ -16,6 +16,17 @@ Tento seznam zachycuje pouze dependencies přidané pro F1 — Project Foundatio
 
 Významnou novou dependency lze přidat až s aktualizací této tabulky a konkrétním důvodem.
 
+## T031-02 — read-only exportní nástroj
+
+| Dependency | Verze | Účel | Proč není nativní alternativa dostačující | Zvážená alternativa | Riziko / kde se používá |
+|---|---:|---|---|---|---|
+| `pg` (dev only) | `8.23.1` | Přímé PostgreSQL připojení pro operátorský CLI export v jediné read-only transakci | Node.js nemá vestavěný PostgreSQL klient; Supabase REST API nedává společný transakční snapshot ani tento přímý SQL preflight | Supabase REST — nesplňuje transakční a úplnostní kontrakt | Pouze `scripts/content-export.mjs`; není součástí webového runtime |
+| `@types/pg` (dev only) | `8.23.1` | Typy pro exportní CLI | Nativní typy Node.js protokol PostgreSQL nepokrývají | Vlastní ruční typy — duplicitní a křehké | Pouze TypeScript kontrola exportního CLI |
+
+Obě balíčky jsou přesně připnuté vývojové závislosti; produkční závislosti,
+webový bundle ani runtime autentizace se nemění. Export vyžaduje mimo-repo
+trust konfiguraci s výslovným schválením cíle, role a prvního živého exportu.
+
 ## T022 — bezpečnostní patch Next.js a sharp
 
 Vlastník dne 9. 9. 2026 schválil samostatný ticket až po PR a review.
