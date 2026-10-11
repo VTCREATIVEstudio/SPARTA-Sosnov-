@@ -96,6 +96,19 @@ function setup() {
   return { input, trust, now: fixture.now };
 }
 
+function rebindSyntheticReceipt(
+  input: ReturnType<typeof setup>["input"],
+  trust: ContractTrust,
+) {
+  input.envelope.hashes.batch = digest(input.batch);
+  input.envelope.hashes.snapshot = digest(input.snapshot);
+  input.envelope.hashes.offline_report = digest(input.offlineReport);
+  input.envelope.hashes.export_protocol = digest(input.exportProtocol);
+  const { review, ...subject } = input.envelope;
+  review.subject_sha256 = envelopeSubject(subject);
+  if (trust.review) trust.review.subject_sha256 = review.subject_sha256;
+}
+
 describe("T031-01 offline contracts", () => {
   it("accepts a synthetic, locally consistent envelope without permitting apply", () => {
     const { input, trust, now } = setup();
@@ -186,6 +199,36 @@ describe("T031-01 offline contracts", () => {
     expect(inspectT031Contracts(third.input, third.trust, third.now).issues).toContain(
       "envelope-hash-mismatch",
     );
+  });
+
+  it("rejects a forged clean report for a batch the T030 planner blocks", () => {
+    const { input, trust, now } = setup();
+    input.batch.records.matches[0].home_score = 2;
+    expect(planContentIntake(input.batch, input.snapshot, now).status).toBe("BLOCKED");
+
+    // Simulate a forged clean report with refreshed hashes and matching
+    // independent planning receipt. Its T030 result has NOT been recomputed.
+    input.offlineReport.batch_sha256 = digest(input.batch);
+    rebindSyntheticReceipt(input, trust);
+    const result = inspectT031Contracts(input, trust, now);
+    expect(result.issues).toContain("offline-report-planner-mismatch");
+    expect(result).toMatchObject({ status: "BLOCKED", can_apply: false });
+  });
+
+  it("stops at unresolved changes requiring a real T030 source review", () => {
+    const { input, trust, now } = setup();
+    input.snapshot.records.matches = structuredClone(input.batch.records.matches);
+    input.batch.records.matches[0].kickoff_at = "2026-10-12T14:00:00.000Z";
+    input.exportProtocol.table_counts.matches = 1;
+    input.exportProtocol.projection_sha256.matches = digest(input.snapshot.records.matches);
+    input.exportProtocol.snapshot_sha256 = digest(input.snapshot);
+    input.offlineReport = planContentIntake(input.batch, input.snapshot, now);
+    expect(input.offlineReport.issues).toEqual([]);
+    expect(input.offlineReport.reviews.length).toBeGreaterThan(0);
+    rebindSyntheticReceipt(input, trust);
+    const result = inspectT031Contracts(input, trust, now);
+    expect(result.issues).toContain("offline-report-pending-reviews");
+    expect(result.can_apply).toBe(false);
   });
 
   it("requires complete, exact counts and hashes of all 14 projections", () => {
