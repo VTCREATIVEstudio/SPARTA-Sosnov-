@@ -152,12 +152,15 @@ export type ContractTrust = {
 };
 
 function rows(snapshot: Snapshot, name: ProjectionName): unknown {
-  if (name in snapshot.records) return snapshot.records[name as keyof Snapshot["records"]];
+  if (name in snapshot.records)
+    return snapshot.records[name as keyof Snapshot["records"]];
   return snapshot.catalogue[name as keyof Snapshot["catalogue"]];
 }
 
 /** Bind all envelope inputs; excludes only the independently reviewed receipt. */
-export function envelopeSubject(envelope: Omit<PlanningEnvelope, "review">): string {
+type EnvelopeSubject = Omit<PlanningEnvelope, "review">;
+
+export function envelopeSubject(envelope: EnvelopeSubject): string {
   return digest(envelope);
 }
 
@@ -181,7 +184,9 @@ export function inspectT031Contracts(
   const envelope = envelopeSchema.safeParse(input.envelope);
   const manifest = z
     .json()
-    .refine((value) => value !== null && typeof value === "object" && !Array.isArray(value))
+    .refine(
+      (value) => value !== null && typeof value === "object" && !Array.isArray(value),
+    )
     .safeParse(input.mediaManifest);
   if (!manifest.success) issues.push("invalid-media-manifest");
   if (!batch.success) issues.push("invalid-batch");
@@ -288,9 +293,6 @@ export function inspectT031Contracts(
     issues.push("invalid-or-stale-times");
   }
 
-  return {
-    status: issues.length ? ("BLOCKED" as const) : ("CONTRACT_CHECK_ONLY" as const),
-    can_apply: false as const,
-    issues,
-  };
+  const status = issues.length ? "BLOCKED" : "CONTRACT_CHECK_ONLY";
+  return { status, can_apply: false as const, issues };
 }
