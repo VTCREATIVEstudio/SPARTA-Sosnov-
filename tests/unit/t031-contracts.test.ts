@@ -108,6 +108,26 @@ describe("T031-01 offline contracts", () => {
     expect(JSON.stringify(input)).toBe(before);
   });
 
+  it("binds the same raw canonical hashes as T030 for valid timezone offsets", () => {
+    const { input, trust, now } = setup();
+    input.snapshot.captured_at = "2026-10-10T12:00:00.000+02:00";
+    input.exportProtocol.captured_at = input.snapshot.captured_at;
+    input.exportProtocol.snapshot_sha256 = digest(input.snapshot);
+    input.offlineReport = planContentIntake(input.batch, input.snapshot, now);
+    input.envelope.hashes.snapshot = digest(input.snapshot);
+    input.envelope.hashes.offline_report = digest(input.offlineReport);
+    input.envelope.hashes.export_protocol = digest(input.exportProtocol);
+    const { review, ...subject } = input.envelope;
+    const subjectHash = envelopeSubject(subject);
+    review.subject_sha256 = subjectHash;
+    if (trust.review) trust.review.subject_sha256 = subjectHash;
+    expect(inspectT031Contracts(input, trust, now)).toEqual({
+      status: "CONTRACT_CHECK_ONLY",
+      can_apply: false,
+      issues: [],
+    });
+  });
+
   it("never treats the export protocol as evidence of DB completeness", () => {
     const { input, trust, now } = setup();
     expect(input.exportProtocol.completeness_attestation).toBe("not-yet-proven");
