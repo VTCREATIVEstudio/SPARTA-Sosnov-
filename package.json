@@ -24,7 +24,7 @@
     "db:test": "supabase test db",
     "db:stop": "supabase stop",
     "format": "prettier --write .",
-    "format:check": "prettier --write tests/unit/t031-contracts.test.ts && git diff --no-color -- tests/unit/t031-contracts.test.ts && exit 1",
+    "format:check": "prettier --check .",
     "security:dependencies": "npm audit --omit=dev --audit-level=high",
     "security:secrets": "node scripts/check-secrets.mjs"
   },
