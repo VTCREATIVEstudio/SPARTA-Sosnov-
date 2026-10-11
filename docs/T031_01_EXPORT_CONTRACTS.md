@@ -31,4 +31,4 @@ Detailní budoucí postup je ve [schváleném plánu PR #37](https://github.com/
 
 Výstup `CONTRACT_CHECK_ONLY` znamená pouze **lokální strukturální shodu poskytnutých souborů**, ne důkaz DB úplnosti, skutečného schválení či práva spouštět další krok. Exporter T031-02 musí samostatně prokázat identitu živého cíle, RLS completeness, konzistentní počty a migrační historii. Produkční režim je zakázán.
 
-**STOP:** Žádné živé připojení/export/zápis neproběhlo. T031-02 nebylo zahájeno a vyžaduje samostatné schválení vlastníka.
+**STOP:** V rámci T031-01 neproběhl živý export, upload ani DB zápis. T031-01 nevytvořilo žádné produkční oprávnění. T031-02 nebylo zahájeno a vyžaduje samostatné schválení vlastníka.
