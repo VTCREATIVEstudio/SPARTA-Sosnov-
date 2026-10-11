@@ -11,6 +11,8 @@ import { isoDateTimeSchema, slugSchema } from "../../lib/application/contracts.t
 const MAX_ROWS = 10_000;
 const PAGE_SIZE = 500;
 const MAX_BYTES = 10 * 1024 * 1024;
+const LOCAL_SUPABASE_DB_HOST = "127.0.0.1";
+const LOCAL_SUPABASE_DB_PORT = 54322;
 const projectionRecordSchema = z.strictObject(
   Object.fromEntries(
     snapshotProjectionNames.map((name) => [name, z.number().int().min(0).max(MAX_ROWS)]),
@@ -86,12 +88,16 @@ function validateConnection(target: TargetIdentity, env: ExportEnvironment, expe
   const port = Number(env.PGPORT);
   if (
     env.PGHOST !== target.db_host ||
+    env.PGPORT !== String(target.db_port) ||
     port !== target.db_port ||
     env.PGDATABASE !== target.db_name ||
     env.PGUSER !== expectedRole ||
     !env.PGPASSWORD ||
     (target.environment === "preview" && env.PGSSLMODE !== "verify-full") ||
-    (target.environment === "local" && env.PGSSLMODE !== "disable")
+    (target.environment === "local" &&
+      (target.db_host !== LOCAL_SUPABASE_DB_HOST ||
+        target.db_port !== LOCAL_SUPABASE_DB_PORT ||
+        env.PGSSLMODE !== "disable"))
   )
     throw new Error("connection-target-mismatch");
   return {
@@ -426,12 +432,14 @@ export async function writePrivateExport(
       staged.push(tempPath);
       written.push(path);
     }
-    await link(staged[1], written[1]);
-    published.push(written[1]);
-    await rm(staged[1]);
-    staged.splice(1, 1);
     await link(staged[0], written[0]);
     published.push(written[0]);
+    await rm(staged[0]);
+    staged.splice(0, 1);
+    // The protocol is the completion marker, so publish it only after the
+    // validated snapshot is in place. A crash before this leaves no attestation.
+    await link(staged[0], written[1]);
+    published.push(written[1]);
     await rm(staged[0]);
     staged.splice(0, 1);
     return {

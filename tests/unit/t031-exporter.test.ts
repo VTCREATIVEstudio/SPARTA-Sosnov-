@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { mkdir, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import {
@@ -10,6 +10,7 @@ import {
   writePrivateExport,
 } from "../../scripts/content-intake/export.ts";
 import { snapshotProjectionNames } from "../../scripts/content-intake/schema.ts";
+import { digest } from "../../scripts/content-intake/plan.ts";
 import type { TargetIdentity } from "../../scripts/content-intake/t031-contracts.ts";
 import { intakeFixture } from "../fixtures/content-intake.ts";
 
@@ -154,6 +155,24 @@ describe("T031-02 read-only exporter", () => {
   });
 
   it("pins connection identity and demands verified TLS for preview", () => {
+    const preview = connectionConfig(
+      {
+        ...target,
+        environment: "preview",
+        db_host: "preview.db.example",
+        storage_origin: "https://preview.storage.example",
+      },
+      {
+        PGHOST: "preview.db.example",
+        PGPORT: "54322",
+        PGDATABASE: "postgres",
+        PGUSER: "export_reader",
+        PGPASSWORD: "test",
+        PGSSLMODE: "verify-full",
+      },
+      "export_reader",
+    );
+    expect(preview.ssl).toEqual({ rejectUnauthorized: true });
     expect(() =>
       connectionConfig(
         target,
@@ -203,6 +222,28 @@ describe("T031-02 read-only exporter", () => {
     ).toThrow("connection-target-mismatch");
   });
 
+  it("rejects non-loopback local hosts, aliases and ports before a connection can be created", () => {
+    const env = {
+      PGHOST: "127.0.0.1",
+      PGPORT: "54322",
+      PGDATABASE: "postgres",
+      PGUSER: "export_reader",
+      PGPASSWORD: "test",
+      PGSSLMODE: "disable",
+    };
+    for (const db_host of ["db.example", "localhost", "10.0.0.5"]) {
+      expect(() =>
+        connectionConfig({ ...target, db_host }, { ...env, PGHOST: db_host }, "export_reader"),
+      ).toThrow("connection-target-mismatch");
+    }
+    expect(() =>
+      connectionConfig({ ...target, db_port: 54323 }, { ...env, PGPORT: "54323" }, "export_reader"),
+    ).toThrow("connection-target-mismatch");
+    expect(() => connectionConfig(target, { ...env, PGPORT: "054322" }, "export_reader")).toThrow(
+      "connection-target-mismatch",
+    );
+  });
+
   it("exports all 14 exact projections over multiple keyset pages in one read-only transaction", async () => {
     const client = fakeClient(1001, {}, false, true, true);
     const output = await createSnapshot(client as never, target, "synthetic-approval", migrations);
@@ -222,6 +263,24 @@ describe("T031-02 read-only exporter", () => {
     ).toHaveLength(3);
     expect(client.calls.at(-1)).toBe("commit");
     expect(client.calls.some((sql) => /select \* /u.test(sql))).toBe(false);
+    // This binds DB-recorded migration identities to local file hashes; it is
+    // not a claim that the remote database schema matches those file contents.
+    expect(output.protocol.migration_fingerprint).toBe(
+      digest({
+        applied: migrations.map(({ version, name }) => ({ version, name })),
+        source: migrations,
+      }),
+    );
+    const changedLocalSource = [{ ...migrations[0], sha256: "b".repeat(64) }];
+    const changedSource = await createSnapshot(
+      fakeClient(1001, {}, false, true, true) as never,
+      target,
+      "synthetic-approval",
+      changedLocalSource,
+    );
+    expect(changedSource.protocol.migration_fingerprint).not.toBe(
+      output.protocol.migration_fingerprint,
+    );
   });
 
   it("fails closed on role, migration and row-count limits with transaction rollback", async () => {
@@ -288,6 +347,30 @@ describe("T031-02 read-only exporter", () => {
       const original = await readFile(join(outputDirectory, "snapshot-v2.json"), "utf8");
       await expect(writePrivateExport(outputDirectory, process.cwd(), output)).rejects.toThrow();
       expect(await readFile(join(outputDirectory, "snapshot-v2.json"), "utf8")).toBe(original);
+    } finally {
+      await rm(scratch, { recursive: true, force: true });
+    }
+  });
+
+  it("removes a newly published snapshot if the final protocol cannot be published", async () => {
+    const tempRoot = resolve(tmpdir());
+    const scratch = await mkdtemp(join(tempRoot, "t031-export-test-"));
+    expect(resolve(scratch).startsWith(`${tempRoot}${sep}`)).toBe(true);
+    const outputDirectory = join(scratch, "export");
+    const protocolPath = join(outputDirectory, "export-protocol-v2.json");
+    try {
+      await mkdir(outputDirectory);
+      await mkdir(protocolPath);
+      const output = await createSnapshot(
+        fakeClient(0) as never,
+        target,
+        "synthetic-approval",
+        migrations,
+      );
+      await expect(writePrivateExport(outputDirectory, process.cwd(), output)).rejects.toThrow();
+      await expect(readFile(join(outputDirectory, "snapshot-v2.json"), "utf8")).rejects.toThrow();
+      expect(await readdir(outputDirectory)).toEqual(["export-protocol-v2.json"]);
+      expect(await readdir(protocolPath)).toEqual([]);
     } finally {
       await rm(scratch, { recursive: true, force: true });
     }
