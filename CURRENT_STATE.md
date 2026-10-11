@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED
-**Poslední kontrola:** 10. 10. 2026
+**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 NOT STARTED
+**Poslední kontrola:** 11. 10. 2026
 
 ## 1. Aktuální fáze
 
@@ -46,14 +46,34 @@
 - T028 Public Partners je **DONE**. PR #31 bylo squash-mergeováno jako
   `3cfe94b9d99d3509cf93ea7b510ce2948c715e3c`; post-merge CI
   `37981876443` na přesném SHA skončilo **SUCCESS**. Evidence:
-  `docs/T028_PUBLIC_PARTNERS.md`. Produkční deployment neproběhl.
-- T029 F4 Final Quality Gate je **BLOCKED**. PR #32 má dokončené read-only
-  schema-drift porovnání: proti 11-migrační baseline není neobjasněný drift;
-  F4-01 kandidátní grant delta odpovídá migraci. Produkčních 12/12 interních
-  anon `SELECT` práv zůstává neopraveno; obsah, Storage objekty a hosting/env/
-  doména blokují další gates. Evidence: `docs/T029_F4_02_SCHEMA_DRIFT_AUDIT.md`
-  a `docs/F4_FINAL_QUALITY_GATE.md`. Žádný prod zápis, migrace, merge ani
-  deployment neproběhly.
+  `docs/T028_PUBLIC_PARTNERS.md`. V rámci T028 neproběhl produkční deployment.
+- T029 F4 Final Quality Gate zůstává **BLOCKED**. PR #32 bylo sloučeno jako
+  `cecb5a9ce7e76dc99fc5d1b66a29398c115111f6`; post-merge CI
+  `38012602877` nad tímto SHA skončilo **SUCCESS**. Původní porovnání proti
+  11-migrační baseline a kandidátní F4-01 grant delta jsou historická evidence.
+  Read-only produkční postflight z 10. 10. 2026 od 02:52 UTC doložil F4-01
+  v migrační historii 12/12, zákaz anon `SELECT` pro všech 12 interních sloupců
+  a zachování 31 veřejných sloupců; 12 negativních a 7 veřejných PostgREST
+  kontrol prošlo. Log Supabase doložil automatické produkční nasazení migrace
+  10. 10. 2026 v 01:18:08 UTC po merge PR #32. F4-07: vypnutí automatického
+  `Deploy to production` potvrdil vlastník 10. 10. 2026, stav je
+  **MITIGATED / OWNER-CONFIRMED**; aktuální nastavení nebylo nezávisle znovu
+  přečteno. Zdrojem těchto časově vymezených zjištění je dosud otevřený draft
+  [PR #33](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/33),
+  zejména jeho `docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md`; tato aktualizace
+  neprovedla nové živé ověření produkce. Chybějící schválený obsah a média,
+  prázdné Storage buckety při postflightu, hosting/env/doména a zbývající
+  release kontroly nadále blokují T029. Linked CLI při uvedeném ověření vracelo
+  403; před dalším migračním krokem je nutný nový preflight.
+- T030-REWORK je **DONE** přes PR #36, sloučené jako
+  `ae263d958aef36aa7878253adb9b9d833fff65ff`; post-merge CI
+  `38048737262` nad přesným SHA skončilo **SUCCESS**. T030 zůstává offline
+  plánovačem bez importu, uploadu a produkčního oprávnění. Starší stav REWORK
+  v dalších dokumentech řeší samostatný dokumentační PR #33.
+- T031-01 offline exportní kontrakty jsou **DONE**. PR #39 byl squash-mergeován
+  do `main` jako `f8bcd3d0c761ff28772f67a37c1959785f5c972c`; post-merge CI
+  `38115531619` nad přesným SHA skončilo **SUCCESS**. T031-02 nebylo zahájeno;
+  žádný živý export, upload ani zápis neproběhl.
 - CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se
