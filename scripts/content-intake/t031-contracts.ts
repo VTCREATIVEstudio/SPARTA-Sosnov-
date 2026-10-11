@@ -1,9 +1,5 @@
 import { z } from "zod";
-import {
-  isoDateTimeSchema,
-  slugSchema,
-  uuidSchema,
-} from "../../lib/application/contracts.ts";
+import { isoDateTimeSchema, slugSchema, uuidSchema } from "../../lib/application/contracts.ts";
 import { digest } from "./plan.ts";
 import { batchSchema, snapshotSchema, tables } from "./schema.ts";
 import type { Snapshot } from "./schema.ts";
@@ -15,17 +11,20 @@ const host = z
   .min(1)
   .max(253)
   .regex(/^[a-z0-9]+(?:[a-z0-9.-]*[a-z0-9])?$/u);
-const storageOrigin = z.url().max(2048).refine((value) => {
-  const url = new URL(value);
-  return (
-    (url.protocol === "https:" || url.protocol === "http:") &&
-    !url.username &&
-    !url.password &&
-    url.pathname === "/" &&
-    !url.search &&
-    !url.hash
-  );
-});
+const storageOrigin = z
+  .url()
+  .max(2048)
+  .refine((value) => {
+    const url = new URL(value);
+    return (
+      (url.protocol === "https:" || url.protocol === "http:") &&
+      !url.username &&
+      !url.password &&
+      url.pathname === "/" &&
+      !url.search &&
+      !url.hash
+    );
+  });
 
 export const targetIdentitySchema = z
   .strictObject({
@@ -38,20 +37,22 @@ export const targetIdentitySchema = z
       .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u),
     db_host: host,
     db_port: z.number().int().min(1).max(65535),
-    db_name: z.string().min(1).max(63).regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/u),
+    db_name: z
+      .string()
+      .min(1)
+      .max(63)
+      .regex(/^[a-zA-Z_][a-zA-Z0-9_]*$/u),
     storage_origin: storageOrigin,
   })
   .refine(
     (identity) => {
       const url = new URL(identity.storage_origin);
-      return (
-        identity.environment === "preview"
-          ? url.protocol === "https:"
-          : url.protocol === "https:" ||
+      return identity.environment === "preview"
+        ? url.protocol === "https:"
+        : url.protocol === "https:" ||
             (url.protocol === "http:" &&
               ["localhost", "127.0.0.1"].includes(url.hostname) &&
-              ["localhost", "127.0.0.1"].includes(identity.db_host))
-      );
+              ["localhost", "127.0.0.1"].includes(identity.db_host));
     },
     { path: ["storage_origin"] },
   );
@@ -72,10 +73,7 @@ export const projectionNames = [
 export type ProjectionName = (typeof projectionNames)[number];
 const projections = <T extends z.ZodType>(schema: T) =>
   z.strictObject(
-    Object.fromEntries(projectionNames.map((name) => [name, schema])) as Record<
-      ProjectionName,
-      T
-    >,
+    Object.fromEntries(projectionNames.map((name) => [name, schema])) as Record<ProjectionName, T>,
   );
 
 export const exportProtocolSchema = z.strictObject({
@@ -152,8 +150,7 @@ export type ContractTrust = {
 };
 
 function rows(snapshot: Snapshot, name: ProjectionName): unknown {
-  if (name in snapshot.records)
-    return snapshot.records[name as keyof Snapshot["records"]];
+  if (name in snapshot.records) return snapshot.records[name as keyof Snapshot["records"]];
   return snapshot.catalogue[name as keyof Snapshot["catalogue"]];
 }
 
@@ -184,9 +181,7 @@ export function inspectT031Contracts(
   const envelope = envelopeSchema.safeParse(input.envelope);
   const manifest = z
     .json()
-    .refine(
-      (value) => value !== null && typeof value === "object" && !Array.isArray(value),
-    )
+    .refine((value) => value !== null && typeof value === "object" && !Array.isArray(value))
     .safeParse(input.mediaManifest);
   if (!manifest.success) issues.push("invalid-media-manifest");
   if (!batch.success) issues.push("invalid-batch");
