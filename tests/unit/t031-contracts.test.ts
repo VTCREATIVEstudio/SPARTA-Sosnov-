@@ -96,10 +96,7 @@ function setup() {
   return { input, trust, now: fixture.now };
 }
 
-function rebindSyntheticReceipt(
-  input: ReturnType<typeof setup>["input"],
-  trust: ContractTrust,
-) {
+function rebindSyntheticReceipt(input: ReturnType<typeof setup>["input"], trust: ContractTrust) {
   input.envelope.hashes.batch = digest(input.batch);
   input.envelope.hashes.snapshot = digest(input.snapshot);
   input.envelope.hashes.offline_report = digest(input.offlineReport);
