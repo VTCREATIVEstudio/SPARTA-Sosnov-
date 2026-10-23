@@ -6,8 +6,20 @@
 
 ## Aktuální provozní snapshot — 23. 10. 2026
 
-- Autoritativní GitHub `main` je `4910c1496e69525dccaef73555cd3c09de13f88c`.
-  PR #43 (T029-S1) bylo sloučeno 23. 10. 2026; post-merge CI / verify běh
+- GitHub `main` nyní ukazuje na `c8c6661e50415c5bc43115d8d73f58c6de958429`
+  (merge dokumentačního PR #42). CI run `39890007172`, attempt 1, selhal v
+  kroku T024 na `EADDRINUSE 127.0.0.1:54330` po předchozích obecných E2E
+  `48/48 PASS`. Attempt 2 na stejném SHA skončil **SUCCESS**, včetně T024
+  `10/10` a navazujících T025–T028. Portová kolize se tedy při opakování
+  nereprodukovala; log ani neúspěšný upload diagnostiky neurčily PID/proces,
+  který port před startem T024 držel. Detail: `docs/T029_CI_01_DIAGNOSTICS.md`.
+- Oba CI attempty zároveň zalogovaly hydration mismatch na `/hraci` v
+  `PlayersContent`. Rozdíl odpovídá existujícímu E2E testu, který hned po
+  `page.goto()` přepisuje server-renderovaný `<h3>` dlouhým textem `M`; nejde
+  o reprodukci chyby při běžném vykreslení stránky. T029-CI-01 tuto testovou
+  mutaci nahrazuje kontrolou wrapping CSS kontraktu bez změny aplikační logiky.
+- PR #43 (T029-S1) bylo sloučeno 23. 10. 2026 do tehdejšího `main` na
+  `4910c1496e69525dccaef73555cd3c09de13f88c`; jeho post-merge CI / verify běh
   `39886445240` na přesném SHA skončil **SUCCESS**. Včetně kroku
   `npm audit --omit=dev --audit-level=high`, který uvedl `found 0 vulnerabilities`,
   a všech veřejných E2E scénářů. PR #43 aktualizovalo Next.js a

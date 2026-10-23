@@ -106,9 +106,9 @@ produkční migrace, deployment a merge bez schválení vlastníka. Acceptance:
 nezávislým review. Stav **BLOCKED** vyjadřuje nálezy a chybějící vzdálenou
 evidenci; nejde o schválení launch ani merge.
 
-**Aktuální stav ověřený 23. 10. 2026:** GitHub `main` je na merge SHA
-`4910c1496e69525dccaef73555cd3c09de13f88c` PR #43 (T029-S1). Post-merge CI /
-verify běh `39886445240` na přesném SHA skončil **SUCCESS**, včetně produkčního
+**Historický stav po merge PR #43 (23. 10. 2026):** Tehdejší GitHub `main` byl
+na merge SHA `4910c1496e69525dccaef73555cd3c09de13f88c`. Post-merge CI / verify
+běh `39886445240` na přesném SHA skončil **SUCCESS**, včetně produkčního
 dependency auditu (`npm audit --omit=dev --audit-level=high`, 0 zranitelností),
 DB kontrol a veřejných E2E. Instalace CI současně uvedla 8 HIGH a 2 MODERATE
 nálezy v celé dependency tree včetně vývojových nástrojů; produkční audit je
@@ -141,6 +141,16 @@ Exporter T031-02 nepokrývá Auth ani Storage a není plnou zálohou. Supabase
 Security Advisor aktuálně hlásí veřejně volatelnou `SECURITY DEFINER` RPC
 `get_public_matches` a vypnutou ochranu proti uniklým heslům; obě položky
 vyžadují zaznamenané bezpečnostní posouzení v mezích MVP.
+
+**Aktuální CI diagnostika ověřená 23. 10. 2026:** `main` je na
+`c8c6661e50415c5bc43115d8d73f58c6de958429`. Běh `39890007172` attempt 1
+selhal v T024 při bindu `127.0.0.1:54330` (`EADDRINUSE`); attempt 2 na tomtéž
+SHA skončil **SUCCESS** včetně T024 a T025–T028. Přesného vlastníka již
+obsazeného portu CI log neidentifikuje, proto je příčina klasifikována jako
+neopakovaná kolize s neznámým procesem. Oba běhy současně ukázaly `/hraci`
+hydration warning způsobený testem, který před dokončením hydratace přepisoval
+SSR text Reactem spravovaného `<h3>`. Oprava je omezena na E2E test; detail a
+nové CI evidence: `docs/T029_CI_01_DIAGNOSTICS.md`.
 
 T029 zůstává **BLOCKED**. Chybí schválená dávka v4 a fotografie/práva,
 hostingové a preview důkazy, záloha s úspěšnou obnovou, finální bezpečnostní
