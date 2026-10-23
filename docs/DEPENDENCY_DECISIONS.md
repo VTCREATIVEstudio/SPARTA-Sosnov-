@@ -78,6 +78,28 @@ Změny jsou omezené na stávající závislosti a lockfile. `npm audit
 --omit=dev --audit-level=high` po úpravě hlásí **0 vulnerabilities**. Všechny
 kontroly aktualizovaného lockfile a aplikace musí projít před merge PR #28.
 
+### T029-S1 — bezpečnostní aktualizace Next.js — 23. 10. 2026
+
+CI PR #42 nad Next.js `16.3.8` zachytilo kritické GHSA
+[GHSA-2464-fhr4-w9xw](https://github.com/vercel/next.js/security/advisories/GHSA-2464-fhr4-w9xw)
+a [GHSA-673q-mjm6-r5xr](https://github.com/vercel/next.js/security/advisories/GHSA-673q-mjm6-r5xr)
+a high GHSA
+[GHSA-p3m5-59mp-jv5r](https://github.com/vercel/next.js/security/advisories/GHSA-p3m5-59mp-jv5r).
+Oznámení Next.js uvádí opravu v řadě `16.4.1`; T029-S1 sjednocuje
+`next` a `eslint-config-next` na `16.4.2`, nejnovější ověřené stabilní vydání
+při přípravě změny. Next.js `16.4.2` deklaruje Node.js `>=20.9.0` a React /
+React DOM `^19.0.0`; projektový Node.js 24 a React `19.2.8` tomuto rozsahu
+vyhovují.
+
+Lockfile mění pouze přímé verze Next.js a odpovídající balíčky `@next/*` /
+`eslint-config-next`; ostatní vyřešené verze zůstávají stejné. Produkční
+`npm audit --omit=dev --audit-level=high` při lokálním ověření hlásí **0
+vulnerabilities**. Plný vývojový audit stále hlásí existující high nálezy
+v lintovacím řetězci a další vývojové nálezy; nejsou zahrnuté v produkčním
+auditu ani řešené změnou architektury v rámci T029-S1. Přesné kontroly a jejich
+rozsah jsou v PR a jeho CI; tento záznam sám o sobě nepředstavuje provozní
+ověření, deployment ani schválení merge.
+
 ## T014 — minimální verze Node.js
 
 Instalovaný `@supabase/supabase-js` `2.112.4` deklaruje runtime `node >=22.0.0`.
