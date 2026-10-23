@@ -57,7 +57,12 @@ horizontálního overflow na mobilech 320 a 390 px. Pro zachování scénáře d
 jména používá klon karty připojený mimo Reactem spravovaný strom; syntetický text
 se tak nepere s hydratací aplikace. Aplikační komponenta ani styly se nemění.
 Lokální Playwright běh `tests/e2e/players.spec.ts` po úpravě prošel 9/9 a
-hydration mismatch v jeho výstupu nebyl. Nová CI konzole ověří kompletní běh.
+hydration mismatch v jeho výstupu nebyl. CI run PR #44 `39892491715` na headu
+`1e8005d10f00f17e7bc4ea3ddaeb7d81b7ccaa5c` skončil **SUCCESS** za 18m04s:
+obecné E2E 48/48, T024 10/10, missing-environment E2E a T025–T028 PASS.
+Prohledání úplného logu tohoto běhu nenašlo `Hydration failed`,
+`Hydration mismatch` ani `EADDRINUSE`. Po této evidenční úpravě dokumentu
+vyžaduje finální PR head ještě nové CI.
 
 ## Výsledek a omezení
 
