@@ -72,20 +72,38 @@ test("keyboard navigation reaches player detail from its contextual list link on
   ).toHaveCount(0);
 });
 
-test("wraps a long uninterrupted player display name on mobile", async ({ page }) => {
+test("player list allows long uninterrupted names to wrap on mobile", async ({ page }) => {
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/hraci");
 
-    const longName = "M".repeat(160);
+    const playersPage = page.locator("section").filter({
+      has: page.getByRole("heading", { level: 1, name: "Hráči" }),
+    });
+    await expect(playersPage).toHaveCSS("overflow-wrap", "anywhere");
     const playerCard = page.locator("article").filter({
       has: page.getByRole("link", { name: "Profil hráče Michal Podroužek" }),
     });
-    await playerCard.getByRole("heading", { level: 3 }).evaluate((heading, name) => {
-      heading.textContent = name;
-    }, longName);
+    const longNameWraps = await playerCard.evaluate((card) => {
+      const probe = card.cloneNode(true) as HTMLElement;
+      const heading = probe.querySelector("h3");
+      if (!heading) throw new Error("Player card has no name heading");
 
-    await expect(playerCard.getByRole("heading", { level: 3 })).toHaveText(longName);
+      heading.textContent = "M".repeat(160);
+      probe.style.overflowWrap = getComputedStyle(card).overflowWrap;
+      probe.style.position = "fixed";
+      probe.style.left = "-10000px";
+      probe.style.top = "0";
+      probe.style.width = `${card.getBoundingClientRect().width}px`;
+      probe.style.visibility = "hidden";
+      document.body.append(probe);
+
+      const probeHeading = probe.querySelector("h3");
+      const wraps = probeHeading !== null && probeHeading.scrollWidth <= probeHeading.clientWidth;
+      probe.remove();
+      return wraps;
+    });
+    expect(longNameWraps).toBe(true);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
