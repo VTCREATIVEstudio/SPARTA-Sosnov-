@@ -14,8 +14,8 @@ nebyly v rámci této lokální kontroly znovu načteny.
   `39976556027` skončilo **SUCCESS** na tomto přesném merge SHA. Toto je CI
   ověření; nejde o produkční deployment ani uzavření T029.
 
-- Před PR #45 ukazoval GitHub `main` na
-  `c8c6661e50415c5bc43115d8d73f58c6de958429` (merge dokumentačního PR #42).
+- Historicky po sloučení dokumentačního PR #42 ukazoval GitHub `main` na
+  `c8c6661e50415c5bc43115d8d73f58c6de958429`.
   Historický CI run `39890007172`, attempt 1, selhal v
   kroku T024 na `EADDRINUSE 127.0.0.1:54330` po předchozích obecných E2E
   `48/48 PASS`. Attempt 2 na stejném SHA skončil **SUCCESS**, včetně T024
