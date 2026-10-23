@@ -100,6 +100,24 @@ auditu ani řešené změnou architektury v rámci T029-S1. Přesné kontroly a 
 rozsah jsou v PR a jeho CI; tento záznam sám o sobě nepředstavuje provozní
 ověření, deployment ani schválení merge.
 
+### Security Dependencies Audit — 23. 10. 2026
+
+Samostatný audit vycházející z `main` `09cff92f6ba8ad8fb16de5d5fc562f2a4433af05`
+řeší vývojové nálezy z aktuálního `npm audit`: `vite` `8.2.2` → `8.3.5`,
+`vitest` a `@vitest/mocker` `4.1.11` → `4.1.12`, `brace-expansion`
+`1.1.18` → `1.1.21` a vnořené `5.0.9` → `5.0.12`, `js-yaml` `4.3.1` →
+`4.3.2`. Jde o kompatibilní aktualizace v existujících major řadách;
+`package.json`, produkční závislosti a architektura se nemění. Souhrn každého
+advisory, cesty závislostmi a dopad je v
+[`docs/DEPENDENCY_SECURITY_AUDIT_2026-10-23.md`](DEPENDENCY_SECURITY_AUDIT_2026-10-23.md).
+
+Audit na `main` hlásil 3 HIGH a 2 MODERATE zranitelné balíčky (12 advisory
+záznamů včetně vícenásobných postižených major rozsahů). Po cílené aktualizaci
+plný audit i `npm audit --omit=dev` hlásí 0 nálezů. Aktualizace `vite` přináší
+také opravy jeho dodavatelského řetězce `rolldown` a jeho bindingů, `postcss`,
+`nanoid` a `picomatch`; přesné verze jsou v lockfile. Změna zůstává na draft PR
+a nepředstavuje schválení merge, deployment ani uzavření T029.
+
 ## T014 — minimální verze Node.js
 
 Instalovaný `@supabase/supabase-js` `2.112.4` deklaruje runtime `node >=22.0.0`.
