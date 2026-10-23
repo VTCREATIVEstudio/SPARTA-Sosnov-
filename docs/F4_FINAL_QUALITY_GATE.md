@@ -1,23 +1,23 @@
 # F4 Final Quality Gate — veřejné MVP
 
-**Ticket:** T029 · **stav:** BLOCKED · **historický audit:** 10. 10. 2026 · **read-only aktualizace:** 23. 10. 2026
+**Ticket:** T029 · **stav:** BLOCKED · **historický audit:** 10. 10. 2026 · **aktualizace CI a dependency gate:** 23. 10. 2026
 
 **Původní baseline auditu:** `origin/main` = `3cfe94b9d99d3509cf93ea7b510ce2948c715e3c`; čistý strom před založením `codex/f4-final-quality-gate`. Auditní opravy PR #32 vstoupily do `main` v commitu `cecb5a9ce7e76dc99fc5d1b66a29398c115111f6`. Pozdější T030 a jeho merge/CI evidenci uvádí `T030_CONTENT_INTAKE_PLANNER.md` a `CURRENT_STATE.md`.
 
 **T028:** PR #31, merge SHA shodné s baseline, post-merge CI / verify [37981876443](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/37981876443) **SUCCESS** na přesném SHA.
 **Rozhodnutí:** **BLOCKED pro přijetí F4 a předprodukční přípravu**. Jde o auditní výsledek, nikoli o schválení produkčního nasazení.
 
-## Aktuální provozní evidence — read-only audit 23. 10. 2026
+## Aktuální provozní evidence — read-only audit a post-merge CI, 23. 10. 2026
 
-Tato sekce zachycuje nové živé kontroly provedené read-only Supabase,
-GitHub a Vercel konektory dne 23. 10. 2026. Nejde o nové CI, úplný katalogový
-drift audit, preview QA ani release approval.
+Tato sekce spojuje živé read-only kontroly Supabase, GitHub a Vercel z 23. 10.
+2026 s následným post-merge CI PR #43. CI dokládá software gate na přesném
+merge SHA; nejde o úplný katalogový drift audit, preview QA ani release approval.
 
 | Oblast             | Aktuální zjištění a rozsah důkazu                                                                                                                                                                                                                                                                                                         |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GitHub `main` a PR | `main` je `f55da7cea2471a72b16a2eca755003c1cd4da0b4`; otevřené PR nebylo nalezeno. T031-02 (PR #41) je sloučeno.                                                                                                                                                                                                                          |
-| CI `main`          | Poslední dostupný běh na tomto přesném SHA je `38153911268`, **SUCCESS** z 11. 10. 2026. Je historický; novější CI `main` nebylo ověřeno.                                                                                                                                                                                                 |
-| CI draft PR #42    | CI běh `39883481617` prošel formatem, lintem, typecheckem a testy (312 passed, 6 skipped), ale **FAIL** v dependency auditu. Nález: kritická zranitelnost v Next.js `16.0.0–16.4.0`. Vyžaduje samostatné schválené řešení; tato dokumentační změna závislosti nemění.                                                                     |
+| GitHub `main` a PR | `main` je `4910c1496e69525dccaef73555cd3c09de13f88c`; PR #43 (T029-S1) je sloučeno. PR #42 zůstává otevřeným DRAFT PR.                                                                                                                                                                                                                          |
+| Post-merge CI `main` | Běh `39886445240` na přesném merge SHA skončil **SUCCESS**; formát, lint, typecheck, unit/component, dependency audit, secret scan, build, lokální DB/RLS kontroly a veřejné E2E T024–T028 prošly. Dependency gate uvedl `found 0 vulnerabilities` pro produkční závislosti.                                                                                                                                                                                                 |
+| Historický CI PR #42 | Běhy `39883481617`, `39883687373` a `39883927265` selhaly na dependency auditu před opravou; poslední běh byl na HEAD `63ab5b68781ab7ada5fb3b9ea534c13e26a808a8`. Kritické Next.js advisory se vztahovalo na `16.0.0–16.4.0`. Oprava PR #43 aktualizovala `next` a `eslint-config-next` `16.3.8` → `16.4.2`. Historické selhání nepopisuje současný merge SHA. |
 | Ochrana `main`     | Branch metadata současně vrací `protected=false` a `protection.enabled=true`, s prázdnými povinnými checks. GET branch protection vrátil 403 `Resource not accessible by integration`; GET rulesets vrátil 403 s omezením plánu pro privátní repo. Efektivní pravidla a vynucení review/checků jsou **UNKNOWN**. Pravidla nebyla změněna. |
 | Supabase a migrace | `Web_SPARTA_Sosnova` (`gugowshjjaooxfpagmje`, `eu-west-1`) hlásí `ACTIVE_HEALTHY`, PostgreSQL 17.6. Vzdálená historie obsahuje 12 migrací včetně `20261009210000_f4_restrict_anon_public_columns`.                                                                                                                                        |
 | F4-01 granty       | Read-only `has_column_privilege` vrátilo `false` pro všech 12 interních sloupců F4-01; anonymní tabulkové zápisy nebyly nalezeny. F4-01 je technicky ověřena v tomto omezeném rozsahu a její migrace se neopakuje. Dřívější P1 údaje v historických částech popisují stav před jejím nasazením.                                           |
@@ -28,10 +28,11 @@ drift audit, preview QA ani release approval.
 | Security Advisor   | Aktuálně hlásí veřejně volatelnou `SECURITY DEFINER` RPC `get_public_matches` a vypnutou ochranu Auth proti uniklým heslům. RPC je záměrně veřejné; jeho přesný veřejný kontrakt vyžaduje finální review. Leaked-password ochranu vyřešit před zpřístupněním Auth/adminu, který je mimo MVP.                                              |
 
 T029 proto zůstává **BLOCKED** kvůli chybějícímu schválenému obsahu a médiím,
-neověřenému hostingu/preview, záloze a obnově, bezpečnostní akceptaci a finální
-release QA. Aktuální čtení grants neprokazuje úplnou RLS, katalogovou nebo
-veřejnou aplikační kontrolu. Kritický dependency audit v CI PR #42 je další
-release blocker; nemění tento stav.
+chybějící dávce v4, neověřenému hostingu/preview, záloze a obnově, bezpečnostní
+akceptaci a finální release QA. Aktuální čtení grants neprokazuje úplnou RLS,
+katalogovou nebo veřejnou aplikační kontrolu. Dependency blocker Next.js byl
+opraven PR #43 a produkční dependency audit v jeho post-merge CI je PASS; to
+neodstraňuje provozní blokace T029 ani neuděluje release approval.
 
 Historická dokumentační synchronizace PR #33 vycházela z `origin/main`
 `9e9e892defd080411870a5cf1be591b551f262d8` (PR #40, post-merge CI

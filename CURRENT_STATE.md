@@ -2,18 +2,24 @@
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
 **Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE
-**Poslední kontrola:** 23. 10. 2026 (read-only provozní audit; bez zápisů)
+**Poslední aktualizace:** 23. 10. 2026 (ověření post-merge CI PR #43; bez produkčních zápisů)
 
 ## Aktuální provozní snapshot — 23. 10. 2026
 
-- Autoritativní GitHub `main` je `f55da7cea2471a72b16a2eca755003c1cd4da0b4`.
-  Poslední dostupný CI / verify na tomto SHA je běh `38153911268` z 11. 10. 2026
-  (**SUCCESS**). Jde o historický CI důkaz; po tomto běhu nebylo CI znovu spuštěno.
-- CI dokumentačního draft PR #42 (běh `39883481617`, 23. 10. 2026) prošlo
-  formátem, lintem, typecheckem a testy (312 passed, 6 skipped), ale selhalo v
-  dependency auditu: npm hlásí kritickou zranitelnost pro Next.js 16.0.0–16.4.0.
-  Tento aktuální release/security blocker vyžaduje samostatné posouzení a
-  schválené řešení; v T029-A1 se závislosti neměnily.
+- Autoritativní GitHub `main` je `4910c1496e69525dccaef73555cd3c09de13f88c`.
+  PR #43 (T029-S1) bylo sloučeno 23. 10. 2026; post-merge CI / verify běh
+  `39886445240` na přesném SHA skončil **SUCCESS**. Včetně kroku
+  `npm audit --omit=dev --audit-level=high`, který uvedl `found 0 vulnerabilities`,
+  a všech veřejných E2E scénářů. PR #43 aktualizovalo Next.js a
+  `eslint-config-next` z `16.3.8` na `16.4.2`; nejde o důkaz deploymentu.
+  Instalace CI zároveň nahlásila 8 HIGH a 2 MODERATE nálezy v celé dependency
+  tree (včetně vývojových nástrojů); uvedený PASS se vztahuje pouze na produkční
+  závislosti, nikoli na audit celé dependency tree.
+- Před opravou PR #42 běhy `39883481617`, `39883687373` a `39883927265`
+  (**poslední na HEAD `63ab5b68781ab7ada5fb3b9ea534c13e26a808a8`**) selhaly
+  na dependency auditu kvůli kritickému advisoriu pro Next.js `16.0.0–16.4.0`.
+  Jde o historický výsledek před PR #43. Běh `39886445240` je současný post-merge
+  software/security důkaz; nepředstavuje produkční audit ani release approval.
 - PR #41 sloučilo T031-02 jako read-only exporter snapshotu v2 do `main`.
   T031-02 je **DONE**; exportér není importer ani úplná záloha. Živý export,
   import, upload a deployment se v tomto auditu neprováděly.

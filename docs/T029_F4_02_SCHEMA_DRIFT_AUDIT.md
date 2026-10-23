@@ -5,7 +5,7 @@ read-only kontrola grantů F4-01 je v části níže. F4-02/T029 zůstávají BL
 **Rozsah:** read-only porovnání katalogu `public`; žádné aplikační řádky, zápisy,
 migrace, opravy migration history ani deployment.
 
-## Aktuální read-only provozní evidence — 23. 10. 2026
+## Aktuální provozní evidence a CI — 23. 10. 2026
 
 Tato kontrola ověřila aktuální Supabase stav, migrační historii, přesně 12
 interních sloupcových oprávnění a počty vybraných obsahových tabulek. Neprovedla
@@ -37,17 +37,26 @@ proto není nový `NO_UNEXPLAINED_SCHEMA_DRIFT` ani úplný T029 PASS.
   tím není vyloučen. Hosting/preview, záloha a úspěšný restore test, produkční
   env, doména/DNS/TLS a release QA zůstávají **UNKNOWN/BLOCKED**. T031-02 je
   read-only exporter, nikoli plná DB/Storage záloha.
-- GitHub `main` je `f55da7cea2471a72b16a2eca755003c1cd4da0b4`; PR #41 sloučilo
-  T031-02. Poslední dostupné CI `38153911268` na tomto SHA je **SUCCESS** z 11. 10. 2026, nikoli nové ověření. Branch metadata vrací současně
+- GitHub `main` je `4910c1496e69525dccaef73555cd3c09de13f88c`; PR #43 (T029-S1)
+  sloučilo opravu závislostí. Post-merge CI `39886445240` na přesném SHA je
+  **SUCCESS** a produkční dependency audit uvedl 0 zranitelností. `next` i
+  `eslint-config-next` byly aktualizovány `16.3.8` → `16.4.2`. Předchozí CI PR #42
+  běhy `39883481617`, `39883687373` a `39883927265` historicky selhaly na
+  kritickém Next.js dependency auditu; poslední běh se týkal HEAD
+  `63ab5b68781ab7ada5fb3b9ea534c13e26a808a8`. Tento historical failure byl
+  odstraněn z aktuálního `main`, nikoli zpětně změněn.
+- Branch metadata při read-only kontrole vracela současně
   `protected=false` a `protection.enabled=true` s prázdnými required checks.
   GET branch protection a GET rulesets vrátily 403; vynucování pravidel je
   **UNKNOWN**. Pravidla nebyla změněna.
 
 **Aktuální závěr:** F4-01 je podle migration history a read-only grant kontroly
 technicky v tomto rozsahu napravená; historické P1 tvrzení o 12/12 čitelných
-sloupcích popisuje stav před nasazením. T029 zůstává **BLOCKED** kvůli obsahu,
-médiím, hostingu/preview, záloze/obnově, finální bezpečnostní akceptaci a release
-QA. Poslední ověřené CI je historické a tato kontrola neuděluje release souhlas.
+sloupcích popisuje stav před nasazením. Post-merge CI `39886445240` a dependency
+audit jsou současné důkazy software gate na `main`, nikoli produkční drift
+porovnání. T029 zůstává **BLOCKED** kvůli obsahu a médiím, dávce v4,
+hostingu/preview, záloze/obnově, finální bezpečnostní akceptaci a release QA.
+Tato kontrola neuděluje release souhlas.
 
 **Časový rozsah:** katalogové porovnání níže zachycuje stav před aplikací
 F4-01. Následná read-only kontrola 10. 10. 2026 od 02:52 UTC už nalezla

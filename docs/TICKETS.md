@@ -106,20 +106,24 @@ produkční migrace, deployment a merge bez schválení vlastníka. Acceptance:
 nezávislým review. Stav **BLOCKED** vyjadřuje nálezy a chybějící vzdálenou
 evidenci; nejde o schválení launch ani merge.
 
-**Aktuální read-only stav k 23. 10. 2026:** GitHub `main` je na SHA
-`f55da7cea2471a72b16a2eca755003c1cd4da0b4`; otevřené PR nebylo nalezeno.
-Poslední dostupný CI na tomto SHA je historický běh `38153911268` z 11. 10.
-2026 (**SUCCESS**), po něm nebyl ověřen nový běh. Stav ochrany `main` je
-**UNKNOWN**: branch metadata současně vrací `protected=false` a
-`protection.enabled=true` s prázdnými required checks; přímý endpoint protection
-vrátil 403 `Resource not accessible by integration`, rulesets endpoint vrátil
-403 kvůli omezení plánu pro privátní repozitář. Pravidla nebyla změněna.
+**Aktuální stav ověřený 23. 10. 2026:** GitHub `main` je na merge SHA
+`4910c1496e69525dccaef73555cd3c09de13f88c` PR #43 (T029-S1). Post-merge CI /
+verify běh `39886445240` na přesném SHA skončil **SUCCESS**, včetně produkčního
+dependency auditu (`npm audit --omit=dev --audit-level=high`, 0 zranitelností),
+DB kontrol a veřejných E2E. Instalace CI současně uvedla 8 HIGH a 2 MODERATE
+nálezy v celé dependency tree včetně vývojových nástrojů; produkční audit je
+oddělený a tyto výsledky nezakrývá. PR #43 aktualizovalo `next` a
+`eslint-config-next` z `16.3.8` na `16.4.2`. To neprokazuje deployment.
 
-CI dokumentačního draft PR #42 (běh `39883481617`) prošlo formátem, lintem,
-typecheckem a testy (312 passed, 6 skipped), ale selhalo v dependency auditu:
-Next.js `16.0.0–16.4.0` je v reportu označen kritickou zranitelností. Jde o
-aktuální release blocker; posouzení a změna závislosti patří do samostatně
-schváleného úkolu.
+**Historické selhání před opravou:** CI PR #42 běhy `39883481617`,
+`39883687373` a `39883927265` (poslední na HEAD
+`63ab5b68781ab7ada5fb3b9ea534c13e26a808a8`) selhaly na dependency auditu pro
+kritické Next.js advisory `16.0.0–16.4.0`; ostatní kroky byly přeskočeny po
+selhání gate. Toto není současný výsledek. Stav ochrany `main` z read-only
+kontroly zůstává **UNKNOWN**: branch metadata současně vrací `protected=false`
+a `protection.enabled=true` s prázdnými required checks; přímý endpoint
+protection vrátil 403 `Resource not accessible by integration`, rulesets
+endpoint 403 kvůli omezení plánu pro privátní repozitář. Pravidla nebyla změněna.
 
 Supabase `Web_SPARTA_Sosnova` (`gugowshjjaooxfpagmje`) je **ACTIVE_HEALTHY**;
 read-only historie má 12/12 migrací včetně F4-01. Efektivní `anon SELECT` je
@@ -140,8 +144,9 @@ vyžadují zaznamenané bezpečnostní posouzení v mezích MVP.
 
 T029 zůstává **BLOCKED**. Chybí schválená dávka v4 a fotografie/práva,
 hostingové a preview důkazy, záloha s úspěšnou obnovou, finální bezpečnostní
-akceptace a release QA nad skutečným nasazeným obsahem. CI `38153911268` je
-historický software gate, nikoli aktuální provozní nebo release důkaz.
+akceptace a release QA nad skutečným nasazeným obsahem. Post-merge CI
+`39886445240` je aktuální software gate pro přesný merge SHA PR #43, nikoli
+provozní, deployment ani release důkaz.
 
 **Historický T029 postflight — 10. 10. 2026 od 02:52 UTC:** produkční historie
 obsahuje všech 12/12 verzí a názvů včetně F4-01. Anon nemůže číst žádný ze
