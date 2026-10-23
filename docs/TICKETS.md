@@ -51,6 +51,13 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T030 | F4 / obsah | Offline validace a plán kontrolovaného importu včetně REWORK | DONE |
 | T031-01 | F4 / obsah | Offline exportní kontrakty | DONE |
 | T031-02 | F4 / obsah | Read-only exporter v2 | DONE |
+| T031-RB-01 | T031 / záloha | Příprava vzdálené zálohy Supabase Free | BLOCKED |
+
+T031-RB-01 připravuje runbook pro ruční logický export bez placených funkcí.
+Lokální testovací DB export CLI 2.118.0 prošel; vzdálený export, úplný Auth a
+Storage backup i restore nejsou ověřeny. Rozhodnutí před prvním vzdáleným
+read-only během zůstává **BLOCKED**. Detail a checklist:
+`docs/T031_REMOTE_BACKUP_RUNBOOK.md`. T029 zůstává **BLOCKED**.
 
 T031-02 je sloučeno přes PR #41 do `main` jako
 `f55da7cea2471a72b16a2eca755003c1cd4da0b4`; CI `38153911268` na přesném SHA

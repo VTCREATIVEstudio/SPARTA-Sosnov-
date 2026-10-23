@@ -1,0 +1,270 @@
+# T031-RB-01 — příprava vzdálené zálohy Supabase Free
+
+**Datum přípravy:** 23. 10. 2026
+
+**Rozhodnutí pro první vzdálenou zálohu:** **BLOCKED**
+**Rozsah této etapy:** dokumentace a ověření příkazů jen na místní testovací
+databázi. Žádné vzdálené DB/Storage volání, produkční změny, importy, migrace,
+deployment ani mazání dat či kontejnerů.
+
+Tento postup připravuje ruční logickou zálohu bez placených Supabase funkcí.
+Nejde o fyzický snapshot, automatickou zálohu Supabase ani důkaz vzdálené
+úplnosti či obnovitelnosti. Bez zvlášť ověřeného exportu Auth a Storage nelze
+výsledek označit za úplnou zálohu projektu.
+
+## Aktuální evidence
+
+- `origin/main` byl obnoven přes `git fetch origin main` a ukazuje na
+  `bf3695e3548b91521ddc0b1c08d46ed4dc8dedb8` (23. 10. 2026; merge PR #45).
+- PR #46 je **OPEN**, nikoli draft, na headu
+  `f4bf981857b42568ab23c6937a014bec7f9f3777`; `CI / verify` je **SUCCESS**,
+  Supabase Preview je **SKIPPED**. Tento runbook na PR #46 nezávisí a nemění ho.
+- PR #46 popisuje lokální obnovu `sparta-sosnova` →
+  `sparta-sosnova-restore`. Jeho dokument uvádí 70 tabulek se shodnými počty
+  řádků, obsahové hashe shodné v 68 tabulkách a tři soubory SQL s SHA-256.
+  Samotný manifest a dump soubory nebyly v aktuálním checkoutu ani v PR tree
+  dostupné, proto zde jejich hodnoty nejsou nezávisle přepočítané.
+- Instalované Supabase CLI je `2.118.0`; lokální `supabase db dump --help`
+  potvrzuje `--db-url`, `--local`, `--data-only`, `--role-only`, `--schema`,
+  `--exclude`, `--use-copy`, `--file` a `--dry-run`. Nápověda uvádí dostupnou
+  novější verzi `2.122.0`; tato etapa CLI neaktualizovala.
+- Aktuální CLI dokumentace popisuje tři oddělené logické exporty: role,
+  schéma a data. Standardní `db dump` vylučuje spravovaná schémata `auth`,
+  `storage` a schémata vytvářená extensions. Data ani role nejsou v základním
+  dumpu. [CLI backup/restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+  · [CLI reference](https://supabase.com/docs/reference/cli/supabase-db-dump)
+- Free plán nemá stažitelné automatické databázové zálohy; Supabase doporučuje
+  pravidelný CLI export a off-site kopii. Aktuální kvóty a přenos dat je nutné
+  zkontrolovat před exportem. [Database Backups](https://supabase.com/docs/guides/platform/backups)
+  · [Free plan](https://supabase.com/docs/guides/deployment/going-into-prod)
+
+## Historická chyba CLI 403
+
+V historickém read-only příkazu `supabase migration list --linked` (9. 10.
+2026) CLI oznámilo `Initialising login role...` a následně:
+
+```text
+DbConfigLoginRoleStatusError
+unexpected login role status 403
+Your account does not have the necessary privileges to access this endpoint.
+```
+
+**Doložená klasifikace:** authorization/permission odmítnutí endpointu Supabase
+Management API při inicializaci login role. Chyba konkrétně uvádí nedostatečná
+oprávnění účtu.
+
+- **Přihlášení:** log nedokládá chybný DB password ani neplatný Supabase login.
+  403 s textem „account does not have the necessary privileges“ ukazuje na
+  nedostatečné oprávnění pro daný endpoint; úplný stav identity/tokenu nebyl
+  samostatně ověřen.
+- **Oprávnění:** potvrzený problém je oprávnění účtu k Management API endpointu
+  použitému při `--linked` operaci. Přesná požadovaná role nebyla v logu
+  určena.
+- **Databázové připojení:** příkaz skončil při `Initialising login role`.
+  V logu není chyba Postgres autentizace, DNS/TCP/TLS ani navázání DB spojení;
+  nelze tedy tvrdit, že se DB pokus vůbec uskutečnil. Přístup k API a přístup
+  k Postgresu jsou oddělené vrstvy.
+
+Pro budoucí zálohu použít explicitní `--db-url`, nikoli `--linked`, aby se
+vyhnula této konkrétní Management API cestě. To samo o sobě nedokládá, že DB
+heslo, síťová cesta ani Storage přístup fungují. Žádný nový vzdálený pokus
+neproběhl.
+
+## Bezpečné zadání přístupu
+
+Pro DB CLI se nepoužívá `supabase login`, pokud se přistupuje přes explicitní
+Postgres URL. URL neobsahuje heslo; heslo se zadá do skrytého PowerShell promptu
+a vloží jen do proměnné procesu `PGPASSWORD`. Níže uvedený způsob byl ověřen na
+místní testovací DB s CLI 2.118.0.
+
+```powershell
+$secure = Read-Host 'Postgres password' -AsSecureString
+$bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+try {
+  $env:PGPASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+  $dbUrl = 'postgresql://<user>@<host>:<port>/<database>' # bez hesla
+  supabase db dump --db-url $dbUrl --role-only --file "$backupDir\roles.sql"
+  if ($LASTEXITCODE -ne 0) { throw 'Role export failed' }
+} finally {
+  Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+  $secure.Dispose()
+  Remove-Variable bstr, secure -ErrorAction SilentlyContinue
+}
+```
+
+Stejný prompt/procesní proměnnou použít pro další dva CLI dumpy. Nespouštět
+`--debug`, nevkládat URL s heslem do příkazu, souboru, repozitáře, terminálového
+transkriptu ani chatu a neukládat hodnotu do `$PROFILE`, `.env*`, CI nebo
+clipboardu. Vypnout session/terminal recording. Chránit výstupní adresář ACL
+jen pro zálohovací účet a šifrovaným lokálním diskem. `PGPASSWORD` je krátce
+čitelná pro proces a správce místního systému; není to ochrana proti lokálnímu
+administratorovi. Po chybě nepublikovat celý debug log; nejdřív redigovat URL,
+tokeny, e-mailové adresy a osobní data.
+
+Pro DB připojení získat host/port z Dashboard > Connect; dokumentace doporučuje
+session pooler, pokud přímé IPv6 připojení není dostupné. Ověřit TLS a přesný
+název cílového projektu ještě před zadáním hesla. Nepoužívat reset hesla jako
+diagnostický krok.
+
+Storage je samostatná autorizace. Vygenerované Supabase S3 access keys mají plný
+přístup ke všem bucketům a obcházejí RLS; nejsou read-only credentials.
+Preferovat existující uživatelskou JWT session s ověřenými pouze-SELECT Storage
+RLS policies, nebo jiný již schválený read-only způsob. Pokud takové oprávnění
+není k dispozici, Storage export je BLOCKED; nepovolovat S3 ani nevytvářet
+privilegovaný klíč v rámci této etapy. [S3 authentication](https://supabase.com/docs/guides/storage/s3/authentication)
+
+## Plán DB exportu
+
+Po schválení všech předpokladů vytvořit nový UTC adresář mimo repo, bez symlinků
+do workspace. Použít stejnou verzi CLI pro všechny části; nejprve zkontrolovat
+`supabase --version`, `supabase db dump --help` a TLS/hostname. V budoucím
+schváleném běhu jsou očekávané příkazy:
+
+```powershell
+supabase db dump --db-url $dbUrl --role-only --file "$backupDir\roles.sql"
+supabase db dump --db-url $dbUrl --file "$backupDir\schema.sql"
+supabase db dump --db-url $dbUrl --use-copy --data-only `
+  --exclude storage.buckets_vectors --exclude storage.vector_indexes `
+  --file "$backupDir\data.sql"
+```
+
+Každý příkaz musí skončit s exit code 0 a neprázdným souborem. CLI dump je
+logický export přes Postgres; neprovádí `db push`, reset, migraci ani SQL zápis.
+Stále čte značný objem dat a může zatížit DB/spotřebovat přenos. Rozdělené
+schéma, data a role jsou pořízené v různých časech; zaznamenat začátek/konec a
+předem sjednat krátké okno bez změn, jinak nelze tvrdit společný atomický
+snapshot.
+
+Zacházení se systémovými oblastmi:
+
+| Oblast | Zacházení při záloze |
+| --- | --- |
+| Projektová schémata/tabulky, funkce, policy a granty | `schema.sql` + `data.sql`; obsah a povolení ověřit proti inventory. |
+| Cluster role | `roles.sql`; hesla vlastních LOGIN rolí nejsou obnovena automaticky a musí se po obnově řešit samostatně. |
+| `supabase_migrations` | Pokud se má zachovat CLI historie, exportovat schema i data zvlášť podle oficiálního postupu; porovnat s verzovanými migracemi. |
+| `auth` | Výchozí dump ho vylučuje. Celé spravované schéma nekopírovat naslepo. Inventarizovat vlastní triggery/policies a zaznamenat je jako vlastní schéma změn. Úplný a bezpečně obnovitelný Auth user export v této etapě není doložen; bez něj je záloha projektu neúplná. |
+| `storage` SQL metadata | Výchozí dump ho vylučuje. `storage.buckets` a `storage.objects` jsou metadata spravované služby a mají se číst jako read-only; neobnovovat jejich interní migrační tabulky jako platform schema. Zaznamenat bucket config a object inventory odděleně. |
+| Extension/platform/system schemas | Výchozí dump je vylučuje. Inventarizovat instalované extensions/verze, vlastní nastavení, publikace a platformové konfigurace; obnovovat je do kompatibilního sandboxu podle oficiálních postupů, ne kopírováním interních systémových tabulek. |
+| Storage soubory | DB dump je neobsahuje. Samostatně stáhnout každý objekt přes ověřenou read-only cestu. |
+
+Pro vlastní změny v `auth`/`storage` použít migrační soubory nebo vhodný
+read-only schema diff; Supabase dokumentace varuje, že managed objekty jsou
+vyloučeny a některé uživatelské objekty vytvořené uvnitř těchto schémat diff
+také nemusí zachytit. Migrace se nyní nespouští. [Custom auth/storage schema](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore#schema-changes-to-auth-and-storage)
+
+## Storage export a úplnost
+
+Před exportem zjistit přes metadata a UI počet bucketů, počet objektů a součet
+velikostí; ověřit stránkování inventáře, private/public bucket status a file
+metadata. CLI `supabase storage ls` a `cp` umí list/copy pro linked projekt;
+pro S3-compatible endpoint jsou k dispozici i klienti jako rclone. Používat
+jen `ls` a download/copy do lokální cesty; nikdy `mv`, `rm`, upload ani
+bucket/config mutaci. Supabase uvádí, že Storage metadata jsou oddělená od
+fyzických objektů, a S3 versioning není podporován. [Download objects](https://supabase.com/docs/guides/storage/management/download-objects)
+· [S3 compatibility](https://supabase.com/docs/guides/storage/s3/compatibility)
+
+Pro každý objekt uložit bucket, přesný object key, velikost, Content-Type,
+cache/content metadata dostupná z API a SHA-256 stažených bytů. Zachovat přesné
+cesty a rozlišit case. Počet objektů a součet bytů musí sedět s inventářem před
+a po stahování. Jestli se inventář nebo DB metadata mění během běhu, celý běh
+není konzistentní a musí být označen jako neúplný; mazání/obnovení verze není
+možné přes S3 versioning.
+
+Storage download spotřebovává egress. Předem porovnat velikost zálohy s aktuální
+Free kvótou (aktuální ceník uvádí 1 GB Storage a 5 GB egress) a stanovit
+rozpočtový limit. Pokud by export mohl překročit zbývající kvótu, zastavit a
+vyžádat rozhodnutí; žádná placená služba se tímto plánem nepovoluje.
+
+## SHA-256, původ a manifest
+
+V manifestu (bez tajných údajů) zaznamenat:
+
+- náhodné ID zálohy, UTC start/end, stav `COMPLETE`/`INCOMPLETE`;
+- stabilní projekt ref, očekávaný host/region, DB major version, CLI a PostgreSQL
+  client verzi, typ endpointu (direct/session pooler; nikdy credentials);
+- exportní soubory, bajty, SHA-256, exit code a řádky stderr po redakci;
+- inventář exportovaných schémat/tabulek/rolí/extensions, counts před/po,
+  seznam vědomě vyloučených oblastí a důvod;
+- Storage bucket/object counts, total bytes, per-object hash a metadata;
+- původ manifestu a ověřovatele; podpis manifestu pouze existujícím
+  schváleným lokálním klíčem mimo zálohu/repo. SHA-256 zajišťuje kontrolu
+  integrity po vytvoření, sama o sobě nedokazuje původ ani autorství.
+
+Po každém exportu použít `Get-FileHash -Algorithm SHA256` nebo
+`Get-ChildItem -File | Get-FileHash -Algorithm SHA256`; výsledek porovnat s
+nezávisle vygenerovaným manifestem. Druhá kopie musí mít stejné hash hodnoty.
+Zálohu držet mimo Git a mimo web root na existujícím šifrovaném disku; mít dvě
+kopie na odlišných existujících úložištích. Nepředpokládat, že existuje
+šifrování, off-site kopie nebo podpis, dokud se jejich stav neověří.
+
+## Úplnost, konzistence a izolovaná obnova
+
+Před exportem a po něm porovnat read-only inventáře (schémata, tabulky, řádky,
+sequences, extensions, policies/grants, role, Auth a Storage počty). Pro SQL
+soubor ověřit, že je neprázdný a syntakticky čitelný; data/count checks se
+provádějí pouze na obnoveném sandboxu. U Storage ověřit počet objektů, celkové
+bajty a SHA-256 každého staženého souboru. Jakýkoli nesoulad dává výsledek
+`INCOMPLETE`, ne zálohu.
+
+Restore ověřit pouze do nového izolovaného Supabase/Docker projektu s novými
+project ID, porty, volumes a sítí, bez produkčních secrets a bez připojení
+k produkčnímu API. Nezastavovat ani nepřepisovat existující kontejnery
+`sparta-sosnova` nebo `sparta-sosnova-restore`. Obnovit DB do prázdného cíle v
+jedné transakci s `ON_ERROR_STOP`; role/platform extensions, migrace a Auth
+vyžadují samostatný postup. Restore Storage souborů se dělá jen do izolovaných
+lokálních bucketů a přes Storage API; ne vkládáním řádků do `storage.objects`.
+
+Porovnat schema signatures, řádky každé tabulky, klíčové constrainty, policies,
+role/granty, auth user counts, bucket/object metadata a hash souborů. Výsledek
+musí mít nulové nevysvětlené rozdíly. Uvést přesný source snapshot, target
+identity, časy, CLI verze a testovací data. Úspěšná lokální rehearsal není
+důkaz vzdálené obnovy.
+
+## Lokální ověření této etapy
+
+Pouze lokální izolovaná databáze `sparta-sosnova-restore` na `55422` byla
+čtena. Heslo z lokálního testu nebylo součástí výstupu ani uloženo do repo.
+CLI `2.118.0` vytvořila `roles.sql`, `schema.sql`, `data.sql` přes explicitní
+`--db-url` a dočasné `PGPASSWORD` bez hesla v URL. Exporty jsou v lokálním
+`%TEMP%\t031-rb-local-cli-validation-env`; jejich current local test snapshot
+byl:
+
+| Soubor | Bajty | SHA-256 |
+| --- | ---: | --- |
+| `roles.sql` | 370 | `168A95A9C745AF5ED4679751F90419AC9DC434240A213B03E32A06D5664C2308` |
+| `schema.sql` | 110408 | `454AFC20BAA8B2871823B3F2FE5F9DF9328362E624E53743BCA66FE3B123C57F` |
+| `data.sql` | 41567 | `9A42BA95DF7EC14F81CFB04B86A08D96ABD1C854BE8CC3B9BCCC40E40F6A0BE5` |
+
+Úspěch dokládá jen lokální CLI export. Tato etapa neprovedla restore; dřívější
+PR #46 uvádí lokální DB compare, ale samotné exportní soubory/manifest zde
+nebyly dostupné k nezávislé kontrole. Vzdálený původ, kompletní Auth export,
+Storage export a vzdálený restore zůstávají **NOT VERIFIED**.
+
+## Checklist před prvním vzdáleným read-only exportem
+
+- [ ] Vlastník potvrdí přesný projekt ref/host a svůj aktuální přístup; žádný
+  historický ref nepoužívat bez ověření v Dashboard.
+- [ ] Vyřešit 403 na úrovni účtu/Management API, pokud bude pro zvolenou metodu
+  potřeba; samostatně ověřit Postgres přihlašovací údaj a síťovou cestu.
+- [ ] Schválit konkrétní nízko-zátěžové okno a očekávané maximální DB/egress
+  bajty. Ověřit aktuální Free kvóty; nepovolit překročení/cost.
+- [ ] Potvrdit, že CLI/pg_dump přes `--db-url` se připojí přímo k očekávané DB
+  a používá TLS. Zde se zatím nic vzdáleně nezkoušelo.
+- [ ] Vyřešit úplný Auth/users export a ověřit, co lze skutečně obnovit bez
+  narušení platform-managed Auth.
+- [ ] Vybrat pro Storage fungující pouze-čtecí credential/RLS cestu; S3
+  access keys s full access/RLS bypass nejsou pro tento read-only gate přijatelné.
+- [ ] Potvrdit kopírovací cíl, ACL, šifrování, volné místo a existenci druhé
+  kopie; cíl není Git, chat, cloud sync ani veřejný bucket.
+- [ ] Připravit nový izolovaný restore sandbox bez produkčních env/keys a
+  předem zkontrolovat, že jeho ports/volumes/network nekolidují.
+- [ ] Teprve po těchto bodech provést jednorázový vzdálený read-only export;
+  nikdy nespouštět reset/push/migration/restore proti zdroji.
+
+## Rozhodnutí
+
+**BLOCKED** pro první vzdálenou zálohu a její restore. Potvrzený 403 je oprávnění
+Management API; Auth, Storage a izolovaný remote restore nemají dokončený
+ověřený postup. Lokální CLI export prošel, ale žádný vzdálený dotaz ani export
+v této etapě neproběhl. T029 zůstává **BLOCKED**.
