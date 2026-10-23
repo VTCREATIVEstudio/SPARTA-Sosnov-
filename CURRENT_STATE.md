@@ -1,8 +1,58 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 NOT STARTED
-**Poslední kontrola:** 11. 10. 2026
+**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE
+**Poslední aktualizace:** 23. 10. 2026 (ověření post-merge CI PR #43; bez produkčních zápisů)
+
+## Aktuální provozní snapshot — 23. 10. 2026
+
+- Autoritativní GitHub `main` je `4910c1496e69525dccaef73555cd3c09de13f88c`.
+  PR #43 (T029-S1) bylo sloučeno 23. 10. 2026; post-merge CI / verify běh
+  `39886445240` na přesném SHA skončil **SUCCESS**. Včetně kroku
+  `npm audit --omit=dev --audit-level=high`, který uvedl `found 0 vulnerabilities`,
+  a všech veřejných E2E scénářů. PR #43 aktualizovalo Next.js a
+  `eslint-config-next` z `16.3.8` na `16.4.2`; nejde o důkaz deploymentu.
+  Instalace CI zároveň nahlásila 8 HIGH a 2 MODERATE nálezy v celé dependency
+  tree (včetně vývojových nástrojů); uvedený PASS se vztahuje pouze na produkční
+  závislosti, nikoli na audit celé dependency tree.
+- Před opravou PR #42 běhy `39883481617`, `39883687373` a `39883927265`
+  (**poslední na HEAD `63ab5b68781ab7ada5fb3b9ea534c13e26a808a8`**) selhaly
+  na dependency auditu kvůli kritickému advisoriu pro Next.js `16.0.0–16.4.0`.
+  Jde o historický výsledek před PR #43. Běh `39886445240` je současný post-merge
+  software/security důkaz; nepředstavuje produkční audit ani release approval.
+- PR #41 sloučilo T031-02 jako read-only exporter snapshotu v2 do `main`.
+  T031-02 je **DONE**; exportér není importer ani úplná záloha. Živý export,
+  import, upload a deployment se v tomto auditu neprováděly.
+- GitHub API pro `main` vrátilo `protected: false`, současně
+  `protection.enabled: true` a prázdné povinné status checks. Přímé čtení branch
+  protection vrátilo 403 „Resource not accessible by integration“; endpoint
+  rulesets vrátil 403 s informací, že privátní repo na aktuálním plánu tuto
+  funkci nemůže použít. Skutečné vynucování pravidel je **UNKNOWN**; nic nebylo
+  změněno.
+- Supabase `Web_SPARTA_Sosnova` (`gugowshjjaooxfpagmje`, `eu-west-1`) je
+  **ACTIVE_HEALTHY**, PostgreSQL 17.6. Read-only historie obsahuje 12 migrací,
+  včetně `20261009210000_f4_restrict_anon_public_columns`.
+- Read-only `has_column_privilege` vrátilo `false` pro všech 12 interních F4-01
+  sloupců. Aktuální anonymní tabulkové zápisy nebyly uděleny. F4-01 se
+  neopakuje; její starší stav P1 je historický.
+- Počty v Supabase: zápasy 0, články 0, galerie 0, položky galerií 0,
+  partneři 3, nastavení 1, týmy 1, hráči 36. Buckety `club-public` (public) a
+  `club-originals` (private) mají oba 0 objektů.
+- Dávka obsahu v4 nebyla nalezena v repozitáři ani prohledané klubové záloze.
+  Schválení obsahu a fotografických práv zůstává neověřené.
+- V připojeném Vercel účtu není projekt SPARTA; nalezený `de-asistent` s webem
+  nesouvisí. To nevylučuje hosting u jiného poskytovatele. Hosting, preview,
+  produkční env, doména, DNS a TLS zůstávají **UNKNOWN/BLOCKED**.
+- Aktuální záloha a úspěšný restore test nejsou doloženy. Exportér T031-02
+  neobsahuje úplné systémové tabulky, Auth ani Storage objekty, a proto není
+  náhradou plné zálohy.
+- Supabase Security Advisor hlásí veřejně volatelnou `SECURITY DEFINER` RPC
+  `get_public_matches` a vypnutou ochranu proti uniklým heslům. První nález
+  vyžaduje finální review veřejného RPC kontraktu; druhý musí být vyřešen před
+  zpřístupněním Auth/adminu, který je mimo MVP.
+- T029 zůstává **BLOCKED** kvůli schválenému obsahu a médiím, dávce v4, hostingu,
+  záloze a ověřené obnově, preview, finální bezpečnostní a release QA.
+  Tento snapshot není release approval.
 
 ## 1. Aktuální fáze
 
@@ -59,11 +109,13 @@
   `Deploy to production` potvrdil vlastník 10. 10. 2026, stav je
   **MITIGATED / OWNER-CONFIRMED**; aktuální nastavení nebylo nezávisle znovu
   přečteno. Historickou evidenci převzatou z PR #33 uchovává
-  `docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md`; tato aktualizace
-  neprovedla nové živé ověření produkce. Chybějící schválený obsah a média,
+  `docs/T029_F4_01_DEPLOYMENT_RUNBOOK.md`; tento záznam shrnuje postflight
+  z 10. 10. 2026. Novější read-only kontrolu z 23. 10. uvádí snapshot výše.
+  Chybějící schválený obsah a média,
   prázdné Storage buckety při postflightu, hosting/env/doména a zbývající
   release kontroly nadále blokují T029. Linked CLI při uvedeném ověření vracelo
-  403; před dalším migračním krokem je nutný nový preflight.
+  403 při historické kontrole; před každým případným migračním krokem zůstává
+  nutný nový preflight.
 - T030-REWORK je **DONE** přes PR #36, sloučené jako
   `ae263d958aef36aa7878253adb9b9d833fff65ff`; post-merge CI
   `38048737262` nad přesným SHA skončilo **SUCCESS**. T030 zůstává offline
@@ -71,8 +123,11 @@
   a dokončené opravy je v `docs/T030_CONTENT_INTAKE_PLANNER.md`.
 - T031-01 offline exportní kontrakty jsou **DONE**. PR #39 byl squash-mergeován
   do `main` jako `f8bcd3d0c761ff28772f67a37c1959785f5c972c`; post-merge CI
-  `38115531619` nad přesným SHA skončilo **SUCCESS**. T031-02 nebylo zahájeno;
-  žádný živý export, upload ani zápis neproběhl.
+  `38115531619` nad přesným SHA skončilo **SUCCESS**. T031-02 je **DONE** přes
+  PR #41, merge SHA `f55da7cea2471a72b16a2eca755003c1cd4da0b4`; poslední CI
+  `38153911268` nad přesným SHA skončilo **SUCCESS** 11. 10. 2026. Jde o
+  historický běh. Exportér zůstává read-only; živý export, upload, import ani
+  zápis neproběhly.
 - CMS/admin, upload UI, kontaktní formulář a analytika zůstávají odloženy až po
   Public MVP launchi.
 - Vazba článek–galerie není součástí MVP. `gallery_id` ani jiná nová vazba se

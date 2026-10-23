@@ -50,11 +50,14 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T029 | F4-QG | Final Quality Gate veřejného MVP | BLOCKED |
 | T030 | F4 / obsah | Offline validace a plán kontrolovaného importu včetně REWORK | DONE |
 | T031-01 | F4 / obsah | Offline exportní kontrakty | DONE |
-| T031-02 | F4 / obsah | Read-only exporter v2 | IN PROGRESS |
+| T031-02 | F4 / obsah | Read-only exporter v2 | DONE |
 
-T031-02 se implementuje na syntetických datech. Živé připojení vyžaduje
-samostatně schválený exportní účet/projekt a explicitní povolení prvního živého
-exportu; tato vývojová větev žádný takový cíl ani registry nepřidává.
+T031-02 je sloučeno přes PR #41 do `main` jako
+`f55da7cea2471a72b16a2eca755003c1cd4da0b4`; CI `38153911268` na přesném SHA
+skončilo **SUCCESS** 11. 10. 2026. Tento historický CI výsledek není nové
+ověření provozu. Implementace je read-only exporter snapshotu v2, nikoli
+importer ani úplná záloha; živý export, upload, import a produkční zápis se
+neprovedly. T031-02 je **DONE**.
 
 T030 dodává první technický krok kontrolovaného příjmu obsahu před CMS:
 validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíle.
@@ -75,8 +78,9 @@ je **SUCCESS** nad přesným SHA. T030-REWORK je **DONE**.
 T031-01 je **DONE** přes PR #39, merge
 `f8bcd3d0c761ff28772f67a37c1959785f5c972c`; post-merge CI `38115531619`
 je **SUCCESS** nad přesným SHA. Evidence: `docs/T031_01_EXPORT_CONTRACTS.md`.
-T031-02 je **NOT STARTED**; F5 Admin/CMS zůstává odloženo. Produkční obsah
-nebyl těmito offline nástroji importován a T029 zůstává **BLOCKED**.
+Historická poznámka k 11. 10. 2026: T031-02 bylo v té době **NOT STARTED**.
+Tento stav je překonaný sloučením PR #41 popsaným výše. F5 Admin/CMS zůstává
+odloženo; T031-02 neimportovalo produkční obsah a T029 zůstává **BLOCKED**.
 
 T026 bylo přes PR #29 squash-mergeováno jako
 `e42f3ea9167a2e486b670c1cead2a399eb09fdae`; post-merge CI `37964481541`
@@ -101,6 +105,48 @@ produkční migrace, deployment a merge bez schválení vlastníka. Acceptance:
 `docs/F4_FINAL_QUALITY_GATE.md` s klasifikací nálezů, přesným CI HEAD a
 nezávislým review. Stav **BLOCKED** vyjadřuje nálezy a chybějící vzdálenou
 evidenci; nejde o schválení launch ani merge.
+
+**Aktuální stav ověřený 23. 10. 2026:** GitHub `main` je na merge SHA
+`4910c1496e69525dccaef73555cd3c09de13f88c` PR #43 (T029-S1). Post-merge CI /
+verify běh `39886445240` na přesném SHA skončil **SUCCESS**, včetně produkčního
+dependency auditu (`npm audit --omit=dev --audit-level=high`, 0 zranitelností),
+DB kontrol a veřejných E2E. Instalace CI současně uvedla 8 HIGH a 2 MODERATE
+nálezy v celé dependency tree včetně vývojových nástrojů; produkční audit je
+oddělený a tyto výsledky nezakrývá. PR #43 aktualizovalo `next` a
+`eslint-config-next` z `16.3.8` na `16.4.2`. To neprokazuje deployment.
+
+**Historické selhání před opravou:** CI PR #42 běhy `39883481617`,
+`39883687373` a `39883927265` (poslední na HEAD
+`63ab5b68781ab7ada5fb3b9ea534c13e26a808a8`) selhaly na dependency auditu pro
+kritické Next.js advisory `16.0.0–16.4.0`; ostatní kroky byly přeskočeny po
+selhání gate. Toto není současný výsledek. Stav ochrany `main` z read-only
+kontroly zůstává **UNKNOWN**: branch metadata současně vrací `protected=false`
+a `protection.enabled=true` s prázdnými required checks; přímý endpoint
+protection vrátil 403 `Resource not accessible by integration`, rulesets
+endpoint 403 kvůli omezení plánu pro privátní repozitář. Pravidla nebyla změněna.
+
+Supabase `Web_SPARTA_Sosnova` (`gugowshjjaooxfpagmje`) je **ACTIVE_HEALTHY**;
+read-only historie má 12/12 migrací včetně F4-01. Efektivní `anon SELECT` je
+`false` na všech 12 interních sloupcích F4-01 a anonymní tabulkové zápisy
+nebyly nalezeny. Aktuální počty jsou zápasy 0, články 0, galerie 0, položky
+galerií 0, partneři 3, nastavení 1, týmy 1 a hráči 36. `club-public` i
+`club-originals` mají 0 Storage objektů. F4-01 se neopakuje; její dřívější P1
+status popisuje historický stav.
+
+Dávka v4 nebyla nalezena v repozitáři ani prohledané klubové záloze. V
+připojeném Vercel účtu nebyl nalezen projekt SPARTA (pouze nesouvisející
+`de-asistent`), což nevylučuje hosting jinde. Hosting/preview, produkční env,
+doména/DNS/TLS, zálohování a ověřený restore zůstávají **UNKNOWN/BLOCKED**.
+Exporter T031-02 nepokrývá Auth ani Storage a není plnou zálohou. Supabase
+Security Advisor aktuálně hlásí veřejně volatelnou `SECURITY DEFINER` RPC
+`get_public_matches` a vypnutou ochranu proti uniklým heslům; obě položky
+vyžadují zaznamenané bezpečnostní posouzení v mezích MVP.
+
+T029 zůstává **BLOCKED**. Chybí schválená dávka v4 a fotografie/práva,
+hostingové a preview důkazy, záloha s úspěšnou obnovou, finální bezpečnostní
+akceptace a release QA nad skutečným nasazeným obsahem. Post-merge CI
+`39886445240` je aktuální software gate pro přesný merge SHA PR #43, nikoli
+provozní, deployment ani release důkaz.
 
 **Historický T029 postflight — 10. 10. 2026 od 02:52 UTC:** produkční historie
 obsahuje všech 12/12 verzí a názvů včetně F4-01. Anon nemůže číst žádný ze

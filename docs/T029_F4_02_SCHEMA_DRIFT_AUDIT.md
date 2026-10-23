@@ -1,9 +1,62 @@
 # T029-F4-02 — reprodukovatelný schema-drift audit
 
-**Stav:** katalogové porovnání před F4-01 je dokončeno; F4-02/T029 zůstávají
-BLOCKED. Následná technická náprava F4-01 je doložena v postflightu níže.
+**Stav:** historické katalogové porovnání před F4-01 je dokončeno; aktuální
+read-only kontrola grantů F4-01 je v části níže. F4-02/T029 zůstávají BLOCKED.
 **Rozsah:** read-only porovnání katalogu `public`; žádné aplikační řádky, zápisy,
 migrace, opravy migration history ani deployment.
+
+## Aktuální provozní evidence a CI — 23. 10. 2026
+
+Tato kontrola ověřila aktuální Supabase stav, migrační historii, přesně 12
+interních sloupcových oprávnění a počty vybraných obsahových tabulek. Neprovedla
+nové úplné katalogové snapshot porovnání ani veřejné PostgREST dotazy. Výsledek
+proto není nový `NO_UNEXPLAINED_SCHEMA_DRIFT` ani úplný T029 PASS.
+
+- Projekt `Web_SPARTA_Sosnova` (`gugowshjjaooxfpagmje`, `eu-west-1`) hlásí
+  `ACTIVE_HEALTHY`, PostgreSQL 17.6.
+- Read-only migration history obsahuje přesně 12 verzí: `20260831160000`,
+  `20260831161000`, `20260831162000`, `20260831163000`, `20260831164000`,
+  `20260831165000`, `20260906190035`, `20260928125841`, `20260928153205`,
+  `20261009120000`, `20261009140000`, `20261009210000`. Poslední migrace je
+  `f4_restrict_anon_public_columns`; není důvod ji znovu aplikovat.
+- Read-only `has_column_privilege('anon', ..., 'SELECT')` vrátilo `false` pro
+  všech 12 interních sloupců: `media_assets` (`original_filename`, `size_bytes`,
+  `source_note`, `uploaded_by`, `created_at`, `updated_at`), `articles`
+  (`author_profile_id`, `created_at`, `updated_at`) a `site_settings`
+  (`updated_by`, `created_at`, `updated_at`). Anonymní tabulkové zápisy nebyly
+  nalezeny. Jde o současnou efektivní kontrolu těchto oprávnění; není to nový
+  PostgREST průchod veřejnými dotazy.
+- Aktuální počty: `matches=0`, `articles=0`, `galleries=0`,
+  `gallery_media=0`, `partners=3`, `site_settings=1`, `teams=1`, `players=36`.
+  Buckety `club-public` (public) a `club-originals` (private) mají po 0 objektů.
+- Aktuální Security Advisor uvádí veřejně volatelnou `SECURITY DEFINER` RPC
+  `get_public_matches` a vypnutou ochranu Auth proti uniklým heslům. Tato
+  dokumentace jejich nové nezávislé payload/security review neprovádí.
+- Dávka v4 nebyla nalezena v repozitáři ani v prohledané klubové záloze.
+  Připojený Vercel účet neobsahuje projekt SPARTA; hosting u jiného poskytovatele
+  tím není vyloučen. Hosting/preview, záloha a úspěšný restore test, produkční
+  env, doména/DNS/TLS a release QA zůstávají **UNKNOWN/BLOCKED**. T031-02 je
+  read-only exporter, nikoli plná DB/Storage záloha.
+- GitHub `main` je `4910c1496e69525dccaef73555cd3c09de13f88c`; PR #43 (T029-S1)
+  sloučilo opravu závislostí. Post-merge CI `39886445240` na přesném SHA je
+  **SUCCESS** a produkční dependency audit uvedl 0 zranitelností. `next` i
+  `eslint-config-next` byly aktualizovány `16.3.8` → `16.4.2`. Předchozí CI PR #42
+  běhy `39883481617`, `39883687373` a `39883927265` historicky selhaly na
+  kritickém Next.js dependency auditu; poslední běh se týkal HEAD
+  `63ab5b68781ab7ada5fb3b9ea534c13e26a808a8`. Tento historical failure byl
+  odstraněn z aktuálního `main`, nikoli zpětně změněn.
+- Branch metadata při read-only kontrole vracela současně
+  `protected=false` a `protection.enabled=true` s prázdnými required checks.
+  GET branch protection a GET rulesets vrátily 403; vynucování pravidel je
+  **UNKNOWN**. Pravidla nebyla změněna.
+
+**Aktuální závěr:** F4-01 je podle migration history a read-only grant kontroly
+technicky v tomto rozsahu napravená; historické P1 tvrzení o 12/12 čitelných
+sloupcích popisuje stav před nasazením. Post-merge CI `39886445240` a dependency
+audit jsou současné důkazy software gate na `main`, nikoli produkční drift
+porovnání. T029 zůstává **BLOCKED** kvůli obsahu a médiím, dávce v4,
+hostingu/preview, záloze/obnově, finální bezpečnostní akceptaci a release QA.
+Tato kontrola neuděluje release souhlas.
 
 **Časový rozsah:** katalogové porovnání níže zachycuje stav před aplikací
 F4-01. Následná read-only kontrola 10. 10. 2026 od 02:52 UTC už nalezla
@@ -148,7 +201,7 @@ Výstup odpovídá evidovaným počtům. Produkční JSON není součástí PR.
 - **T029:** BLOCKED. Tento postup ani jeho budoucí PASS neschvaluje migraci,
   merge, deployment ani launch.
 
-## Platné zbývající blokace po postflightu
+## Zbývající blokace po postflightu 10. 10. 2026
 
 Historický postflight z 10. 10. 2026 doložil historii 12/12, zákaz všech
 12 interních anon SELECT práv a zachované veřejné přístupy. F4-01 proto
@@ -156,5 +209,7 @@ není vedena jako nadále neopravená produkční chyba a migrace se neopakuje.
 F4-07 je **MITIGATED / OWNER-CONFIRMED**, bez nezávislého ověření nastavení.
 F4-02/T029 zůstávají **BLOCKED** kvůli schválenému obsahu a médiím, doplnění
 Storage objektů, hostingu a produkční konfiguraci, doméně/DNS/TLS a zbývajícím
-release, akceptačním a bezpečnostním důkazům. Tato dokumentační aktualizace
-není nový produkční audit ani schválení merge, importu nebo deploymentu.
+release, akceptačním a bezpečnostním důkazům. Novější stav a omezený rozsah
+důkazů jsou v části „Aktuální read-only provozní evidence — 23. 10. 2026“ výše.
+Tato dokumentační aktualizace není úplný produkční audit ani schválení merge,
+importu nebo deploymentu.
