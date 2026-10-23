@@ -67,9 +67,18 @@
 - V připojeném Vercel účtu není projekt SPARTA; nalezený `de-asistent` s webem
   nesouvisí. To nevylučuje hosting u jiného poskytovatele. Hosting, preview,
   produkční env, doména, DNS a TLS zůstávají **UNKNOWN/BLOCKED**.
-- Aktuální záloha a úspěšný restore test nejsou doloženy. Exportér T031-02
-  neobsahuje úplné systémové tabulky, Auth ani Storage objekty, a proto není
-  náhradou plné zálohy.
+- **T031 lokální sandbox — dílčí kontrola (nikoli kompletní restore PASS):**
+  Lokální manifest uvádí export `sparta-sosnova` a import do izolovaného
+  `sparta-sosnova-restore`. Read-only porovnání z 23. 10. 2026 doložilo
+  oddělené PostgreSQL instance, shodné počty řádků 70 tabulek, stejné
+  sloupcové podpisy a stejné obsahové hashe 68 tabulek (rozdíly ve dvou
+  interních migračních evidencích). Obnova při ověření nebyla znovu spuštěna.
+  **RLS politiky, funkce, triggery, indexy, constraints, sekvence, granty a
+  chování zápisů nebyly porovnány ani otestovány.** Úplná správnost lokální
+  obnovy zůstává **NOT VERIFIED**. Detail:
+  `docs/T031_LOCAL_RESTORE_SANDBOX.md`.
+- Úplná vzdálená záloha a kompletní restore test (včetně Auth/Storage souborů)
+  nejsou doloženy. Exportér T031-02 sám není náhradou plné zálohy.
 - Supabase Security Advisor hlásí veřejně volatelnou `SECURITY DEFINER` RPC
   `get_public_matches` a vypnutou ochranu proti uniklým heslům. První nález
   vyžaduje finální review veřejného RPC kontraktu; druhý musí být vyřešen před

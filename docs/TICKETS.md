@@ -73,6 +73,16 @@ ověření provozu. Implementace je read-only exporter snapshotu v2, nikoli
 importer ani úplná záloha; živý export, upload, import a produkční zápis se
 neprovedly. T031-02 je **DONE**.
 
+**T031 — lokální sandbox / dílčí restore evidence (23. 10. 2026):**
+PR #46 dokumentuje izolovanou lokální databázovou instanci a read-only
+porovnání 70 tabulek: stejné počty řádků a sloupcové podpisy, 68 shodných
+obsahových hashů; rozdíly v interních migračních evidencích.
+**Kompletní správnost obnovy NOT VERIFIED:** chybí kontrola RLS,
+funkcí, triggerů, indexů, constraints, sekvencí, GRANTů a
+sandbox-only behavior testy. Vzdálená záloha/restore i Storage soubory
+zůstávají **BLOCKED / NOT VERIFIED**. Evidence:
+`docs/T031_LOCAL_RESTORE_SANDBOX.md`. T029 **BLOCKED**.
+
 T030 dodává první technický krok kontrolovaného příjmu obsahu před CMS:
 validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíle.
 `npm run content:plan` vytváří soukromý report bez vzdáleného čtení nebo zápisu.
