@@ -60,3 +60,23 @@ major rozsahy. Všechna zranitelná místa byla pouze v dev dependency stromu.
 - Tento audit neuzavírá ani neodblokovává T029; schválený obsah a média, dávka
   v4, hosting, záloha/obnova, preview a zbývající release QA nejsou součástí
   tohoto dependency-only scope.
+
+## Finální GitHub closeout — 23. 10. 2026
+
+- PR [#45](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/45):
+  **MERGED** (squash) z finálního head
+  `854621ad8d52b944367c723abf8d5f8eb934be14`.
+- Merge commit a aktuální `main`:
+  `bf3695e3548b91521ddc0b1c08d46ed4dc8dedb8`.
+- PR CI [`39973729179`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/39973729179):
+  **SUCCESS** na finálním head.
+- Post-merge push CI [`39976556027`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/39976556027):
+  **SUCCESS** na přesném merge SHA. Job `verify` je úspěšný.
+- Dříve uváděný PR CI `39972540496` / head `c0b7a2b...` je
+  **historický** mezivýsledek, nikoli finální review/head evidence.
+- V PR nebyly nevyřešené review threads. Codex code review pro finální
+  head bylo dokončeno bez nálezů. Nedošlo k deploymentu, vzdálenému
+  importu ani produkčnímu zápisu.
+- T032 **DONE**. T029 **BLOCKED** — nadále chybí předprodukční
+  podmínky: schválený obsah a média, záloha a restore test, hosting,
+  preview a závěrečné release QA.
