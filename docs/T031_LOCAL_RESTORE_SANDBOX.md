@@ -201,37 +201,150 @@ jedinou chybu restore.
 
 ### Návrh bezpečné opravy — třetí sandbox, pouze po schválení
 
-1. Předem předložit vlastníkovi tento plán, přesnou cílovou složku, nové
-   project ID, porty, Docker volumes/síť a seznam zamýšlených zápisů. Počkat
-   na výslovné schválení vytvoření třetího sandboxu a obnovy.
-2. Zachovat oba existující projekty beze změny. Nový sandbox musí mít novou
-   identitu, oddělené porty/volumes/síť a nesmí používat `--project-id`
-   existující instance, production env/credentials ani link na vzdálený projekt.
-   Před startem pouze ověřit kolize portů a identity Docker prostředků.
-3. Získat přesný původní export, manifest a příkazy. Pokud nejsou dostupné,
-   neoznačovat pokus za reprodukci původní obnovy; nejdříve samostatně schválit
-   read-only export výhradně z lokálního zdroje a pořídit kontrolní inventář
-   před/po exportu.
-4. Pinovat a zaznamenat stejnou Supabase CLI/PG klientskou verzi, image tags,
-   konfiguraci služeb a příkazy. Oddělit projektová schémata, roles, Auth,
-   Storage SQL metadata, `supabase_migrations` a soubory Storage do výslovných
-   kategorií. Managed schémata neobnovovat slepým SQL kopírováním: nejprve
-   určit podporovaný postup a kompatibilitu platformního cíle.
-5. Před aplikací schema SQL vytvořit kontrolu ACL: vygenerovat efektivní
-   `GRANT`/`REVOKE` kontrakt zdroje (včetně `PUBLIC`, tabulek, sekvencí,
-   funkcí a default privileges) a ověřit, že dump skutečně obsahuje odpovídající
-   revoke/regrant. Restore musí přestat, pokud ACL výstup není úplný nebo
-   přináší `anon`/`PUBLIC` práva mimo zdrojový allowlist. Nepoužít široké
-   dodatečné GRANTy jako opravu.
-6. Obnovu provést jen v novém sandboxu s `ON_ERROR_STOP` a transakčním
-   rollbackem tam, kde jej zvolený dump formát dovolí. Zapnout Auth/Storage
-   pouze v izolované lokální konfiguraci, pokud acceptance vyžaduje test jejich
-   triggerů/policies; bez veřejného bindu, produkčních klíčů a vzdálených URL.
-   Fyzické Storage soubory řešit odděleným schváleným download/restore tokem
-   přes Storage API, ne zápisem do `storage.objects`.
+#### Izolace a umístění
+
+Tento návrh je pro nový Supabase lokální projekt `sparta-sosnova-rr01`.
+Předběžná kontrola Dockeru 24. 10. 2026 nezjistila používání portů 56421–56428
+ani kolizi uvedených jmen. Nová projektová složka zatím neexistuje.
+
+| Účel | Přesná identita / cesta | Rozsah |
+| --- | --- | --- |
+| Supabase pracovní projekt | `C:\Users\vacla\Desktop\webovky\Pripraveno_pro_web_2026-10-23\supabase-backup-restore\restore-sandbox-rr01\` | Nová složka; povoleny jen `supabase\config.toml` a CLI-generated `supabase\.temp\*`; konfigurace nastaví `project_id = "sparta-sosnova-rr01"`. |
+| Zdrojové exporty a citlivé artefakty | `E:\VÁCLAV-záloha_osobní+fotbal+studio\zálohaPC\FOTBAL\Sparta Sosnová\T031-RR-01\source\` | Povolené soubory: `source.roles.sql`, `source.schema.sql`, `source.data.sql`, `source.migration-history-schema.sql`, `source.migration-history-data.sql`, `source.inventory.json`, `source.acl.json`, `source.manifest.json`, `source.SHA256SUMS`. Nadřazená složka existuje; šifrování, ACL a stav synchronizace tohoto umístění nejsou ověřené. Pokud před exportem nelze potvrdit lokální nesynchronizované úložiště a přístup jen vlastníka, export se nespustí. |
+| Výstupy sandboxu | `E:\VÁCLAV-záloha_osobní+fotbal+studio\zálohaPC\FOTBAL\Sparta Sosnová\T031-RR-01\target\` | Povolené soubory: `target.default-privileges.json`, `target.catalog-before.json`, `target.catalog-after.json`, `target.acceptance.json`, `target.log.redacted.txt`, `target.SHA256SUMS`. Bez hesel, URL s credentials, Auth tokenů nebo plného SQL data dumpu v logu. Stejná ACL/šifrovací brána jako `source`. |
+| Docker síť | `supabase_network_sparta-sosnova-rr01` | Oddělená nová síť; žádný kontejner se nepřipojuje do sítí `sparta-sosnova` ani `sparta-sosnova-restore`. |
+| DB volume | `supabase_db_sparta-sosnova-rr01` | Jediný trvalý databázový volume pro tento sandbox. |
+| Storage volume | `supabase_storage_sparta-sosnova-rr01` | Pouze pokud bude po schválení zapnut lokální Storage API test; žádné objekty ze zdroje se nyní nepřenášejí. |
+| Kontejnery | `supabase_db_sparta-sosnova-rr01`; volitelně `supabase_auth_sparta-sosnova-rr01`, `supabase_storage_sparta-sosnova-rr01`, `supabase_rest_sparta-sosnova-rr01`, `supabase_kong_sparta-sosnova-rr01` | DB vždy; další uvedené pouze pro schválené loopback Auth/Storage API acceptance. Studio, Inbucket, Analytics, Realtime a Edge Runtime vypnuté. |
+| Project ID / image | `sparta-sosnova-rr01`; CLI `2.118.0`, DB image `public.ecr.aws/supabase/postgres:17.6.1.166` | Verze odpovídají ověřenému zdroji, ne staršímu vadnému restore. Před restore se skutečné image/tagy ověří přes `docker inspect`; odchylka zastaví postup. |
+
+Přidělené porty v `supabase/config.toml`:
+
+| Služba | Port | Plán |
+| --- | ---: | --- |
+| API/Kong | 56421 | Pouze při lokálním Auth/Storage acceptance; jinak vypnuto. |
+| PostgreSQL | 56422 | DB cíle. |
+| Studio | 56423 | Vypnuto. |
+| Inbucket UI | 56424 | Vypnuto. |
+| Inbucket SMTP | 56425 | Vypnuto. |
+| Inbucket POP3 | 56426 | Vypnuto. |
+| Analytics | 56427 | Vypnuto. |
+| Realtime | 56428 | Vypnuto. |
+
+Zdroj zůstane na `54322`, vadný restore na `55422`; jejich kontejnery,
+volumes, sítě i konfigurace se nezastavují ani neupravují. Při startu nového
+projektu zkontrolovat `docker inspect` port bindingy před jakýmkoli restore.
+Přijatelné jsou jen `127.0.0.1` bindingy pro povolené API/DB porty. Pokud
+Supabase CLI/Docker publikuje port na `0.0.0.0` nebo `::` a nelze to předem
+omezit, **nepokračovat ke restore**; vyžádat si nové rozhodnutí o bezpečném
+lokálním přístupu. Žádná veřejná ani LAN dostupnost není součástí schválení.
+
+#### Předrestore kontrola default privileges — povinná brána
+
+Aktuální [Supabase CLI `db dump` dokumentace](https://supabase.com/docs/reference/cli/supabase-db-dump)
+výslovně upozorňuje, že obnovené tabulky dědí všechna default privileges
+cílové DB. Před dumpem se ze zdroje na `127.0.0.1:54322` read-only získá
+efektivní ACL pro `PUBLIC`, `anon`, `authenticated` a `service_role` a
+`pg_default_acl` po rolích/schématech. V novém cíli se nejprve zjistí
+`session_user`, `current_user`, role, vlastníci, globální i per-schema
+`pg_default_acl` a skutečná role, pod kterou restore vytváří objekty.
+
+Ještě před aplikací `schema.sql` se pouze v novém schváleném cíli provede
+následující preflight pro každou ověřenou roli vytvářející objekty. Placeholder
+`<restore_ddl_role>` se nahradí konkrétní rolí ověřenou z cíle; příkazy se
+nespouštějí vůči zdroji ani portu `55422`:
+
+```sql
+ALTER DEFAULT PRIVILEGES FOR ROLE <restore_ddl_role>
+  IN SCHEMA public REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE <restore_ddl_role>
+  IN SCHEMA public REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE <restore_ddl_role>
+  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE <restore_ddl_role>
+  IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;
+```
+
+První příkaz odpovídá Supabase doporučení; sekvence a funkce jsou zahrnuté,
+protože právě tam byly také zjištěny nadbytečné granty. Před pokračováním se
+znovu načtou default ACL a efektivní oprávnění. Po obnově se porovná skutečné
+ACL každého objektu se zdrojovým allowlistem; explicitní zdrojové granty se
+smějí obnovit jen tehdy, když jsou doložené. Neznámý owner, neúspěšné revoke,
+grant pro `PUBLIC`/`anon` navíc nebo `TRUNCATE` mimo schválený kontrakt znamená
+stop před importem dat. Default ACL cíle zůstanou záměrně omezenější než
+zdrojové široké defaulty; rozhodující pro PASS jsou bezpečný target default a
+shoda efektivních oprávnění obnovených objektů se zdrojovým allowlistem.
+
+#### Povolené zápisy po samostatném schválení
+
+Současná práce nezapisuje žádnou databázi. Následující uzavřený seznam je
+návrhem budoucího oprávnění; žádná jiná cesta ani cíl nejsou povoleny:
+
+1. **Repo/GitHub:** pouze aktualizace tohoto dokumentačního DRAFT PR #51 a
+   jeho CI. Bez merge.
+2. **Zdroj `54322`:** žádné DB zápisy. Povolené jen read-only katalogové
+   dotazy a lokální logické exporty do uvedené `source\` složky, po ověření
+   její ochrany. Žádné přihlášení na vzdálený host.
+3. **Nový sandbox:** vytvořit pouze uvedenou pracovní složku/config, síť,
+   kontejnery a nové `rr01` volumes. SQL zápisy jsou omezené na aplikaci
+   schválených `roles.sql` pouze po explicitní role-diff kontrole; poté
+   předrestore `ALTER DEFAULT PRIVILEGES` v novém cíli; následně `schema.sql`,
+   `data.sql`, oddělené schema/data historie `supabase_migrations` a přesně
+   vybrané projektové Auth/Storage trigger/policy definice dohledané v
+   verzovaných migracích.
+   Před každým SQL souborem platí `ON_ERROR_STOP`; žádný příkaz nemíří na jiné
+   host/port než nový target `127.0.0.1:56422`.
+4. **Testovací data:** pouze jednoznačně označené syntetické fixtures v novém
+   cíli, explicitní ID, transaction rollback a následný read-only důkaz nulového
+   zbytku. Pokud schválený Storage API test vyžádá objekt, povolen je právě
+   jeden syntetický PNG pod `club-public/T031-RR-01/<run-id>.png`; upload i
+   následné smazání pouze přes lokální API na `127.0.0.1:56421`, poté ověřit
+   nulový počet objektu i souboru. Bez API loopback bindingu se tento test
+   neprovede.
+5. **Artefakty:** pouze vytvoření výše uvedených souborů v `source\` a
+   `target\`; šifrování/ACL musí být ověřené před prvním zápisem. SQL dumps,
+   credentialy a plná Auth data se nepřidávají do repozitáře, PR ani CI.
+
+Výslovně zakázané jsou jakékoli zápisy na `54322` a `55422`, vzdálené DB/API,
+produkční credentials, `db reset`, `db push`, SQL migrace na existujících
+instancích, změna Windows firewallu, jiné Docker volumes/sítě, změna rolí mimo
+kontrolovaný cílový `roles.sql`, import Storage řádků přímo do
+`storage.objects`, mazání kontejnerů/volumes, merge a deployment.
+
+#### Postup po schválení
+
+1. Ověřit ochranu obou artefaktových složek a nulový obsah cílových
+   `source\`/`target\`; znovu ověřit porty, Docker jména a žádné lokální
+   připojení na vzdálený projekt. Zachovat existující manifest a SQL artefakty.
+2. Získat přesné původní dumpy/manifest, pokud se najdou. Pokud ne, výslovně
+   označit pokus jako nový lokální reprodukční export, ne jako bit-for-bit
+   opakování původního postupu. Zaznamenat CLI/PG/image verze, příkazy a
+   před/po inventáře; exportovat jen lokální zdroj read-only.
+3. Vytvořit `sparta-sosnova-rr01` s novou sítí a volumes, bez linku na remote.
+   Zkontrolovat loopback bindingy, image tags a skutečný prázdný target; jinak
+   stop bez restore.
+4. Porovnat role a `pg_default_acl` se zdrojem. Aplikovat `roles.sql` pouze
+   pokud diff dokládá nutnou roli a target-only změnu; neprovádět neověřené
+   změny systémových rolí. Potom znovu ověřit skutečnou creator role.
+5. Spustit a uložit ACL default-privileges preflight výše **před** aplikací
+   schema SQL. Jeho hodnoty včetně creator role a výsledného `pg_default_acl`
+   vložit do manifestu bez credentials. Obnovu provést s `ON_ERROR_STOP`;
+   schema nejdříve, data a migration history jen po úspěšném schema/ACL gate.
+   Použít cílovou transakci podle doporučeného Supabase CLI postupu, pokud to
+   konkrétní SQL soubory dovolí; jinak zastavit a zdokumentovat konflikt.
+6. Aplikovat pouze ověřené projektové změny v `auth`/`storage` z verzovaných
+   migrací (`20260831160000_foundation_and_identity.sql` a
+   `20260831163000_rls_and_storage.sql`), ne kopírováním celých managed
+   schémat. Supabase dokumentace upozorňuje, že managed `auth`/`storage`
+   vyžadují separátní postup; migrace history se obnovuje explicitním
+   `--schema supabase_migrations`. Žádné vzdálené `db diff --linked`.
 7. Provést acceptance srovnání níže. Jakýkoli nevysvětlený rozdíl, ACL navíc,
-   chybějící služba, neznámý původ vstupu nebo zbytkový fixture znamená
-   `BLOCKED`; zastavit a zachovat sandbox pro diagnostiku, nemazat jej.
+   nepovolený bind, neověřená artefaktová ochrana, neznámý původ vstupu nebo
+   zbytkový fixture znamená `BLOCKED`; zachovat sandbox pro diagnostiku,
+   nemazat jej.
+
+Referenční postupy: [Supabase `db dump` a default privileges](https://supabase.com/docs/reference/cli/supabase-db-dump)
+a [Backup/Restore CLI — migration history a změny `auth`/`storage`](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).
 
 ### Acceptance testy pro schválený třetí sandbox
 
@@ -247,7 +360,9 @@ jedinou chybu restore.
 - **GRANTy:** porovnat ACL i efektivní `has_*_privilege` pro
   `anon`/`authenticated`/`service_role`/`PUBLIC` na public tables, columns,
   sequences a routines; samostatně `TRUNCATE`, sekvenční `USAGE/SELECT/UPDATE`,
-  routine `EXECUTE` a default ACL. Nulový nevysvětlený nadbytek je podmínka PASS.
+  routine `EXECUTE` a global/per-schema default ACL před i po restore. Ověřit,
+  že výchozí revoke proběhl pod každou skutečnou creator role. Nulový
+  nevysvětlený nadbytek je podmínka PASS.
 - **Funkce a triggery:** porovnat definice/hash, ownera, security mode,
   `search_path` a execute ACL všech aplikačních routines; porovnat úplné trigger
   definice včetně `auth.users.on_auth_user_created`.

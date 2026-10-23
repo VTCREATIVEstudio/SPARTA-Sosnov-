@@ -57,13 +57,14 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T032 | Security | Oprava vývojových závislostí a bezpečnostní audit | DONE |
 
 T031-RR-01 navazuje na PR #50 (`94b0359efa71cee0a4bd68d5969a4fffbf64b448`).
-Read-only kontrola potvrdila neúplný rozsah managed/system schema exportu,
-vypnuté Auth/Storage služby v restore cíli a nebezpečné efektivní ACL. Bez
-původních SQL dumpů nelze určit, zda jednotlivé chybějící revokace vznikly při
-exportu nebo aplikaci restore; verze CLI původního běhu také není nezávisle
-doložena. Připravený plán a acceptance checklist jsou v
-`docs/T031_LOCAL_RESTORE_SANDBOX.md`. Třetí sandbox ani restore nebyly spuštěny;
-čeká se na výslovné schválení vlastníka. T029 zůstává **BLOCKED**.
+PR #51 review doplnilo povinný default-privileges preflight podle aktuálního
+Supabase CLI `db dump` guidance: ověřit creator role i zdrojové ACL a v novém
+cíli před schema restore omezit default tabulkové/sekvenční/funkční granty.
+Approval handoff nyní obsahuje konkrétní ID, porty, network/volumes, souborové
+cesty, uzavřený seznam povolených zápisů a stop conditions. Přesná fáze vzniku
+nadbytečných ACL zůstává bez původních SQL souborů neznámá. Třetí sandbox ani
+restore nebyly spuštěny; čeká se na výslovné schválení vlastníka. T029 zůstává
+**BLOCKED**.
 
 **T032 — Security Dependencies Remediation: DONE (23. 10. 2026).**
 Cíl: odstranit identifikované bezpečnostní nálezy ve vývojovém dependency tree

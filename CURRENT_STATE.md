@@ -88,8 +88,11 @@
   dump scope neobsahuje managed `auth`/`storage` a migrace vyžadují zvláštní
   postup; restore cíl měl Auth/Storage vypnuté. Původní dumpy nejsou dostupné,
   proto přesnou fázi vzniku nadbytečných ACL (export nebo restore) nelze
-  určit. Připravený třetí sandbox plán a acceptance checklist čekají na
-  výslovné schválení; žádný nový sandbox ani restore nebyl spuštěn.
+  určit. Po GitHub review PR #51 doplňuje target-only default-privileges
+  preflight před schema restore, konkrétní ID/porty/resources sandboxu, cesty
+  a přesný seznam zápisů a stop podmínek. Šifrování/ACL cílového umístění
+  artefaktů zůstává k ověření před jakýmkoli exportem. Žádný nový sandbox ani
+  restore nebyl spuštěn; čeká se na výslovné schválení vlastníka.
 - Úplná vzdálená záloha a kompletní restore test (včetně Auth/Storage souborů)
   nejsou doloženy. Exportér T031-02 sám není náhradou plné zálohy.
 - Supabase Security Advisor hlásí veřejně volatelnou `SECURITY DEFINER` RPC
