@@ -52,6 +52,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T031-01 | F4 / obsah | Offline exportní kontrakty | DONE |
 | T031-02 | F4 / obsah | Read-only exporter v2 | DONE |
 | T031-RB-01 | T031 / záloha | Příprava vzdálené zálohy Supabase Free | BLOCKED |
+| T031-RV-01 | T031 / obnova | Ověření integrity lokální obnovy a P2 z PR #46 | BLOCKED |
 | T032 | Security | Oprava vývojových závislostí a bezpečnostní audit | DONE |
 
 **T032 — Security Dependencies Remediation: DONE (23. 10. 2026).**
@@ -91,11 +92,21 @@ neprovedly. T031-02 je **DONE**.
 PR #46 dokumentuje izolovanou lokální databázovou instanci a read-only
 porovnání 70 tabulek: stejné počty řádků a sloupcové podpisy, 68 shodných
 obsahových hashů; rozdíly v interních migračních evidencích.
-**Kompletní správnost obnovy NOT VERIFIED:** chybí kontrola RLS,
-funkcí, triggerů, indexů, constraints, sekvencí, GRANTů a
-sandbox-only behavior testy. Vzdálená záloha/restore i Storage soubory
-zůstávají **BLOCKED / NOT VERIFIED**. Evidence:
-`docs/T031_LOCAL_RESTORE_SANDBOX.md`. T029 **BLOCKED**.
+**T031-RV-01 (24. 10. 2026) — BLOCKED:** porovnání izolované DB na portech
+54322/55422 prokázalo oddělené projekty, sítě a volumes. Catalog diff:
+147/142 policies (chybí 5 Storage policies), 35/34 triggers (chybí trigger
+`auth.users.on_auth_user_created`), 282/280 indexes a 376/374 constraints
+(rozdíl dvou migračních tabulek). Čtyři sekvence, tři views a pět extensions
+mají shodné počty; šest kontrolovaných rolí má shodné atributy. Restore však
+uděluje `anon` čtyři DML granty na všech 31 tabulkách `public`; zdroj nemá
+žádné. Liší se také granty na `audit_log_id_seq` a execute funkce
+`set_match_name_snapshots`/`get_public_matches`. Sandbox-only `audit_log` RLS
+probe byl odmítnut/skryt a rollback ověřen; netransakční sequence side effect
+z neplatného probe byl vrácen na původní pozorovanou hodnotu. Lokální restore
+je proto **BLOCKED / NOT VERIFIED**;
+PR #46 P2 je doloženě potvrzen a diagnostikován, ne technicky opraven.
+Vzdálená záloha/restore i Storage soubory zůstávají **BLOCKED / NOT VERIFIED**.
+Evidence: `docs/T031_LOCAL_RESTORE_SANDBOX.md`. T029 **BLOCKED**.
 
 T030 dodává první technický krok kontrolovaného příjmu obsahu před CMS:
 validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíle.

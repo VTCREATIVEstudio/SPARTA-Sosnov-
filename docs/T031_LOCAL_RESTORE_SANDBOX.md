@@ -1,6 +1,6 @@
 # T031 — lokální restore sandbox
 
-**Dílčí read-only kontrola:** 23. 10. 2026
+**Dílčí read-only kontrola:** 23. 10. 2026; katalogy a RLS 24. 10. 2026
 **Stav:** **PARTIAL LOCAL VERIFICATION** — izolace instancí a vybrané
 tabulkové vlastnosti byly ověřeny. **Kompletní správnost obnovy NOT VERIFIED**;
 vzdálená záloha a její restore **BLOCKED / NOT VERIFIED**.  
@@ -62,13 +62,75 @@ kontroly **neprokazují kompletní správnost lokální ani vzdálené obnovy**.
 
 ## Neověřené vlastnosti a další brány
 
-- **P2 otevřeno:** read-only porovnání definic a oprávnění zdroje/cíle
-  pro RLS policies a flags, funkce, triggery, indexy, constraints, sekvence,
-  views, extensions, vlastníky a GRANTy; system/migration odchylky
-  vyhodnotit zvlášť.
-- **P2 otevřeno:** bezpečně ověřit RLS, čtení a zápisy pouze v izolovaném
-  restore sandboxu; žádné zápisy do původní lokální ani vzdálené DB.
-  Bez těchto důkazů nelze vyhlásit kompletní lokální restore PASS.
+- **T031-RV-01 / P2 — BLOCKED:** cílené read-only porovnání a sandboxový RLS
+  probe jsou provedeny 24. 10. 2026, ale nalezené rozdíly dokazují, že aktuální
+  restore není věrnou kopií zdroje a bezpečnostní parity nebylo dosaženo.
+
+## T031-RV-01 — katalogy, oprávnění a RLS (24. 10. 2026)
+
+Původní DB `sparta-sosnova` (`54322`) a restore DB
+`sparta-sosnova-restore` (`55422`) byly připojeny read-only pro katalogové
+porovnání. Docker inspect potvrdil odlišné project labels, sítě a named
+volumes; restore síť obsahovala pouze kontejner DB. Aktivní byly dva DB
+kontejnery, bez připojených restore API/Auth/Storage/Realtime služeb. Žádná
+instance nebyla zastavena a zdrojová DB nebyla zapisována.
+
+| Kontrola | Zdroj | Restore | Výsledek |
+| --- | ---: | ---: | --- |
+| RLS policies napříč aplikačními/platform schemas | 147 | 142 | 5 chybí v `storage.objects` |
+| Netriviální triggery | 35 | 34 | chybí `auth.users.on_auth_user_created` |
+| Indexy | 282 | 280 | 2 chybí spolu s migračními tabulkami |
+| Constraints | 376 | 374 | 2 chybí spolu s migračními tabulkami |
+| Sequences | 4 | 4 | počet shodný |
+| Views | 3 | 3 | počet shodný |
+| Extensions | 5 | 5 | názvy i verze shodné |
+
+Restore navíc neobsahuje schema `supabase_migrations` a tabulky
+`schema_migrations` a `seed_files` (včetně jejich dvou PK indexů a dvou PK
+constraints). To odpovídá části rozdílů indexů/constraints a je důležitý rozdíl
+pro další správu migrací. Schema-only `pg_dump` porovnání bez ownerů a ACL
+nenašlo další definice rozdílných aplikačních funkcí; rozdíl v podmíněném
+`cron.job_run_details` revoke je platformní DDL text. Tento výsledek nenahrazuje
+ověření rolí a oprávnění níže.
+
+Šest kontrolovaných rolí (`anon`, `authenticated`, `authenticator`, `postgres`,
+`service_role`, `supabase_admin`) mělo shodné atributy. Počty vlastníků
+PostgreSQL relací jsou `postgres`: 154 zdroj / 150 restore (rozdíl odpovídá
+čtyřem chybějícím relacím migrací); vlastníci sedmi aplikačních rutin jsou
+shodní. Schema owner count je 4 / 3 v důsledku chybějícího `supabase_migrations`.
+GRANTy se však **neshodují**:
+
+- Zdroj: `anon` má `SELECT` grant na 25 tabulek `public` a žádná tabulková
+  DML oprávnění.
+- Restore: `anon` má `SELECT` na 31 tabulkách `public` a `INSERT`, `UPDATE`,
+  `DELETE`, `TRUNCATE` na všech 31. To je 124 nadbytečných zápisových grantů.
+- Restore navíc uděluje `anon` `ALL` na `public.audit_log_id_seq` a
+  `EXECUTE` na `public.set_match_name_snapshots()`; zdroj tato práva `anon`
+  neuděluje. Restore uděluje `authenticated` také `EXECUTE` na tuto funkci a
+  `public.get_public_matches()`; zdroj uděluje druhou funkci pouze
+  `service_role`.
+- V `storage` jsou zjištěny shodné počty tabulkových grantů (`anon`: 9 SELECT;
+  `authenticated`: 12 DML grantů), ale restore postrádá pět policies včetně
+  veřejného čtení `club-public` a policies pro správu médií. Storage API je
+  v restore vypnuté, proto jeho endpoint chování nebylo testováno.
+
+V restore sandboxu proběhl transakční RLS probe na `audit_log`: vytvořil se
+syntetický marker s explicitním ID, role `anon` jej neviděla, `UPDATE` a
+`DELETE` ovlivnily nula řádků a transakce skončila `ROLLBACK`. Následný dotaz
+potvrdil marker count 0. Samostatný anon `INSERT` probe byl odmítnut hlášením
+`new row violates row-level security policy` a nezanechal marker. Neúspěšný
+první syntetický insert s neplatnou hodnotou spotřeboval netransakční sequence
+hodnotu; `audit_log_id_seq` byla vrácena na původní pozorovanou hodnotu `3` a
+ověřena. Úspěšný fixture používal explicitní ID. Tím se ověřilo konkrétní
+chování RLS pro `audit_log`, nikoli všechny policies nebo Storage API.
+
+**Rozhodnutí:** lokální obnova **BLOCKED / NOT VERIFIED**. Shodné řádkové hashe
+a tabulkové podpisy nepřebíjejí chybějící objekty ani široké granty `anon`.
+Žádná oprava, migrace ani nový restore nebyly provedeny; tento ticket pouze
+diagnostikuje rozdíly a bezpečné RLS chování. P2 z PR #46 je proto evidenčně
+vyhodnoceno, ale technicky neuzavřeno. Oprava/nová obnova vyžaduje samostatné
+schválené pokračování na kopii sandboxu.
+
 - Úplný export/záloha vzdáleného Supabase projektu a potvrzení jeho původu.
 - Izolovaná obnova této vzdálené zálohy a integrity DB; přístup k ní nebyl
   v této práci použit. Historický manifest zmiňuje předchozí CLI `403`, který
