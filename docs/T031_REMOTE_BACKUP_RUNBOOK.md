@@ -109,10 +109,28 @@ diagnostický krok.
 
 Storage je samostatná autorizace. Vygenerované Supabase S3 access keys mají plný
 přístup ke všem bucketům a obcházejí RLS; nejsou read-only credentials.
-Preferovat existující uživatelskou JWT session s ověřenými pouze-SELECT Storage
-RLS policies, nebo jiný již schválený read-only způsob. Pokud takové oprávnění
-není k dispozici, Storage export je BLOCKED; nepovolovat S3 ani nevytvářet
-privilegovaný klíč v rámci této etapy. [S3 authentication](https://supabase.com/docs/guides/storage/s3/authentication)
+Dokumentovanou kandidátní cestou je S3 session token s existující uživatelskou
+JWT, která vynucuje RLS. Tato session sama o sobě nepřidává oprávnění: existující
+policy musí dovolit pouze potřebné operace pro výpis a stažení všech objektů v
+každém bucketu. Supabase rozlišuje policy pro výpis objektů a jejich čtení;
+private bucket vyžaduje autorizované stažení. Veřejný bucket umožňuje veřejné
+čtení objektů, ale výpis může být samostatně omezen. Ověřit přístup zvlášť pro
+list i get/download. CLI `storage ls/cp` přes `--linked` je další kandidát, ale
+jeho Management API přihlášení a oprávnění nejsou tímto runbookem ověřeny.
+Pokud žádná již existující read-only cesta nepokrývá kompletní inventář a
+stahování, Storage export je BLOCKED; neměnit policy, nepovolovat S3 ani
+nevytvářet privilegovaný klíč v rámci této etapy. [S3 authentication](https://supabase.com/docs/guides/storage/s3/authentication) · [Storage access control](https://supabase.com/docs/guides/storage/security/access-control) · [Private and public buckets](https://supabase.com/docs/guides/storage/buckets/fundamentals)
+
+Auth export je rovněž oddělený od běžného `db dump`: SQL Editor export `auth.users`
+do CSV pomáhá inventarizaci, ale nezachovává všechny Auth tabulky/stav nutné k
+obnově. Oficiální KB uvádí `pg_dump`/`psql` celého `auth` schématu jako jednu
+možnost migrace, zároveň výslovně nemá univerzální skript. Před použitím musí
+být na lokálním testovacím Supabase stacku zdokumentováno, které tabulky lze
+exportovat a obnovit bez konfliktu s platformou, a musí být ověřen výsledný Auth
+stav. JWT signing secret, API keys a session tokens nejsou běžná data zálohy a
+nesmí se bez samostatného schváleného secrets postupu kopírovat do runbooku,
+manifestu ani sandboxu. Změna nebo nepřenesení JWT secretu má dopad na platnost
+existujících tokenů; v této etapě se secrets nijak neexportují. [Export users](https://supabase.com/docs/guides/auth/managing-user-data) · [Migrate Auth users](https://supabase.com/kb/troubleshooting/migrating-auth-users-between-projects)
 
 ## Plán DB exportu
 
@@ -143,7 +161,7 @@ Zacházení se systémovými oblastmi:
 | Projektová schémata/tabulky, funkce, policy a granty | `schema.sql` + `data.sql`; obsah a povolení ověřit proti inventory. |
 | Cluster role | `roles.sql`; hesla vlastních LOGIN rolí nejsou obnovena automaticky a musí se po obnově řešit samostatně. |
 | `supabase_migrations` | Pokud se má zachovat CLI historie, exportovat schema i data zvlášť podle oficiálního postupu; porovnat s verzovanými migracemi. |
-| `auth` | Výchozí dump ho vylučuje. Celé spravované schéma nekopírovat naslepo. Inventarizovat vlastní triggery/policies a zaznamenat je jako vlastní schéma změn. Úplný a bezpečně obnovitelný Auth user export v této etapě není doložen; bez něj je záloha projektu neúplná. |
+| `auth` | Výchozí dump ho vylučuje. Supabase dokumentuje export `auth.users` přes SQL Editor do CSV; ten je jen přehled uživatelů a není úplnou obnovitelnou zálohou. Supabase KB uvádí jako kandidátní migraci celé `auth` schéma včetně uživatelů a hashů hesel přes `.backup` nebo `pg_dump`/`psql`, ale neposkytuje univerzální skript. Tento kandidátní postup nebyl lokálně ověřen a spravované schéma se nesmí obnovovat naslepo. Úplný Auth export a obnova v kompatibilním izolovaném Supabase sandboxu jsou předpokladem; bez nich je záloha neúplná. |
 | `storage` SQL metadata | Výchozí dump ho vylučuje. `storage.buckets` a `storage.objects` jsou metadata spravované služby a mají se číst jako read-only; neobnovovat jejich interní migrační tabulky jako platform schema. Zaznamenat bucket config a object inventory odděleně. |
 | Extension/platform/system schemas | Výchozí dump je vylučuje. Inventarizovat instalované extensions/verze, vlastní nastavení, publikace a platformové konfigurace; obnovovat je do kompatibilního sandboxu podle oficiálních postupů, ne kopírováním interních systémových tabulek. |
 | Storage soubory | DB dump je neobsahuje. Samostatně stáhnout každý objekt přes ověřenou read-only cestu. |
@@ -252,9 +270,11 @@ Storage export a vzdálený restore zůstávají **NOT VERIFIED**.
 - [ ] Potvrdit, že CLI/pg_dump přes `--db-url` se připojí přímo k očekávané DB
   a používá TLS. Zde se zatím nic vzdáleně nezkoušelo.
 - [ ] Vyřešit úplný Auth/users export a ověřit, co lze skutečně obnovit bez
-  narušení platform-managed Auth.
+  narušení platform-managed Auth. CSV `auth.users` nepovažovat za obnovitelnou
+  zálohu; kandidátní `pg_dump` postup ověřit nejprve jen lokálně.
 - [ ] Vybrat pro Storage fungující pouze-čtecí credential/RLS cestu; S3
   access keys s full access/RLS bypass nejsou pro tento read-only gate přijatelné.
+  Ověřit list i download všech veřejných i privátních bucketů bez změny policies.
 - [ ] Potvrdit kopírovací cíl, ACL, šifrování, volné místo a existenci druhé
   kopie; cíl není Git, chat, cloud sync ani veřejný bucket.
 - [ ] Připravit nový izolovaný restore sandbox bez produkčních env/keys a
