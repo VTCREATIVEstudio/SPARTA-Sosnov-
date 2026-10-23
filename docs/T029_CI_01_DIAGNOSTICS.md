@@ -61,14 +61,19 @@ hydration mismatch v jeho výstupu nebyl. CI run PR #44 `39892491715` na headu
 `1e8005d10f00f17e7bc4ea3ddaeb7d81b7ccaa5c` skončil **SUCCESS** za 18m04s:
 obecné E2E 48/48, T024 10/10, missing-environment E2E a T025–T028 PASS.
 Prohledání úplného logu tohoto běhu nenašlo `Hydration failed`,
-`Hydration mismatch` ani `EADDRINUSE`. Po této evidenční úpravě dokumentu
-vyžaduje finální PR head ještě nové CI.
+`Hydration mismatch` ani `EADDRINUSE`.
+
+Finální CI na přesném PR headu `110499ceac7568fc2d574444d74b15cffd96da7c`
+proběhlo v runu `39894220768` a skončilo **SUCCESS**. Potvrdilo obecné E2E
+48/48, T024 10/10, missing-environment E2E a T025–T028 PASS. Úplný log tohoto
+finálního běhu rovněž neobsahuje `Hydration failed`, `Hydration mismatch` ani
+`EADDRINUSE`.
 
 ## Výsledek a omezení
 
 - Portová kolize: první pokus fail, opakovaný pokus PASS; PID a důvod zůstávají
   nedoložené.
 - Hydration mismatch: reprodukovatelný testový race, cíleně opraven v E2E testu;
-  konečné potvrzení absence warningu vyžaduje CI na tomto PR headu.
+  na finálním PR headu se v lokálním Playwright výstupu ani CI logu neopakoval.
 - Žádný produkční zásah, DB změna, migrace, Storage operace ani deployment.
 - Nové CI neprokazuje, že se portová kolize už nikdy nemůže objevit.
