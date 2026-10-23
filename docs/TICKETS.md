@@ -52,12 +52,32 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T031-01 | F4 / obsah | Offline exportní kontrakty | DONE |
 | T031-02 | F4 / obsah | Read-only exporter v2 | DONE |
 | T031-RB-01 | T031 / záloha | Příprava vzdálené zálohy Supabase Free | BLOCKED |
+| T032 | Security | Oprava vývojových závislostí a bezpečnostní audit | DONE |
+
+**T032 — Security Dependencies Remediation: DONE (23. 10. 2026).**
+Cíl: odstranit identifikované bezpečnostní nálezy ve vývojovém dependency tree
+bez regrese veřejného MVP. Rozsah: audit všech závislostí, cílené kompatibilní
+patch/minor aktualizace v `package-lock.json`, evidence GHSA a CI;
+bez aplikačních, produkčních nebo databázových změn. Acceptance: oba npm audity
+s 0 nálezy, průchozí lint/typecheck/testy/build, kontrola finálního SHA a
+post-merge CI. PR #45 na HEAD `854621ad8d52b944367c723abf8d5f8eb934be14`
+bylo squash-mergeováno jako `bf3695e3548b91521ddc0b1c08d46ed4dc8dedb8`.
+Finální PR CI `39973729179` a post-merge CI `39976556027` jsou **SUCCESS**
+na příslušných přesných SHA. Podrobnosti:
+`docs/DEPENDENCY_SECURITY_AUDIT_2026-10-23.md`.
+**T029 zůstává BLOCKED**; security closeout neopravňuje produkční nasazení.
 
 T031-RB-01 připravuje runbook pro ruční logický export bez placených funkcí.
 Lokální testovací DB export CLI 2.118.0 prošel; vzdálený export, úplný Auth a
 Storage backup i restore nejsou ověřeny. Rozhodnutí před prvním vzdáleným
 read-only během zůstává **BLOCKED**. Detail a checklist:
 `docs/T031_REMOTE_BACKUP_RUNBOOK.md`. T029 zůstává **BLOCKED**.
+Revize PR #47 z 24. 10. 2026 opravuje rozsah Auth/Storage datového dumpu,
+zacházení s credentials a vazbu na dílčí evidence #46. Historické CI
+`40022697797` selhalo na Zod HIGH; oprava již je v `main` přes #49.
+Finální integrace #47 čeká na merge #46; při řešení `docs/TICKETS.md` zachovat
+novější sekce #46 a security closeout T032 z #48. Kompletní CI na výsledném
+headu a explicitní schválení vlastníka jsou nadále nutné.
 
 T031-02 je sloučeno přes PR #41 do `main` jako
 `f55da7cea2471a72b16a2eca755003c1cd4da0b4`; CI `38153911268` na přesném SHA
@@ -122,7 +142,7 @@ nálezy v celé dependency tree včetně vývojových nástrojů; produkční au
 oddělený a tyto výsledky nezakrývá. PR #43 aktualizovalo `next` a
 `eslint-config-next` z `16.3.8` na `16.4.2`. To neprokazuje deployment.
 
-**Samostatný Security Dependencies Audit (draft PR):** Čistý worktree vychází
+**Historický Security Dependencies Audit před sloučením PR #45:** Čistý worktree vychází
 z aktuálního `main` `09cff92f6ba8ad8fb16de5d5fc562f2a4433af05`; čtyři existující
 QA změny v `t029-local-qa` nebyly upraveny. Výchozí plný audit našel 5
 vývojových balíčků (3 HIGH, 2 MODERATE; 12 advisory záznamů), zatímco produkční
