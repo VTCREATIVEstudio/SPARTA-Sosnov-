@@ -1,8 +1,9 @@
 # T031 — lokální restore sandbox
 
-**Ověřeno:** 23. 10. 2026  
-**Stav:** lokální databázová restore rehearsal ověřena; vzdálená záloha a její
-restore zůstávají **BLOCKED / NOT VERIFIED**.  
+**Dílčí read-only kontrola:** 23. 10. 2026
+**Stav:** **PARTIAL LOCAL VERIFICATION** — izolace instancí a vybrané
+tabulkové vlastnosti byly ověřeny. **Kompletní správnost obnovy NOT VERIFIED**;
+vzdálená záloha a její restore **BLOCKED / NOT VERIFIED**.  
 **Rozsah:** pouze lokální Docker/Supabase. Žádné vzdálené databázové operace,
 produkční zápisy ani změny původního projektu.
 
@@ -11,7 +12,8 @@ produkční zápisy ani změny původního projektu.
 Lokální manifest v `supabase-backup-restore/local-restore-test-2026-10-23/`
 uvádí export z lokálního projektu `sparta-sosnova` a obnovu do
 `sparta-sosnova-restore`. Při tomto ověření nebyla obnova znovu spuštěna;
-read-only dotazy ověřily stav obou běžících instancí a porovnaly zdroj s cílem.
+read-only dotazy porovnaly jen dále uvedené vlastnosti zdroje a cíle.
+**Nejde o potvrzení věrnosti celého schématu, práv ani úplné restore.**
 
 - Obě databáze běží na PostgreSQL 17.6; každá má 70 tabulek, z toho 31 v
   `public`; obě mají `auth.users=0`, `storage.objects=0` a
@@ -55,18 +57,25 @@ SHA-256 z lokálního exportního adresáře odpovídají hodnotám v jeho manif
 Manifest uvádí, že `schema.sql` a `data.sql` byly aplikovány do prázdného
 sandboxu v jedné transakci; nekompatibilní `roles.sql` nebyl aplikován.
 Hash kontroluje integritu souborů od pořízení manifestu, ale manifest není
-digitálně podepsané potvrzení vzdáleného původu. Tato rehearsal tedy dokládá
-lokální-to-lokální obnovu, nikoli obnovitelnost vzdáleného projektu.
+digitálně podepsané potvrzení vzdáleného původu. Lokální manifest a dílčí
+kontroly **neprokazují kompletní správnost lokální ani vzdálené obnovy**.
 
-## Další brány
+## Neověřené vlastnosti a další brány
 
+- **P2 otevřeno:** read-only porovnání definic a oprávnění zdroje/cíle
+  pro RLS policies a flags, funkce, triggery, indexy, constraints, sekvence,
+  views, extensions, vlastníky a GRANTy; system/migration odchylky
+  vyhodnotit zvlášť.
+- **P2 otevřeno:** bezpečně ověřit RLS, čtení a zápisy pouze v izolovaném
+  restore sandboxu; žádné zápisy do původní lokální ani vzdálené DB.
+  Bez těchto důkazů nelze vyhlásit kompletní lokální restore PASS.
 - Úplný export/záloha vzdáleného Supabase projektu a potvrzení jeho původu.
 - Izolovaná obnova této vzdálené zálohy a integrity DB; přístup k ní nebyl
   v této práci použit. Historický manifest zmiňuje předchozí CLI `403`, který
   zde nebyl znovu ověřován.
 - Samostatná záloha a obnova souborů Storage.
 - T029 dále blokují schválený obsah a média, preview/hosting, finální bezpečnostní
-  a release QA. Tato lokální rehearsal T029 neodblokuje.
+  a release QA. Toto dílčí lokální ověření T029 neodblokuje.
 
 Nebyl spuštěn `db reset`, `db push`, nový import ani nové restore. Nebyla
 zastavena ani změněna původní lokální instance.

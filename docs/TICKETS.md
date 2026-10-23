@@ -51,6 +51,20 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T030 | F4 / obsah | Offline validace a plán kontrolovaného importu včetně REWORK | DONE |
 | T031-01 | F4 / obsah | Offline exportní kontrakty | DONE |
 | T031-02 | F4 / obsah | Read-only exporter v2 | DONE |
+| T032 | Security | Oprava vývojových závislostí a bezpečnostní audit | DONE |
+
+**T032 — Security Dependencies Remediation: DONE (23. 10. 2026).**
+Cíl: odstranit identifikované bezpečnostní nálezy ve vývojovém dependency tree
+bez regrese veřejného MVP. Rozsah: audit všech závislostí, cílené kompatibilní
+patch/minor aktualizace v `package-lock.json`, evidence GHSA a CI;
+bez aplikačních, produkčních nebo databázových změn. Acceptance: oba npm audity
+s 0 nálezy, průchozí lint/typecheck/testy/build, kontrola finálního SHA a
+post-merge CI. PR #45 na HEAD `854621ad8d52b944367c723abf8d5f8eb934be14`
+bylo squash-mergeováno jako `bf3695e3548b91521ddc0b1c08d46ed4dc8dedb8`.
+Finální PR CI `39973729179` a post-merge CI `39976556027` jsou **SUCCESS**
+na příslušných přesných SHA. Podrobnosti:
+`docs/DEPENDENCY_SECURITY_AUDIT_2026-10-23.md`.
+**T029 zůstává BLOCKED**; security closeout neopravňuje produkční nasazení.
 
 T031-02 je sloučeno přes PR #41 do `main` jako
 `f55da7cea2471a72b16a2eca755003c1cd4da0b4`; CI `38153911268` na přesném SHA
@@ -58,6 +72,16 @@ skončilo **SUCCESS** 11. 10. 2026. Tento historický CI výsledek není nové
 ověření provozu. Implementace je read-only exporter snapshotu v2, nikoli
 importer ani úplná záloha; živý export, upload, import a produkční zápis se
 neprovedly. T031-02 je **DONE**.
+
+**T031 — lokální sandbox / dílčí restore evidence (23. 10. 2026):**
+PR #46 dokumentuje izolovanou lokální databázovou instanci a read-only
+porovnání 70 tabulek: stejné počty řádků a sloupcové podpisy, 68 shodných
+obsahových hashů; rozdíly v interních migračních evidencích.
+**Kompletní správnost obnovy NOT VERIFIED:** chybí kontrola RLS,
+funkcí, triggerů, indexů, constraints, sekvencí, GRANTů a
+sandbox-only behavior testy. Vzdálená záloha/restore i Storage soubory
+zůstávají **BLOCKED / NOT VERIFIED**. Evidence:
+`docs/T031_LOCAL_RESTORE_SANDBOX.md`. T029 **BLOCKED**.
 
 T030 dodává první technický krok kontrolovaného příjmu obsahu před CMS:
 validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíle.
@@ -81,14 +105,6 @@ je **SUCCESS** nad přesným SHA. Evidence: `docs/T031_01_EXPORT_CONTRACTS.md`.
 Historická poznámka k 11. 10. 2026: T031-02 bylo v té době **NOT STARTED**.
 Tento stav je překonaný sloučením PR #41 popsaným výše. F5 Admin/CMS zůstává
 odloženo; T031-02 neimportovalo produkční obsah a T029 zůstává **BLOCKED**.
-
-Lokální databázová restore rehearsal byla ověřena 23. 10. 2026 z lokálního
-exportu `sparta-sosnova` do odděleného `sparta-sosnova-restore`. Shoduje se
-schéma a řádkové počty 70 tabulek; obsahové hashe se shodují v 68 tabulkách,
-rozdíly jsou pouze v interních migračních evidencích. Jde o dílčí lokální
-recovery důkaz, ne úplnou vzdálenou zálohu ani dokončení T031-08. Exportní
-SHA-256, oddělení Docker/DB a limity jsou v
-`docs/T031_LOCAL_RESTORE_SANDBOX.md`. T029 zůstává **BLOCKED**.
 
 T026 bylo přes PR #29 squash-mergeováno jako
 `e42f3ea9167a2e486b670c1cead2a399eb09fdae`; post-merge CI `37964481541`
@@ -123,7 +139,7 @@ nálezy v celé dependency tree včetně vývojových nástrojů; produkční au
 oddělený a tyto výsledky nezakrývá. PR #43 aktualizovalo `next` a
 `eslint-config-next` z `16.3.8` na `16.4.2`. To neprokazuje deployment.
 
-**Samostatný Security Dependencies Audit (draft PR):** Čistý worktree vychází
+**Historický Security Dependencies Audit před sloučením PR #45:** Čistý worktree vychází
 z aktuálního `main` `09cff92f6ba8ad8fb16de5d5fc562f2a4433af05`; čtyři existující
 QA změny v `t029-local-qa` nebyly upraveny. Výchozí plný audit našel 5
 vývojových balíčků (3 HIGH, 2 MODERATE; 12 advisory záznamů), zatímco produkční

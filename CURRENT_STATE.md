@@ -1,22 +1,25 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE
-**Poslední aktualizace:** 23. 10. 2026 (PR #45 a lokální restore sandbox; bez vzdálených zápisů)
+**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE; T032 Security Dependencies DONE
+**Poslední aktualizace:** 23. 10. 2026 (post-merge CI PR #49 na `main`; bez produkčních zápisů)
 
 ## Aktuální provozní snapshot — 23. 10. 2026
 
-Cloudové údaje v tomto snapshotu pocházejí z dřívější read-only evidence a
-nebyly v rámci této lokální kontroly znovu načteny.
+- **Aktuální GitHub `main`:** `66699eb115d27690ed0ca8fc4450f7b6c49ee7e8` (squash merge PR #49).
+  Push post-merge CI `40026528989` na tomto přesném SHA skončilo **SUCCESS**.
+  PR #49 aktualizovalo produkční závislost Zod z `4.4.3` na `4.6.7`
+  kvůli high advisory `GHSA-mrhx-c7xc-m3w5`; explicitní limity
+  nedůvěryhodných kolekcí zůstávají samostatným validačním požadavkem.
+  Dřívější PR #45 (squash `bf3695e3548b91521ddc0b1c08d46ed4dc8dedb8`)
+  opravilo vývojové závislosti; jeho post-merge CI `39976556027` bylo **SUCCESS**.
+  T032 je **DONE**. Toto není schválení produkčního vydání;
+  T029 zůstává **BLOCKED**.
+- **Historická diagnostika před PR #45:** následující starší CI a provozní
+  snapshoty zachycují tehdejší stav; nelze je považovat za aktuální HEAD.
 
-- PR #45 bylo squash-mergeováno do `main` jako
-  `bf3695e3548b91521ddc0b1c08d46ed4dc8dedb8`. Post-merge CI / verify run
-  `39976556027` skončilo **SUCCESS** na tomto přesném merge SHA. Toto je CI
-  ověření; nejde o produkční deployment ani uzavření T029.
-
-- Historicky po sloučení dokumentačního PR #42 ukazoval GitHub `main` na
-  `c8c6661e50415c5bc43115d8d73f58c6de958429`.
-  Historický CI run `39890007172`, attempt 1, selhal v
+- Tehdejší GitHub `main` ukazoval na `c8c6661e50415c5bc43115d8d73f58c6de958429`
+  (merge dokumentačního PR #42). CI run `39890007172`, attempt 1, selhal v
   kroku T024 na `EADDRINUSE 127.0.0.1:54330` po předchozích obecných E2E
   `48/48 PASS`. Attempt 2 na stejném SHA skončil **SUCCESS**, včetně T024
   `10/10` a navazujících T025–T028. Portová kolize se tedy při opakování
@@ -64,17 +67,18 @@ nebyly v rámci této lokální kontroly znovu načteny.
 - V připojeném Vercel účtu není projekt SPARTA; nalezený `de-asistent` s webem
   nesouvisí. To nevylučuje hosting u jiného poskytovatele. Hosting, preview,
   produkční env, doména, DNS a TLS zůstávají **UNKNOWN/BLOCKED**.
-- Dne 23. 10. 2026 proběhla lokální databázová restore rehearsal:
-  `sparta-sosnova` → izolovaný `sparta-sosnova-restore`. Nezávislá read-only
-  kontrola potvrdila PostgreSQL 17.6, 70 tabulek, 31 veřejných tabulek,
-  shodný sloupcový podpis, stejné počty řádků a shodné obsahové hashe 68 tabulek
-  mimo dvě interní migrační evidence. Odlišné PostgreSQL system identifiers,
-  Docker sítě a volumes potvrzují oddělené instance. Podrobnosti a SHA-256
-  exportních souborů: `docs/T031_LOCAL_RESTORE_SANDBOX.md`.
-- Tento export pochází podle lokálního manifestu z lokální databáze; není to
-  záloha vzdáleného Supabase projektu. Exportér T031-02 sám není úplnou
-  zálohou. Storage object files nejsou v SQL dumpu zahrnuté a jejich obnova
-  ověřena nebyla. Dál proto chybí úplná vzdálená záloha a její restore rehearsal.
+- **T031 lokální sandbox — dílčí kontrola (nikoli kompletní restore PASS):**
+  Lokální manifest uvádí export `sparta-sosnova` a import do izolovaného
+  `sparta-sosnova-restore`. Read-only porovnání z 23. 10. 2026 doložilo
+  oddělené PostgreSQL instance, shodné počty řádků 70 tabulek, stejné
+  sloupcové podpisy a stejné obsahové hashe 68 tabulek (rozdíly ve dvou
+  interních migračních evidencích). Obnova při ověření nebyla znovu spuštěna.
+  **RLS politiky, funkce, triggery, indexy, constraints, sekvence, granty a
+  chování zápisů nebyly porovnány ani otestovány.** Úplná správnost lokální
+  obnovy zůstává **NOT VERIFIED**. Detail:
+  `docs/T031_LOCAL_RESTORE_SANDBOX.md`.
+- Úplná vzdálená záloha a kompletní restore test (včetně Auth/Storage souborů)
+  nejsou doloženy. Exportér T031-02 sám není náhradou plné zálohy.
 - Supabase Security Advisor hlásí veřejně volatelnou `SECURITY DEFINER` RPC
   `get_public_matches` a vypnutou ochranu proti uniklým heslům. První nález
   vyžaduje finální review veřejného RPC kontraktu; druhý musí být vyřešen před
@@ -82,15 +86,16 @@ nebyly v rámci této lokální kontroly znovu načteny.
 - T029 zůstává **BLOCKED** kvůli schválenému obsahu a médiím, dávce v4, hostingu,
   záloze a ověřené obnově, preview, finální bezpečnostní a release QA.
   Tento snapshot není release approval.
-- PR #45 (`codex/security-dependencies-audit`) aktualizovalo kompatibilní
-  vývojové závislosti po auditu 5 balíčků / 3 HIGH / 2 MODERATE. PR CI run
-  `39973729179` na finálním PR HEAD
-  `854621ad8d52b944367c723abf8d5f8eb934be14` skončil **SUCCESS**; PR bylo
-  následně squash-mergeováno do `main` a jeho post-merge CI `39976556027` na
-  přesném merge SHA skončilo **SUCCESS**. Podrobná evidence: PR #45 a
-  `docs/DEPENDENCY_SECURITY_AUDIT_2026-10-23.md`. T029 zůstává **BLOCKED**.
-- Čtyři necommitnuté QA změny zůstaly v odděleném worktree
-  `t029-local-qa`; při tomto ověření nebyly upraveny.
+- **T032 / bezpečnostní závislosti — DONE:** PR #45 (`codex/security-dependencies-audit`)
+  bylo squash-mergeováno do `main` 23. 10. 2026 jako
+  `bf3695e3548b91521ddc0b1c08d46ed4dc8dedb8` z ověřeného PR HEAD
+  `854621ad8d52b944367c723abf8d5f8eb934be14`. Finální PR CI
+  `39973729179` i post-merge push CI `39976556027` skončily **SUCCESS**.
+  Plný i produkční `npm audit` mají **0 nálezů** dle ověřeného PR reportu.
+  Změny zasáhly pouze `package-lock.json` a 4 dokumentační soubory.
+  Čtyři rozpracované QA úpravy zůstaly v samostatném worktree beze změny.
+  Ověření vzdálené zálohy, restore, hostingu a preview není součástí T032;
+  T029 proto zůstává **BLOCKED**.
 
 ## 1. Aktuální fáze
 
