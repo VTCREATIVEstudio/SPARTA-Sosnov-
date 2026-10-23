@@ -71,8 +71,9 @@
   vývojových nástrojů `npm audit` i produkční audit hlásí 0 nálezů. Čistá
   instalace, formát v CRLF režimu, lint, typy, 312 unit testů, oba buildy,
   secret scan, Supabase db lint/advisors/pgTAP 207/207 a všech 73 browserových
-  E2E scénářů prošly. Změny jsou připraveny jako draft PR; jejich CI se ověří na
-  přesném publikovaném SHA. T029 nadále **BLOCKED**; bezpečnostní audit
+  E2E scénářů prošly. GitHub CI run `39972540496` na head
+  `c0b7a2b9045a02ab690c637c7d81c744f118d129` skončil **SUCCESS**; změny jsou
+  připraveny v draft PR. T029 nadále **BLOCKED**; bezpečnostní audit
   nenahrazuje žádnou původní release podmínku.
 
 ## 1. Aktuální fáze

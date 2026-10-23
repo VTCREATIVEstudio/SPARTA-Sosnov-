@@ -53,8 +53,10 @@ major rozsahy. Všechna zranitelná místa byla pouze v dev dependency stromu.
   **1/1**, T025 **5/5**, T026 **4/4**, T027 **4/4**, T028 **1/1**. Samostatný
   produkční route smoke bez public Supabase env ověřil **10/10 HTTP 200** a bez
   interních/tajných markerů.
-- Automatické GitHub CI tohoto draft PR se spustí po publikování větve; jeho
-  výsledek se ověří na přesném PR head SHA.
+- GitHub CI run `39972540496` na přesném PR head
+  `c0b7a2b9045a02ab690c637c7d81c744f118d129`: **SUCCESS** (7m38s), všechny
+  kroky prošly. Supabase Preview check byl přeskočen; není součástí standardního
+  CI `verify` a jeho stav zůstává oddělený.
 - Tento audit neuzavírá ani neodblokovává T029; schválený obsah a média, dávka
   v4, hosting, záloha/obnova, preview a zbývající release QA nejsou součástí
   tohoto dependency-only scope.

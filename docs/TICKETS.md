@@ -126,7 +126,8 @@ audit měl 0. `vite` `8.2.2` → `8.3.5`, `vitest` / `@vitest/mocker` `4.1.11` �
 lint, typecheck, 312 unit testů, secret scan, produkční buildy, Supabase
 db lint/advisors/pgTAP 207/207 a E2E 73/73 prošly. Podrobnosti, jednotlivá
 GHSA a přesný rozsah kontrol jsou v `docs/DEPENDENCY_SECURITY_AUDIT_2026-10-23.md`;
-GitHub CI draftu se ověří na přesném publikovaném head SHA. T029 zůstává BLOCKED.
+GitHub CI run `39972540496` na head
+`c0b7a2b9045a02ab690c637c7d81c744f118d129` skončil SUCCESS. T029 zůstává BLOCKED.
 
 **Historické selhání před opravou:** CI PR #42 běhy `39883481617`,
 `39883687373` a `39883927265` (poslední na HEAD
