@@ -1,6 +1,7 @@
 # T029-CI-01 — Post-merge CI diagnostika
 
-**Datum ověření:** 23. 10. 2026  
+**Datum ověření:** 23. 10. 2026
+
 **Rozsah:** read-only analýza CI runu a cílená oprava E2E testu `/hraci`. Bez
 změn aplikační logiky, databáze, migrací, Storage, hostingu nebo produkce.
 
