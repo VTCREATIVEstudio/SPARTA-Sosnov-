@@ -1,15 +1,16 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE; T032 Security Dependencies DONE
+**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE; T031-RV-01 BLOCKED; T032 Security Dependencies DONE
 **Poslední aktualizace:** 24. 10. 2026 (T031-RV-01 read-only katalogové porovnání a sandbox-only RLS probe; bez produkčních zápisů)
 
-## Aktuální provozní snapshot — 23. 10. 2026
+## Aktuální provozní snapshot — 24. 10. 2026
 
 - **Aktuální `origin/main` ověřený 24. 10. 2026:**
-  `f57b0b4bbfa54aaa929c4f04342e7a2656074b48`. Poskytovatel pro tento SHA
-  nevrátil záznamy CI; tento stav proto není tvrzení o PASS. Historické CI
-  jednotlivých PR zůstává níže označeno jejich přesným SHA.
+  `f57b0b4bbfa54aaa929c4f04342e7a2656074b48` (squash merge PR #47).
+  Post-merge CI [`40033713917`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/40033713917)
+  na tomto přesném SHA skončilo **SUCCESS**. Tento PASS ověřuje kódový CI
+  gate, nikoli věrnost lokálního restore, vzdálený backup nebo vydání MVP.
   PR #49 aktualizovalo produkční závislost Zod z `4.4.3` na `4.6.7`
   kvůli high advisory `GHSA-mrhx-c7xc-m3w5`; explicitní limity
   nedůvěryhodných kolekcí zůstávají samostatným validačním požadavkem.
