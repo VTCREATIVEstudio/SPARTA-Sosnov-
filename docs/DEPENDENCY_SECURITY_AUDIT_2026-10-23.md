@@ -66,7 +66,7 @@ major rozsahy. Všechna zranitelná místa byla pouze v dev dependency stromu.
 - PR [#45](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/45):
   **MERGED** (squash) z finálního head
   `854621ad8d52b944367c723abf8d5f8eb934be14`.
-- Merge commit a aktuální `main`:
+- Historický merge commit PR #45 (tehdejší `main` před PR #49):
   `bf3695e3548b91521ddc0b1c08d46ed4dc8dedb8`.
 - PR CI [`39973729179`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/39973729179):
   **SUCCESS** na finálním head.
@@ -80,3 +80,11 @@ major rozsahy. Všechna zranitelná místa byla pouze v dev dependency stromu.
 - T032 **DONE**. T029 **BLOCKED** — nadále chybí předprodukční
   podmínky: schválený obsah a média, záloha a restore test, hosting,
   preview a závěrečné release QA.
+
+### Navazující oprava produkční závislosti (samostatný scope)
+
+- PR [#49](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/49)
+  bylo squash-mergeováno jako `66699eb115d27690ed0ca8fc4450f7b6c49ee7e8`.
+  Aktualizovalo Zod `4.4.3` → `4.6.7` kvůli `GHSA-mrhx-c7xc-m3w5`.
+- Finální PR CI `40023998737` a post-merge CI `40026528989`:
+  **SUCCESS** na příslušných přesných SHA. T029 nadále **BLOCKED**.
