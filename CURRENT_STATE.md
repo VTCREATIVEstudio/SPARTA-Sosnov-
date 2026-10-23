@@ -1,13 +1,16 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE; T032 Security Dependencies DONE
-**Poslední aktualizace:** 23. 10. 2026 (post-merge CI PR #49 na `main`; bez produkčních zápisů)
+**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE; T031-RV-01 BLOCKED; T032 Security Dependencies DONE
+**Poslední aktualizace:** 24. 10. 2026 (T031-RV-01 read-only katalogové porovnání a sandbox-only RLS probe; bez produkčních zápisů)
 
-## Aktuální provozní snapshot — 23. 10. 2026
+## Aktuální provozní snapshot — 24. 10. 2026
 
-- **Aktuální GitHub `main`:** `66699eb115d27690ed0ca8fc4450f7b6c49ee7e8` (squash merge PR #49).
-  Push post-merge CI `40026528989` na tomto přesném SHA skončilo **SUCCESS**.
+- **Aktuální `origin/main` ověřený 24. 10. 2026:**
+  `f57b0b4bbfa54aaa929c4f04342e7a2656074b48` (squash merge PR #47).
+  Post-merge CI [`40033713917`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/40033713917)
+  na tomto přesném SHA skončilo **SUCCESS**. Tento PASS ověřuje kódový CI
+  gate, nikoli věrnost lokálního restore, vzdálený backup nebo vydání MVP.
   PR #49 aktualizovalo produkční závislost Zod z `4.4.3` na `4.6.7`
   kvůli high advisory `GHSA-mrhx-c7xc-m3w5`; explicitní limity
   nedůvěryhodných kolekcí zůstávají samostatným validačním požadavkem.
@@ -73,9 +76,13 @@
   oddělené PostgreSQL instance, shodné počty řádků 70 tabulek, stejné
   sloupcové podpisy a stejné obsahové hashe 68 tabulek (rozdíly ve dvou
   interních migračních evidencích). Obnova při ověření nebyla znovu spuštěna.
-  **RLS politiky, funkce, triggery, indexy, constraints, sekvence, granty a
-  chování zápisů nebyly porovnány ani otestovány.** Úplná správnost lokální
-  obnovy zůstává **NOT VERIFIED**. Detail:
+  T031-RV-01 dne 24. 10. doplnilo read-only katalogové porovnání: v restore
+  chybí pět Storage policies, trigger `auth.users.on_auth_user_created` a
+  migrační schema/tables. Restore má navíc anon DML granty na všech 31 public
+  tabulkách (zdroj nemá žádné). Sandbox-only audit_log RLS probe potvrdil
+  blokaci anon čtení/zápisu na syntetickém řádku; změny byly rollbacknuty a
+  testovací sequence vrácena na původní hodnotu. Tyto rozdíly znamenají
+  **BLOCKED / NOT VERIFIED** pro úplnou lokální obnovu. Detail:
   `docs/T031_LOCAL_RESTORE_SANDBOX.md`.
 - Úplná vzdálená záloha a kompletní restore test (včetně Auth/Storage souborů)
   nejsou doloženy. Exportér T031-02 sám není náhradou plné zálohy.
