@@ -115,6 +115,19 @@ nálezy v celé dependency tree včetně vývojových nástrojů; produkční au
 oddělený a tyto výsledky nezakrývá. PR #43 aktualizovalo `next` a
 `eslint-config-next` z `16.3.8` na `16.4.2`. To neprokazuje deployment.
 
+**Samostatný Security Dependencies Audit (draft PR):** Čistý worktree vychází
+z aktuálního `main` `09cff92f6ba8ad8fb16de5d5fc562f2a4433af05`; čtyři existující
+QA změny v `t029-local-qa` nebyly upraveny. Výchozí plný audit našel 5
+vývojových balíčků (3 HIGH, 2 MODERATE; 12 advisory záznamů), zatímco produkční
+audit měl 0. `vite` `8.2.2` → `8.3.5`, `vitest` / `@vitest/mocker` `4.1.11` →
+`4.1.12`, `brace-expansion` `1.1.18` → `1.1.21` a `5.0.9` → `5.0.12`,
+`js-yaml` `4.3.1` → `4.3.2` byly aktualizovány v rámci kompatibilních major
+řad. Po změně plný i produkční audit hlásí 0. Čistá npm ci, CRLF format,
+lint, typecheck, 312 unit testů, secret scan, produkční buildy, Supabase
+db lint/advisors/pgTAP 207/207 a E2E 73/73 prošly. Podrobnosti, jednotlivá
+GHSA a přesný rozsah kontrol jsou v `docs/DEPENDENCY_SECURITY_AUDIT_2026-10-23.md`;
+GitHub CI draftu se ověří na přesném publikovaném head SHA. T029 zůstává BLOCKED.
+
 **Historické selhání před opravou:** CI PR #42 běhy `39883481617`,
 `39883687373` a `39883927265` (poslední na HEAD
 `63ab5b68781ab7ada5fb3b9ea534c13e26a808a8`) selhaly na dependency auditu pro

@@ -65,6 +65,15 @@
 - T029 zůstává **BLOCKED** kvůli schválenému obsahu a médiím, dávce v4, hostingu,
   záloze a ověřené obnově, preview, finální bezpečnostní a release QA.
   Tento snapshot není release approval.
+- Samostatný draft `codex/security-dependencies-audit` vychází z aktuálního
+  `main` `09cff92f6ba8ad8fb16de5d5fc562f2a4433af05`. Na něm byl audit všech
+  závislostí 5 balíčků / 3 HIGH / 2 MODERATE; po patch/minor aktualizacích
+  vývojových nástrojů `npm audit` i produkční audit hlásí 0 nálezů. Čistá
+  instalace, formát v CRLF režimu, lint, typy, 312 unit testů, oba buildy,
+  secret scan, Supabase db lint/advisors/pgTAP 207/207 a všech 73 browserových
+  E2E scénářů prošly. Změny jsou připraveny jako draft PR; jejich CI se ověří na
+  přesném publikovaném SHA. T029 nadále **BLOCKED**; bezpečnostní audit
+  nenahrazuje žádnou původní release podmínku.
 
 ## 1. Aktuální fáze
 
