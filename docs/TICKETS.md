@@ -115,6 +115,12 @@ Poslední dostupný CI na tomto SHA je historický běh `38153911268` z 11. 10.
 vrátil 403 `Resource not accessible by integration`, rulesets endpoint vrátil
 403 kvůli omezení plánu pro privátní repozitář. Pravidla nebyla změněna.
 
+CI dokumentačního draft PR #42 (běh `39883481617`) prošlo formátem, lintem,
+typecheckem a testy (312 passed, 6 skipped), ale selhalo v dependency auditu:
+Next.js `16.0.0–16.4.0` je v reportu označen kritickou zranitelností. Jde o
+aktuální release blocker; posouzení a změna závislosti patří do samostatně
+schváleného úkolu.
+
 Supabase `Web_SPARTA_Sosnova` (`gugowshjjaooxfpagmje`) je **ACTIVE_HEALTHY**;
 read-only historie má 12/12 migrací včetně F4-01. Efektivní `anon SELECT` je
 `false` na všech 12 interních sloupcích F4-01 a anonymní tabulkové zápisy

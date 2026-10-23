@@ -16,7 +16,8 @@ drift audit, preview QA ani release approval.
 | Oblast             | Aktuální zjištění a rozsah důkazu                                                                                                                                                                                                                                                                                                         |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GitHub `main` a PR | `main` je `f55da7cea2471a72b16a2eca755003c1cd4da0b4`; otevřené PR nebylo nalezeno. T031-02 (PR #41) je sloučeno.                                                                                                                                                                                                                          |
-| CI                 | Poslední dostupný běh na tomto přesném SHA je `38153911268`, **SUCCESS** z 11. 10. 2026. Je historický; nové CI nebylo spuštěno.                                                                                                                                                                                                          |
+| CI `main`          | Poslední dostupný běh na tomto přesném SHA je `38153911268`, **SUCCESS** z 11. 10. 2026. Je historický; novější CI `main` nebylo ověřeno.                                                                                                                                                                                                    |
+| CI draft PR #42    | CI běh `39883481617` prošel formatem, lintem, typecheckem a testy (312 passed, 6 skipped), ale **FAIL** v dependency auditu. Nález: kritická zranitelnost v Next.js `16.0.0–16.4.0`. Vyžaduje samostatné schválené řešení; tato dokumentační změna závislosti nemění.                               |
 | Ochrana `main`     | Branch metadata současně vrací `protected=false` a `protection.enabled=true`, s prázdnými povinnými checks. GET branch protection vrátil 403 `Resource not accessible by integration`; GET rulesets vrátil 403 s omezením plánu pro privátní repo. Efektivní pravidla a vynucení review/checků jsou **UNKNOWN**. Pravidla nebyla změněna. |
 | Supabase a migrace | `Web_SPARTA_Sosnova` (`gugowshjjaooxfpagmje`, `eu-west-1`) hlásí `ACTIVE_HEALTHY`, PostgreSQL 17.6. Vzdálená historie obsahuje 12 migrací včetně `20261009210000_f4_restrict_anon_public_columns`.                                                                                                                                        |
 | F4-01 granty       | Read-only `has_column_privilege` vrátilo `false` pro všech 12 interních sloupců F4-01; anonymní tabulkové zápisy nebyly nalezeny. F4-01 je technicky ověřena v tomto omezeném rozsahu a její migrace se neopakuje. Dřívější P1 údaje v historických částech popisují stav před jejím nasazením.                                           |
@@ -29,7 +30,8 @@ drift audit, preview QA ani release approval.
 T029 proto zůstává **BLOCKED** kvůli chybějícímu schválenému obsahu a médiím,
 neověřenému hostingu/preview, záloze a obnově, bezpečnostní akceptaci a finální
 release QA. Aktuální čtení grants neprokazuje úplnou RLS, katalogovou nebo
-veřejnou aplikační kontrolu a nemění tento stav.
+veřejnou aplikační kontrolu. Kritický dependency audit v CI PR #42 je další
+release blocker; nemění tento stav.
 
 Historická dokumentační synchronizace PR #33 vycházela z `origin/main`
 `9e9e892defd080411870a5cf1be591b551f262d8` (PR #40, post-merge CI

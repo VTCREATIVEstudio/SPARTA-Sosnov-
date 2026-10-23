@@ -9,6 +9,11 @@
 - Autoritativní GitHub `main` je `f55da7cea2471a72b16a2eca755003c1cd4da0b4`.
   Poslední dostupný CI / verify na tomto SHA je běh `38153911268` z 11. 10. 2026
   (**SUCCESS**). Jde o historický CI důkaz; po tomto běhu nebylo CI znovu spuštěno.
+- CI dokumentačního draft PR #42 (běh `39883481617`, 23. 10. 2026) prošlo
+  formátem, lintem, typecheckem a testy (312 passed, 6 skipped), ale selhalo v
+  dependency auditu: npm hlásí kritickou zranitelnost pro Next.js 16.0.0–16.4.0.
+  Tento aktuální release/security blocker vyžaduje samostatné posouzení a
+  schválené řešení; v T029-A1 se závislosti neměnily.
 - PR #41 sloučilo T031-02 jako read-only exporter snapshotu v2 do `main`.
   T031-02 je **DONE**; exportér není importer ani úplná záloha. Živý export,
   import, upload a deployment se v tomto auditu neprováděly.
