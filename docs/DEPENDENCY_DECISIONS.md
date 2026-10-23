@@ -12,7 +12,7 @@ Tento seznam zachycuje pouze dependencies přidané pro F1 — Project Foundatio
 | `vitest`, `vite`, `@vitejs/plugin-react`, `jsdom` | `^4.1.11`, `^8.2.2`, `^6.1.0`, `^27.4.0` | rychlé unit/component testy s React JSX | Next nemá plnohodnotný unit/component runner | druhý runner — zbytečná duplicita | test tooling update; `tests/` |
 | `@testing-library/react`, `@testing-library/jest-dom` | `^16.3.2`, `^7.0.1` | test přístupného chování komponent | low-level React test API by vedlo k testům interní implementace | snapshot-only testy — nedostatečné pro accessibility | test only; `tests/components` |
 | `@playwright/test` | `^1.62.1` | E2E smoke browser test | unit test neprokáže routing/dev server | druhý E2E runner — zbytečný | browser binary/CI čas; `tests/e2e` |
-| `zod` | `^4.4.3` | jeden schema mechanismus pro environment a budoucí validace | ruční validace je náchylná k rozdílům server/client | více validačních knihoven — zbytečná duplicita | schema API update; `lib/env.ts`, budoucí F2/F5 |
+| `zod` | `^4.6.6` | jeden schema mechanismus pro environment a budoucí validace | ruční validace je náchylná k rozdílům server/client | více validačních knihoven — zbytečná duplicita | schema API update; `lib/env.ts`, budoucí F2/F5 |
 
 Významnou novou dependency lze přidat až s aktualizací této tabulky a konkrétním důvodem.
 
@@ -117,6 +117,25 @@ plný audit i `npm audit --omit=dev` hlásí 0 nálezů. Aktualizace `vite` při
 také opravy jeho dodavatelského řetězce `rolldown` a jeho bindingů, `postcss`,
 `nanoid` a `picomatch`; přesné verze jsou v lockfile. Změna zůstává na draft PR
 a nepředstavuje schválení merge, deployment ani uzavření T029.
+
+### Produkční audit follow-up — Zod GHSA-mrhx-c7xc-m3w5 — 23. 10. 2026
+
+CI dependency audit run `40022697797` na T031-RB-01 headu `2508ba1` nově
+zachytil high advisory pro přímou runtime dependency `zod@4.4.3`.
+[GitHub Advisory Database](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)
+uvádí affected versions `<4.6.6` a patched version `4.6.6`; upstream
+[release 4.6.6](https://github.com/colinhacks/zod/releases/tag/v4.6.6)
+uvádí kontrolu explicitních array/set/map size bounds před parsováním položek.
+Deklarovaný rozsah se posouvá na `^4.6.6`, lockfile řeší `4.6.7` (vydání
+ověřené v upstream releases). Nejde o novou dependency ani major upgrade.
+
+Projektový Zod výpis ukazuje, že intake manifesty již mají horní limity; bez
+limitu zůstávají některé lokální operator-config seznamy a interně generované
+report issues. V `app/` a `lib/` nebyla nalezena `z.array` validace request body.
+Tento update řeší auditovaný rozsah verze, ale nenahrazuje explicitní limity
+pro budoucí veřejné vstupy. Ověření opravy je v samostatném security draft PR;
+`T031-RB-01` a `T029` si zachovávají samostatný stav a produkční deploy není
+součástí změny.
 
 ## T014 — minimální verze Node.js
 
