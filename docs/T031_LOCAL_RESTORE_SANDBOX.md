@@ -35,10 +35,12 @@ nebyly zastaveny ani změněny.
 
 Sandbox má projekt ID `sparta-sosnova-restore` a v `supabase/config.toml`
 samostatné porty API `55421`, DB `55422`, Studio `55423`, Inbucket UI/SMTP/POP3
-`55424`/`55425`/`55426`. Analytics je vypnutá. Supabase CLI v2.118.0 potvrdilo
-tyto endpointy; CLI výstup s klíči není součástí této evidence. Další
-služby sandboxu zůstaly spuštěné; stack nebyl restartován, protože existující
-konfigurace již odděluje porty a obsluhuje ověřenou databázi.
+`55424`/`55425`/`55426`. Analytics, API, Studio, Auth, Storage, Realtime,
+Inbucket a Edge Runtime jsou v konfiguraci vypnuté. CLI `supabase start --help`
+uvádí názvy služeb pro `--exclude`; spuštění s jejich vyloučením ponechalo
+aktivní pouze databázi. `supabase status` potvrdilo DB port `55422`, bez API,
+Studio, Mailpit a linku na vzdálený projekt. Ostatní nakonfigurované porty
+nejsou obsazené sandboxem. CLI výstup s klíči není součástí této evidence.
 
 ## Exportní soubory
 
