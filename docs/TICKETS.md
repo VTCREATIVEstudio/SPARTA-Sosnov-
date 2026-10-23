@@ -75,9 +75,10 @@ read-only během zůstává **BLOCKED**. Detail a checklist:
 Revize PR #47 z 24. 10. 2026 opravuje rozsah Auth/Storage datového dumpu,
 zacházení s credentials a vazbu na dílčí evidence #46. Historické CI
 `40022697797` selhalo na Zod HIGH; oprava již je v `main` přes #49.
-Finální integrace #47 čeká na merge #46; při řešení `docs/TICKETS.md` zachovat
-novější sekce #46 a security closeout T032 z #48. Kompletní CI na výsledném
-headu a explicitní schválení vlastníka jsou nadále nutné.
+PR #46 bylo sloučeno jako `41c90514ff6e8dc832c642eadfe8f122b9ff3c22`;
+teprve poté se #47 aktualizovalo vůči `main`. Registr zachovává celou
+novější dokumentaci #46 i security closeout T032 z #48. Kompletní CI na
+výsledném headu a explicitní schválení vlastníka jsou nadále nutné.
 
 T031-02 je sloučeno přes PR #41 do `main` jako
 `f55da7cea2471a72b16a2eca755003c1cd4da0b4`; CI `38153911268` na přesném SHA
@@ -85,6 +86,16 @@ skončilo **SUCCESS** 11. 10. 2026. Tento historický CI výsledek není nové
 ověření provozu. Implementace je read-only exporter snapshotu v2, nikoli
 importer ani úplná záloha; živý export, upload, import a produkční zápis se
 neprovedly. T031-02 je **DONE**.
+
+**T031 — lokální sandbox / dílčí restore evidence (23. 10. 2026):**
+PR #46 dokumentuje izolovanou lokální databázovou instanci a read-only
+porovnání 70 tabulek: stejné počty řádků a sloupcové podpisy, 68 shodných
+obsahových hashů; rozdíly v interních migračních evidencích.
+**Kompletní správnost obnovy NOT VERIFIED:** chybí kontrola RLS,
+funkcí, triggerů, indexů, constraints, sekvencí, GRANTů a
+sandbox-only behavior testy. Vzdálená záloha/restore i Storage soubory
+zůstávají **BLOCKED / NOT VERIFIED**. Evidence:
+`docs/T031_LOCAL_RESTORE_SANDBOX.md`. T029 **BLOCKED**.
 
 T030 dodává první technický krok kontrolovaného příjmu obsahu před CMS:
 validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíle.

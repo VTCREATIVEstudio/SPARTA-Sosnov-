@@ -16,14 +16,16 @@ výsledek označit za úplnou zálohu projektu.
 ## Evidence při revizi PR #47
 
 - `git fetch origin` ověřil `origin/main` na
-  `45c150cd04585658ceee76cb676ea6e71b0ddb91`: obsahuje merge PR #49
-  `66699eb115d27690ed0ca8fc4450f7b6c49ee7e8` a dokumentační closeout PR #48.
-- PR #46 je **OPEN**, nikoli draft, na headu
-  `b8acd9019d5e9318bf40d3de1277db8e8ca5f487`. Stav CI kontrolovat na tomto
-  přesném SHA; předchozí úspěch jiného headu není aktuální PASS.
+  `41c90514ff6e8dc832c642eadfe8f122b9ff3c22`: merge PR #46, který obsahuje
+  také PR #49 `66699eb115d27690ed0ca8fc4450f7b6c49ee7e8` a closeout PR #48
+  `45c150cd04585658ceee76cb676ea6e71b0ddb91`.
+- PR #46 je **MERGED** jako `41c90514ff6e8dc832c642eadfe8f122b9ff3c22`.
+  Jeho finální head `b8acd9019d5e9318bf40d3de1277db8e8ca5f487` prošel
+  [CI 40031366336](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/40031366336).
 - PR #47 zůstává **DRAFT** na větvi `codex/t031-rb-01-remote-backup`.
-  Dokud není #46 sloučený, připravují se pouze opravy; finální aktualizace
-  větve vůči `main` a integrační kontrola čekají. PR #46 ani #48 se nemění.
+  Aktualizace vůči `main` proběhla až po ověření merge #46; konflikt registru
+  ticketů byl vyřešen zachováním kompletního novějšího obsahu #46 i #48.
+  PR #46 ani #48 se touto revizí nemění.
 - PR #46 popisuje lokální obnovu `sparta-sosnova` →
   `sparta-sosnova-restore`. Jeho dokument uvádí 70 tabulek se shodnými počty
   řádků a sloupcovými podpisy, obsahové hashe shodné v 68 tabulkách.
@@ -59,13 +61,13 @@ Následný secret scan, build, DB a E2E kroky byly **SKIPPED**, nikoli PASS.
 PR #49 již opravilo závislost v `main` (`^4.6.6`, lockfile `4.6.7`).
 V #47 se nepřidává druhá dependency oprava ani se neoslabuje audit.
 
-Po sloučení #46 znovu načíst `origin/main`, ověřit jeho merge SHA a změny
-#48/#49, pak provést merge aktuálního `origin/main` do existující větve #47
-bez přepisování historie. Konflikt `docs/TICKETS.md` řešit zachováním celé
-novější dokumentace T032 z #48 a dílčí restore evidence z #46 a doplněním
-sekce T031-RB-01; nepřebírat celý soubor z jediné strany konfliktu.
-Spustit kompletní `CI / verify` na výsledném přesném headu a znovu ověřit
-stav #46–#49. PASS není oprávnění k merge; #47 zůstává DRAFT do kontroly
+Podmínka pořadí byla splněna: #46 bylo nejprve sloučeno a ověřeno, potom
+se aktuální `origin/main` začlenilo do existující větve #47 bez přepisování
+historie. `docs/TICKETS.md` zachovává celou novější dokumentaci T032 z #48
+i dílčí restore evidence z #46 a přidává sekci T031-RB-01.
+Kompletní `CI / verify` je nutné vyhodnotit na výsledném přesném headu;
+stav #46–#49 znovu ověřit před review. PASS není oprávnění k merge;
+#47 zůstává DRAFT do kontroly
 vlastníkem. Žádný merge PR, deployment ani vzdálený export se zde nepovoluje.
 
 ## Historická chyba CLI 403
@@ -349,4 +351,5 @@ Management API; Auth, Storage a izolovaný remote restore nemají dokončený
 ověřený postup. Lokální CLI export prošel, ale žádný vzdálený dotaz ani export
 v této etapě neproběhl. Revize #47 provedla jen lokální dry-run s fiktivním
 `127.0.0.1:1` a bez hesla; nevytvořila nový DB export ani neprovedla restore.
-Finální integrace čeká na merge #46. T029 zůstává **BLOCKED**.
+Aktualizace větve po merge #46 nenahrazuje schválení vlastníkem ani důkaz
+obnovitelnosti vzdálené zálohy. T029 zůstává **BLOCKED**.
