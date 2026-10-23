@@ -2,14 +2,19 @@
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
 **Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE; T032 Security Dependencies DONE
-**Poslední aktualizace:** 23. 10. 2026 (uzavření PR #45 a ověření post-merge CI na `main`; bez produkčních zápisů)
+**Poslední aktualizace:** 23. 10. 2026 (post-merge CI PR #49 na `main`; bez produkčních zápisů)
 
 ## Aktuální provozní snapshot — 23. 10. 2026
 
-- **Aktuální GitHub `main`:** `bf3695e3548b91521ddc0b1c08d46ed4dc8dedb8` (squash merge PR #45).
-  Push post-merge CI `39976556027` na tomto přesném SHA skončilo **SUCCESS**.
-  Bezpečnostní opravy vývojových závislostí jsou v `main`, T032 je **DONE**.
-  Toto není schválení produkčního vydání; T029 zůstává **BLOCKED**.
+- **Aktuální GitHub `main`:** `66699eb115d27690ed0ca8fc4450f7b6c49ee7e8` (squash merge PR #49).
+  Push post-merge CI `40026528989` na tomto přesném SHA skončilo **SUCCESS**.
+  PR #49 aktualizovalo produkční závislost Zod z `4.4.3` na `4.6.7`
+  kvůli high advisory `GHSA-mrhx-c7xc-m3w5`; explicitní limity
+  nedůvěryhodných kolekcí zůstávají samostatným validačním požadavkem.
+  Dřívější PR #45 (squash `bf3695e3548b91521ddc0b1c08d46ed4dc8dedb8`)
+  opravilo vývojové závislosti; jeho post-merge CI `39976556027` bylo **SUCCESS**.
+  T032 je **DONE**. Toto není schválení produkčního vydání;
+  T029 zůstává **BLOCKED**.
 - **Historická diagnostika před PR #45:** následující starší CI a provozní
   snapshoty zachycují tehdejší stav; nelze je považovat za aktuální HEAD.
 
