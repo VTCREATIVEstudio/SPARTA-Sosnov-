@@ -127,7 +127,7 @@ obnově. Oficiální KB uvádí `pg_dump`/`psql` celého `auth` schématu jako j
 možnost migrace, zároveň výslovně nemá univerzální skript. Před použitím musí
 být na lokálním testovacím Supabase stacku zdokumentováno, které tabulky lze
 exportovat a obnovit bez konfliktu s platformou, a musí být ověřen výsledný Auth
-stav. JWT signing secret, API keys a session tokens nejsou běžná data zálohy a
+stav. V této etapě byl lokálně ověřen pouze schema-only příkaz; export Auth dat a jejich restore ověřeny nebyly (viz „Lokální ověření této etapy“). JWT signing secret, API keys a session tokens nejsou běžná data zálohy a
 nesmí se bez samostatného schváleného secrets postupu kopírovat do runbooku,
 manifestu ani sandboxu. Změna nebo nepřenesení JWT secretu má dopad na platnost
 existujících tokenů; v této etapě se secrets nijak neexportují. [Export users](https://supabase.com/docs/guides/auth/managing-user-data) · [Migrate Auth users](https://supabase.com/kb/troubleshooting/migrating-auth-users-between-projects)
@@ -161,7 +161,7 @@ Zacházení se systémovými oblastmi:
 | Projektová schémata/tabulky, funkce, policy a granty | `schema.sql` + `data.sql`; obsah a povolení ověřit proti inventory. |
 | Cluster role | `roles.sql`; hesla vlastních LOGIN rolí nejsou obnovena automaticky a musí se po obnově řešit samostatně. |
 | `supabase_migrations` | Pokud se má zachovat CLI historie, exportovat schema i data zvlášť podle oficiálního postupu; porovnat s verzovanými migracemi. |
-| `auth` | Výchozí dump ho vylučuje. Supabase dokumentuje export `auth.users` přes SQL Editor do CSV; ten je jen přehled uživatelů a není úplnou obnovitelnou zálohou. Supabase KB uvádí jako kandidátní migraci celé `auth` schéma včetně uživatelů a hashů hesel přes `.backup` nebo `pg_dump`/`psql`, ale neposkytuje univerzální skript. Tento kandidátní postup nebyl lokálně ověřen a spravované schéma se nesmí obnovovat naslepo. Úplný Auth export a obnova v kompatibilním izolovaném Supabase sandboxu jsou předpokladem; bez nich je záloha neúplná. |
+| `auth` | Výchozí dump ho vylučuje. Supabase dokumentuje export `auth.users` přes SQL Editor do CSV; ten je jen přehled uživatelů a není úplnou obnovitelnou zálohou. Supabase KB uvádí jako kandidátní migraci celé `auth` schéma včetně uživatelů a hashů hesel přes `.backup` nebo `pg_dump`/`psql`, ale neposkytuje univerzální skript. Lokálně byl ověřen pouze schema-only dump; export dat a obnova zůstávají neověřené a spravované schéma se nesmí obnovovat naslepo. Úplný Auth export a obnova v kompatibilním izolovaném Supabase sandboxu jsou předpokladem; bez nich je záloha neúplná. |
 | `storage` SQL metadata | Výchozí dump ho vylučuje. `storage.buckets` a `storage.objects` jsou metadata spravované služby a mají se číst jako read-only; neobnovovat jejich interní migrační tabulky jako platform schema. Zaznamenat bucket config a object inventory odděleně. |
 | Extension/platform/system schemas | Výchozí dump je vylučuje. Inventarizovat instalované extensions/verze, vlastní nastavení, publikace a platformové konfigurace; obnovovat je do kompatibilního sandboxu podle oficiálních postupů, ne kopírováním interních systémových tabulek. |
 | Storage soubory | DB dump je neobsahuje. Samostatně stáhnout každý objekt přes ověřenou read-only cestu. |
@@ -254,7 +254,13 @@ byl:
 | `schema.sql` | 110408 | `454AFC20BAA8B2871823B3F2FE5F9DF9328362E624E53743BCA66FE3B123C57F` |
 | `data.sql` | 41567 | `9A42BA95DF7EC14F81CFB04B86A08D96ABD1C854BE8CC3B9BCCC40E40F6A0BE5` |
 
-Úspěch dokládá jen lokální CLI export. Tato etapa neprovedla restore; dřívější
+Úspěch dokládá jen lokální CLI export. Navíc proběhl read-only schema-only test Auth na existujícím izolovaném DB kontejneru `supabase_db_sparta-sosnova-restore`:
+
+```powershell
+docker exec supabase_db_sparta-sosnova-restore pg_dump --schema-only --no-owner --no-acl --schema=auth --username=supabase_admin postgres
+```
+
+Příkaz skončil s exit code 0; zachycené schéma obsahovalo definice `auth.users` a `auth.sessions`. Výstup byl zpracován pouze v paměti a nebyl uložen do repozitáře ani logu. Tento test neexportoval Auth řádky, neověřil citlivé uživatelské údaje ani restore Auth. Tato etapa neprovedla restore; dřívější
 PR #46 uvádí lokální DB compare, ale samotné exportní soubory/manifest zde
 nebyly dostupné k nezávislé kontrole. Vzdálený původ, kompletní Auth export,
 Storage export a vzdálený restore zůstávají **NOT VERIFIED**.
