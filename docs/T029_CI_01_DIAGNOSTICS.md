@@ -63,17 +63,20 @@ obecné E2E 48/48, T024 10/10, missing-environment E2E a T025–T028 PASS.
 Prohledání úplného logu tohoto běhu nenašlo `Hydration failed`,
 `Hydration mismatch` ani `EADDRINUSE`.
 
-Finální CI na přesném PR headu `110499ceac7568fc2d574444d74b15cffd96da7c`
-proběhlo v runu `39894220768` a skončilo **SUCCESS**. Potvrdilo obecné E2E
-48/48, T024 10/10, missing-environment E2E a T025–T028 PASS. Úplný log tohoto
-finálního běhu rovněž neobsahuje `Hydration failed`, `Hydration mismatch` ani
-`EADDRINUSE`.
+CI run `39903559133` na přesném PR headu
+`3ab5025749e44dbcc5d88b94aecee988feb50d00` skončil **SUCCESS**. Potvrdil obecné
+E2E 48/48, T024 10/10, missing-environment E2E a T025–T028 PASS. Úplný log
+tohoto běhu neobsahuje `Hydration failed`, `Hydration mismatch` ani
+`EADDRINUSE`. Jde o ověření headu před aktuálním review reworkem; nová CI pro
+review opravy je uvedena u PR #44.
 
 ## Výsledek a omezení
 
 - Portová kolize: první pokus fail, opakovaný pokus PASS; PID a důvod zůstávají
   nedoložené.
 - Hydration mismatch: reprodukovatelný testový race, cíleně opraven v E2E testu;
-  na finálním PR headu se v lokálním Playwright výstupu ani CI logu neopakoval.
+  na ověřeném headu `3ab5025` se v lokálním Playwright výstupu ani CI logu
+  neopakoval. Review oprava zachovává zděděnou hodnotu `overflow-wrap` na
+  odpojené testovací kartě a znovu ověřuje skutečné zalomení dlouhého jména.
 - Žádný produkční zásah, DB změna, migrace, Storage operace ani deployment.
 - Nové CI neprokazuje, že se portová kolize už nikdy nemůže objevit.

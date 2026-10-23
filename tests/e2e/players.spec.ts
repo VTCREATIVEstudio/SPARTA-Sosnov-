@@ -90,6 +90,7 @@ test("player list allows long uninterrupted names to wrap on mobile", async ({ p
       if (!heading) throw new Error("Player card has no name heading");
 
       heading.textContent = "M".repeat(160);
+      probe.style.overflowWrap = getComputedStyle(card).overflowWrap;
       probe.style.position = "fixed";
       probe.style.left = "-10000px";
       probe.style.top = "0";
