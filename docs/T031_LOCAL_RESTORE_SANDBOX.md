@@ -1,6 +1,7 @@
 # T031 — lokální restore sandbox
 
 **Dílčí read-only kontrola:** 23. 10. 2026; katalogy a RLS 24. 10. 2026
+**Aktualizace T031-RR-01:** 24. 10. 2026
 **Stav:** **PARTIAL LOCAL VERIFICATION** — izolace instancí a vybrané
 tabulkové vlastnosti byly ověřeny. **Kompletní správnost obnovy NOT VERIFIED**;
 vzdálená záloha a její restore **BLOCKED / NOT VERIFIED**.  
@@ -141,3 +142,133 @@ schválené pokračování na kopii sandboxu.
 
 Nebyl spuštěn `db reset`, `db push`, nový import ani nové restore. Nebyla
 zastavena ani změněna původní lokální instance.
+
+## T031-RR-01 — příčiny rozdílů a plán třetí obnovy (24. 10. 2026)
+
+### Ověřená příčina a hranice důkazů
+
+- Obě aktuální DB odpovídají PostgreSQL `17.6` (`server_version_num=170006`).
+  Zdroj běží v image `supabase/postgres:17.6.1.166`, restore v
+  `17.6.1.171`. Nainstalované Supabase CLI je `2.118.0`; `pg_dump 17.6` je
+  dostupný uvnitř obou DB kontejnerů, na hostiteli příkaz `pg_dump` dostupný
+  není. Rozdílný patch image je relevantní platformní proměnná, sám ale
+  nevysvětluje chybějící projektové policies ani rozdílná ACL.
+- Historický manifest popisuje tři soubory (`roles.sql`, `schema.sql`,
+  `data.sql`), aplikaci `schema.sql` a `data.sql` do prázdného DB sandboxu
+  v jedné transakci a vynechání `roles.sql` jako nekompatibilního. Samotný
+  manifest ani tyto SQL soubory nebyly v dokumentované cestě ani v checkoutu
+  dostupné k opětovnému ověření; jejich původní obsah, přesné CLI příkazy,
+  pořadí výstupu a psql volby proto zůstávají **UNKNOWN**. Hash v historické
+  dokumentaci ověřuje tehdejší zaznamenaný soubor, nikoli nynější dostupnost
+  nebo jeho původ.
+- Doložený příkaz `supabase db dump` v runbooku používá výchozí schema dump.
+  Ověřená omezení tohoto postupu uvádějí, že výchozí schema dump nezahrnuje
+  managed `auth` a `storage`; samostatná tabulka runbooku dále vyžaduje
+  samostatný postup pro `supabase_migrations`, Auth data a Storage metadata.
+  To vysvětluje, proč prostá aplikace těchto souborů nezaručuje přenos pěti
+  `storage.objects` policies, triggeru `auth.users.on_auth_user_created` ani
+  schema/tabulek `supabase_migrations`. Restore navíc běžel s
+  `auth.enabled=false` a `storage.enabled=false` a bez těchto služeb; jejich
+  databázové objekty proto nebyly znovu vytvořeny službovým bootstrapem.
+- Aktuální výchozí ACL pro nové public tabulky a sekvence jsou v obou DB
+  shodné a přidělují `anon` široká práva. Ve zdroji jsou konkrétní existující
+  objekty následně omezené individuálními ACL; v restore tato omezení
+  v efektivních právech chybí. Stejný mechanismus `PUBLIC EXECUTE` je nutné
+  kontrolovat u funkcí. Protože původní dumpy ani příkaz obnovy nejsou k
+  dispozici, nelze odlišit, zda chybějící `REVOKE` nebylo v exportu, nebo
+  nebylo zachováno/aplikováno při restore. Jistý výsledek je nebezpečný
+  efektivní stav restore: `anon` má `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`
+  na všech 31 public tabulkách a `ALL` na `public.audit_log_id_seq`; dále má
+  `EXECUTE` na `public.set_match_name_snapshots()`. Restore uděluje
+  `authenticated` také `EXECUTE` na tuto funkci a `public.get_public_matches()`.
+- Pět chybějících Storage policies je `storage_public_variants_read`,
+  `storage_media_admin_read`, `storage_media_admin_insert`,
+  `storage_media_admin_update` a `storage_media_admin_delete`. Existují na
+  zdroji, v restore katalogu chybí. Storage endpoint nebyl zapnutý, proto
+  jejich HTTP/API chování není ověřené.
+- `supabase_migrations.schema_migrations` a `seed_files` chybí v restore;
+  jejich dva indexy a dva constraints vysvětlují rozdíl katalogových počtů.
+  Obsahové a řádkové shody z PR #46/#50 tím nejsou zpochybněny, ale nestačí
+  k prokázání úplnosti.
+
+**Klasifikace:** vynechaná managed/system schémata jsou doloženým nedostatkem
+exportního rozsahu; vypnuté Auth/Storage služby jsou doloženým nedostatkem
+konfigurace cíle pro obnovu těchto objektů. Nadbytečné ACL jsou potvrzenou
+vadou výsledku, ale přesná fáze jejich vzniku (`dump` versus `restore`) zůstává
+bez původních souborů **UNKNOWN**. Ani CLI verzi původního exportu nelze
+nezávisle ověřit. Příčinu proto nelze uzavřít jako jedinou chybu exportu nebo
+jedinou chybu restore.
+
+### Návrh bezpečné opravy — třetí sandbox, pouze po schválení
+
+1. Předem předložit vlastníkovi tento plán, přesnou cílovou složku, nové
+   project ID, porty, Docker volumes/síť a seznam zamýšlených zápisů. Počkat
+   na výslovné schválení vytvoření třetího sandboxu a obnovy.
+2. Zachovat oba existující projekty beze změny. Nový sandbox musí mít novou
+   identitu, oddělené porty/volumes/síť a nesmí používat `--project-id`
+   existující instance, production env/credentials ani link na vzdálený projekt.
+   Před startem pouze ověřit kolize portů a identity Docker prostředků.
+3. Získat přesný původní export, manifest a příkazy. Pokud nejsou dostupné,
+   neoznačovat pokus za reprodukci původní obnovy; nejdříve samostatně schválit
+   read-only export výhradně z lokálního zdroje a pořídit kontrolní inventář
+   před/po exportu.
+4. Pinovat a zaznamenat stejnou Supabase CLI/PG klientskou verzi, image tags,
+   konfiguraci služeb a příkazy. Oddělit projektová schémata, roles, Auth,
+   Storage SQL metadata, `supabase_migrations` a soubory Storage do výslovných
+   kategorií. Managed schémata neobnovovat slepým SQL kopírováním: nejprve
+   určit podporovaný postup a kompatibilitu platformního cíle.
+5. Před aplikací schema SQL vytvořit kontrolu ACL: vygenerovat efektivní
+   `GRANT`/`REVOKE` kontrakt zdroje (včetně `PUBLIC`, tabulek, sekvencí,
+   funkcí a default privileges) a ověřit, že dump skutečně obsahuje odpovídající
+   revoke/regrant. Restore musí přestat, pokud ACL výstup není úplný nebo
+   přináší `anon`/`PUBLIC` práva mimo zdrojový allowlist. Nepoužít široké
+   dodatečné GRANTy jako opravu.
+6. Obnovu provést jen v novém sandboxu s `ON_ERROR_STOP` a transakčním
+   rollbackem tam, kde jej zvolený dump formát dovolí. Zapnout Auth/Storage
+   pouze v izolované lokální konfiguraci, pokud acceptance vyžaduje test jejich
+   triggerů/policies; bez veřejného bindu, produkčních klíčů a vzdálených URL.
+   Fyzické Storage soubory řešit odděleným schváleným download/restore tokem
+   přes Storage API, ne zápisem do `storage.objects`.
+7. Provést acceptance srovnání níže. Jakýkoli nevysvětlený rozdíl, ACL navíc,
+   chybějící služba, neznámý původ vstupu nebo zbytkový fixture znamená
+   `BLOCKED`; zastavit a zachovat sandbox pro diagnostiku, nemazat jej.
+
+### Acceptance testy pro schválený třetí sandbox
+
+- **Identita a verze:** odlišné system identifier, project ID, kontejnery,
+  volumes a síť; stejné deklarované CLI/PG major a podporované image tags;
+  zdroj a druhý restore zůstávají dostupné.
+- **Struktura:** porovnat schemas, relace, sloupce, typy, defaults, constraints,
+  views, extensions a vlastníky; `supabase_migrations.schema_migrations` i
+  `seed_files` musí odpovídat schválenému baseline/migračnímu postupu.
+- **RLS a Storage:** přesná množina policies (název, tabulka, příkaz, role,
+  `USING`, `WITH CHECK`) a RLS flags; přítomnost výše uvedených pěti Storage
+  policies. Ověřit Storage API pouze proti lokálnímu sandboxu a fixtures.
+- **GRANTy:** porovnat ACL i efektivní `has_*_privilege` pro
+  `anon`/`authenticated`/`service_role`/`PUBLIC` na public tables, columns,
+  sequences a routines; samostatně `TRUNCATE`, sekvenční `USAGE/SELECT/UPDATE`,
+  routine `EXECUTE` a default ACL. Nulový nevysvětlený nadbytek je podmínka PASS.
+- **Funkce a triggery:** porovnat definice/hash, ownera, security mode,
+  `search_path` a execute ACL všech aplikačních routines; porovnat úplné trigger
+  definice včetně `auth.users.on_auth_user_created`.
+- **Indexy a migrace:** porovnat definice a validitu všech indexů, constraints,
+  migration versions/checksums a seed evidence; každý rozdíl musí mít předem
+  schválené vysvětlení.
+- **Bezpečnostní chování:** bezprodukční fixture v transakci; jako `anon`
+  ověřit pouze schválené veřejné SELECT, odmítnuté INSERT/UPDATE/DELETE a
+  chybějící `TRUNCATE` privilege; ověřit hranice `authenticated` přes RLS.
+  Transakci rollbacknout a následně potvrdit nulový fixture. Test Storage
+  upload/delete jen lokálně po zapnutí služby a s unikátním testovacím bucketem;
+  následné cleanup musí být výslovně v plánu, kontrolováno a ověřeno.
+- **Data a objekty:** přesné počty/hashes tabulek podle schválené allowlist,
+  Auth user inventory pouze pokud je její obnova schválená, bucket/object
+  metadata a per-object SHA-256 souborů. Tajných Auth údajů se report nesmí
+  dotknout.
+
+### Stop point a stav
+
+Třetí sandbox nebyl vytvořen a žádný restore ani databázový zápis nebyl
+proveden. K jeho vytvoření a zápisové obnově je nutné samostatné výslovné
+schválení vlastníka nad výše uvedeným plánem. T031-RR-01 zůstává
+**BLOCKED — plán připraven, acceptance zatím nespouštěno**; T029 zůstává
+**BLOCKED**.

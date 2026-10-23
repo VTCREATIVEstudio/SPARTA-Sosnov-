@@ -53,7 +53,17 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T031-02 | F4 / obsah | Read-only exporter v2 | DONE |
 | T031-RB-01 | T031 / záloha | Příprava vzdálené zálohy Supabase Free | BLOCKED |
 | T031-RV-01 | T031 / obnova | Ověření integrity lokální obnovy a P2 z PR #46 | BLOCKED |
+| T031-RR-01 | T031 / obnova | Příčina rozdílů a plán třetího restore sandboxu | BLOCKED |
 | T032 | Security | Oprava vývojových závislostí a bezpečnostní audit | DONE |
+
+T031-RR-01 navazuje na PR #50 (`94b0359efa71cee0a4bd68d5969a4fffbf64b448`).
+Read-only kontrola potvrdila neúplný rozsah managed/system schema exportu,
+vypnuté Auth/Storage služby v restore cíli a nebezpečné efektivní ACL. Bez
+původních SQL dumpů nelze určit, zda jednotlivé chybějící revokace vznikly při
+exportu nebo aplikaci restore; verze CLI původního běhu také není nezávisle
+doložena. Připravený plán a acceptance checklist jsou v
+`docs/T031_LOCAL_RESTORE_SANDBOX.md`. Třetí sandbox ani restore nebyly spuštěny;
+čeká se na výslovné schválení vlastníka. T029 zůstává **BLOCKED**.
 
 **T032 — Security Dependencies Remediation: DONE (23. 10. 2026).**
 Cíl: odstranit identifikované bezpečnostní nálezy ve vývojovém dependency tree

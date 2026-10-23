@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE; T031-RV-01 BLOCKED; T032 Security Dependencies DONE
-**Poslední aktualizace:** 24. 10. 2026 (T031-RV-01 read-only katalogové porovnání a sandbox-only RLS probe; bez produkčních zápisů)
+**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE; T031-RV-01 BLOCKED; T031-RR-01 BLOCKED; T032 Security Dependencies DONE
+**Poslední aktualizace:** 24. 10. 2026 (T031-RR-01 příčiny a plán třetí obnovy; bez vytvoření sandboxu nebo DB zápisu)
 
 ## Aktuální provozní snapshot — 24. 10. 2026
 
@@ -84,6 +84,12 @@
   testovací sequence vrácena na původní hodnotu. Tyto rozdíly znamenají
   **BLOCKED / NOT VERIFIED** pro úplnou lokální obnovu. Detail:
   `docs/T031_LOCAL_RESTORE_SANDBOX.md`.
+- **T031-RR-01 — BLOCKED:** read-only diagnostika potvrdila, že standardní
+  dump scope neobsahuje managed `auth`/`storage` a migrace vyžadují zvláštní
+  postup; restore cíl měl Auth/Storage vypnuté. Původní dumpy nejsou dostupné,
+  proto přesnou fázi vzniku nadbytečných ACL (export nebo restore) nelze
+  určit. Připravený třetí sandbox plán a acceptance checklist čekají na
+  výslovné schválení; žádný nový sandbox ani restore nebyl spuštěn.
 - Úplná vzdálená záloha a kompletní restore test (včetně Auth/Storage souborů)
   nejsou doloženy. Exportér T031-02 sám není náhradou plné zálohy.
 - Supabase Security Advisor hlásí veřejně volatelnou `SECURITY DEFINER` RPC
