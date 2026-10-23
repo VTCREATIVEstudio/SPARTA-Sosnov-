@@ -51,6 +51,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T030 | F4 / obsah | Offline validace a plán kontrolovaného importu včetně REWORK | DONE |
 | T031-01 | F4 / obsah | Offline exportní kontrakty | DONE |
 | T031-02 | F4 / obsah | Read-only exporter v2 | DONE |
+| T031-RB-01 | T031 / záloha | Příprava vzdálené zálohy Supabase Free | BLOCKED |
 | T032 | Security | Oprava vývojových závislostí a bezpečnostní audit | DONE |
 
 **T032 — Security Dependencies Remediation: DONE (23. 10. 2026).**
@@ -65,6 +66,19 @@ Finální PR CI `39973729179` a post-merge CI `39976556027` jsou **SUCCESS**
 na příslušných přesných SHA. Podrobnosti:
 `docs/DEPENDENCY_SECURITY_AUDIT_2026-10-23.md`.
 **T029 zůstává BLOCKED**; security closeout neopravňuje produkční nasazení.
+
+T031-RB-01 připravuje runbook pro ruční logický export bez placených funkcí.
+Lokální testovací DB export CLI 2.118.0 prošel; vzdálený export, úplný Auth a
+Storage backup i restore nejsou ověřeny. Rozhodnutí před prvním vzdáleným
+read-only během zůstává **BLOCKED**. Detail a checklist:
+`docs/T031_REMOTE_BACKUP_RUNBOOK.md`. T029 zůstává **BLOCKED**.
+Revize PR #47 z 24. 10. 2026 opravuje rozsah Auth/Storage datového dumpu,
+zacházení s credentials a vazbu na dílčí evidence #46. Historické CI
+`40022697797` selhalo na Zod HIGH; oprava již je v `main` přes #49.
+PR #46 bylo sloučeno jako `41c90514ff6e8dc832c642eadfe8f122b9ff3c22`;
+teprve poté se #47 aktualizovalo vůči `main`. Registr zachovává celou
+novější dokumentaci #46 i security closeout T032 z #48. Kompletní CI na
+výsledném headu a explicitní schválení vlastníka jsou nadále nutné.
 
 T031-02 je sloučeno přes PR #41 do `main` jako
 `f55da7cea2471a72b16a2eca755003c1cd4da0b4`; CI `38153911268` na přesném SHA
