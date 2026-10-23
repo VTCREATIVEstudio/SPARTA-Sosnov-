@@ -82,6 +82,14 @@ Historická poznámka k 11. 10. 2026: T031-02 bylo v té době **NOT STARTED**.
 Tento stav je překonaný sloučením PR #41 popsaným výše. F5 Admin/CMS zůstává
 odloženo; T031-02 neimportovalo produkční obsah a T029 zůstává **BLOCKED**.
 
+Lokální databázová restore rehearsal byla ověřena 23. 10. 2026 z lokálního
+exportu `sparta-sosnova` do odděleného `sparta-sosnova-restore`. Shoduje se
+schéma a řádkové počty 70 tabulek; obsahové hashe se shodují v 68 tabulkách,
+rozdíly jsou pouze v interních migračních evidencích. Jde o dílčí lokální
+recovery důkaz, ne úplnou vzdálenou zálohu ani dokončení T031-08. Exportní
+SHA-256, oddělení Docker/DB a limity jsou v
+`docs/T031_LOCAL_RESTORE_SANDBOX.md`. T029 zůstává **BLOCKED**.
+
 T026 bylo přes PR #29 squash-mergeováno jako
 `e42f3ea9167a2e486b670c1cead2a399eb09fdae`; post-merge CI `37964481541`
 skončilo **SUCCESS** na tomto přesném merge SHA. T026 je **DONE**.

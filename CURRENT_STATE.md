@@ -2,12 +2,21 @@
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
 **Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE
-**Poslední aktualizace:** 23. 10. 2026 (ověření post-merge CI PR #43; bez produkčních zápisů)
+**Poslední aktualizace:** 23. 10. 2026 (PR #45 a lokální restore sandbox; bez vzdálených zápisů)
 
 ## Aktuální provozní snapshot — 23. 10. 2026
 
-- GitHub `main` nyní ukazuje na `c8c6661e50415c5bc43115d8d73f58c6de958429`
-  (merge dokumentačního PR #42). CI run `39890007172`, attempt 1, selhal v
+Cloudové údaje v tomto snapshotu pocházejí z dřívější read-only evidence a
+nebyly v rámci této lokální kontroly znovu načteny.
+
+- PR #45 bylo squash-mergeováno do `main` jako
+  `bf3695e3548b91521ddc0b1c08d46ed4dc8dedb8`. Post-merge CI / verify run
+  `39976556027` skončilo **SUCCESS** na tomto přesném merge SHA. Toto je CI
+  ověření; nejde o produkční deployment ani uzavření T029.
+
+- Před PR #45 ukazoval GitHub `main` na
+  `c8c6661e50415c5bc43115d8d73f58c6de958429` (merge dokumentačního PR #42).
+  Historický CI run `39890007172`, attempt 1, selhal v
   kroku T024 na `EADDRINUSE 127.0.0.1:54330` po předchozích obecných E2E
   `48/48 PASS`. Attempt 2 na stejném SHA skončil **SUCCESS**, včetně T024
   `10/10` a navazujících T025–T028. Portová kolize se tedy při opakování
@@ -55,9 +64,17 @@
 - V připojeném Vercel účtu není projekt SPARTA; nalezený `de-asistent` s webem
   nesouvisí. To nevylučuje hosting u jiného poskytovatele. Hosting, preview,
   produkční env, doména, DNS a TLS zůstávají **UNKNOWN/BLOCKED**.
-- Aktuální záloha a úspěšný restore test nejsou doloženy. Exportér T031-02
-  neobsahuje úplné systémové tabulky, Auth ani Storage objekty, a proto není
-  náhradou plné zálohy.
+- Dne 23. 10. 2026 proběhla lokální databázová restore rehearsal:
+  `sparta-sosnova` → izolovaný `sparta-sosnova-restore`. Nezávislá read-only
+  kontrola potvrdila PostgreSQL 17.6, 70 tabulek, 31 veřejných tabulek,
+  shodný sloupcový podpis, stejné počty řádků a shodné obsahové hashe 68 tabulek
+  mimo dvě interní migrační evidence. Odlišné PostgreSQL system identifiers,
+  Docker sítě a volumes potvrzují oddělené instance. Podrobnosti a SHA-256
+  exportních souborů: `docs/T031_LOCAL_RESTORE_SANDBOX.md`.
+- Tento export pochází podle lokálního manifestu z lokální databáze; není to
+  záloha vzdáleného Supabase projektu. Exportér T031-02 sám není úplnou
+  zálohou. Storage object files nejsou v SQL dumpu zahrnuté a jejich obnova
+  ověřena nebyla. Dál proto chybí úplná vzdálená záloha a její restore rehearsal.
 - Supabase Security Advisor hlásí veřejně volatelnou `SECURITY DEFINER` RPC
   `get_public_matches` a vypnutou ochranu proti uniklým heslům. První nález
   vyžaduje finální review veřejného RPC kontraktu; druhý musí být vyřešen před
@@ -65,16 +82,15 @@
 - T029 zůstává **BLOCKED** kvůli schválenému obsahu a médiím, dávce v4, hostingu,
   záloze a ověřené obnově, preview, finální bezpečnostní a release QA.
   Tento snapshot není release approval.
-- Samostatný draft `codex/security-dependencies-audit` vychází z aktuálního
-  `main` `09cff92f6ba8ad8fb16de5d5fc562f2a4433af05`. Na něm byl audit všech
-  závislostí 5 balíčků / 3 HIGH / 2 MODERATE; po patch/minor aktualizacích
-  vývojových nástrojů `npm audit` i produkční audit hlásí 0 nálezů. Čistá
-  instalace, formát v CRLF režimu, lint, typy, 312 unit testů, oba buildy,
-  secret scan, Supabase db lint/advisors/pgTAP 207/207 a všech 73 browserových
-  E2E scénářů prošly. GitHub CI run `39972540496` na head
-  `c0b7a2b9045a02ab690c637c7d81c744f118d129` skončil **SUCCESS**; změny jsou
-  připraveny v draft PR. T029 nadále **BLOCKED**; bezpečnostní audit
-  nenahrazuje žádnou původní release podmínku.
+- PR #45 (`codex/security-dependencies-audit`) aktualizovalo kompatibilní
+  vývojové závislosti po auditu 5 balíčků / 3 HIGH / 2 MODERATE. PR CI run
+  `39973729179` na finálním PR HEAD
+  `854621ad8d52b944367c723abf8d5f8eb934be14` skončil **SUCCESS**; PR bylo
+  následně squash-mergeováno do `main` a jeho post-merge CI `39976556027` na
+  přesném merge SHA skončilo **SUCCESS**. Podrobná evidence: PR #45 a
+  `docs/DEPENDENCY_SECURITY_AUDIT_2026-10-23.md`. T029 zůstává **BLOCKED**.
+- Čtyři necommitnuté QA změny zůstaly v odděleném worktree
+  `t029-local-qa`; při tomto ověření nebyly upraveny.
 
 ## 1. Aktuální fáze
 
