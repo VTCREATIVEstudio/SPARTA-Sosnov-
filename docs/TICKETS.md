@@ -53,7 +53,22 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T031-02 | F4 / obsah | Read-only exporter v2 | DONE |
 | T031-RB-01 | T031 / záloha | Příprava vzdálené zálohy Supabase Free | BLOCKED |
 | T031-RV-01 | T031 / obnova | Ověření integrity lokální obnovy a P2 z PR #46 | BLOCKED |
+| T031-RR-01 | T031 / obnova | Příčina rozdílů a plán třetího restore sandboxu | BLOCKED |
 | T032 | Security | Oprava vývojových závislostí a bezpečnostní audit | DONE |
+
+T031-RR-01 navazuje na PR #50 (`94b0359efa71cee0a4bd68d5969a4fffbf64b448`).
+PR #51 review doplnilo povinný default-privileges preflight podle aktuálního
+Supabase CLI `db dump` guidance: ověřit creator role i zdrojové ACL a v novém
+cíli před schema restore omezit default tabulkové/sekvenční/funkční granty.
+Approval handoff nyní obsahuje konkrétní ID, porty, network/volumes, souborové
+cesty, uzavřený seznam povolených zápisů a stop conditions. Přesná fáze vzniku
+nadbytečných ACL zůstává bez původních SQL souborů neznámá. Vlastník schválil
+pokus pro PR #51 HEAD `74eb08e795bb420ce19a1e3b989036c69891a161`, ale
+preflight E: neprošel: šifrování nelze ověřit bez administrátorských práv,
+rodičovské ACL dává `Authenticated Users` právo `Modify` a synchronizaci
+nelze potvrdit jako vypnutou. Zastaveno před exportem i vytvořením sandboxu;
+žádný DB příkaz na `54322`/`55422` ani zápis nebyl proveden. T031-RR-01 i
+T029 zůstávají **BLOCKED** do opravy a opakovaného ověření storage gate.
 
 **T032 — Security Dependencies Remediation: DONE (23. 10. 2026).**
 Cíl: odstranit identifikované bezpečnostní nálezy ve vývojovém dependency tree
