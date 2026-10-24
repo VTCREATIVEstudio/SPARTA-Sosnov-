@@ -91,8 +91,13 @@
   určit. Po GitHub review PR #51 doplňuje target-only default-privileges
   preflight před schema restore, konkrétní ID/porty/resources sandboxu, cesty
   a přesný seznam zápisů a stop podmínek. Šifrování/ACL cílového umístění
-  artefaktů zůstává k ověření před jakýmkoli exportem. Žádný nový sandbox ani
-  restore nebyl spuštěn; čeká se na výslovné schválení vlastníka.
+  artefaktů zůstává k ověření před jakýmkoli exportem. Vlastník schválil pokus
+  pro PR #51 HEAD `74eb08e795bb420ce19a1e3b989036c69891a161`, ale preflight
+  24. 10. zjistil, že BitLocker stav E: nelze ověřit bez oprávnění a ACL
+  nadřazené složky uděluje `Authenticated Users` právo `Modify`; vypnutou
+  synchronizaci se nepodařilo prokázat. Proto se práce zastavila před exportem
+  i vytvořením sandboxu. Původní DB `54322` a vadný restore `55422` zůstaly
+  nedotčené; T031-RR-01 zůstává **BLOCKED**, T029 zůstává **BLOCKED**.
 - Úplná vzdálená záloha a kompletní restore test (včetně Auth/Storage souborů)
   nejsou doloženy. Exportér T031-02 sám není náhradou plné zálohy.
 - Supabase Security Advisor hlásí veřejně volatelnou `SECURITY DEFINER` RPC

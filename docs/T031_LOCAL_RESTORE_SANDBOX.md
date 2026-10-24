@@ -382,8 +382,26 @@ a [Backup/Restore CLI — migration history a změny `auth`/`storage`](https://s
 
 ### Stop point a stav
 
-Třetí sandbox nebyl vytvořen a žádný restore ani databázový zápis nebyl
-proveden. K jeho vytvoření a zápisové obnově je nutné samostatné výslovné
-schválení vlastníka nad výše uvedeným plánem. T031-RR-01 zůstává
-**BLOCKED — plán připraven, acceptance zatím nespouštěno**; T029 zůstává
+Vlastník schválil přesně vymezený lokální sandboxový pokus v komentáři PR #51
+pro HEAD `74eb08e795bb420ce19a1e3b989036c69891a161`. Toto schválení
+nepřebíjí bezpečnostní brány uvedené výše. Při následném preflightu 24. 10.
+2026 kontrola `manage-bde -status E:` skončila chybou „An attempt to access a
+required resource was denied“; šifrování E: proto zůstává **UNKNOWN**. ACL
+existující nadřazené složky `E:\VÁCLAV-záloha_osobní+fotbal+studio\zálohaPC\FOTBAL\Sparta
+Sosnová` dědí `Modify` pro `NT AUTHORITY\Authenticated Users` a `ReadAndExecute`
+pro `BUILTIN\Users`, což nesplňuje požadavek na přístup omezený na vlastníka.
+Synchronizaci umístění se nepodařilo nezávisle potvrdit jako vypnutou; cílová
+podsložka `T031-RR-01` dosud neexistuje. Přestože svazek hlásil NTFS, Healthy a
+přibližně 666 GB volného místa, kapacita neodstraňuje selhání ochrany úložiště.
+
+Podle stop podmínek se práce zastavila **před exportem, vytvořením sandboxu,
+restore i databázovým přístupem**. Žádný artefakt na E: nebyl vytvořen; do DB
+na `54322` ani `55422` nebyl proveden žádný příkaz. Nové projektové Docker
+resource names `sparta-sosnova-rr01` nebyly vytvořeny. Původní databáze i
+vadný restore zůstaly beze změny. Další krok vyžaduje opravu/ověření ACL,
+ověřitelný důkaz šifrování a nesynchronizovaného umístění a následnou novou
+kapacitní kontrolu. Toto není rozšíření schváleného DB scope.
+
+T031-RR-01 zůstává **BLOCKED — schválení existuje, ale bezpečnostní preflight
+artefaktového úložiště neprošel; acceptance nespouštěno**; T029 zůstává
 **BLOCKED**.

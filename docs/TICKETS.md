@@ -62,9 +62,13 @@ Supabase CLI `db dump` guidance: ověřit creator role i zdrojové ACL a v nové
 cíli před schema restore omezit default tabulkové/sekvenční/funkční granty.
 Approval handoff nyní obsahuje konkrétní ID, porty, network/volumes, souborové
 cesty, uzavřený seznam povolených zápisů a stop conditions. Přesná fáze vzniku
-nadbytečných ACL zůstává bez původních SQL souborů neznámá. Třetí sandbox ani
-restore nebyly spuštěny; čeká se na výslovné schválení vlastníka. T029 zůstává
-**BLOCKED**.
+nadbytečných ACL zůstává bez původních SQL souborů neznámá. Vlastník schválil
+pokus pro PR #51 HEAD `74eb08e795bb420ce19a1e3b989036c69891a161`, ale
+preflight E: neprošel: šifrování nelze ověřit bez administrátorských práv,
+rodičovské ACL dává `Authenticated Users` právo `Modify` a synchronizaci
+nelze potvrdit jako vypnutou. Zastaveno před exportem i vytvořením sandboxu;
+žádný DB příkaz na `54322`/`55422` ani zápis nebyl proveden. T031-RR-01 i
+T029 zůstávají **BLOCKED** do opravy a opakovaného ověření storage gate.
 
 **T032 — Security Dependencies Remediation: DONE (23. 10. 2026).**
 Cíl: odstranit identifikované bezpečnostní nálezy ve vývojovém dependency tree
