@@ -37,7 +37,7 @@ type RootLayoutProps = Readonly<{
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html className={inter.variable} lang="cs">
+    <html className={inter.variable} data-scroll-behavior="smooth" lang="cs">
       <body>{children}</body>
     </html>
   );
