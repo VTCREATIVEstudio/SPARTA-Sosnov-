@@ -75,7 +75,7 @@ na portech `56421`, `56422` ani `56429`. Projektový `.env` s náhodnými
 lokálními credentials zůstal mimo repozitář v
 `%LOCALAPPDATA%\T031-NET-02\sparta-sosnova-rr01-net01\.env`.
 
-## Kontroly a CI
+## Historické kontroly a CI při NET-02
 
 - `docker compose config --format json`: PASS pro statickou konfiguraci; výstup
   s secrets nebyl vypsán.
@@ -102,3 +102,75 @@ historický výsledek NET-02, který zůstává **SYNTHETIC / PARTIAL**: jeho Au
 ověření selhalo před aplikačními migracemi a syntetickými fixtures. Ani D5
 neověřilo nezávisle úplnou migrační historii databáze nebo vzdálenou obnovu;
 T031-RR-01 a T029 proto zůstávají **BLOCKED**.
+
+## Dokumentační dodatek — T031-NET-02-REVIEW-02 (24. 10. 2026)
+
+Tento dodatek zachovává výše uvedené historické výsledky. Compose soubory v
+`scripts/t031-net-02/` jsou historickými vstupy NET-02; Supabase override je
+**HISTORICAL / NOT APPROVED FOR REUSE**. Nejde o konfiguraci úspěšného NET-03
+D5 ani o schválený postup pro další spuštění. Doplněny byly pouze komentáře;
+provozní hodnoty YAML se nezměnily.
+
+### SQL bind mounty a odchozí komunikace
+
+- **Windows mounty — PARTIAL:** override používá sedm SQL bind mountů.
+  NET-03 D2 zaznamenalo běžné neprázdné Windows zdroje, ale adresáře na všech
+  sedmi cílech v Linuxové sondě. D3 následně ověřilo image `COPY --chmod=0444`
+  bez SQL bindů. To nedokazuje stejnou příčinu původního Auth selhání NET-02;
+  jeho kořen zůstává **UNKNOWN**. D2 problém nastal i s read-only bindy,
+  takže samotné doplnění `ro` není doloženou opravou tohoto Windows problému.
+- **Zapisovatelnost — VERIFIED:** všech sedm SQL bindů má pouze `:Z`, bez
+  `ro`. `Z` určuje SELinux označení, nikoli read-only přístup; výchozí režim
+  je zapisovatelný. Kontejner tak podle konfigurace může měnit připojené
+  zdrojové SQL soubory v mezích hostitelských oprávnění. Není doloženo, že
+  je skutečně změnil. Krátká syntaxe navíc může při chybějícím zdroji vytvořit
+  adresář; to samo nevysvětluje D2, kde zdrojové soubory existovaly.
+  [Docker Compose volumes](https://docs.docker.com/reference/compose-file/services/#volumes)
+- **Odchozí izolace — PARTIAL:** loopback bindingy omezují příchozí přístup
+  přes publikované host porty. Odchozí síťová izolace NET-02 **nebyla
+  prokázána**; override používá bridge síť bez `internal: true` a sonda má
+  implicitní výchozí síť. Tato konfigurace neposkytuje záruku blokace
+  odchozího provozu. Skutečné odchozí spojení ani únik dat nejsou doloženy.
+  D5 mělo samostatně ověřenou interní síť; jeho výsledek se na NET-02
+  nepřenáší.
+  [Docker Compose networks](https://docs.docker.com/reference/compose-file/networks/#internal)
+
+### Reprodukovatelnost — VERIFIED omezení
+
+Override není úplný samostatný bootstrap. V tomto PR není uložen jeho
+upstream základ, sada odkazovaných init souborů ani úplný manifest skutečně
+použitých vstupů. Předchozí offline review doložilo čtení upstream Compose a
+`roles.sql` na commitu
+[`7e866ef83e89e35cdda45a6c98abd069d5fa1b2f`](https://github.com/supabase/supabase/blob/7e866ef83e89e35cdda45a6c98abd069d5fa1b2f/docker/docker-compose.yml)
+([záznam review](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/52#issuecomment-6379080756)).
+To není úplný důkaz totožnosti všech vstupů původního běhu NET-02. Přesná
+posloupnost všech souborů `-f`, pracovní adresář a kontrolní součty všech
+skutečně použitých vstupů zůstávají v této evidenci **UNKNOWN**. Relativní
+cesty při slučování Compose souborů vycházejí z prvního základního souboru,
+nikoli automaticky z adresáře override.
+[Docker Compose merge](https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/)
+
+Použité `!override` vyžaduje Docker Compose **2.24.4 nebo novější**; přesná
+verze původního běhu není zde zaznamenána (**UNKNOWN**). Image tagy v YAML
+nejsou neměnnými digesty; úplná sada vyřešených image digestů původního běhu
+je rovněž **UNKNOWN**. Totéž omezení identity platí pro tag `node:24-bookworm`
+v sondě, i když `pull_policy: never` zakazuje automatický pull této služby.
+[Docker Compose !override](https://docs.docker.com/reference/compose-file/merge/#replace-value)
+
+### Pozdější CI — ověřeno 24. 10. 2026
+
+Historická položka „Repo CI nebylo spuštěno“ výše popisuje původní NET-02.
+Při této dokumentační opravě bylo pouze přečteno již existující CI:
+`CI / verify` na PR HEAD `ff98b427261b3a7b3ac61e93ce36d344e09b08d3` skončilo
+**SUCCESS**, run
+[`40067798206`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/40067798206).
+Na tomto HEAD PR obsahovalo pět změněných souborů, včetně záznamu NET-03 D5;
+popis PR uvádějící čtyři soubory a pouze přeskočené CI je zastaralý. Popis PR
+v tomto lokálním úkolu nebyl změněn.
+
+Tento CI PASS patří uvedenému SHA před lokální dokumentační opravou. Není
+reprodukcí Windows NET-02/D5, potvrzením deploymentu ani důkazem úplné obnovy.
+V T031-NET-02-REVIEW-02 nebylo spuštěno nové CI, Docker, SQL, build ani
+deployment. Technická rizika nejsou touto dokumentační opravou odstraněna;
+NET-02 zůstává **SYNTHETIC / PARTIAL**, D5 **SYNTHETIC DB + AUTH PASS** a
+T031-RR-01 i T029 zůstávají **BLOCKED**.

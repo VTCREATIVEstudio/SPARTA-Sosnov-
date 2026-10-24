@@ -95,6 +95,25 @@ image ID `sha256:3c9bec6d5dbb06a24e99a61797e2cc8cf599ed5da46bf811a49da90751e326a
 - **UNKNOWN — opakovatelnost nového klíče:** vznik klíče byl ověřen při této
   inicializaci. Budoucí nová inicializace vyžaduje vlastní kontrolní bod.
 
+## Omezení reprodukovatelnosti — dodatek 24. 10. 2026
+
+T031-NET-02-REVIEW-02 nemění výsledek **SYNTHETIC DB + AUTH PASS** tohoto
+konkrétního D5 běhu. V tomto PR nejsou uloženy Dockerfile D3, úplná Compose
+konfigurace D5 ani úplný manifest vstupů a image digestů potřebný pro nové
+nezávislé sestavení. Jejich úplná podoba a přesná posloupnost příkazů jsou
+v rámci této evidence **UNKNOWN**. Zaznamenané D3 image ID identifikuje
+použitý lokální image; samo není reprodukčním receptem ani registry digestem
+pro jeho nové stažení. Dostupnost tohoto image pro budoucí běh nebyla při
+dokumentační opravě ověřována (**UNKNOWN**).
+
+Commit `bc27d2661edd09a5d0b8d76ce33da6d4071a756e` určuje výše uvedené zdroje
+sedmi SQL souborů. Nesmí být automaticky zaměněn za úplný manifest NET-02.
+Historický override v `scripts/t031-net-02/` používá SQL bind mounty a jiné
+síťové uspořádání; není konfigurací D5 s image `COPY` a interní sítí bez host
+portů. Rozdíl PostgreSQL tagů `17.6.1.171` a `17.6.1.136` zůstává výslovně
+zachován. Opakovatelnost nového sestavení a inicializace vyžaduje samostatné
+ověření; záznam PASS nedokládá úplnou lokální ani vzdálenou obnovitelnost.
+
 ## Rozsah a zachování prostředků
 
 NET-02 zůstává historicky **SYNTHETIC / PARTIAL**; D5 je samostatný navazující

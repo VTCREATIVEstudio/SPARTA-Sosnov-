@@ -1,3 +1,7 @@
+# HISTORICAL / NOT APPROVED FOR REUSE
+# T031-NET-02 input; phase 2 remained SYNTHETIC / PARTIAL.
+# This is not the NET-03 D5 configuration. Runtime YAML is preserved.
+# See docs/T031_NET_02_SYNTHETIC_TEST.md for known risks and missing inputs.
 name: sparta-sosnova-rr01-net01
 
 services:

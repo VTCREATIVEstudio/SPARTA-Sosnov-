@@ -2,7 +2,7 @@
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
 **Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE; T031-RV-01 BLOCKED; T031-RR-01 BLOCKED; T031-NET-02 SYNTHETIC / PARTIAL; T031-NET-03 D5 SYNTHETIC DB + AUTH PASS; T032 Security Dependencies DONE
-**Poslední aktualizace:** 24. 10. 2026 (T031-NET-03 D5: syntetická DB + Auth PASS; vzdálená obnova a T029 zůstávají BLOCKED)
+**Poslední aktualizace:** 24. 10. 2026 (T031-NET-02-REVIEW-02: dokumentační opravy; NET-02 PARTIAL, D5 PASS, vzdálená obnova a T029 BLOCKED)
 
 ## Aktuální provozní snapshot — 24. 10. 2026
 
@@ -113,6 +113,18 @@
   NET-02. Neověřuje nezávisle úplnou migrační historii PostgreSQL ani skutečnou
   vzdálenou obnovu. T031-RR-01 i T029 zůstávají **BLOCKED**. Detail:
   `docs/T031_NET_03_SYNTHETIC_DB_AUTH.md`.
+- **T031-NET-02-REVIEW-01/02 — dokumentační vyhodnocení:** zhodnocení čtyř P2
+  označilo Windows mounty a odchozí izolaci jako **PARTIAL**, zapisovatelnost
+  sedmi SQL bindů a omezenou reprodukovatelnost jako **VERIFIED**. Doplněny
+  byly pouze dokumentační limity a historické komentáře v obou Compose
+  souborech; provozní YAML zůstává beze změny. Override je
+  **HISTORICAL / NOT APPROVED FOR REUSE**. Přečtené `CI / verify`
+  [`40067798206`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/40067798206)
+  na výchozím PR HEAD `ff98b427261b3a7b3ac61e93ce36d344e09b08d3` bylo
+  **SUCCESS**; nejde o ověření nových lokálních úprav ani úplné obnovy.
+  Technická rizika zůstávají; NET-02 je **SYNTHETIC / PARTIAL**, D5
+  **SYNTHETIC DB + AUTH PASS**, T031-RR-01 i T029 **BLOCKED**. Podrobnosti:
+  `docs/T031_NET_02_SYNTHETIC_TEST.md` a `docs/T031_NET_03_SYNTHETIC_DB_AUTH.md`.
 - **T032 / bezpečnostní závislosti — DONE:** PR #45 (`codex/security-dependencies-audit`)
   bylo squash-mergeováno do `main` 23. 10. 2026 jako
   `bf3695e3548b91521ddc0b1c08d46ed4dc8dedb8` z ověřeného PR HEAD

@@ -1,3 +1,6 @@
+# Historical T031-NET-02 phase 1 loopback reachability probe.
+# Recorded PASS covers inbound host-port exposure only, not outbound isolation.
+# Runtime YAML is preserved; see docs/T031_NET_02_SYNTHETIC_TEST.md.
 name: sparta-sosnova-t031-net-02-probe
 
 services:
