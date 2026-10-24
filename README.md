@@ -100,6 +100,14 @@ supabase/            config, migrace, seed a pgTAP testy
 tests/               unit, component, integration a E2E testy
 ```
 
+## Kontrola propojení konfigurace
+
+Po nastavení nebo aktualizaci `.env.local` spusťte
+`node scripts/check-local-config.mjs`. Skript bezpečně ověří formát veřejných
+hodnot a ignorování lokálních souborů, ale **nenahrazuje síťový test**.
+Provozní zásady, přehled Production/Preview prostředí a zbývající důkazy
+obsahuje `docs/T029_ENV_CONFIGURATION.md`.
+
 ## Environment proměnné
 
 | Proměnná | Viditelnost | Účel |

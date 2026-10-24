@@ -13,6 +13,9 @@ test-results/
 .env.*
 !.env.example
 
+# Vercel CLI local project link and downloaded environment
+.vercel/
+
 # Local tooling and operating-system files
 .DS_Store
 Thumbs.db
