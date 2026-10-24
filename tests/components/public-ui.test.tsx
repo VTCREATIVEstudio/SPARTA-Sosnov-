@@ -1,16 +1,21 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/foundation" }));
+const navigationState = vi.hoisted(() => ({ pathname: "/foundation" }));
+vi.mock("next/navigation", () => ({ usePathname: () => navigationState.pathname }));
 
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PublicNavigation } from "@/components/layout/public-navigation";
+import { PUBLIC_NAVIGATION } from "@/components/layout/public-shell-config";
 import { ActionLink, Button } from "@/components/ui/action";
 import { Alert, EmptyState, ErrorState, LoadingState } from "@/components/ui/feedback";
 import { Pagination } from "@/components/ui/pagination";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  navigationState.pathname = "/foundation";
+});
 
 describe("public UI actions", () => {
   it("exposes a busy disabled state without losing an accessible label", () => {
@@ -67,6 +72,29 @@ describe("public UI feedback", () => {
 });
 
 describe("public navigation", () => {
+  it.each([
+    ["/novinky/overeny-clanek", "Novinky"],
+    ["/galerie/overene-utkani", "Galerie"],
+    ["/zapasy/overene-utkani", "Zápasy"],
+    ["/tymy/a-tym", "Týmy"],
+  ])("marks exactly one section on a detail route: %s", (pathname, label) => {
+    navigationState.pathname = pathname;
+    render(<PublicNavigation items={PUBLIC_NAVIGATION} />);
+
+    expect(screen.getByRole("link", { name: label })).toHaveAttribute("aria-current", "page");
+    expect(screen.getAllByRole("link", { current: "page" })).toHaveLength(1);
+  });
+
+  it.each(["/novinky-jine/detail", "/galerie-jine/detail"])(
+    "does not confuse a similar prefix with the section: %s",
+    (pathname) => {
+      navigationState.pathname = pathname;
+      render(<PublicNavigation items={PUBLIC_NAVIGATION} />);
+
+      expect(screen.queryAllByRole("link", { current: "page" })).toHaveLength(0);
+    },
+  );
+
   it("marks the current item and returns focus after Escape", () => {
     render(
       <PublicNavigation

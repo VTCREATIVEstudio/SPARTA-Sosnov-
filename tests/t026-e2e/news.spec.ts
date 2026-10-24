@@ -31,6 +31,12 @@ test("published detail is semantic, escaped and links to public relations", asyn
   const response = await page.goto("/novinky/overena-zprava-1");
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1, name: "Ověřená zpráva 1" })).toBeVisible();
+  const navigation = page.getByRole("navigation", { name: "Hlavní navigace" });
+  await expect(navigation.locator('a[aria-current="page"]')).toHaveCount(1);
+  await expect(navigation.getByRole("link", { name: "Novinky", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   await expect(page.locator("main article").getByText("<script>alert(1)</script>")).toBeVisible();
   await expect(page.locator("main article script")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Tým: SPARTA Sosnová A" })).toHaveAttribute(

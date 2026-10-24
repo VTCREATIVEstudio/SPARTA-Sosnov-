@@ -49,7 +49,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T028 | F4-J | Veřejní partneři | DONE |
 | T029 | F4-QG | Final Quality Gate veřejného MVP | BLOCKED |
 | T029-ENV-05 | F4 / konfigurace | Oprava Vercel aliasu a oddělení Preview originu/indexace | DONE |
-| T029-QA-02 | F4 / QA | Next.js 16 scroll kompatibilita a aktualizace provozní evidence | REVIEW |
+| T029-QA-02 | F4 / QA | Next.js 16 scroll kompatibilita a aktualizace provozní evidence | DONE |
 | T030 | F4 / obsah | Offline validace a plán kontrolovaného importu včetně REWORK | DONE |
 | T031-01 | F4 / obsah | Offline exportní kontrakty | DONE |
 | T031-02 | F4 / obsah | Read-only exporter v2 | DONE |
@@ -57,6 +57,16 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T031-RV-01 | T031 / obnova | Ověření integrity lokální obnovy a P2 z PR #46 | BLOCKED |
 | T032 | Security | Oprava vývojových závislostí a bezpečnostní audit | DONE |
 | T033-ENV-01 | Security / konfigurace | Public/elevated key guard a bezpečné originy před bundlováním | REVIEW |
+| T033-UI-01 | F4 / a11y | Aktivní sekce navigace na detailech novinek a galerií | REVIEW |
+
+**T033-UI-01 — REVIEW (24. 10. 2026).** Cíl: odstranit T033-016, kdy detail
+novinky nebo galerie neoznačil nadřazenou sekci hlavní navigace. Rozsah:
+jednotná sada detailních sekcí, komponentové regresní testy a kontrola
+`aria-current` ve stávajících news/gallery E2E. Acceptance: právě jeden
+aktivní odkaz, rozlišení podobného prefixu, zachovaná mobilní navigace,
+focus, SEO a existující detailní sekce. Lokálně 357 unit PASS / 6 SKIP,
+T026 4/4, T027 4/4 a foundation 8/8 E2E PASS. Bez změny DB, secrets,
+obsahu, závislostí nebo designu. Detail: `docs/T033_DETAIL_NAVIGATION.md`.
 
 **T033-ENV-01 — REVIEW (24. 10. 2026).** Cíl: zabránit záměně elevated
 nebo session tokenu za veřejný API klíč již před vytvořením klientského
@@ -68,8 +78,12 @@ Production HTTPS. Lokálně 351 unit PASS / 6 SKIP, produkční build,
 Preview E2E 2/2 a T024 fixture E2E 10/10 PASS; negativní build canary PASS.
 Žádná nová závislost, změna hosted klíčů nebo DB/Storage. Úplné CI a live
 Preview musí odpovídat přesnému PR SHA. Detail: `docs/T033_ENV_KEY_GUARD.md`.
+PR #56 je MERGED jako `4c2bb58c4f55172056bbcf83dce7ed98ce3b050c`;
+PR CI `40123030355` na `0358dad50e7076a9cdd9f8334d532da50169418e` je SUCCESS.
+Produkční deployment na merge SHA je READY; post-merge CI `40124231646`
+se ověřuje samostatně.
 
-**T029-QA-02 — REVIEW (24. 10. 2026).** Cíl: dokončit dříve lokálně
+**T029-QA-02 — DONE (24. 10. 2026).** Cíl: dokončit dříve lokálně
 ověřenou opravu Next.js 16 scroll chování a odstranit zastaralé provozní
 závěry. Rozsah: `data-scroll-behavior` na root HTML a aktuální, od historických
 snapshotů oddělená evidence. Existující CSS a reduced-motion zůstávají
@@ -80,6 +94,8 @@ a bez nového obsahu. Relevantní kontroly: existující foundation E2E,
 lint, TypeScript, formát a kompletní CI.
 Lokálně foundation E2E 8/8 PASS včetně reduced motion, mobilní navigace,
 skip linku a 320/390/768/1440 px; TypeScript, cílený ESLint a Prettier PASS.
+PR #55 je MERGED jako `ad724a3ba008716825271026d18fc89cb60a0a15`;
+PR CI `40121537983` a post-merge CI `40122337925` jsou SUCCESS.
 
 **T029-ENV-05 — DONE (24. 10. 2026).** Cíl: odstranit potvrzený 404 alias
 a produkční canonical v Preview bez zásahu do secrets nebo DB. Rozsah:
