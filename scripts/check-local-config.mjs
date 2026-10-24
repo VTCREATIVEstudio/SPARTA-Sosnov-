@@ -4,6 +4,12 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 
+import {
+  isPublicSupabaseApiKey,
+  isSafeSupabaseApiOrigin,
+  isServerSupabaseApiKey,
+} from "../lib/supabase/environment-validation.mts";
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const checks = [];
 const errors = [];
@@ -64,10 +70,13 @@ try {
 }
 
 if (env) {
-  check("NEXT_PUBLIC_SUPABASE_URL: platná adresa", isSafeUrl(env.NEXT_PUBLIC_SUPABASE_URL, true));
+  check(
+    "NEXT_PUBLIC_SUPABASE_URL: platná adresa",
+    isSafeSupabaseApiOrigin(env.NEXT_PUBLIC_SUPABASE_URL ?? ""),
+  );
   check(
     "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: očekávaný formát",
-    /^sb_publishable_[A-Za-z0-9_-]+$/.test(env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? ""),
+    isPublicSupabaseApiKey(env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? ""),
   );
   check("SITE_URL: platná adresa webu", isSafeUrl(env.SITE_URL, true));
 
@@ -76,8 +85,8 @@ if (env) {
     warnings.push(
       "SUPABASE_SECRET_KEY není vyplněn (pro běžné veřejné lokální stránky není nutný).",
     );
-  } else if (!secret.startsWith("sb_secret_")) {
-    warnings.push("SUPABASE_SECRET_KEY neodpovídá formátu sb_secret_; ověřte jej mimo chat.");
+  } else if (!isServerSupabaseApiKey(secret)) {
+    check("SUPABASE_SECRET_KEY: očekávaný serverový formát", false);
   }
 }
 

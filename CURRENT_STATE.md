@@ -2,15 +2,15 @@
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
 **Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE; T031-RV-01 BLOCKED; T032 Security Dependencies DONE
-**Poslední aktualizace:** 24. 10. 2026 (T029-ENV-05 DONE, post-merge CI PASS; T029-QA-02 REVIEW; T029 BLOCKED)
+**Poslední aktualizace:** 24. 10. 2026 (T029-ENV-05 DONE; T029-QA-02 MERGED, post-merge CI běží; T033-ENV-01 REVIEW; T029 BLOCKED)
 
 ## Aktuální provozní snapshot — 24. 10. 2026
 
 - **Aktuální `origin/main` ověřený 24. 10. 2026:**
-  `c708c0cef97e528a47b76fc65a96bacbc4664694` (squash merge PR #54).
-  PR CI `40119780096` na HEAD `7b387bd5d008f74b80c83dd2b6c843a4fb8702d7`
-  skončilo SUCCESS. Post-merge CI `40120514900` skončilo SUCCESS;
-  předchozí post-merge `40106940882` na `c33b4bc` je historický PASS.
+  `ad724a3ba008716825271026d18fc89cb60a0a15` (squash merge PR #55).
+  PR CI `40121537983` na HEAD `ee6b2da1383dc265e5b75e7722620ce3c407d369`
+  skončilo SUCCESS. Post-merge CI `40122337925` se ověřuje samostatně;
+  předchozí post-merge `40120514900` na `c708c0c` skončilo SUCCESS.
   Tyto běhy ověřují kódový CI
   gate, nikoli věrnost lokálního restore, vzdálený backup nebo vydání MVP.
   PR #49 aktualizovalo produkční závislost Zod z `4.4.3` na `4.6.7`
@@ -31,7 +31,11 @@
   a autentizovaný HTTP smoke canonical/robots/sitemap je PASS.
   Post-merge CI je PASS, T029-ENV-05 **DONE**. T029-QA-02 nyní doplňuje
   Next.js 16 scroll deklaraci a aktuální provozní evidenci; lokální
-  foundation E2E 8/8 PASS, stav **REVIEW**. Starý QA worktree se nemění.
+  foundation E2E 8/8 PASS a PR CI PASS. PR #55 je MERGED, post-merge CI
+  se ověřuje; starý QA worktree se nemění.
+  T033-ENV-01 přidává public/elevated key guard v runtime i před bundlováním,
+  bezpečné API originy a negativní canary testy; lokálně 351 unit PASS,
+  Preview 2/2 a T024 fixture 10/10 PASS, stav **REVIEW**.
   Serverový secret, skutečná média a úplná recovery evidence nejsou tímto
   výsledkem ověřeny. Detail: `docs/T029_ENV_CONFIGURATION.md`. Níže uvedené
   starší tvrzení o nenalezeném hostingu je historický snapshot.

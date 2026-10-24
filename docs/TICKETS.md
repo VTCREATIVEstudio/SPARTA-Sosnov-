@@ -56,6 +56,18 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T031-RB-01 | T031 / záloha | Příprava vzdálené zálohy Supabase Free | BLOCKED |
 | T031-RV-01 | T031 / obnova | Ověření integrity lokální obnovy a P2 z PR #46 | BLOCKED |
 | T032 | Security | Oprava vývojových závislostí a bezpečnostní audit | DONE |
+| T033-ENV-01 | Security / konfigurace | Public/elevated key guard a bezpečné originy před bundlováním | REVIEW |
+
+**T033-ENV-01 — REVIEW (24. 10. 2026).** Cíl: zabránit záměně elevated
+nebo session tokenu za veřejný API klíč již před vytvořením klientského
+bundlu. Rozsah: sdílená klasifikace public/server klíčů, API originy,
+Next build guard, lokální checker a kompatibilní syntetické fixture klíče.
+Acceptance: publishable a legacy anon fungují; elevated/user-session
+public konfigurace fail-closed bez vypsání hodnot; místní HTTP jen loopback,
+Production HTTPS. Lokálně 351 unit PASS / 6 SKIP, produkční build,
+Preview E2E 2/2 a T024 fixture E2E 10/10 PASS; negativní build canary PASS.
+Žádná nová závislost, změna hosted klíčů nebo DB/Storage. Úplné CI a live
+Preview musí odpovídat přesnému PR SHA. Detail: `docs/T033_ENV_KEY_GUARD.md`.
 
 **T029-QA-02 — REVIEW (24. 10. 2026).** Cíl: dokončit dříve lokálně
 ověřenou opravu Next.js 16 scroll chování a odstranit zastaralé provozní

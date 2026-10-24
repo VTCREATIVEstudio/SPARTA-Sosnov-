@@ -22,7 +22,7 @@ const gallery: PublicGalleryListItemDto = {
 describe("T027 public gallery rendering", () => {
   it("renders public cards as named links with the exact provided alt text", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "public-test-key");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test_fixture");
     const html = renderToStaticMarkup(
       <GalleriesContent
         state={{

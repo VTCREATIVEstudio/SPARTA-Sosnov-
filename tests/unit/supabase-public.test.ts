@@ -16,7 +16,7 @@ describe("anonymní public Supabase klient", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getPublicEnvironment.mockReturnValue({
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public-test-key",
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test_fixture",
       NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
     });
     mocks.createClient.mockReturnValue({ kind: "public-client" });
@@ -26,7 +26,7 @@ describe("anonymní public Supabase klient", () => {
     expect(createSupabasePublicClient()).toEqual({ kind: "public-client" });
     expect(mocks.createClient).toHaveBeenCalledWith(
       "https://example.supabase.co",
-      "public-test-key",
+      "sb_publishable_test_fixture",
       {
         auth: {
           autoRefreshToken: false,

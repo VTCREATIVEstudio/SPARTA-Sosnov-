@@ -74,12 +74,12 @@ describe("veřejná environment konfigurace", () => {
     delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
     expect(hasPublicSupabaseEnvironment()).toBe(false);
 
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "public-key";
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test_fixture";
     expect(hasPublicSupabaseEnvironment()).toBe(true);
   });
 
   it("odmítne public Supabase URL mimo HTTP(S) nebo s přihlašovacími údaji", () => {
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "public-key";
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test_fixture";
     process.env.NEXT_PUBLIC_SUPABASE_URL = "ftp://example.supabase.co";
     expect(hasPublicSupabaseEnvironment()).toBe(false);
 

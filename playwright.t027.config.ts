@@ -18,7 +18,7 @@ export default defineConfig({
       url: "http://127.0.0.1:3000/foundation",
       reuseExistingServer: false,
       env: {
-        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "t027-local-fixture-key",
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_t027_local_fixture",
         NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54332",
         SITE_URL: "http://127.0.0.1:3000",
       },
