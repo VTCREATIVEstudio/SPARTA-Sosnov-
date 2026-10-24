@@ -17,12 +17,9 @@ function check(label, valid) {
 function isSafeUrl(value, allowLocalHttp = false) {
   try {
     const url = new URL(value);
-    const local = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(
-      url.hostname,
-    );
+    const local = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(url.hostname);
     return (
-      (url.protocol === "https:" ||
-        (allowLocalHttp && local && url.protocol === "http:")) &&
+      (url.protocol === "https:" || (allowLocalHttp && local && url.protocol === "http:")) &&
       !url.username &&
       !url.password &&
       !url.search &&
@@ -62,17 +59,12 @@ let env;
 try {
   env = parseEnv(readFileSync(resolve(root, ".env.local"), "utf8"));
 } catch {
-  console.error(
-    "CHYBA: .env.local nelze přečíst. Zkopírujte .env.example do .env.local.",
-  );
+  console.error("CHYBA: .env.local nelze přečíst. Zkopírujte .env.example do .env.local.");
   process.exitCode = 1;
 }
 
 if (env) {
-  check(
-    "NEXT_PUBLIC_SUPABASE_URL: platná adresa",
-    isSafeUrl(env.NEXT_PUBLIC_SUPABASE_URL, true),
-  );
+  check("NEXT_PUBLIC_SUPABASE_URL: platná adresa", isSafeUrl(env.NEXT_PUBLIC_SUPABASE_URL, true));
   check(
     "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: očekávaný formát",
     /^sb_publishable_[A-Za-z0-9_-]+$/.test(env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? ""),
@@ -85,16 +77,11 @@ if (env) {
       "SUPABASE_SECRET_KEY není vyplněn (pro běžné veřejné lokální stránky není nutný).",
     );
   } else if (!secret.startsWith("sb_secret_")) {
-    warnings.push(
-      "SUPABASE_SECRET_KEY neodpovídá formátu sb_secret_; ověřte jej mimo chat.",
-    );
+    warnings.push("SUPABASE_SECRET_KEY neodpovídá formátu sb_secret_; ověřte jej mimo chat.");
   }
 }
 
-check(
-  ".env.local ignorován Gitem",
-  isIgnored(".env.local") && !isTracked(".env.local"),
-);
+check(".env.local ignorován Gitem", isIgnored(".env.local") && !isTracked(".env.local"));
 check(
   ".vercel/ ignorováno Gitem",
   isIgnored(".vercel/repo.json") && !isTracked(".vercel/repo.json"),
@@ -106,9 +93,7 @@ for (const item of checks) {
 for (const warning of warnings) console.warn(`UPOZORNĚNÍ: ${warning}`);
 
 if (errors.length > 0) {
-  console.error(
-    "Konfigurace vyžaduje opravu. Nebyly vypsány žádné klíče ani hesla.",
-  );
+  console.error("Konfigurace vyžaduje opravu. Nebyly vypsány žádné klíče ani hesla.");
   process.exitCode = 1;
 } else if (env) {
   console.log("Místní konfigurace souborů: PASS (bez síťového testu).");
