@@ -2,13 +2,13 @@
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
 **Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE; T031-RV-01 BLOCKED; T032 Security Dependencies DONE
-**Poslední aktualizace:** 24. 10. 2026 (T031-RV-01 read-only katalogové porovnání a sandbox-only RLS probe; bez produkčních zápisů)
+**Poslední aktualizace:** 24. 10. 2026 (T029-ENV-05: oprava aliasu a oddělení Preview originu; REVIEW, T029 BLOCKED)
 
 ## Aktuální provozní snapshot — 24. 10. 2026
 
 - **Aktuální `origin/main` ověřený 24. 10. 2026:**
-  `f57b0b4bbfa54aaa929c4f04342e7a2656074b48` (squash merge PR #47).
-  Post-merge CI [`40033713917`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/40033713917)
+  `c33b4bcd2dba8472a5503d0cf4dd58fd12539c1f` (squash merge PR #53).
+  Post-merge CI [`40106940882`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/40106940882)
   na tomto přesném SHA skončilo **SUCCESS**. Tento PASS ověřuje kódový CI
   gate, nikoli věrnost lokálního restore, vzdálený backup nebo vydání MVP.
   PR #49 aktualizovalo produkční závislost Zod z `4.4.3` na `4.6.7`
@@ -18,6 +18,16 @@
   opravilo vývojové závislosti; jeho post-merge CI `39976556027` bylo **SUCCESS**.
   T032 je **DONE**. Toto není schválení produkčního vydání;
   T029 zůstává **BLOCKED**.
+- **T029-ENV-04/05:** existující GitHub/Vercel/Supabase propojení bylo
+  read-only ověřeno. Po následném schválení oprav byl obnoven alias
+  `sparta-sosnova.vercel.app` na existující READY deployment z PR #53.
+  Autentizované HTTP kontroly homepage, 11 veřejných tras, robots a sitemap
+  prošly; ochrana všech deploymentů zůstala zapnutá. Nový kód Preview
+  odděluje origin od Production a blokuje indexaci; lokální kontroly
+  včetně 326 unit PASS a 2 Preview E2E PASS, stav **REVIEW**.
+  Serverový secret, skutečná média a úplná recovery evidence nejsou tímto
+  výsledkem ověřeny. Detail: `docs/T029_ENV_CONFIGURATION.md`. Níže uvedené
+  starší tvrzení o nenalezeném hostingu je historický snapshot.
 - **Historická diagnostika před PR #45:** následující starší CI a provozní
   snapshoty zachycují tehdejší stav; nelze je považovat za aktuální HEAD.
 

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { getSiteUrl } from "@/lib/env";
+import { getSiteUrl, isPreviewDeployment } from "@/lib/env";
 import { getClubAbout, getClubSettings } from "@/features/club/club-cache";
 import { hasReadableClubText } from "@/features/club/club-presentation";
 import { getPublicTeamsState } from "@/features/teams/teams-cache";
@@ -15,6 +15,8 @@ import { getPublicPartnersState } from "@/features/partners/partners-cache";
 export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if (isPreviewDeployment()) return [];
+
   const [settings, teams, players, matches, standingsSlug, articles, galleries, partners] =
     await Promise.all([
       getClubSettings(),
