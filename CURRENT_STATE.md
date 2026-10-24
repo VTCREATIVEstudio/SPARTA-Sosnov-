@@ -2,15 +2,15 @@
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
 **Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE; T031-RV-01 BLOCKED; T032 Security Dependencies DONE
-**Poslední aktualizace:** 24. 10. 2026 (T029-ENV-05 DONE; T029-QA-02 MERGED, post-merge CI běží; T033-ENV-01 REVIEW; T029 BLOCKED)
+**Poslední aktualizace:** 24. 10. 2026 (T029-ENV-05 a T029-QA-02 DONE; T033-ENV-01 MERGED; T033-UI-01 REVIEW; T029 BLOCKED)
 
 ## Aktuální provozní snapshot — 24. 10. 2026
 
 - **Aktuální `origin/main` ověřený 24. 10. 2026:**
-  `ad724a3ba008716825271026d18fc89cb60a0a15` (squash merge PR #55).
-  PR CI `40121537983` na HEAD `ee6b2da1383dc265e5b75e7722620ce3c407d369`
-  skončilo SUCCESS. Post-merge CI `40122337925` se ověřuje samostatně;
-  předchozí post-merge `40120514900` na `c708c0c` skončilo SUCCESS.
+  `4c2bb58c4f55172056bbcf83dce7ed98ce3b050c` (squash merge PR #56).
+  PR CI `40123030355` na HEAD `0358dad50e7076a9cdd9f8334d532da50169418e`
+  skončilo SUCCESS. Post-merge CI `40124231646` se ověřuje samostatně;
+  předchozí post-merge `40122337925` na `ad724a3` skončilo SUCCESS.
   Tyto běhy ověřují kódový CI
   gate, nikoli věrnost lokálního restore, vzdálený backup nebo vydání MVP.
   PR #49 aktualizovalo produkční závislost Zod z `4.4.3` na `4.6.7`
@@ -32,10 +32,15 @@
   Post-merge CI je PASS, T029-ENV-05 **DONE**. T029-QA-02 nyní doplňuje
   Next.js 16 scroll deklaraci a aktuální provozní evidenci; lokální
   foundation E2E 8/8 PASS a PR CI PASS. PR #55 je MERGED, post-merge CI
-  se ověřuje; starý QA worktree se nemění.
+  `40122337925` je SUCCESS; T029-QA-02 je DONE. Starý QA worktree se nemění.
   T033-ENV-01 přidává public/elevated key guard v runtime i před bundlováním,
   bezpečné API originy a negativní canary testy; lokálně 351 unit PASS,
-  Preview 2/2 a T024 fixture 10/10 PASS, stav **REVIEW**.
+  Preview 2/2 a T024 fixture 10/10 PASS. PR #56 je MERGED; produkční
+  deployment `dpl_3H6rM8hzVtFJVFTnsX9iYhVtkZja` je READY na merge SHA.
+  T033-UI-01 doplňuje aktivní sekci navigace na detailech novinky a galerie
+  podle T033-016 bez změny designu. Lokálně 357 unit PASS / 6 SKIP,
+  novinky 4/4, galerie 4/4 a foundation 8/8 E2E PASS; stav **REVIEW**.
+  Detail: `docs/T033_DETAIL_NAVIGATION.md`.
   Serverový secret, skutečná média a úplná recovery evidence nejsou tímto
   výsledkem ověřeny. Detail: `docs/T029_ENV_CONFIGURATION.md`. Níže uvedené
   starší tvrzení o nenalezeném hostingu je historický snapshot.

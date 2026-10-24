@@ -39,6 +39,12 @@ test("gallery detail renders only public photos with canonical and ImageGallery 
   const response = await page.goto("/galerie/fotbalove-album-1");
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1, name: "Fotbalové album 1" })).toBeVisible();
+  const navigation = page.getByRole("navigation", { name: "Hlavní navigace" });
+  await expect(navigation.locator('a[aria-current="page"]')).toHaveCount(1);
+  await expect(navigation.getByRole("link", { name: "Galerie", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   const images = page.locator("main figure img");
   await expect(images).toHaveCount(2);
   await expect(images.nth(0)).toHaveAttribute("alt", "Zákrok u branky");

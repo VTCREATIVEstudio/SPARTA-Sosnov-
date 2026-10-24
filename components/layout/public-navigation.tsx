@@ -6,6 +6,8 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import styles from "./public-shell.module.css";
 
+const detailSections = new Set(["/zapasy", "/tymy", "/hraci", "/novinky", "/galerie"]);
+
 export type PublicNavigationItem = {
   current?: boolean;
   href: string;
@@ -73,9 +75,7 @@ export function PublicNavigation({ items }: PublicNavigationProps) {
               item.current ??
               (!item.href.includes("#") &&
                 (pathname === item.href ||
-                  (item.href === "/zapasy" && pathname.startsWith("/zapasy/")) ||
-                  (item.href === "/tymy" && pathname.startsWith("/tymy/")) ||
-                  (item.href === "/hraci" && pathname.startsWith("/hraci/"))));
+                  (detailSections.has(item.href) && pathname.startsWith(`${item.href}/`))));
 
             return (
               <li key={item.href}>
