@@ -11,7 +11,7 @@ afterEach(() => {
 describe("public media URL kontrakt", () => {
   it("vytvoří kódovanou URL výhradně v public Storage bucketu", () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "public-test-key";
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test_fixture";
 
     expect(getPublicMediaUrl("articles/večerní trénink.webp")).toBe(
       "https://example.supabase.co/storage/v1/object/public/club-public/articles/ve%C4%8Dern%C3%AD%20tr%C3%A9nink.webp",

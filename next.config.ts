@@ -1,5 +1,22 @@
 import type { NextConfig } from "next";
 
+import {
+  isPublicSupabaseApiKey,
+  isSafeSupabaseApiOrigin,
+} from "./lib/supabase/environment-validation.mts";
+
+const configuredPublicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+if (configuredPublicKey && !isPublicSupabaseApiKey(configuredPublicKey)) {
+  throw new Error("Neplatný veřejný Supabase klíč. Build zastaven před vytvořením bundlu.");
+}
+const configuredApiOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL;
+if (
+  configuredApiOrigin &&
+  !isSafeSupabaseApiOrigin(configuredApiOrigin, process.env.VERCEL_ENV !== "production")
+) {
+  throw new Error("Neplatný Supabase API origin. Zkontrolujte konfiguraci prostředí.");
+}
+
 function getPublicStorageRemotePatterns() {
   const value = process.env.NEXT_PUBLIC_SUPABASE_URL;
 

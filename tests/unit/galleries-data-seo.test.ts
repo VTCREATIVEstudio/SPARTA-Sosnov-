@@ -68,7 +68,7 @@ describe("T027 public gallery data and SEO", () => {
 
   it("uses canonical metadata and ImageGallery JSON-LD only for visible photographs", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "public-test-key");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test_fixture");
     const state = { status: "ready", data: detail } as const;
     expect(createGalleryMetadata(state, siteUrl)).toMatchObject({
       alternates: { canonical: "https://sparta.example/galerie/fotbalove-finale" },
