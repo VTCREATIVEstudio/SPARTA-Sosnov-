@@ -7,7 +7,66 @@
 **T028:** PR #31, merge SHA shodné s baseline, post-merge CI / verify [37981876443](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/37981876443) **SUCCESS** na přesném SHA.
 **Rozhodnutí:** **BLOCKED pro přijetí F4 a předprodukční přípravu**. Jde o auditní výsledek, nikoli o schválení produkčního nasazení.
 
-## Aktuální provozní evidence — read-only audit a post-merge CI, 23. 10. 2026
+## Novější provozní evidence — T029-ENV-04/05, 24. 10. 2026
+
+- `origin/main` je po merge PR #54 na
+  `c708c0cef97e528a47b76fc65a96bacbc4664694`. PR CI `40119780096` na
+  přesném HEAD `7b387bd5d008f74b80c83dd2b6c843a4fb8702d7` prošlo včetně
+  databázových/RLS/Storage kontrol a všech E2E. Post-merge CI
+  `40120514900` skončilo SUCCESS na přesném merge SHA. T029-ENV-05 DONE.
+- Existující Vercel `vaclav2/sparta-sosnova` je propojen s GitHubem, produkční
+  větev je `main`. Alias `sparta-sosnova.vercel.app` byl obnoven. Produkční
+  deployment `dpl_8ZPfr4SivJmnuwRQYP5SeQMT2Vth` je READY na merge SHA.
+  Autentizované HTTP čtení homepage a dalších 11 veřejných tras prošlo;
+  po merge znovu PASS homepage, partneři, robots a sitemap (43 URL).
+  Produkční canonical používá správný HTTPS origin a odpovědi nemají
+  Preview zákaz indexace. Vlastní klubová doména mimo `vercel.app` nebyla
+  doložena; tento platformní alias neuzavírá OQ-10 ani veřejný launch.
+- Skutečné Vercel Preview na přesném PR HEAD prošlo v prohlížeči:
+  canonical na vlastní URL větve, `X-Robots-Tag: noindex, nofollow`, robots
+  `Disallow: /`, prázdná sitemap, funkční skip link, viditelný H1 a žádný
+  horizontální overflow při 320/390/768/1440 px. Žádné page errors ani
+  console warnings/errors. Jde o bezpečný fallback bez DB, nikoli
+  akceptaci skutečného obsahu. Lokální browserový kontrakt 2/2 PASS je v CI.
+- Supabase `gugowshjjaooxfpagmje` je ACTIVE_HEALTHY v `eu-west-1`.
+  Veřejné Production proměnné odpovídají projektu a klíč přijalo API.
+  RLS 31/31, anon tabulkové zápisy nenalezeny, všech 12 interních F4-01
+  sloupců zamítnuto katalogově i skutečnými GET sondami (`42501`).
+  Veřejná datová vrstva prošla 12 diagnostickými scénáři včetně validace
+  vstupů a simulované redakce chyby; produkční tabulky nebyly měněny.
+- Vercel Authentication zůstává zapnutá na všech deploymentech.
+  Vývojový OIDC token má přístup k vlastnímu Preview; Production odmítá
+  `TRUSTED_SOURCES_ENVIRONMENT_MISMATCH`. Toto očekávané omezení nebylo
+  rozšířeno; produkční HTTP bylo ověřeno přes autentizovaný Vercel účet.
+- Obsah stále: 0 zápasů/článků/galerií, 3 partneři, 1 tým, 36 hráčů;
+  oba Storage buckety bez objektů. Publikační úplnost a práva nejsou tímto
+  auditem potvrzeny. Produkční serverový secret nebyl čten ani použit.
+- CLI `supabase projects list` v současném lokálním kontextu neobsahuje
+  projekt SPARTA, zatímco připojený MCP ho čte. Příčina rozdílu identity
+  versus oprávnění není ověřena. Globální přihlášení nebylo měněno;
+  bezpečný plný vzdálený export a restore nadále nejsou doloženy.
+
+Tvrzení o nenalezeném hostingu v následujícím snapshotu je historické.
+T029 stále blokuje schválený skutečný obsah/média, úplná záloha a obnova,
+finální bezpečnostní/obsahová akceptace a release rozhodnutí. Dostupnost
+chráněného webu neznamená veřejné vydání ani vlastnictví klubové domény.
+
+### T029-QA-02 — Next.js 16 scroll kompatibilita
+
+Root HTML nyní deklaruje `data-scroll-behavior="smooth"`, jak vyžaduje
+instalovaný Next.js 16 pro dočasné vypnutí CSS smooth scroll při SPA
+přechodech. CSS smooth scroll pro kotvy i reduced-motion pravidlo zůstávají
+zachované. Jde o integraci dříve lokálně ověřené opravy do aktuálního main;
+původní worktree `t029-local-qa` a jeho čtyři rozpracované soubory se nemění.
+`next dev` současně regeneroval pouze úroveň nadpisu v instrukčním bloku
+AGENTS.md; pravidla bloku zůstala stejná.
+
+Lokálně existující foundation Playwright sada 8/8 PASS: sémantický shell,
+skip link, mobilní navigace, overflow při 320/390/768/1440 px a reduced
+motion. TypeScript, cílený ESLint, Prettier a whitespace PASS. Stav REVIEW;
+úplné CI a nové deploymenty se ověřují na konkrétním PR SHA.
+
+## Historická provozní evidence — read-only audit a post-merge CI, 23. 10. 2026
 
 Tato sekce spojuje živé read-only kontroly Supabase, GitHub a Vercel z 23. 10.
 2026 s následným post-merge CI PR #43. CI dokládá software gate na přesném

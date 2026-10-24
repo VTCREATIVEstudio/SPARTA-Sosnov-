@@ -48,7 +48,8 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T027 | F4-I | Veřejné galerie | DONE |
 | T028 | F4-J | Veřejní partneři | DONE |
 | T029 | F4-QG | Final Quality Gate veřejného MVP | BLOCKED |
-| T029-ENV-05 | F4 / konfigurace | Oprava Vercel aliasu a oddělení Preview originu/indexace | REVIEW |
+| T029-ENV-05 | F4 / konfigurace | Oprava Vercel aliasu a oddělení Preview originu/indexace | DONE |
+| T029-QA-02 | F4 / QA | Next.js 16 scroll kompatibilita a aktualizace provozní evidence | REVIEW |
 | T030 | F4 / obsah | Offline validace a plán kontrolovaného importu včetně REWORK | DONE |
 | T031-01 | F4 / obsah | Offline exportní kontrakty | DONE |
 | T031-02 | F4 / obsah | Read-only exporter v2 | DONE |
@@ -56,7 +57,19 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T031-RV-01 | T031 / obnova | Ověření integrity lokální obnovy a P2 z PR #46 | BLOCKED |
 | T032 | Security | Oprava vývojových závislostí a bezpečnostní audit | DONE |
 
-**T029-ENV-05 — REVIEW (24. 10. 2026).** Cíl: odstranit potvrzený 404 alias
+**T029-QA-02 — REVIEW (24. 10. 2026).** Cíl: dokončit dříve lokálně
+ověřenou opravu Next.js 16 scroll chování a odstranit zastaralé provozní
+závěry. Rozsah: `data-scroll-behavior` na root HTML a aktuální, od historických
+snapshotů oddělená evidence. Existující CSS a reduced-motion zůstávají
+zachované. Acceptance: funkční klávesnice/mobilní navigace, 320–1440 px,
+reduced-motion, průchozí CI a přesné deployment/CI SHA. Původní QA worktree
+se čtyřmi necommitovanými soubory zůstává nedotčený. Bez DB/Storage zápisů
+a bez nového obsahu. Relevantní kontroly: existující foundation E2E,
+lint, TypeScript, formát a kompletní CI.
+Lokálně foundation E2E 8/8 PASS včetně reduced motion, mobilní navigace,
+skip linku a 320/390/768/1440 px; TypeScript, cílený ESLint a Prettier PASS.
+
+**T029-ENV-05 — DONE (24. 10. 2026).** Cíl: odstranit potvrzený 404 alias
 a produkční canonical v Preview bez zásahu do secrets nebo DB. Rozsah:
 existující alias na READY deployment, Preview origin z automatických Vercel
 hostname proměnných, noindex HTTP hlavička, robots a prázdná sitemap.
@@ -65,6 +78,9 @@ zachované produkční SEO a lokální práce. Kontroly: unit kontrakty,
 lint/typecheck/build, runtime HTTP smoke, přesné PR CI a post-merge ověření.
 Nové projekty, DB zápisy a publikace nového obsahu nejsou součástí změny.
 Evidence a zbývající release gates: `docs/T029_ENV_CONFIGURATION.md`.
+PR #54, head `7b387bd5d008f74b80c83dd2b6c843a4fb8702d7`, PR CI
+`40119780096` PASS; merge `c708c0cef97e528a47b76fc65a96bacbc4664694`,
+post-merge CI `40120514900` PASS. Skutečné Preview a produkční HTTP PASS.
 
 **T032 — Security Dependencies Remediation: DONE (23. 10. 2026).**
 Cíl: odstranit identifikované bezpečnostní nálezy ve vývojovém dependency tree

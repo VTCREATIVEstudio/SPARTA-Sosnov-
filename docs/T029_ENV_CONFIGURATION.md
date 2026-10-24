@@ -1,6 +1,6 @@
 # T029-ENV — konfigurace GitHub / Vercel / Supabase
 
-**Stav:** T029-ENV-05 REVIEW, **T029 nadále BLOCKED**. Tento dokument popisuje
+**Stav:** T029-ENV-05 DONE, **T029 nadále BLOCKED**. Tento dokument popisuje
 pouze konfiguraci; neuděluje souhlas k nasazení, obnově ani migraci databáze.
 
 ## Autoritativní identita služeb
@@ -90,7 +90,14 @@ Supabase projekty, nasazení, zásahy do živých secretů nebo merge.
 - Žádná `.env.local`, `.vercel/`, původní větev ani rozpracované změny
   nebyly převzaty nebo přepsány. Implementace vzniká v samostatném worktree.
 
-Před vydáním ověřit nové Preview na přesném PR SHA a post-merge Production.
+PR #54 prošlo CI `40119780096` na HEAD
+`7b387bd5d008f74b80c83dd2b6c843a4fb8702d7`, skutečným Preview HTTP/browser
+QA a squash mergem `c708c0cef97e528a47b76fc65a96bacbc4664694`.
+Post-merge CI `40120514900`: SUCCESS. Produkční deployment
+`dpl_8ZPfr4SivJmnuwRQYP5SeQMT2Vth` je READY na merge SHA; přihlášené
+kontroly homepage, partnerů, robots a sitemap prošly znovu. Produkce má
+správný canonical a zachovanou sitemap 43 URL bez Preview noindex hlavičky.
+
 Obsahová práva, média, úplná záloha/obnova a finální release QA zůstávají
 samostatné gates. Změna originu ani provozní HTTP PASS je neuzavírají.
 
