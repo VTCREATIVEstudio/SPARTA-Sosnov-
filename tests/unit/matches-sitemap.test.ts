@@ -5,6 +5,7 @@ const standingsMock = vi.hoisted(() => ({ getSitemapSlug: vi.fn() }));
 const articlesMock = vi.hoisted(() => ({ getEntries: vi.fn() }));
 const galleriesMock = vi.hoisted(() => ({ getEntries: vi.fn() }));
 const partnersMock = vi.hoisted(() => ({ getState: vi.fn() }));
+const previewMock = vi.hoisted(() => vi.fn(() => false));
 
 vi.mock("@/features/matches/matches-cache", () => ({
   getCachedPublicMatchOverview: mocks.matches,
@@ -31,11 +32,16 @@ vi.mock("@/features/galleries/galleries-cache", () => ({
 vi.mock("@/features/partners/partners-cache", () => ({
   getPublicPartnersState: partnersMock.getState,
 }));
-vi.mock("@/lib/env", () => ({ getSiteUrl: () => new URL("https://sparta.example/") }));
+vi.mock("@/lib/env", () => ({
+  getSiteUrl: () => new URL("https://sparta.example/"),
+  isPreviewDeployment: previewMock,
+}));
 
 import sitemap from "@/app/sitemap";
 
 beforeEach(() => {
+  vi.clearAllMocks();
+  previewMock.mockReturnValue(false);
   mocks.matches.mockResolvedValue({
     recentResults: { status: "ready", data: [] },
     upcomingMatches: { status: "ready", data: [] },
@@ -44,6 +50,17 @@ beforeEach(() => {
   articlesMock.getEntries.mockResolvedValue([]);
   galleriesMock.getEntries.mockResolvedValue([]);
   partnersMock.getState.mockResolvedValue({ status: "empty" });
+});
+
+it("does not read public data or publish sitemap entries in Preview", async () => {
+  previewMock.mockReturnValue(true);
+
+  expect(await sitemap()).toEqual([]);
+  expect(mocks.matches).not.toHaveBeenCalled();
+  expect(standingsMock.getSitemapSlug).not.toHaveBeenCalled();
+  expect(articlesMock.getEntries).not.toHaveBeenCalled();
+  expect(galleriesMock.getEntries).not.toHaveBeenCalled();
+  expect(partnersMock.getState).not.toHaveBeenCalled();
 });
 
 describe("partners sitemap entry", () => {

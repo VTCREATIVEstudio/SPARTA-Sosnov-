@@ -69,7 +69,30 @@ export function getServerSupabaseEnvironment() {
   return result.data;
 }
 
+export function isPreviewDeployment() {
+  return process.env.VERCEL_ENV === "preview";
+}
+
 export function getSiteUrl() {
+  if (isPreviewDeployment()) {
+    const hostname = process.env.VERCEL_BRANCH_URL || process.env.VERCEL_URL;
+    const preview = siteUrlSchema.safeParse(hostname ? `https://${hostname}` : undefined);
+
+    if (preview.success) {
+      const url = new URL(preview.data);
+      if (
+        url.host === hostname?.toLowerCase() &&
+        url.pathname === "/" &&
+        !url.search &&
+        !url.hash
+      ) {
+        return url;
+      }
+    }
+
+    throw new Error("Chybí nebo je neplatná VERCEL_BRANCH_URL nebo VERCEL_URL pro Preview.");
+  }
+
   const result = siteUrlSchema.safeParse(process.env.SITE_URL);
 
   if (!result.success) {

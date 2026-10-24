@@ -294,3 +294,6 @@ jobs:
 
       - name: T028 public partners E2E
         run: npx playwright test --config playwright.t028.config.ts
+
+      - name: T029 Preview origin and indexing E2E
+        run: npm run test:e2e:preview

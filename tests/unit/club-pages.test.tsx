@@ -21,6 +21,7 @@ vi.mock("@/features/players/players-cache", () => ({
   getPublicPlayersState: mocks.players,
 }));
 vi.mock("@/lib/env", () => ({
+  isPreviewDeployment: () => false,
   getSiteUrl: () => new URL("https://sparta.example/"),
   hasPublicSupabaseEnvironment: () => false,
 }));

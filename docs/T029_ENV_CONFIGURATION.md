@@ -1,6 +1,6 @@
-# T029-ENV-02 — konfigurace GitHub / Vercel / Supabase
+# T029-ENV — konfigurace GitHub / Vercel / Supabase
 
-**Stav:** rozpracované ověření, **T029 nadále BLOCKED**. Tento dokument popisuje
+**Stav:** T029-ENV-05 REVIEW, **T029 nadále BLOCKED**. Tento dokument popisuje
 pouze konfiguraci; neuděluje souhlas k nasazení, obnově ani migraci databáze.
 
 ## Autoritativní identita služeb
@@ -19,7 +19,7 @@ pouze konfiguraci; neuděluje souhlas k nasazení, obnově ani migraci databáze
 | --- | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Vyplnit pro zvolený cíl | Povinná; musí odpovídat zamýšlenému produkčnímu Supabase | Nenastavovat na produkci automaticky |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key z téhož cíle | Povinný; ověřit příslušnost ke stejnému projektu | Pouze pro samostatně schválený bezpečný cíl |
-| `SITE_URL` | Obvykle `http://127.0.0.1:3000` | Ověřit skutečnou kanonickou produkční doménu, HTTPS | Neprohlašovat za produkční doménu bez revize |
+| `SITE_URL` | Obvykle `http://127.0.0.1:3000` | Schválený kanonický HTTPS origin | Ignorována; origin se odvozuje z `VERCEL_BRANCH_URL`, případně `VERCEL_URL` |
 | `SUPABASE_SECRET_KEY` | Nechat prázdný, není-li nutná privilegovaná lokální funkce | Server-only; správnost hodnoty a oprávnění nejsou doloženy | Nepřenášet produkční secret do Preview |
 
 Nepředpokládat, že proměnné `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
@@ -62,5 +62,41 @@ read-only integrační testy s výslovně určeným cílem.
    případný rozdíl oproti `main`. Merge i produkční release vyžadují
    samostatné schválení vlastníka.
 
-**Nevykonáno tímto ticketem:** žádné databázové zápisy, migrace, nové
+**Nevykonáno původním T029-ENV-02:** žádné databázové zápisy, migrace, nové
 Supabase projekty, nasazení, zásahy do živých secretů nebo merge.
+
+## T029-ENV-04/05 — ověřené prostředí a náprava, 24. 10. 2026
+
+- Výchozí `origin/main`: `c33b4bcd2dba8472a5503d0cf4dd58fd12539c1f`;
+  post-merge CI `40106940882`: SUCCESS. Produkční deployment
+  `dpl_v4233W31caq7eknTvUNrYUxzYB9z` odpovídá témuž SHA.
+- Po schválení opravy vlastníkem byl chybějící alias
+  `sparta-sosnova.vercel.app` přiřazen k tomuto existujícímu deploymentu.
+  Přihlášené čtení homepage, 11 dalších veřejných tras, `robots.txt`
+  a `sitemap.xml` vrátilo HTTP 200. Homepage a veřejné stránky vracejí
+  canonical na `https://sparta-sosnova.vercel.app`; sitemap obsahuje 43 URL.
+- Vercel Authentication zůstává zapnutá pro všechny deploymenty.
+  HTTP PASS přes autentizovaný účet neznamená anonymně dostupný web.
+- Veřejné Production Supabase proměnné odpovídají existujícímu projektu;
+  publishable key byl přijat API. Serverový secret nebyl čten ani použit.
+- Preview má pouze `SITE_URL` a žádné produkční DB secrets. Jeho původní
+  origin ukazoval na produkční doménu. Nový kód používá výhradně HTTPS
+  hostname z automatických Vercel proměnných; nesmí obsahovat protokol,
+  přihlašovací údaje, cestu, port, query ani fragment. Chybějící nebo
+  neplatný Preview hostname zastaví konfiguraci místo návratu k produkci.
+- Preview odpovědi mají `X-Robots-Tag: noindex, nofollow`, `robots.txt`
+  zakazuje celý web a sitemap je prázdná bez čtení veřejných DB zdrojů.
+  Produkce a lokální vývoj nadále používají explicitní `SITE_URL`.
+- Žádná `.env.local`, `.vercel/`, původní větev ani rozpracované změny
+  nebyly převzaty nebo přepsány. Implementace vzniká v samostatném worktree.
+
+Před vydáním ověřit nové Preview na přesném PR SHA a post-merge Production.
+Obsahová práva, média, úplná záloha/obnova a finální release QA zůstávají
+samostatné gates. Změna originu ani provozní HTTP PASS je neuzavírají.
+
+Lokální validace implementace: lint, TypeScript, secret scan, CRLF-aware
+format check a build bez public DB env PASS; Vitest 326 PASS / 6 SKIP
+(DB integrační sada bez credentials). `npm run test:e2e:preview`: 2/2 PASS
+nad skutečným Preview buildem bez DB. Ověřeno canonical, HTTP noindex,
+robots, prázdná sitemap, redirect, klávesnicový skip link a šířky
+320/390/768/1440 px. Stejný browserový kontrakt je přidaný do CI.

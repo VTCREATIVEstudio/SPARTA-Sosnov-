@@ -48,12 +48,23 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T027 | F4-I | Veřejné galerie | DONE |
 | T028 | F4-J | Veřejní partneři | DONE |
 | T029 | F4-QG | Final Quality Gate veřejného MVP | BLOCKED |
+| T029-ENV-05 | F4 / konfigurace | Oprava Vercel aliasu a oddělení Preview originu/indexace | REVIEW |
 | T030 | F4 / obsah | Offline validace a plán kontrolovaného importu včetně REWORK | DONE |
 | T031-01 | F4 / obsah | Offline exportní kontrakty | DONE |
 | T031-02 | F4 / obsah | Read-only exporter v2 | DONE |
 | T031-RB-01 | T031 / záloha | Příprava vzdálené zálohy Supabase Free | BLOCKED |
 | T031-RV-01 | T031 / obnova | Ověření integrity lokální obnovy a P2 z PR #46 | BLOCKED |
 | T032 | Security | Oprava vývojových závislostí a bezpečnostní audit | DONE |
+
+**T029-ENV-05 — REVIEW (24. 10. 2026).** Cíl: odstranit potvrzený 404 alias
+a produkční canonical v Preview bez zásahu do secrets nebo DB. Rozsah:
+existující alias na READY deployment, Preview origin z automatických Vercel
+hostname proměnných, noindex HTTP hlavička, robots a prázdná sitemap.
+Acceptance: platný alias, vlastní Preview origin, žádná indexace Preview,
+zachované produkční SEO a lokální práce. Kontroly: unit kontrakty,
+lint/typecheck/build, runtime HTTP smoke, přesné PR CI a post-merge ověření.
+Nové projekty, DB zápisy a publikace nového obsahu nejsou součástí změny.
+Evidence a zbývající release gates: `docs/T029_ENV_CONFIGURATION.md`.
 
 **T032 — Security Dependencies Remediation: DONE (23. 10. 2026).**
 Cíl: odstranit identifikované bezpečnostní nálezy ve vývojovém dependency tree
