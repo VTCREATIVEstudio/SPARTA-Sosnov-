@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE; T031-RV-01 BLOCKED; T031-NET-02 SYNTHETIC / PARTIAL; T032 Security Dependencies DONE
-**Poslední aktualizace:** 24. 10. 2026 (T031-NET-02: loopback sonda PASS; syntetický Compose test PARTIAL/BLOCKED před migracemi)
+**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE; T031-RV-01 BLOCKED; T031-RR-01 BLOCKED; T031-NET-02 SYNTHETIC / PARTIAL; T031-NET-03 D5 SYNTHETIC DB + AUTH PASS; T032 Security Dependencies DONE
+**Poslední aktualizace:** 24. 10. 2026 (T031-NET-03 D5: syntetická DB + Auth PASS; vzdálená obnova a T029 zůstávají BLOCKED)
 
 ## Aktuální provozní snapshot — 24. 10. 2026
 
@@ -101,6 +101,18 @@
   daty; GRANT/RLS/Auth/Storage acceptance testy nebyly spuštěny. Nové kontejnery,
   network a volumes zůstaly zachované a zastavené. Detail: `docs/T031_NET_02_SYNTHETIC_TEST.md`.
   T031-RR-01 i T029 zůstávají **BLOCKED**.
+- **T031-NET-03 D5 — SYNTHETIC DB + AUTH PASS:** samostatný lokální projekt
+  `sparta-sosnova-net03-d5-01` úspěšně inicializoval PostgreSQL z ověřeného
+  image `COPY` a následně ověřil GoTrue `v2.197.0` na interní Docker síti bez
+  publikovaných portů. DB vytvořila nový `pgsodium_root.key`; ověřena byla
+  pouze jeho metadata. Pozitivní TCP autentizace `supabase_auth_admin` uspěla,
+  negativní heslo bylo odmítnuto. GoTrue log potvrdil 75 úspěšně aplikovaných
+  Auth migrací a služba prošla healthchecky. DB i Auth jsou zastavené
+  (`exited`, kód 0); D5 kontejnery, dvě nová volumes a interní síť zůstaly
+  zachované. Tento výsledek nemění historický **SYNTHETIC / PARTIAL** stav
+  NET-02. Neověřuje nezávisle úplnou migrační historii PostgreSQL ani skutečnou
+  vzdálenou obnovu. T031-RR-01 i T029 zůstávají **BLOCKED**. Detail:
+  `docs/T031_NET_03_SYNTHETIC_DB_AUTH.md`.
 - **T032 / bezpečnostní závislosti — DONE:** PR #45 (`codex/security-dependencies-audit`)
   bylo squash-mergeováno do `main` 23. 10. 2026 jako
   `bf3695e3548b91521ddc0b1c08d46ed4dc8dedb8` z ověřeného PR HEAD

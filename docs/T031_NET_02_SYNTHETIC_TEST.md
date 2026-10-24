@@ -90,3 +90,15 @@ lokálními credentials zůstal mimo repozitář v
 
 T031-NET-02 neposkytuje důkaz úplné obnovitelnosti. T031-RR-01 i T029 nadále
 zůstávají **BLOCKED**.
+
+## Oddělený navazující výsledek NET-03 D5
+
+Pozdější izolovaný test D5 ověřil syntetickou PostgreSQL DB a Supabase Auth
+samostatně: nová DB byla inicializována, GoTrue `v2.197.0` úspěšně aplikovalo
+75 vlastních migrací a obě služby prošly healthchecky. Výsledek je
+**SYNTHETIC DB + AUTH PASS** a je zdokumentován v
+`docs/T031_NET_03_SYNTHETIC_DB_AUTH.md`. Tento navazující test nemění zdejší
+historický výsledek NET-02, který zůstává **SYNTHETIC / PARTIAL**: jeho Auth
+ověření selhalo před aplikačními migracemi a syntetickými fixtures. Ani D5
+neověřilo nezávisle úplnou migrační historii databáze nebo vzdálenou obnovu;
+T031-RR-01 a T029 proto zůstávají **BLOCKED**.
