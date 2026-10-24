@@ -1,8 +1,8 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE; T031-RV-01 BLOCKED; T032 Security Dependencies DONE
-**Poslední aktualizace:** 24. 10. 2026 (T031-RV-01 read-only katalogové porovnání a sandbox-only RLS probe; bez produkčních zápisů)
+**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE; T031-RV-01 BLOCKED; T031-NET-02 SYNTHETIC / PARTIAL; T032 Security Dependencies DONE
+**Poslední aktualizace:** 24. 10. 2026 (T031-NET-02: loopback sonda PASS; syntetický Compose test PARTIAL/BLOCKED před migracemi)
 
 ## Aktuální provozní snapshot — 24. 10. 2026
 
@@ -93,6 +93,14 @@
 - T029 zůstává **BLOCKED** kvůli schválenému obsahu a médiím, dávce v4, hostingu,
   záloze a ověřené obnově, preview, finální bezpečnostní a release QA.
   Tento snapshot není release approval.
+- **T031-NET-02 — SYNTHETIC / PARTIAL:** loopback Docker sonda na portu 56429
+  prošla kontrolou Docker bindingu, IPv4/IPv6 listenerů a dostupnosti na ostatních
+  rozhraních. Nový projekt `sparta-sosnova-rr01-net01` publikoval DB jen na
+  `127.0.0.1:56422`, ale Auth odmítal heslo role `supabase_auth_admin` a API
+  gateway se nespustila. Test skončil před repozitářovými migracemi a syntetickými
+  daty; GRANT/RLS/Auth/Storage acceptance testy nebyly spuštěny. Nové kontejnery,
+  network a volumes zůstaly zachované a zastavené. Detail: `docs/T031_NET_02_SYNTHETIC_TEST.md`.
+  T031-RR-01 i T029 zůstávají **BLOCKED**.
 - **T032 / bezpečnostní závislosti — DONE:** PR #45 (`codex/security-dependencies-audit`)
   bylo squash-mergeováno do `main` 23. 10. 2026 jako
   `bf3695e3548b91521ddc0b1c08d46ed4dc8dedb8` z ověřeného PR HEAD
