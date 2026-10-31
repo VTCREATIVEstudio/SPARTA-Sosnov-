@@ -45,6 +45,7 @@ const allowLoopbackImagesInDevelopment =
   );
 
 const nextConfig: NextConfig = {
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   redirects() {
     return [{ source: "/klub/kontakt", destination: "/kontakt", permanent: true }];
   },

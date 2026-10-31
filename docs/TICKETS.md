@@ -58,6 +58,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T032 | Security | Oprava vývojových závislostí a bezpečnostní audit | DONE |
 | T033-ENV-01 | Security / konfigurace | Public/elevated key guard a bezpečné originy před bundlováním | REVIEW |
 | T033-UI-01 | F4 / a11y | Aktivní sekce navigace na detailech novinek a galerií | REVIEW |
+| T034 | F4 / homepage | Krátké intro a rotující fotografie skutečné homepage | REVIEW |
 
 **T033-UI-01 — REVIEW (24. 10. 2026).** Cíl: odstranit T033-016, kdy detail
 novinky nebo galerie neoznačil nadřazenou sekci hlavní navigace. Rozsah:
@@ -548,6 +549,28 @@ Detailní rozsah a completion evidence T016 jsou v
 
 Detailní rozsah a completion evidence T017 jsou v
 `docs/T017_MVP_HOMEPAGE.md`.
+
+## T034 — Úprava skutečné homepage podle konceptu
+
+- Stav: **REVIEW** na větvi `codex/t034-homepage-hero-implementation`, odvozené
+  z `origin/main` `ad11772e84afbdc6dd31c9445feb669757e0c313`.
+- Změna je omezena na úvodní grafickou animaci a třífotografický hero carousel;
+  existující serverová homepage, obsahové kontrakty, navigace, SEO a další sekce
+  zůstávají zachované.
+- Galerie používá tři fotografie s potvrzenými právy, ručním výběrem,
+  předchozím/dalším snímkem, pauzou a výměnou každých 10 sekund.
+- Ovládání je popsané pro asistivní technologie. Úvod lze přeskočit, po zobrazení
+  se neopakuje ve stejné session a při `prefers-reduced-motion` se vynechá;
+  automatická rotace se při tomto nastavení vypne.
+- Cílené Playwright homepage E2E je **PASS 12/12** s izolovaným lokálním HTTP
+  fixture a oddělenou Next cache; fixture je syntetické, nepřipojuje Supabase
+  ani produkční data.
+- Zdrojovou knihovnu videí tvořilo 24 souborů, SHA-256 ověřilo 12 dvojic shodných
+  kopií. Prohlédnuté snímky 12 unikátních videí ukázaly grafiku/logo reveal,
+  nikoli skutečné klubové záběry. Úvod proto tvoří oddělená CSS grafická animace,
+  nikoli video.
+- Detail rozsahu, práv, implementace a skutečných výsledků kontrol je v
+  `docs/T034_HOMEPAGE_HERO.md`.
 
 Rozsah a lokální acceptance evidence T018 jsou v
 `docs/T018_MVP_HOMEPAGE_HARDENING.md`.

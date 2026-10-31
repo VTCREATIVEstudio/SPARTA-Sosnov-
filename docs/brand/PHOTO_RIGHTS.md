@@ -32,3 +32,20 @@ Partnerská loga mají potvrzené oprávnění k použití na oficiálním veře
 Soubory pod `public/images/brand-visuals/` jsou schválené marketingové vizuály, nikoli
 dokumentární fotografie. Nové fotografie osob nebo mládeže vyžadují samostatný záznam
 práv před publikací.
+
+## Homepage hero fotografie T034
+
+Vlastník projektu dne 31. 10. 2026 potvrdil, že práva k následujícím fotografiím
+jsou ověřena a autorem je Václav Tima — VT CREATIVE studio. Fotografie jsou
+schválené pro použití na oficiální homepage. Kopie v `public/` jsou binárně
+shodné s uvedenými zdrojovými soubory.
+
+| Repository path | Zdrojový soubor | Zamýšlené použití | Autor / potvrzení |
+|---|---|---|---|
+| `public/images/hero/t034/tymova-fotografie.jpeg` | `Média/03_Hraci_a_tymy/Fotografie_tymu_a_hracu/tymove_foto.jpeg` | Týmová fotografie / hero | Václav Tima — VT CREATIVE studio; práva ověřena vlastníkem 31. 10. 2026 |
+| `public/images/hero/t034/zapasova-fotografie.jpeg` | `Média/04_Zapasy_a_soupere/Fotografie_zapasu/djzfgjzgj.jpeg` | Fotografie při hře / hero | Václav Tima — VT CREATIVE studio; práva ověřena vlastníkem 31. 10. 2026 |
+| `public/images/hero/t034/hriste-sosnova.jpg` | `Média/05_Stadion_a_zazemi/Hriste_a_stadion/Stadion_sosnova (1).jpg` | Domácí hřiště / hero | Václav Tima — VT CREATIVE studio; práva ověřena vlastníkem 31. 10. 2026 |
+
+Vzhled a kompozice fotografií se smějí upravit pouze odpovídajícím ořezem
+`object-fit`/`object-position` a tmavým overlayem potřebným pro čitelnost.
+Fotografie ze hry se nepřiřazuje ke konkrétnímu zápasu, výsledku ani datu.

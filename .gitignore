@@ -1,6 +1,8 @@
 # Dependencies and build output
 node_modules/
 .next/
+.next-t034/
+.next-t034-e2e/
 out/
 
 # Test and coverage output

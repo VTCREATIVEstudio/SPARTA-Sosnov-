@@ -268,6 +268,9 @@ jobs:
       - name: E2E smoke test
         run: npm run test:e2e
 
+      - name: T034 homepage E2E with local fixture
+        run: npx playwright test --config playwright.t034.config.ts
+
       - name: T024 public match E2E
         id: t024_public_e2e
         run: npx playwright test --config playwright.t024.config.ts
