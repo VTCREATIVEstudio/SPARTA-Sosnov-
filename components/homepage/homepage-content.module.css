@@ -1,17 +1,40 @@
 .hero {
-  align-items: flex-end;
-  display: flex;
   isolation: isolate;
-  min-block-size: clamp(34rem, 78svh, 52rem);
-  overflow: hidden;
-  padding-block: var(--space-20);
+  min-block-size: clamp(36rem, 78svh, 52rem);
+  overflow: clip;
   position: relative;
 }
 
-.heroImage {
-  object-fit: cover;
-  object-position: 58% center;
+.heroSlides,
+.heroSlide {
+  inset: 0;
+  position: absolute;
+}
+
+.heroSlide {
+  opacity: 0;
+  transition: opacity 480ms var(--motion-easing-standard);
   z-index: -2;
+}
+
+.heroSlideActive {
+  opacity: 1;
+}
+
+.heroSlide img {
+  object-fit: cover;
+}
+
+.heroSlideTeam img {
+  object-position: 44% center;
+}
+
+.heroSlideMatch img {
+  object-position: 56% center;
+}
+
+.heroSlideField img {
+  object-position: 50% center;
 }
 
 .heroOverlay {
@@ -32,11 +55,21 @@
   z-index: -1;
 }
 
+.heroForeground {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-block-size: inherit;
+  position: relative;
+  z-index: 1;
+}
+
 .heroContent {
   align-items: flex-start;
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+  padding-block: var(--space-20) var(--space-8);
 }
 
 .heroContent h1 {
@@ -49,6 +82,181 @@
   color: var(--color-text-secondary);
   font-size: var(--font-size-body-large);
   max-inline-size: 36rem;
+}
+
+.heroControls {
+  align-items: center;
+  align-self: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0 var(--container-gutter) var(--space-8);
+  min-block-size: var(--touch-target-min);
+  z-index: 1;
+}
+
+.carouselButton,
+.carouselDot {
+  align-items: center;
+  background: color-mix(in srgb, var(--color-brand-black) 82%, transparent);
+  border: var(--border-width) solid var(--color-border-strong);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  display: inline-flex;
+  justify-content: center;
+  min-block-size: var(--touch-target-min);
+  min-inline-size: var(--touch-target-min);
+}
+
+.carouselButton {
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-body-large);
+}
+
+.carouselButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.carouselDots {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.carouselDot {
+  border-radius: var(--radius-pill);
+  inline-size: var(--touch-target-min);
+  padding: 0;
+}
+
+.carouselDot[aria-current="true"] {
+  background: var(--color-brand-gold);
+  border-color: var(--color-brand-gold);
+}
+
+.carouselHint {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-caption);
+  font-weight: 700;
+  letter-spacing: var(--letter-spacing-label);
+  margin-inline-start: var(--space-2);
+  text-transform: uppercase;
+}
+
+.homepageIntro {
+  align-items: center;
+  background: var(--color-brand-black);
+  display: grid;
+  inset: 0;
+  justify-items: center;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  transition:
+    opacity 460ms var(--motion-easing-standard),
+    visibility 0s linear 460ms;
+  visibility: hidden;
+  z-index: 2;
+}
+
+.homepageIntroVisible {
+  opacity: 1;
+  pointer-events: auto;
+  transition: none;
+  visibility: visible;
+}
+
+.introLight {
+  animation: intro-light-in 480ms var(--motion-easing-standard) both;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--color-brand-gold) 23%, transparent),
+    transparent 67%
+  );
+  inset: 0;
+  position: absolute;
+}
+
+.introLight::after {
+  border-block-start: 1px solid color-mix(in srgb, var(--color-brand-gold) 65%, transparent);
+  content: "";
+  inset: 50% 12%;
+  position: absolute;
+  transform: scaleX(0);
+  transform-origin: center;
+  animation: intro-rule-in 360ms 80ms var(--motion-easing-standard) forwards;
+}
+
+.introContent {
+  align-items: center;
+  animation: intro-mark-in 400ms var(--motion-easing-standard) both;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-8);
+  position: relative;
+  text-align: center;
+  z-index: 1;
+}
+
+.introLogo {
+  block-size: clamp(6rem, 16vw, 9rem);
+  inline-size: clamp(6rem, 16vw, 9rem);
+}
+
+.introCaption {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
+}
+
+.introSkip {
+  background: transparent;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-medium);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  min-block-size: var(--touch-target-min);
+  padding: var(--space-3) var(--space-5);
+}
+
+.introSkip:hover {
+  border-color: var(--color-brand-gold);
+  color: var(--color-brand-gold-light);
+}
+
+@keyframes intro-light-in {
+  0% {
+    opacity: 0;
+  }
+
+  35% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0.38;
+  }
+}
+
+@keyframes intro-rule-in {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes intro-mark-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-3)) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .eyebrow {
@@ -237,14 +445,6 @@
 }
 
 @media (min-width: 48rem) {
-  .hero {
-    padding-block: var(--space-20);
-  }
-
-  .heroImage {
-    object-position: center;
-  }
-
   .matchGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -257,17 +457,60 @@
 
 @media (max-width: 29.999rem) {
   .hero {
-    min-block-size: 32rem;
-    padding-block: var(--space-12);
+    min-block-size: 38rem;
+  }
+
+  .heroSlideTeam img {
+    object-position: 39% center;
+  }
+
+  .heroSlideMatch img {
+    object-position: 59% center;
+  }
+
+  .heroSlideField img {
+    object-position: 49% center;
+  }
+
+  .heroContent {
+    padding-block: var(--space-8) var(--space-6);
+  }
+
+  .heroForeground {
+    justify-content: space-between;
   }
 
   .heroOverlay {
     background: linear-gradient(
-      0deg,
-      color-mix(in srgb, var(--color-brand-black) 96%, transparent) 0%,
-      color-mix(in srgb, var(--color-brand-black) 72%, transparent) 70%,
-      color-mix(in srgb, var(--color-brand-black) 36%, transparent) 100%
+      180deg,
+      color-mix(in srgb, var(--color-brand-black) 84%, transparent) 0%,
+      color-mix(in srgb, var(--color-brand-black) 64%, transparent) 48%,
+      color-mix(in srgb, var(--color-brand-black) 42%, transparent) 70%,
+      transparent 82%,
+      color-mix(in srgb, var(--color-brand-black) 88%, transparent) 100%
     );
+  }
+
+  .heroControls {
+    gap: var(--space-2);
+    margin-block: 0 var(--space-6);
+  }
+
+  .carouselButton,
+  .carouselDot {
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+  }
+
+  .carouselHint {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+    padding-inline-start: var(--space-1);
+  }
+
+  .introContent {
+    gap: var(--space-5);
+    padding-inline: var(--space-5);
   }
 
   .scoreLine {

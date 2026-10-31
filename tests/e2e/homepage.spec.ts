@@ -2,6 +2,10 @@ import { expect, test } from "@playwright/test";
 
 test("renders the public homepage with verified empty states and partners", async ({ page }) => {
   await page.goto("/");
+  const introSkip = page.getByRole("button", { name: "Přeskočit intro a přejít na web" });
+  if (await introSkip.isVisible()) {
+    await introSkip.click();
+  }
 
   await expect(page.getByRole("heading", { level: 1, name: "SPARTA Sosnová" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Domů" })).toHaveAttribute("aria-current", "page");
@@ -96,8 +100,58 @@ test("preloads only the homepage hero image", async ({ page }) => {
     await imagePreloads.first().getAttribute("imagesrcset"),
   ].join(" ");
 
-  expect(preloadTarget).toContain("homepage-hero.webp");
+  expect(preloadTarget).toContain("tymova-fotografie.jpeg");
   expect(preloadTarget).not.toContain("logo-sparta-sosnova-reversed.svg");
+});
+
+test("skips the graphic intro and exposes the accessible photo controls", async ({ page }) => {
+  await page.goto("/");
+
+  const intro = page.getByRole("region", { name: "Krátká grafická animace klubu" });
+  await expect(intro).toBeVisible();
+  await expect(
+    intro.getByRole("button", { name: "Přeskočit intro a přejít na web" }),
+  ).toBeVisible();
+  await intro.getByRole("button", { name: "Přeskočit intro a přejít na web" }).click();
+  await expect(intro).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1, name: "SPARTA Sosnová" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Aktuálně v klubu" })).toBeFocused();
+
+  await page
+    .getByRole("button", {
+      name: "Fotografie 2: Hráč SPARTA Sosnová vede míč během fotbalové hry.",
+    })
+    .click();
+  await expect(
+    page.getByRole("button", {
+      name: "Fotografie 2: Hráč SPARTA Sosnová vede míč během fotbalové hry.",
+    }),
+  ).toHaveAttribute("aria-current", "true");
+  await expect(
+    page.getByRole("img", { name: "Hráč SPARTA Sosnová vede míč během fotbalové hry." }),
+  ).toBeVisible();
+
+  const pause = page.getByRole("button", { name: "Pozastavit střídání fotografií" });
+  await pause.click();
+  await expect(page.getByRole("button", { name: "Spustit střídání fotografií" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+test("respects reduced motion by skipping intro and disabling automatic rotation", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+
+  await expect(page.getByRole("region", { name: "Krátká grafická animace klubu" })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", {
+      name: "Automatické střídání je vypnuto podle nastavení omezení pohybu",
+    }),
+  ).toBeDisabled();
+  await expect(page.getByText("Automatické střídání je vypnuté")).toBeVisible();
 });
 
 test("renders an unknown public path in the public shell", async ({ page }) => {

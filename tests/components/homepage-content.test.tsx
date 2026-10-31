@@ -1,7 +1,8 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ImageProps } from "next/image";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { HomepageHero } from "@/components/homepage/homepage-hero";
 import { HomepageContent } from "@/components/homepage/homepage-content";
 import type { PublicMatchDto } from "@/data-access/matches";
 import type { HomepageData } from "@/features/homepage/homepage-data";
@@ -33,10 +34,23 @@ vi.mock("next/image", async () => {
 });
 
 const originalEnvironment = { ...process.env };
+const originalMatchMediaDescriptor = Object.getOwnPropertyDescriptor(window, "matchMedia");
 
 afterEach(() => {
   cleanup();
   process.env = { ...originalEnvironment };
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  if (originalMatchMediaDescriptor) {
+    Object.defineProperty(window, "matchMedia", originalMatchMediaDescriptor);
+  } else {
+    Reflect.deleteProperty(window, "matchMedia");
+  }
+});
+
+beforeEach(() => {
+  window.sessionStorage.clear();
+  window.sessionStorage.setItem("sparta-homepage-intro-seen", "yes");
 });
 
 const partnerTier = {
@@ -279,5 +293,101 @@ describe("veřejná homepage", () => {
       "(min-width: 48rem) 33vw, 100vw",
     );
     expect(within(noCoverCard as HTMLElement).queryByRole("img")).not.toBeInTheDocument();
+  });
+});
+
+describe("homepage hero carousel", () => {
+  it("automaticky ukončí úvod do 480 ms", async () => {
+    vi.useFakeTimers();
+    window.sessionStorage.removeItem("sparta-homepage-intro-seen");
+    render(<HomepageHero />);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(screen.getByRole("region", { name: "Krátká grafická animace klubu" })).toBeVisible();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(480);
+    });
+    expect(screen.queryByRole("region", { name: "Krátká grafická animace klubu" })).toBeNull();
+  });
+
+  it("zobrazí tři skutečné fotografie s věcnými alternativními popisy", () => {
+    const { container } = render(<HomepageHero />);
+
+    expect(screen.getByRole("heading", { level: 1, name: "SPARTA Sosnová" })).toBeInTheDocument();
+    expect(
+      container.querySelector('img[src="/images/hero/t034/tymova-fotografie.jpeg"]'),
+    ).toHaveAttribute("alt", "Týmová fotografie hráčů SPARTA Sosnová na domácím hřišti.");
+    expect(
+      container.querySelector('img[src="/images/hero/t034/zapasova-fotografie.jpeg"]'),
+    ).toHaveAttribute("alt", "Hráč SPARTA Sosnová vede míč během fotbalové hry.");
+    expect(
+      container.querySelector('img[src="/images/hero/t034/hriste-sosnova.jpg"]'),
+    ).toHaveAttribute("alt", "Domácí fotbalové hřiště v Sosnové.");
+  });
+
+  it("mění fotografii ručně a automaticky po deseti sekundách a respektuje pauzu", async () => {
+    vi.useFakeTimers();
+    render(<HomepageHero />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    const dots = screen.getByRole("group", { name: "Vybrat fotografii" });
+    const getSelectedDot = () =>
+      within(dots)
+        .getAllByRole("button")
+        .find((dot) => dot.getAttribute("aria-current") === "true");
+
+    expect(getSelectedDot()).toHaveAccessibleName(
+      "Fotografie 1: Týmová fotografie hráčů SPARTA Sosnová na domácím hřišti.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Další fotografie" }));
+    expect(getSelectedDot()).toHaveAccessibleName(
+      "Fotografie 2: Hráč SPARTA Sosnová vede míč během fotbalové hry.",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Pozastavit střídání fotografií" }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(getSelectedDot()).toHaveAccessibleName(
+      "Fotografie 2: Hráč SPARTA Sosnová vede míč během fotbalové hry.",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Spustit střídání fotografií" }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(getSelectedDot()).toHaveAccessibleName(
+      "Fotografie 3: Domácí fotbalové hřiště v Sosnové.",
+    );
+  });
+
+  it("vypne úvod i automatické střídání při nastavení omezení pohybu", async () => {
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: vi.fn().mockReturnValue({
+        addEventListener: vi.fn(),
+        matches: true,
+        removeEventListener: vi.fn(),
+      }),
+    });
+    window.sessionStorage.removeItem("sparta-homepage-intro-seen");
+
+    render(<HomepageHero />);
+    await act(async () => {
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+    });
+
+    expect(screen.queryByRole("region", { name: "Krátká grafická animace klubu" })).toBeNull();
+    expect(
+      screen.getByRole("button", {
+        name: "Automatické střídání je vypnuto podle nastavení omezení pohybu",
+      }),
+    ).toBeDisabled();
+    expect(screen.getByText("Automatické střídání je vypnuté")).toBeInTheDocument();
   });
 });

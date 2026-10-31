@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
 
-import { ActionLink } from "@/components/ui/action";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Container, Section, Stack } from "@/components/ui/layout-primitives";
 import type { PublicArticleListItemDto } from "@/data-access/articles";
@@ -11,6 +10,7 @@ import type { HomepageData, HomepageSection } from "@/features/homepage/homepage
 import { getHomepagePartnerPresentations } from "@/features/homepage/partner-presentation";
 import { getPublicMediaUrl } from "@/features/media/public-media";
 
+import { HomepageHero } from "./homepage-hero";
 import styles from "./homepage-content.module.css";
 
 const czechDateTimeFormatter = new Intl.DateTimeFormat("cs-CZ", {
@@ -211,25 +211,7 @@ function Partners({ section }: Readonly<{ section: HomepageData["partners"] }>) 
 export function HomepageContent({ data }: Readonly<{ data: HomepageData }>) {
   return (
     <>
-      <section aria-labelledby="homepage-title" className={styles.hero}>
-        <Image
-          alt=""
-          className={styles.heroImage}
-          fill
-          preload
-          sizes="100vw"
-          src="/images/hero/homepage-hero.webp"
-        />
-        <div aria-hidden="true" className={styles.heroOverlay} />
-        <Container className={styles.heroContent}>
-          <p className={styles.eyebrow}>Oficiální klubový web</p>
-          <h1 id="homepage-title">SPARTA Sosnová</h1>
-          <p className={styles.heroLead}>
-            Aktuální a ověřené informace fotbalového klubu TJ Sparta Sosnová.
-          </p>
-          <ActionLink href="#aktualne">Aktuálně v klubu</ActionLink>
-        </Container>
-      </section>
+      <HomepageHero />
 
       <Section className={styles.section} id="aktualne" tabIndex={-1}>
         <Container>
