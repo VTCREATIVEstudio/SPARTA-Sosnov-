@@ -55,6 +55,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T031-02 | F4 / obsah | Read-only exporter v2 | DONE |
 | T031-RB-01 | T031 / záloha | Příprava vzdálené zálohy Supabase Free | BLOCKED |
 | T031-RV-01 | T031 / obnova | Ověření integrity lokální obnovy a P2 z PR #46 | BLOCKED |
+| T031-RB/RV-02 | T031 / záloha a obnova | Bezpečný read-only preflight vzdálené obnovy | BLOCKED |
 | T032 | Security | Oprava vývojových závislostí a bezpečnostní audit | DONE |
 | T033-ENV-01 | Security / konfigurace | Public/elevated key guard a bezpečné originy před bundlováním | DONE |
 | T033-UI-01 | F4 / a11y | Aktivní sekce navigace na detailech novinek a galerií | DONE |
@@ -170,6 +171,18 @@ je proto **BLOCKED / NOT VERIFIED**;
 PR #46 P2 je doloženě potvrzen a diagnostikován, ne technicky opraven.
 Vzdálená záloha/restore i Storage soubory zůstávají **BLOCKED / NOT VERIFIED**.
 Evidence: `docs/T031_LOCAL_RESTORE_SANDBOX.md`. T029 **BLOCKED**.
+
+**T031-RB/RV-02 (8. 11. 2026) — BLOCKED:** PR #60 je na `main` a jeho CI
+prošlo na přesném merge SHA. Read-only Supabase katalogová kontrola ověřila
+12 identifikátorů migrací, zákaz anon tabulkového DML/TRUNCATE na 31/31
+tabulkách a současný stav RPC `get_public_matches` (`SECURITY DEFINER`, prázdný
+search path, EXECUTE pouze pro `anon`). Zároveň potvrdila efektivní
+`authenticated TRUNCATE` na 31/31 public tabulkách a široké výchozí ACL pro
+`anon`/`authenticated` pod `postgres` i `supabase_admin`. Žádný dump, export,
+migrace, import, restore ani produkční změna nebyly provedeny. Úplná obnova,
+Auth/Storage data a soubory zůstávají **NOT VERIFIED**; G-01/G-02 jsou
+**BLOCKED**, G-03 čeká na nezávislé review a přijetí vlastníkem. Přesné důkazy,
+omezení a bezpečné uzavírací brány: `docs/T031_RB_RV_02_PREFLIGHT.md`.
 
 T030 dodává první technický krok kontrolovaného příjmu obsahu před CMS:
 validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíle.
