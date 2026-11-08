@@ -1,8 +1,30 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
+## Auditní stav — 8. 11. 2026
+
+`origin/main` byl ověřen na `ad11772e84afbdc6dd31c9445feb669757e0c313`.
+CI [`40125401186`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/40125401186)
+skončilo SUCCESS na tomto přesném SHA. GitHub recheck potvrdil otevřenou
+Issue [#58](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/issues/58), draft
+PR [#51](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/51) a
+[#52](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/52) se stavem
+`DIRTY` a draft PR [#59](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/59)
+se stavem `CLEAN`. PR #56/#57 přinesly T033 změny do main.
+
+**T029 zůstává BLOCKED.** Provozní evidence Supabase/Vercel z 2. 11. 2026 není
+nově ověřena tímto záznamem. Podmínky uzavření jsou v
+[Master auditu](docs/audit-2026/MASTER_AUDIT_2026.md),
+[Master checklistu](docs/audit-2026/MASTER_CHECKLIST.md),
+[Gap registru](docs/audit-2026/GAP_REGISTER.md),
+[Release readiness](docs/audit-2026/RELEASE_READINESS.md) a
+[Completion roadmap](docs/audit-2026/COMPLETION_ROADMAP.md).
+
+Tento odstavec je novější auditní overlay. Historické snapshoty níže zachovávají
+své datum a nejsou živým potvrzením stavu služeb.
+
 **Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T028 DONE; T029 F4 Final Quality Gate: BLOCKED; T030-REWORK DONE; T031-01 DONE; T031-02 DONE; T031-RV-01 BLOCKED; T032 Security Dependencies DONE
-**Poslední aktualizace:** 24. 10. 2026 (T029-ENV-05 a T029-QA-02 DONE; T033-ENV-01 MERGED; T033-UI-01 REVIEW; T029 BLOCKED)
+**Stav:** T019–T028 implementačně DONE; T029 BLOCKED; T030-REWORK DONE; T031-01/02 DONE v omezeném rozsahu; T031-RB-01/RV-01 BLOCKED; T032 DONE; T033 DONE; T034 REVIEW / draft PR #59
+**Poslední aktualizace:** 8. 11. 2026 — audit main/CI/PR; provozní snapshot Supabase/Vercel zůstává k 2. 11. 2026
 
 ## Aktuální provozní snapshot — 24. 10. 2026
 
