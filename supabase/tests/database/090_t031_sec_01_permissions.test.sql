@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(21);
+select plan(26);
 
 -- Four API roles are intentionally described per the production model. These
 -- checks cover the current 31 application tables; RLS policy behavior remains
@@ -46,6 +46,19 @@ select ok(
 );
 
 select is(
+  (select count(*)::integer
+   from pg_attribute a
+   join pg_class c on c.oid = a.attrelid
+   join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public'
+     and c.relname in ('profiles', 'roles', 'capabilities', 'role_capabilities', 'user_roles', 'audit_log')
+     and a.attnum > 0 and not a.attisdropped
+     and case when c.relkind in ('r', 'p') then has_column_privilege('anon', c.oid, a.attnum, 'SELECT') else false end),
+  0,
+  'anon nemá sloupcový SELECT na interních profile/authorization/audit tabulkách'
+);
+
+select is(
   (select count(*)::integer from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind in ('r', 'p')
      and has_table_privilege('authenticated', c.oid, 'SELECT')),
@@ -75,6 +88,25 @@ select is(
   'authenticated DELETE je odebrán site_settings a audit_log'
 );
 
+select is(
+  (select count(*)::integer
+   from pg_class c
+   join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('r', 'p')
+     and not (
+       has_table_privilege('service_role', c.oid, 'SELECT')
+       and has_table_privilege('service_role', c.oid, 'INSERT')
+       and has_table_privilege('service_role', c.oid, 'UPDATE')
+       and has_table_privilege('service_role', c.oid, 'DELETE')
+       and has_table_privilege('service_role', c.oid, 'TRUNCATE')
+       and has_table_privilege('service_role', c.oid, 'REFERENCES')
+       and has_table_privilege('service_role', c.oid, 'TRIGGER')
+       and has_table_privilege('service_role', c.oid, 'MAINTAIN')
+     )),
+  0,
+  'service_role zachovává současné ALL table privileges na 31 aplikačních tabulkách'
+);
+
 select ok(not has_table_privilege('authenticated', 'public.profiles', 'INSERT'),
   'authenticated nevytváří profily přímo; jejich vznik obstarává Auth trigger');
 select ok(not has_table_privilege('authenticated', 'public.site_settings', 'INSERT'),
@@ -85,6 +117,15 @@ select ok(not has_table_privilege('authenticated', 'public.audit_log', 'UPDATE')
   'authenticated nemůže upravovat audit_log');
 select ok(not has_table_privilege('authenticated', 'public.audit_log', 'DELETE'),
   'authenticated nemůže mazat audit_log');
+
+set local role anon;
+select throws_ok($$truncate table public.audit_log$$, '42501', null,
+  'anon nemůže provést TRUNCATE ani bez tabulkového SELECT');
+reset role;
+set local role authenticated;
+select throws_ok($$truncate table public.audit_log$$, '42501', null,
+  'authenticated nemůže provést TRUNCATE bez ohledu na RLS');
+reset role;
 
 select is(
   (select count(*)::integer from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -124,6 +165,22 @@ select ok(not has_function_privilege('anon', 'public.set_updated_at()', 'EXECUTE
   and not has_function_privilege('authenticated', 'public.set_updated_at()', 'EXECUTE')
   and not has_function_privilege('service_role', 'public.set_updated_at()', 'EXECUTE'),
   'trigger helper není přímo volatelný přes Data API role');
+
+select is(
+  (select count(*)::integer
+   from pg_default_acl d
+   join pg_namespace n on n.oid = d.defaclnamespace
+   cross join lateral aclexplode(d.defaclacl) acl
+   join pg_roles grantee on grantee.oid = acl.grantee
+   where pg_get_userbyid(d.defaclrole) = 'supabase_admin'
+     and n.nspname = 'public'
+     and grantee.rolname in ('anon', 'authenticated', 'service_role')
+     and ((d.defaclobjtype = 'r' and acl.privilege_type in ('SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN'))
+       or (d.defaclobjtype = 'S' and acl.privilege_type in ('USAGE', 'SELECT', 'UPDATE'))
+       or (d.defaclobjtype = 'f' and acl.privilege_type = 'EXECUTE'))),
+  36,
+  'CI reprodukuje 36 system-owned supabase_admin default ACL grantů z hostovaného read-only katalogu; tato migrace je nemění'
+);
 
 -- Objects created by postgres after this migration must receive no implicit
 -- application grants. All objects are inside this rolled-back pgTAP transaction.
