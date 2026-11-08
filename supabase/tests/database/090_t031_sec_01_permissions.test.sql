@@ -88,22 +88,26 @@ select ok(not has_table_privilege('authenticated', 'public.audit_log', 'DELETE')
 
 select is(
   (select count(*)::integer from pg_class c join pg_namespace n on n.oid = c.relnamespace
-   where n.nspname = 'public' and c.relkind = 'S'
-     and (has_sequence_privilege('anon', c.oid, 'USAGE')
+   where n.nspname = 'public'
+     and case when c.relkind = 'S' then
+       has_sequence_privilege('anon', c.oid, 'USAGE')
        or has_sequence_privilege('anon', c.oid, 'SELECT')
        or has_sequence_privilege('anon', c.oid, 'UPDATE')
        or has_sequence_privilege('authenticated', c.oid, 'USAGE')
        or has_sequence_privilege('authenticated', c.oid, 'SELECT')
-       or has_sequence_privilege('authenticated', c.oid, 'UPDATE'))),
+       or has_sequence_privilege('authenticated', c.oid, 'UPDATE')
+     else false end),
   0,
   'anon/authenticated nemají žádné oprávnění k aplikačním sekvencím'
 );
 select ok(
   (select count(*) > 0 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-   where n.nspname = 'public' and c.relkind = 'S'
-     and has_sequence_privilege('service_role', c.oid, 'USAGE')
-     and has_sequence_privilege('service_role', c.oid, 'SELECT')
-     and not has_sequence_privilege('service_role', c.oid, 'UPDATE')),
+   where n.nspname = 'public'
+     and case when c.relkind = 'S' then
+       has_sequence_privilege('service_role', c.oid, 'USAGE')
+       and has_sequence_privilege('service_role', c.oid, 'SELECT')
+       and not has_sequence_privilege('service_role', c.oid, 'UPDATE')
+     else false end),
   'service_role ponechává USAGE/SELECT sekvencí, bez přímého UPDATE'
 );
 
