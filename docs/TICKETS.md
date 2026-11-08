@@ -56,6 +56,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T031-RB-01 | T031 / záloha | Příprava vzdálené zálohy Supabase Free | BLOCKED |
 | T031-RV-01 | T031 / obnova | Ověření integrity lokální obnovy a P2 z PR #46 | BLOCKED |
 | T031-RB/RV-02 | T031 / záloha a obnova | Bezpečný read-only preflight vzdálené obnovy | BLOCKED |
+| T031-RB-03 | T031 / záloha a obnova | Ověření release ochrany a příprava zabezpečeného zálohování | BLOCKED |
 | T032 | Security | Oprava vývojových závislostí a bezpečnostní audit | DONE |
 | T033-ENV-01 | Security / konfigurace | Public/elevated key guard a bezpečné originy před bundlováním | DONE |
 | T033-UI-01 | F4 / a11y | Aktivní sekce navigace na detailech novinek a galerií | DONE |
@@ -183,6 +184,19 @@ migrace, import, restore ani produkční změna nebyly provedeny. Úplná obnova
 Auth/Storage data a soubory zůstávají **NOT VERIFIED**; G-01/G-02 jsou
 **BLOCKED**, G-03 čeká na nezávislé review a přijetí vlastníkem. Přesné důkazy,
 omezení a bezpečné uzavírací brány: `docs/T031_RB_RV_02_PREFLIGHT.md`.
+
+**T031-RB-03 (8. 11. 2026) — BLOCKED / OWNER-CONFIRMED:** vlastník potvrdil
+vypnutí Supabase GitHub Integration → Deploy to production. Přímé nezávislé
+ověření nastavení neproběhlo; Dashboard vyžadoval přihlášení a dostupné API
+nastavení nevrací. V repozitáři nebyla nalezena jiná vzdálená produkční
+migrační workflow; externí CI/CD/Terraform cesty zůstávají k ověření vlastníkem.
+C:/D:/E: mají na kořeni `Authenticated Users: Modify`; šifrování a druhé
+nezávislé médium nebyly potvrzeny. Nebyl proveden dump, export ani restore.
+Pokračujeme v kroku 1A pouze po ověření přepínače, external-pipeline inventuře,
+zabezpečeném cíli a syntetickém úplném PostgreSQL/Auth/Storage restore testu.
+Přesný postup, kapacity, stop podmínky a acceptance criteria:
+`docs/T031_RB_03_RELEASE_STORAGE_PREFLIGHT.md`. T029 i T031-RB/RV zůstávají
+BLOCKED.
 
 T030 dodává první technický krok kontrolovaného příjmu obsahu před CMS:
 validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíle.
