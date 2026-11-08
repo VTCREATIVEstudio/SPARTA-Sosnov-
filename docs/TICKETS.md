@@ -198,6 +198,20 @@ Přesný postup, kapacity, stop podmínky a acceptance criteria:
 `docs/T031_RB_03_RELEASE_STORAGE_PREFLIGHT.md`. T029 i T031-RB/RV zůstávají
 BLOCKED.
 
+**Následný T031-RB-03 checkpoint před restartem Windows (8. 11. 2026):**
+Vlastník oznámil, že instalace VeraCryptu 1.26.29 skončila, ale vyžaduje restart;
+restart je odložen. Na zdravém interním E: vznikla nová `E:\T031-Backup` s
+chráněným ACL pouze pro aktuálního operátora, SYSTEM a Administrators; ACL
+kořene disku zůstalo beze změny. Soubor `primary.hc` zatím neexistuje. Externí
+HDD nebyl připojen. Byly připraveny dvě prázdné Docker bridge sítě s
+`Internal=true` a loopback bindingem; žádný nový Supabase stack ani volume
+nebyly spuštěny/vytvořeny a instance na 54322/55422 zůstaly beze změny.
+Syntetické projekty jsou pouze inicializované prázdné adresáře v `%TEMP%`.
+Žádný backup ani restore neproběhl; T031-RB-03 zůstává **BLOCKED** do dokončení
+restartu, šifrovaného kontejneru a úplného syntetického testu. PR #62 zůstalo
+beze změny. Další krok a přesná evidence jsou v
+`docs/T031_RB_03_RELEASE_STORAGE_PREFLIGHT.md`.
+
 T030 dodává první technický krok kontrolovaného příjmu obsahu před CMS:
 validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíle.
 `npm run content:plan` vytváří soukromý report bez vzdáleného čtení nebo zápisu.

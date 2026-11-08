@@ -1,5 +1,15 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
+## T031-RB-03 — checkpoint před restartem Windows (8. 11. 2026)
+
+Pokračování probíhá v Draft PR #63 z ověřeného základu `main` `c6e691e102f19e2e1a9295d7a3d43356a74d0a16`; původní dirty checkout `codex/t031-net-02` zůstal nedotčený. Vlastník oznámil, že instalace VeraCryptu 1.26.29 skončila a vyžaduje restart. Restart je odložen; žádný kontejner nebyl vytvořen ani připojen a žádný příkaz vyžadující dokončený restart/ovladač neběží.
+
+Na zdravém interním NTFS `E:` (`Disk 1`, SATA, 931,5 GiB; 619,5 GiB volných při kontrole) existuje nová `E:\T031-Backup` s chráněným ACL pro aktuálního operátora, SYSTEM a Administrators. ACL kořene E: zůstalo beze změny. `primary.hc` neexistuje. Externí HDD nebyl připojen; žádný USB/removable svazek se v inventuře neukázal.
+
+Docker Desktop 29.9.2 a lokální Supabase CLI 2.118.0 byly ověřeny. Stávající kontejnery, volumes i instance na portech 54322/55422 nebyly změněny. Pro další krok jsou připraveny dvě nové prázdné interní bridge sítě (`t031-rec-src-20261108`, `t031-rec-restore-20261108`) s host bindingem `127.0.0.1`; stacky ani nové volumes zatím neběží. Dva prázdné Supabase projektové adresáře jsou v `%TEMP%\t031-recovery-20261108`. Windows Firewall je zapnutý se zablokovaným příchozím a povoleným odchozím provozem; pravidla nebyla měněna.
+
+**T031-RB-03 zůstává BLOCKED / PARTIAL CHECKPOINT.** Úplný syntetický PostgreSQL/Auth/Storage backup, restore, SHA-256 manifest i sekundární kopie nejsou provedené. T029, produkční záloha/obnova a produkční import zůstávají BLOCKED. Podrobnosti a přesný postup po restartu: [`docs/T031_RB_03_RELEASE_STORAGE_PREFLIGHT.md`](docs/T031_RB_03_RELEASE_STORAGE_PREFLIGHT.md). PR #62 nebylo změněno.
+
 ## Auditní stav — 8. 11. 2026
 
 `origin/main` byl ověřen na `ad11772e84afbdc6dd31c9445feb669757e0c313`.

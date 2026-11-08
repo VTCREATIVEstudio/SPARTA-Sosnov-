@@ -1,17 +1,34 @@
 # SPARTA SOSNOVÁ — T031-RB-03
 ## Ověření release ochrany a příprava zabezpečeného zálohování
 
-**Stav:** BLOCKED — bezpečné úložiště a úplná cesta Auth/Storage restore nejsou ověřené  
-**Release ochrana:** OWNER-CONFIRMED, nikoli VERIFIED  
-**Roadmap:** Krok 1, větev 1A — G-01; práce nepokračuje do dalšího kroku  
-**Datum kontroly:** 8. 11. 2026  
+**Stav:** BLOCKED — bezpečné úložiště a úplná cesta Auth/Storage restore nejsou ověřené
+
+**Release ochrana:** OWNER-CONFIRMED, nikoli VERIFIED
+
+**Roadmap:** Krok 1, větev 1A — G-01; práce nepokračuje do dalšího kroku
+
+**Datum kontroly:** 8. 11. 2026
 **GitHub baseline:** `main` `c6e691e102f19e2e1a9295d7a3d43356a74d0a16`
 
 ## Rozhodnutí a rozsah
 
 Vlastník 8. 11. 2026 potvrdil, že v Supabase GitHub Integration vypnul přepínač **Deploy to production**. Toto je evidence **OWNER-CONFIRMED**. Nezávislé přečtení aktuální hodnoty přepínače se nepodařilo, proto ji tento dokument neoznačuje jako VERIFIED.
 
-Úloha připravila read-only posouzení release ochrany, dostupných disků, ACL, kapacity a budoucího postupu. Nebyl proveden produkční SQL dotaz, dump, export Auth/Storage, migrace, import, restore, změna nastavení nebo oprávnění, deployment ani merge. Nebyl použit žádný skutečný obsah klubu k testování. T029 a T031-RB/RV zůstávají BLOCKED.
+Původní preflight připravil read-only posouzení release ochrany, dostupných disků, ACL, kapacity a budoucího postupu. Nebyl proveden produkční SQL dotaz, dump, export Auth/Storage, migrace, import, restore ani změna produkčního nastavení/oprávnění; žádný deployment ani merge se neprovedl. Nebyl použit žádný skutečný obsah klubu k testování. T029 a T031-RB/RV zůstávají BLOCKED.
+
+## Checkpoint před restartem Windows — 8. 11. 2026
+
+Vlastník oznámil dokončení instalace VeraCryptu 1.26.29; instalátor požaduje restart Windows. Restart byl odložen. V souladu s tímto stop bodem nebyl vytvořen ani připojen žádný VeraCrypt kontejner a nebyla spuštěna operace vyžadující funkční ovladač po instalaci. Heslo nebylo zadáno ani uloženo.
+
+E: je `Disk 1`, model `ST1000DM010-2EP102`, SATA/GPT, NTFS, 931,5 GiB, stav `Healthy / Online`; při kontrole měl 619,5 GiB volného místa. Nová složka `E:\T031-Backup` byla vytvořena s chráněným DACL: Full Control mají pouze aktuální operátor, SYSTEM a Administrators. DACL kořene E: se po změně shoduje s hodnotou před ní. `E:\T031-Backup\primary.hc` dosud neexistuje.
+
+Externí HDD nebyl připojen: inventura našla pouze interní SATA/NVMe disky a žádný USB/removable svazek. Žádný externí disk ani jeho soubory nebyly změněny.
+
+Docker Desktop 29.9.2 a Supabase CLI 2.118.0 jsou dostupné. Existující kontejnery, volumes i instance na portech 54322 a 55422 zůstaly beze změny. Byly vytvořeny dvě nové prázdné Docker bridge sítě pro budoucí zdroj a restore: `t031-rec-src-20261108` a `t031-rec-restore-20261108`; obě mají `Internal=true`, IPv4 host binding `127.0.0.1` a žádné připojené kontejnery. Nový Supabase stack ani nové volumes zatím neběží. Windows Firewall je zapnutý ve všech profilech, příchozí provoz je výchozím pravidlem blokován a odchozí povolen; pravidla firewallu nebyla měněna.
+
+Dva prázdné lokální Supabase projektové adresáře byly inicializovány v `%TEMP%\t031-recovery-20261108` s oddělenými ID `t031-synthetic-source-20261108` a `t031-synthetic-restore-20261108`. Zatím neobsahují migrace ani syntetická data. CLI nebylo aktualizováno; místní nápověda verze 2.118.0 potvrzuje `--network-id`, `db dump --local` a `storage cp --local --experimental`. Proměnné `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_SERVICE_ROLE_KEY` a `SUPABASE_URL` nebyly nastavené; žádné produkční credentials ani data nebyly použity.
+
+**Stav checkpointu:** storage ACL a síťové předpoklady jsou připravené. Šifrovaný kontejner a syntetický Auth/Storage backup/restore jsou **BLOCKED / NOT STARTED** do restartu. Sekundární kopie navíc čeká na připojení externího HDD. Přesný další krok po restartu: znovu ověřit instalaci a ovladač VeraCryptu, vytvořit `primary.hc` jako standardní pevný 64 GiB NTFS kontejner, nechat vlastníka zadat heslo přímo do VeraCryptu, připojit jej, nastavit ACL uvnitř svazku a ověřit zápis/čtení/hash a odpojení. Teprve poté spustit oba nové Supabase projekty na uvedených oddělených sítích a pokračovat syntetickým backup/restore. Produkční export ani import se neprovádí.
 
 ## GitHub a CI baseline
 
@@ -115,7 +132,7 @@ Obnovit celý set do nového Supabase projektu nebo lokálního Supabase stacku,
 - [T031 remote backup runbook](T031_REMOTE_BACKUP_RUNBOOK.md) a [T031 read-only preflight](T031_RB_RV_02_PREFLIGHT.md) — historické evidence a dosavadní stop podmínky.
 - [Supabase GitHub Integration](https://supabase.com/docs/guides/deployment/ci/github-action) — migrace a deployment při push, nastavení Deploy to production.
 - [Supabase deployment & branching](https://supabase.com/docs/guides/deployment/branching) — vlastní CLI/CI a Terraform mechanismy.
-- [Supabase CLI backup/restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore) a [CLI v3 migration guide](https://supabase.com/docs/guides/cli/v3) — dump scope, explicitní remote target a aktuální CLI chování.
+- [Supabase CLI backup/restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore) a [CLI v3 migration guide](https://supabase.com/docs/guides/local-development/cli/migrating-to-v3) — dump scope, explicitní remote target a aktuální CLI chování.
 - [Supabase database backup docs](https://supabase.com/docs/guides/platform/backups) — běžná DB záloha nezahrnuje Storage object files.
 
-*Dokumentační příprava na samostatné větvi. Nebyl vytvořen pull request ani spuštěn nový CI běh; původní lokální checkouty a PR #62 zůstaly nedotčené.*
+*Checkpoint je součástí pokračujícího Draft PR #63. Původní špinavý checkout a PR #62 zůstaly nedotčené; merge ani produkční promotion nebyly provedeny.*
