@@ -1,27 +1,31 @@
 # SPARTA SOSNOVÁ
 
+> **Aktuální release status (8. 11. 2026): T029 BLOCKED.** `main` je ověřen na
+> `ad11772e84afbdc6dd31c9445feb669757e0c313`; CI `40125401186` prošlo na stejném
+> SHA. CI neprokazuje schválený obsah, úplnou obnovu ani veřejné zpřístupnění.
+> Viz [Master audit](docs/audit-2026/MASTER_AUDIT_2026.md) a
+> [Release readiness](docs/audit-2026/RELEASE_READINESS.md). Supabase/Vercel
+> nálezy v auditu pocházejí z 2. 11. 2026.
+
 Oficiální web a budoucí digitální klubová platforma SPARTA Sosnová.
 
 ## Stav projektu
 
-- F0 — Audit & Architecture: **COMPLETE**
-- F1 — Project Foundation: **COMPLETE**
-- F2 — Database & Backend: **COMPLETE**
-- T014 / krok 4 — Datová a aplikační vrstva: **DONE**
-- T015 / F3-A — Brand asset baseline: **DONE**
-- T016 / F3-B — Veřejný MVP design foundation a public shell: **DONE**
-- T017 / F4-A — Veřejná MVP homepage: **DONE**
-- T018 / F4-B — Post-merge hardening homepage: **DONE**
+- F0–F2, T014–T028: implementace a příslušné historické merge/CI evidence jsou
+  zaznamenány v `docs/TICKETS.md`.
+- T029 — veřejný MVP release gate: **BLOCKED**.
+- T031-01/02 — offline kontrakty a read-only exporter: **DONE v omezeném rozsahu**;
+  úplná záloha a obnova zůstává blokována.
+- T033 — veřejný klíč guard a detailní navigace: **DONE**.
+- T034 — hero carousel: draft PR #59, **čeká na samostatnou vizuální akceptaci**.
 
-Databázový základ, RLS, Storage policies, Supabase klienti a serverová datová
-vrstva jsou implementované. Auditované brand assety, autoritativní barvy a Inter
-jsou připravené. Public-only design foundation je dokončený a jeho Quality Gate
-odemyká zrychlený F4 veřejný MVP. Homepage z T017 je po merge Pull Requestu #10 a
-zeleném post-merge CI součástí `main`. Tři post-merge review follow-upy homepage
-opravil T018; Pull Request #12 je po schváleném nasazení Storage migrace,
-finálním PR CI a zeleném post-merge CI součástí `main`;
-klubové a další veřejné obsahové routy, plný design systém, autentizace,
-administrace a CMS zatím nejsou součástí aplikace.
+Web obsahuje veřejné homepage, klubové, kontaktní, týmové, hráčské, zápasové,
+tabulkové, novinkové, galerijní a partnerské routy. Implementované routy samy
+nepotvrzují obsahovou úplnost ani veřejné spuštění. K 2. 11. 2026 auditovaný
+Supabase snapshot neobsahoval zápasy, tabulku, novinky, galerie ani Storage
+soubory. Historie klubu, samostatné vedení, hráčské medailonky a CMS jsou mimo
+aktuálně přijatý veřejný MVP rozsah. Podrobnosti uvádí
+[Master audit](docs/audit-2026/MASTER_AUDIT_2026.md).
 
 ## Stack
 

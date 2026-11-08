@@ -1,5 +1,14 @@
 # SPARTA SOSNOVÁ — PŘEDÁNÍ PROJEKTU
 
+> **Aktuální handover overlay — 8. 11. 2026:** historické fáze a stavy v tomto
+> souboru níže nejsou aktuální. GitHub `main` je
+> `ad11772e84afbdc6dd31c9445feb669757e0c313`; CI `40125401186` je SUCCESS.
+> T029 je BLOCKED. Pro závazný přehled použijte [Master audit](docs/audit-2026/MASTER_AUDIT_2026.md),
+> [Release readiness](docs/audit-2026/RELEASE_READINESS.md) a
+> [Completion roadmap](docs/audit-2026/COMPLETION_ROADMAP.md). Supabase/Vercel
+> evidence v auditu pochází z 2. 11. 2026 a před provozním krokem vyžaduje
+> nové ověření.
+
 **Projekt:** WEB Sparta Sosnová  
 **Dokument:** PROJECT_HANDOVER.md  
 **Účel:** Předání projektu při pokračování v nové relaci nebo pod jiným účtem Codex  

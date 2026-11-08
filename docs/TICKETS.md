@@ -56,10 +56,18 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T031-RB-01 | T031 / záloha | Příprava vzdálené zálohy Supabase Free | BLOCKED |
 | T031-RV-01 | T031 / obnova | Ověření integrity lokální obnovy a P2 z PR #46 | BLOCKED |
 | T032 | Security | Oprava vývojových závislostí a bezpečnostní audit | DONE |
-| T033-ENV-01 | Security / konfigurace | Public/elevated key guard a bezpečné originy před bundlováním | REVIEW |
-| T033-UI-01 | F4 / a11y | Aktivní sekce navigace na detailech novinek a galerií | REVIEW |
+| T033-ENV-01 | Security / konfigurace | Public/elevated key guard a bezpečné originy před bundlováním | DONE |
+| T033-UI-01 | F4 / a11y | Aktivní sekce navigace na detailech novinek a galerií | DONE |
+| T034 | F4 / homepage | Hero carousel a úvod homepage | REVIEW — draft PR #59 |
 
-**T033-UI-01 — REVIEW (24. 10. 2026).** Cíl: odstranit T033-016, kdy detail
+**Auditní přehled 8. 11. 2026:** `main` je `ad11772e84afbdc6dd31c9445feb669757e0c313`;
+CI `40125401186` je SUCCESS na přesném SHA. T029 zůstává BLOCKED. PR #56/#57
+uzavřely T033 změny; T034 není v main a čeká jako draft PR #59 na samostatné
+vizuální přijetí. Issue #58 je otevřená. T031-03 až T031-10 nejsou evidovány
+jako uzavřené implementační tickety. Podrobnosti jsou v
+[`docs/audit-2026/MASTER_AUDIT_2026.md`](audit-2026/MASTER_AUDIT_2026.md).
+
+**T033-UI-01 — DONE (PR #57 merged 24. 10. 2026).** Cíl: odstranit T033-016, kdy detail
 novinky nebo galerie neoznačil nadřazenou sekci hlavní navigace. Rozsah:
 jednotná sada detailních sekcí, komponentové regresní testy a kontrola
 `aria-current` ve stávajících news/gallery E2E. Acceptance: právě jeden
@@ -68,7 +76,7 @@ focus, SEO a existující detailní sekce. Lokálně 357 unit PASS / 6 SKIP,
 T026 4/4, T027 4/4 a foundation 8/8 E2E PASS. Bez změny DB, secrets,
 obsahu, závislostí nebo designu. Detail: `docs/T033_DETAIL_NAVIGATION.md`.
 
-**T033-ENV-01 — REVIEW (24. 10. 2026).** Cíl: zabránit záměně elevated
+**T033-ENV-01 — DONE (PR #56 merged 24. 10. 2026).** Cíl: zabránit záměně elevated
 nebo session tokenu za veřejný API klíč již před vytvořením klientského
 bundlu. Rozsah: sdílená klasifikace public/server klíčů, API originy,
 Next build guard, lokální checker a kompatibilní syntetické fixture klíče.
@@ -80,8 +88,8 @@ Preview E2E 2/2 a T024 fixture E2E 10/10 PASS; negativní build canary PASS.
 Preview musí odpovídat přesnému PR SHA. Detail: `docs/T033_ENV_KEY_GUARD.md`.
 PR #56 je MERGED jako `4c2bb58c4f55172056bbcf83dce7ed98ce3b050c`;
 PR CI `40123030355` na `0358dad50e7076a9cdd9f8334d532da50169418e` je SUCCESS.
-Produkční deployment na merge SHA je READY; post-merge CI `40124231646`
-se ověřuje samostatně.
+Post-merge CI `40124231646` SUCCESS na merge SHA; novější main CI
+`40125401186` zahrnuje i následné změny PR #57.
 
 **T029-QA-02 — DONE (24. 10. 2026).** Cíl: dokončit dříve lokálně
 ověřenou opravu Next.js 16 scroll chování a odstranit zastaralé provozní

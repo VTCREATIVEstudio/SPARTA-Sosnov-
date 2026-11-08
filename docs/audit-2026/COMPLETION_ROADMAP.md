@@ -1,0 +1,26 @@
+# SPARTA Sosnová — completion roadmap
+
+**Target:** selected public MVP, not CMS. **Start:** T029 BLOCKED on `ad11772e84afbdc6dd31c9445feb669757e0c313`. Each item needs its own ticket/PR or owner-operated action, acceptance and STOP point. None authorizes production mutation, deployment, merge or issue closure by itself.
+
+| Order | Priority/work | Dependencies | Exit evidence and stop |
+| --- | --- | --- | --- |
+| 0 | P1 · Audit documentation PR | Current main verified; dirty checkout preserved | Five audit docs, CURRENT_STATE/TICKETS/README/handover reconciled; docs-only diff and links checked; CI exact PR SHA; STOP for owner review |
+| 1A | P1 · T031-RB/RV full recovery | Owner confirms source, isolated target, operator, access and protected storage | DB/Auth plus separately inventoried Storage export; isolated full restore; migration/catalog/grant/RLS/policy/trigger/Auth/Storage parity; hashes/report; stop on mismatch |
+| 1B | P1 · Security and release controls | Fresh provider evidence; recovery before production mutations | Separate PR for excess privileges/default ACL/RPC; isolated negative tests; verify migration automation; manual #58 promotion/domain/rollback procedure; production writes require separate approval |
+| 1C | P1 · T031-03 club data | Club supplies verified records and season/competition IDs | Map current entities; separately versioned `standing_entries` contract; accept exact batch/source/hash; import official position/points, never derive standings from matches |
+| 2 | P1 · T031-04…07 intake pipeline | Accepted package and isolated target | Rights/media/hash validation; dry-run tied to target/input/snapshot; upload reconciliation; local/Preview-only transaction executor; changed-input/stale-snapshot/mid-run error/retry tests |
+| 3 | P1 · T031-08 isolated pilot | Steps 1A–2 accepted | One pilot with counts/relations/audit, idempotent rerun and failure rollback; reconcile actual state; stop on ambiguous outcome |
+| 4 | P1 · T031-09 and T029 Preview | Pilot passed, separate non-prod data and accepted batch | Protected data-backed Preview; page/empty-state acceptance; 320/390/768/1440, keyboard/focus/contrast/reduced motion, canonical/robots/sitemap/404/performance; alert test; owner accepts exact SHA/batch |
+| 5 | P0 · T031-10 production bundle | All prior gates PASS and explicit approvals for writes/opening | Target, batch, fresh snapshot, backup, ordered changes, hashes, rollback and approvals |
+| 6 | P0 · Promotion/postflight | Approved bundle and CI exact artifact | Promote exact artifact; domain→deployment→SHA, anonymous smoke, content/SEO/monitoring; rollback on failure; owner acceptance; then close T029 |
+
+## Parallel and deferred work
+
+- 1A, 1B planning and 1C source preparation can proceed in parallel. Production DB remediation waits for accepted recovery and separate approval.
+- T034 PR #59 can receive independent visual review. Acceptance covers desktop/mobile, crop, pause/skip controls and reduced motion. It is not an automatic MVP dependency.
+- P2: independently verify/remediate the dev-only `minimatch` advisory and reconcile all issues/branches.
+- P3: club history, leadership, medallions, CMS/admin, forms, analytics and advanced statistics need separate scope/content approval.
+
+## Ticket discipline
+
+Create individual tickets with scope, owner role, dependencies, acceptance, tests and stop point. Date all historical CI/provider evidence. Do not mark a plan, code, exporter or CI as operationally DONE when acceptance has not been performed.
