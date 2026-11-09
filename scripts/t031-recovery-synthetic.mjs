@@ -57,12 +57,13 @@ function summarizeFailure(value) {
     .split(/\r?\n/)
     .map((line) => redact(line).trim())
     .filter(Boolean);
-  const relevant = lines.filter((line) =>
-    /\b(error|failed|failure|denied|refused|timeout|timed out|unauthorized|forbidden|unavailable|deadline exceeded|connection reset|could not|unable|rate limit|no such|cannot)\b/i.test(
-      line,
-    ),
+  const relevant = lines.filter(
+    (line) =>
+      /\b(error|failed|failure|denied|refused|timeout|timed out|unauthorized|forbidden|unavailable|deadline exceeded|connection reset|could not|unable|rate limit|no such|cannot)\b/i.test(
+        line,
+      ) || /\bcommand was:|pg_restore: (?:from TOC entry|creating|processing)\b/i.test(line),
   );
-  return (relevant.length ? relevant.slice(-4) : lines.slice(-3))
+  return (relevant.length ? relevant.slice(-8) : lines.slice(-3))
     .map((line) => line.slice(-500))
     .join(" | ")
     .slice(-1500);
@@ -1088,6 +1089,7 @@ async function main() {
     restoreDb,
     [
       "pg_restore",
+      "--verbose",
       "--clean",
       "--if-exists",
       "--use-list=/tmp/restore.list",
