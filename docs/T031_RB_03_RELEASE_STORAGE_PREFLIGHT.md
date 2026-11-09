@@ -1,7 +1,7 @@
 # SPARTA SOSNOVÁ — T031-RB-03
 ## Ověření release ochrany a příprava zabezpečeného zálohování
 
-**Stav:** BLOCKED — bezpečné úložiště a úplná cesta Auth/Storage restore nejsou ověřené
+**Stav:** PARTIAL / BLOCKED — primární trezor ověřen; úplná cesta Auth/Storage restore a nezávislá offline kopie nejsou ověřené
 
 **Release ochrana:** OWNER-CONFIRMED, nikoli VERIFIED
 
@@ -16,7 +16,15 @@ Vlastník 8. 11. 2026 potvrdil, že v Supabase GitHub Integration vypnul přepí
 
 Původní preflight připravil read-only posouzení release ochrany, dostupných disků, ACL, kapacity a budoucího postupu. Nebyl proveden produkční SQL dotaz, dump, export Auth/Storage, migrace, import, restore ani změna produkčního nastavení/oprávnění; žádný deployment ani merge se neprovedl. Nebyl použit žádný skutečný obsah klubu k testování. T029 a T031-RB/RV zůstávají BLOCKED.
 
-## Checkpoint před restartem Windows — 8. 11. 2026
+## Recovery execution — 9. 11. 2026
+
+- Primární `E:\T031-Backup\primary.hc` má 64 GiB; připojený svazek je NTFS. Chráněná ACL kořene povoluje Full Control pouze operátorovi, SYSTEM a Administrators. Test zápisu a čtení souboru `postrestart-io-20261109-011122.txt` se shodoval; SHA-256 před i po čtení `1a3d7d13f418b23db7443540f802f787c513783280e2c5c4b3d130cfc2b13467`. Odpojení a remount již byly ověřeny; při kontrole 9. 11. byl svazek znovu připojen jako `P:`.
+- Externí HDD není dostupný. Druhý trezor a nezávislá offline kopie jsou **PENDING / BLOCKED**; náhradní kopie na E: nebyla vytvořena.
+- Zdrojový syntetický stack s CLI 2.118.0 při startu na oddělené síti s `host_binding_ipv4=127.0.0.1` přesto publikoval DB, API, Studio, mail a analytics na `0.0.0.0` a `::`. `HostConfig.PortBindings` DB požadoval prázdné `HostIp`; příčina chování Docker Desktopu nebyla prokázána. Stack byl zastaven bez smazání jeho tří volumes. Žádná syntetická uživatelská data ani objekty nebyly vytvořeny. Původní stacky zůstaly beze změny.
+- Neškodný kontejner `t031-loopback-probe-20261109` s explicitním `127.0.0.1:58190:8080` vykázal v `NetworkSettings.Ports` pouze `127.0.0.1`. Na hostiteli se loopback připojil; `::1`, zjištěné IPv4 adresy Wi-Fi a WSL a zjištěné globální i link-local IPv6 adresy připojení nenavázaly. Test z dalšího zařízení nebyl proveden. Kontejner byl zastaven a zachován.
+- **BLOCKED:** samostatná konfigurace úplného Supabase stacku s prokazatelnou explicitní vazbou a správnou inicializací dosud není připravena. Syntetický PostgreSQL/Auth/Storage backup, manifest a restore nebyly provedeny. Není doložena obnovitelnost produkce. Další krok: připravit a ověřit oddělenou konfiguraci všech služeb a volumes, zopakovat kontrolu jejich skutečných bindings, následně provést syntetický backup/restore. Produkční export a merge vyžadují samostatné schválení.
+
+## Historický checkpoint před restartem Windows — 8. 11. 2026
 
 Vlastník oznámil dokončení instalace VeraCryptu 1.26.29; instalátor požaduje restart Windows. Restart byl odložen. V souladu s tímto stop bodem nebyl vytvořen ani připojen žádný VeraCrypt kontejner a nebyla spuštěna operace vyžadující funkční ovladač po instalaci. Heslo nebylo zadáno ani uloženo.
 

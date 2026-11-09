@@ -212,6 +212,8 @@ restartu, šifrovaného kontejneru a úplného syntetického testu. PR #62 zůst
 beze změny. Další krok a přesná evidence jsou v
 `docs/T031_RB_03_RELEASE_STORAGE_PREFLIGHT.md`.
 
+**T031 RECOVERY EXECUTION (9. 11. 2026) — PARTIAL / BLOCKED:** primární 64GiB VeraCrypt trezor prošel kontrolou ACL, zápisu, čtení, SHA-256 a odpojení/remountu. Externí offline kopie je PENDING / BLOCKED. Samostatný test explicitní loopback vazby Dockeru na hostiteli prošel, ale syntetický Supabase stack s nastavením bridge publikoval wildcard porty a byl zastaven se zachovanými volumes. Kompletní syntetický backup a restore zatím neproběhly. Evidence a další krok: `docs/T031_RB_03_RELEASE_STORAGE_PREFLIGHT.md`.
+
 T030 dodává první technický krok kontrolovaného příjmu obsahu před CMS:
 validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíle.
 `npm run content:plan` vytváří soukromý report bez vzdáleného čtení nebo zápisu.

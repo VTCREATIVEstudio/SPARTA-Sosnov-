@@ -1,6 +1,14 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
-## T031-RB-03 — checkpoint před restartem Windows (8. 11. 2026)
+## T031 RECOVERY EXECUTION — 9. 11. 2026
+
+**PARTIAL / BLOCKED.** Primární VeraCrypt kontejner `E:\T031-Backup\primary.hc` (64 GiB, NTFS) prošel zápisem, čtením, SHA-256 a dříve i odpojením a opětovným připojením. ACL kořene svazku je chráněná a přístup mají operátor, SYSTEM a Administrators. Při poslední kontrole byl svazek připojen jako `P:`. Sekundární trezor a offline kopie jsou **PENDING / BLOCKED**, protože externí HDD není dostupný.
+
+Supabase CLI 2.118.0 při startu nového syntetického zdroje publikoval porty na `0.0.0.0` a `::` i přes nastavení bridge `host_binding_ipv4=127.0.0.1`. Nové zdrojové kontejnery byly zastaveny a jejich volumes zachovány. Oddělený neškodný Docker kontejner s explicitním `127.0.0.1:58190:8080` měl správné mapování; na hostiteli fungoval loopback a připojení na zjištěné ostatní IPv4 a IPv6 adresy selhala. Test z jiného zařízení neproběhl. Testovací kontejner je zastavený a zachovaný.
+
+Úplná syntetická záloha a obnova PostgreSQL/Auth/Storage ani manifest zálohy nevznikly. Kompletní stack s explicitním loopback mapováním ještě nebyl bezpečně sestaven a ověřen. Produkční export, migrace, deployment a merge neproběhly. Podrobná evidence a omezení: [T031-RB-03](docs/T031_RB_03_RELEASE_STORAGE_PREFLIGHT.md).
+
+## Historický T031-RB-03 checkpoint před restartem Windows (8. 11. 2026)
 
 Pokračování probíhá v Draft PR #63 z ověřeného základu `main` `c6e691e102f19e2e1a9295d7a3d43356a74d0a16`; původní dirty checkout `codex/t031-net-02` zůstal nedotčený. Vlastník oznámil, že instalace VeraCryptu 1.26.29 skončila a vyžaduje restart. Restart je odložen; žádný kontejner nebyl vytvořen ani připojen a žádný příkaz vyžadující dokončený restart/ovladač neběží.
 
