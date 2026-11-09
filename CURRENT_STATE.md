@@ -1,23 +1,34 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
-## T031 recovery execution — GitHub Actions
+## T031 recovery execution — GitHub Actions (9. 11. 2026)
 
 Samostatný PR-only syntetický PostgreSQL/Auth/Storage backup/restore workflow
 je implementován v `codex/t031-recovery-github-actions` a zůstává omezen na
 syntetická data. Poslední plný recovery run
-[`42661359539`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42661359539)
-na HEAD `4093429bc242341a79a6505b2c24a2dfdc0172d3` prošel PostgreSQL restore,
-snapshotem a normalizovaným schema fingerprintem, poté selhal na Auth admin
-lookupu (`fetch failed`). Kódová příčina chybějící diagnostiky je ověřena:
-větev Supabase SDK `result.error` obcházela formatter transportu a stav služeb.
-Cílené regresní testy obou chybových cest a HTTP/Auth odpovědi procházejí
-17/17. Skutečná příčina selhání po restartu zůstává **UNKNOWN** do omezeného
-Auth-only testu po restartu; plný recovery běh je pozastaven. Storage
-bytes/metadata po obnově zůstávají **NOT TESTED**, proto je T031 stále
-**PARTIAL / BLOCKED**. PR #64 zůstává Draft. Žádný produkční export, migrace,
-merge ani deployment; původní Docker kontejnery/volumes a VeraCrypt trezor
-zůstávají nedotčené. Externí offline kopie je **PENDING**. Rozsah a kritéria
-důkazu: `docs/T031_RECOVERY_GITHUB_ACTIONS.md`.
+[`42669111871`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42669111871)
+na HEAD `df6e149a7a18e517759424bd14f91792592a7325` obnovil PostgreSQL,
+snapshot a schema fingerprint, poté selhal na Auth admin lookupu
+(`TypeError fetch failed`, `EPIPE`, `errno=-32`, `syscall=write`). Storage fáze
+se nespustila.
+
+Omezený Auth transportní A/B run
+[`42677320031`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42677320031)
+na kódu `63b18ca96795fb9b0e6adc61e44e634d063c5066` prokázal, že po restartu
+přímý Auth `/health` vrátil HTTP 200, zatímco host loopback timeoutoval
+(`ETIMEDOUT`) a interní Kong odmítl spojení (`ECONNREFUSED`); další vzorek
+vrátil HTTP 200 na všech třech cestách. Syntetický admin lookup i heslové
+přihlášení následně vrátily HTTP 200, sign-out HTTP 204. Výsledek podporuje
+hypotézu přechodné nepřipravenosti Kong/host cesty; nepotvrzuje však interní
+příčinu původního `EPIPE`. Oprava používá čerstvá HTTP spojení, omezené
+čtecí vzorkování a jednorázové Auth API ověření bez explicitního retry.
+Cílené transportní/SDK regresní testy prošly 20/20.
+
+Plná obnova po této opravě neběžela. Storage bytes/metadata po obnově zůstávají
+**NOT TESTED**, proto T031 stále **PARTIAL / BLOCKED**. PR #64 zůstává Draft;
+plný workflow job byl při A/B běhu **SKIPPED**. Žádný produkční export,
+migrace, merge ani deployment; původní Docker kontejnery/volumes a VeraCrypt
+trezor zůstávají nedotčené. Externí offline kopie je **PENDING**. Rozsah a
+kritéria důkazu: `docs/T031_RECOVERY_GITHUB_ACTIONS.md`.
 T029 zůstává **BLOCKED / NOT VERIFIED**; externí offline kopie **PENDING**.
 
 ## Auditní stav — 8. 11. 2026

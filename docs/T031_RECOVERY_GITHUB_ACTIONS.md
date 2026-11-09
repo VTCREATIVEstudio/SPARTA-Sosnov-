@@ -1,22 +1,34 @@
 # T031 — syntetická záloha a obnova v GitHub Actions
 
-**Stav implementace:** dílčí regresní testy životního cyklu cílových služeb,
-Auth/FK pořadí, Auth oprávnění, zachování migračního baseline a výběru
-PostgreSQL TOC **PASS**. Recovery run
-[42661359539](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42661359539)
-na HEAD `4093429bc242341a79a6505b2c24a2dfdc0172d3` ověřil manifest
-`2434816a9dd4cfd01a4c1b02eb1aed91f45f8e81ceb4f319d0fb327cb81d62f4`, obnovu
-PostgreSQL, snapshot i normalizovaný schema fingerprint. Selhal při Auth admin
-lookupu (`fetch failed`). Kontrola kódu potvrdila, že tehdejší větev
-`result.error` obcházela transportní diagnostiku a stav služeb. Lokální testy
-této větve, vyhozené fetch výjimky a HTTP/Auth odpovědí nyní procházejí 17/17.
-Oprava vysvětluje chybějící diagnostiku, ale příčina původního transportního
-selhání zůstává **UNKNOWN**. Další krok je omezený syntetický Auth stack po
-simulovaném restartu; ověří samostatně transport, HTTP status, stav Kong/Auth
-kontejnerů, administrativní lookup a heslové přihlášení. Plná obnova se spustí
-nejvýše při explicitní události přidání štítku `t031-full-recovery`; další push
-na PR ji automaticky neopakuje. Storage API a soubory zůstávají **NOT TESTED**
-po obnově.
+**Stav implementace:** cílené regresní testy transportu a SDK `{ error }`,
+životního cyklu cílových služeb, Auth/FK pořadí, oprávnění, migračního baseline
+a PostgreSQL TOC **PASS (20/20)**. Poslední plný recovery run
+[42669111871](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42669111871)
+na HEAD `df6e149a7a18e517759424bd14f91792592a7325` vytvořil SHA-256 manifest
+`21445b096314bb152e4e3ffb02f06a2de4b3abc614bd37e3c41aeff729e56b45`, obnovil
+PostgreSQL, snapshot i schema fingerprint, ale Auth admin lookup skončil na
+`TypeError fetch failed`, `EPIPE`, `errno=-32`, `syscall=write`. Storage fáze se
+nespustila.
+
+Omezený A/B transportní run
+[42677320031](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42677320031)
+na kódu `63b18ca96795fb9b0e6adc61e44e634d063c5066` prošel. Před restartem
+vrátily host loopback, interní Kong i přímý Auth endpoint HTTP 200. Po restartu
+první vzorek (3,215 s po dokončení startovacích příkazů) zaznamenal host
+`ETIMEDOUT`, Kong `ECONNREFUSED` a přímý Auth `/health` HTTP 200. Při dalším
+vzorku v 5,157 s už všechny tři cesty vracely HTTP 200; od začátku restartu to
+bylo 10,304 s. V průběhu prvního vzorku byly Kong i Auth ve stavu `starting`, DB
+byla `healthy`. Následný Auth admin lookup i heslové přihlášení vrátily HTTP 200;
+odhlášení HTTP 204. Tato posloupnost podporuje hypotézu krátké nepřipravenosti
+Kong/host cesty, nikoli nedostupnosti přímého Auth. Auth API operace následovaly
+po opětovné kontrole statusu a topologie (zhruba 11 s po vzorku se všemi 200),
+nejde tedy o nulovou prodlevu po readiness.
+
+Klientské Auth požadavky nyní používají čerstvé HTTP sockety; readiness sonda
+provádí pouze plánované, čtecí vzorky a Auth lookup/login spouští jednou po
+HTTP 200 všech cest. Workflow běželo jen jako Auth readiness; plný restore job
+zůstal **SKIPPED**. Plná DB/Auth/Storage obnova proto stále **PARTIAL / BLOCKED**;
+obnovu Storage souborů a metadat tento A/B test neověřil. PR #64 zůstává Draft.
 
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
@@ -120,22 +132,38 @@ SHA-256 manifestem před obnovou i po ní. Auth data se obnovují transakčně p
 aplikačními FK a PostgreSQL archiv se obnovuje jedinou transakcí s
 `--exit-on-error`.
 
-## Řízená diagnostická pauza
+## Řízený A/B transportní probe
 
-V bězích 42659302247 a 42661359539 skončil Auth admin lookup na `fetch failed`.
-Při kontrole `apiCall()` se potvrdil konkrétní kódový problém: Supabase SDK
-vrátilo `{ error: AuthRetryableFetchError }`, ale větev `result.error` pouze
-vypsala obecnou chybu a ukončila operaci. Nedostala se do `catch`, který
-formátoval transportní příčinu a stav služeb. Lokální regresní test simuluje
-návrat SDK `{ error }` s zachyceným native `ECONNREFUSED`; druhý test ověřuje
-výjimku z fetch a třetí odlišuje HTTP/Auth 401 odpověď. Všechny cílené testy
-prošly 17/17.
+V předchozích bězích skončil Auth admin lookup na `fetch failed`. Větev
+`result.error` obcházela formatter transportní příčiny a stav služeb; tato chyba
+diagnostiky je opravena a regresně pokryta. Nynější `createFreshFetch()` používá
+`agent: false` a `Connection: close`, zaznamená HTTP status nebo sanitizovaný
+transportní kód a nevrací tělo ani URL. A/B sonda jde z runneru přes host
+loopback a z izolovaného Studio kontejneru přes interní Kong i přímo do Auth.
 
-Tato oprava vysvětluje, proč předchozí diagnostika nepřinesla příčinu; sama
-neprokazuje, zda původní síťové selhání způsobil krátký readiness interval,
-trvalá chyba routingu nebo stav Kong/Auth. To zůstává **UNKNOWN** do výsledku
-omezeného běhu. Bez tohoto výsledku se nepřidá `t031-full-recovery` štítek a
-nespustí se plná obnova.
+Run [42677320031](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42677320031)
+porovnal všechny tři cesty na jedné nové syntetické instanci před restartem a
+po něm. Vzorkování je omezené na offsety 0, 100, 250, 500, 1 000, 2 000, 4 000
+a 8 000 ms; zmeškané offsety se přeskočí. Každý endpoint dostává vlastní čerstvé
+spojení. Zaznamenají se pouze název cesty, HTTP status nebo transportní kód,
+doba requestu a sanitizovaný stav kontejnerů. Syntetický anon key se předává
+pouze v paměti/stdin a do logu nejde; těla odpovědí, session, user ID ani klíče
+se nevypisují.
+
+Výsledek: před restartem všechny cesty HTTP 200. První vzorek po startovacích
+příkazech: host `ETIMEDOUT` za 1 300 ms, Kong `ECONNREFUSED` za 174 ms, přímý Auth
+HTTP 200 za 138 ms. Při vzorku v 5 157 ms všechny cesty vrátily HTTP 200; doba
+od restart requestu k tomuto vzorku byla 10 304 ms. Stav služeb bezprostředně
+před vzorkováním uváděl `auth:running/starting`, `kong:running/starting` a
+`db:running/healthy`. Následný syntetický admin lookup i login uspěly (HTTP 200)
+a sign-out vrátil HTTP 204. Nejpravděpodobnější vysvětlení předchozího selhání
+je přechodná nepřipravenost Kong/host cesty; jde o silnou podporu hypotézy, ne
+o přímé potvrzení interní příčiny `EPIPE` z plného běhu.
+
+Sonda neprováděla retry žádného mutačního Auth API požadavku; po HTTP readiness
+proběhl jeden admin lookup, jeden password login a jeden sign-out. Běh ověřuje
+transportní připravenost a funkční Auth API v syntetickém stacku, nikoli obnovení
+Auth databáze ani Storage souborů.
 
 Běh
 [42554222305](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42554222305)
@@ -402,13 +430,17 @@ Docker portů. Žádný workflow výsledek sám o sobě nedokládá obnovu produ
 
 ## Stav obnovy mimo syntetický CI
 
-- Poslední syntetický recovery běh na HEAD `519d5be`: **PARTIAL / BLOCKED**;
-  PostgreSQL restore, snapshot a normalizovaný schema fingerprint prošly.
-- Auth API restore ověření: **FAIL / exact transport cause UNKNOWN**;
-  `auth.admin.getUserById` vrátil `fetch failed`. Sanitizované transportní a
-  service-state detaily jsou doplněny; test ověřil, že SDK chybu wrapuje a
-  capture fetch wrapper zachová původní cause bez secrets. Storage soubory:
-  **NOT TESTED**, protože běh skončil před Storage fází.
+- Poslední plný recovery běh
+  [42669111871](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42669111871)
+  na `df6e149` je **PARTIAL / BLOCKED**: PostgreSQL restore, snapshot a schema
+  fingerprint prošly; Auth API admin lookup selhal na `EPIPE` po `fetch failed`.
+- Auth-only A/B běh
+  [42677320031](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42677320031)
+  prokázal startovací okno host/Kong cesty a následné HTTP 200 všech tří cest,
+  včetně úspěšného syntetického lookupu a přihlášení. Plný restore po opravě
+  záměrně neběžel.
+- Obnova Storage bytes/metadata: **NOT TESTED**, protože poslední plný běh
+  skončil před Storage fází a A/B test Storage neobsahoval.
 - Produkční T029 obnova: **BLOCKED / NOT VERIFIED**.
 - Primární VeraCrypt trezor zůstává zachován; externí offline kopie je
   **PENDING**.
