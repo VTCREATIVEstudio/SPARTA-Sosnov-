@@ -509,7 +509,7 @@ function snapshotSql(project) {
       [
         "SELECT coalesce(jsonb_agg(jsonb_build_object(",
         " 'name',e.evtname,'event',e.evtevent,'enabled',e.evtenabled,",
-        " 'owner',r.rolname,'definition',pg_get_event_triggerdef(e.oid)",
+        " 'owner',r.rolname,'function',e.evtfoid::regprocedure::text,'tags',e.evttags",
         ") ORDER BY e.evtname),'[]'::jsonb)::text",
         "FROM pg_event_trigger e JOIN pg_roles r ON r.oid=e.evtowner;",
       ].join("\n"),

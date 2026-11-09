@@ -47,7 +47,7 @@ grantů, policies a migrační historie.
 Plný PostgreSQL archive obsahuje i Supabase platformou spravovaný event
 trigger `pgrst_drop_watch`. Cílová inicializace stacku jej vytvoří; restore
 jako lokální role `postgres` jej nemůže odstranit. Restore list proto tento
-jediný trigger nepřepisuje; jeho vlastníka a definici porovnává
+jediný trigger nepřepisuje; jeho vlastníka, událost, stav, funkci a tagy porovnává
 mezi zdrojem a cílem spolu se schema fingerprintem. `database.dump` zůstává
 beze změny v manifestu. Selektivní TOC list používá oficiální
 [PostgreSQL `pg_restore --use-list`](https://www.postgresql.org/docs/17/app-pgrestore.html)
