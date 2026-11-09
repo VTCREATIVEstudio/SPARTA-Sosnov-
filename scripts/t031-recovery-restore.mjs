@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 const APPLICATION_SCHEMAS = new Set(["public", "supabase_migrations"]);
 const MULTI_WORD_DESCRIPTIONS = [
   "MATERIALIZED VIEW DATA",
@@ -249,4 +251,55 @@ export function stoppedNonDatabaseContainers(containers, databaseName) {
       ({ name, status }) => name !== databaseName && (status === "exited" || status === "created"),
     )
     .map(({ name }) => name);
+}
+
+function schemaObjectBlocks(sql) {
+  const blocks = new Map();
+  let key = "preamble";
+  let lines = [];
+  const save = () => {
+    const value = lines.join("\n").trim();
+    if (value) blocks.set(key, [...(blocks.get(key) || []), value]);
+  };
+
+  for (const line of sql.split(/\r?\n/)) {
+    const match = line.match(/^-- Name: (.*); Type: ([^;]+); Schema: (.*); Owner: (.*)$/);
+    if (match) {
+      save();
+      key = [match[2].trim(), match[3].trim(), match[1].trim()].join(" ");
+      lines = [line];
+    } else {
+      lines.push(line);
+    }
+  }
+  save();
+  return blocks;
+}
+
+export function schemaObjectDifferences(sourceSql, targetSql) {
+  const source = schemaObjectBlocks(sourceSql);
+  const target = schemaObjectBlocks(targetSql);
+  const keys = new Set([...source.keys(), ...target.keys()]);
+  const differences = [];
+
+  for (const key of [...keys].sort()) {
+    const sourceBlocks = source.get(key);
+    const targetBlocks = target.get(key);
+    if (sourceBlocks === undefined) differences.push("target-only: " + key);
+    else if (targetBlocks === undefined) differences.push("source-only: " + key);
+    else {
+      const sourceDigest = createHash("sha256")
+        .update(sourceBlocks.sort().join("\0"))
+        .digest("hex");
+      const targetDigest = createHash("sha256")
+        .update(targetBlocks.sort().join("\0"))
+        .digest("hex");
+      if (sourceDigest !== targetDigest) {
+        const category =
+          sourceBlocks.length === targetBlocks.length ? "definition-diff" : "multiplicity-diff";
+        differences.push(category + ": " + key);
+      }
+    }
+  }
+  return differences;
 }

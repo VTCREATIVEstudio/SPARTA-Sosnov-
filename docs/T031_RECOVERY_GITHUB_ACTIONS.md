@@ -1,12 +1,18 @@
 # T031 — syntetická záloha a obnova v GitHub Actions
 
-**Stav implementace:** omezené regresní testy Auth/FK pořadí, Auth oprávnění,
-zachování Auth migračního baseline a výběru PostgreSQL TOC **PASS**. Recovery
-run [42566623678](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42566623678)
-na HEAD `fc78d3014318128942f5cd272dbbb96797c7a87f` prošel PostgreSQL restore,
-ale po restartu zůstaly všechny ne-DB kontejnery cíle zastavené. Oprava, která
-znovu spustí jen zastavené služby cíle a počká na status, čeká na lokální
-regresní ověření; plný běh zatím znovu spuštěn nebyl.
+**Stav implementace:** dílčí regresní testy životního cyklu cílových služeb,
+Auth/FK pořadí, Auth oprávnění, zachování migračního baseline a výběru
+PostgreSQL TOC **PASS**. Recovery run
+[42654999735](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42654999735)
+na HEAD `33792e03fcc13fb226574ff6f3e707c389e338b1` ověřil manifest
+`13ce09db71ae90aa75b7145549f6313ab44ffa1a0d275b162ced5ea2f4614294`, obnovu
+PostgreSQL i paritu snapshotu; po explicitním restartu 11 zastavených služeb
+prošel i topology check. Selhal až úplný schema fingerprint. Původní běh po
+selhání odstranil dočasné soubory, proto nelze z jeho logu určit rozdílný DDL
+objekt. Doplněná sanitizovaná diagnostika vypíše jen kategorii, typ a název
+objektu bez definice SQL. Její lokální regresní test nyní prochází 12/12;
+další plný PR běh může určit konkrétní rozdíl.
+
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
 
@@ -98,6 +104,20 @@ pouze data z `auth.schema_migrations`; cílový baseline zůstává a jeho parit
 nově ověřuje. Uživatelská data Auth se nadále exportují a obnovují jako
 samostatný data-only archiv. Aplikační migrační historie v
 `supabase_migrations.schema_migrations` se obnovuje z hlavního dumpu.
+
+Běh
+[42654999735](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42654999735)
+ověřil, že předchozí chyba životního cyklu byla opravena: cílový DB kontejner
+zůstal zdravý, po CLI startu se explicitně spustilo 11 zastavených ne-DB služeb,
+restore topology prošla a kontrolní PostgreSQL snapshot byl shodný. Manifest
+syntetických záložních souborů prošel s digestem
+`13ce09db71ae90aa75b7145549f6313ab44ffa1a0d275b162ced5ea2f4614294`; obnova
+`pg_restore` tedy dokončila data a cílový schema snapshot odpovídal. Následná
+kontrola úplného DDL fingerprintu selhala. Jde o konkrétní známou fázi chyby,
+ale poslední běh neuchoval SQL diagnostiku; doplněný safe diff nyní vypisuje
+nejvýše 12 odlišných objektů bez SQL těl. Lokální regresní test této diagnostiky
+prošel 12/12. Zatím není prokázána úplná PostgreSQL schema parita ani Auth API
+a Storage souborová obnova.
 
 Běh
 [42562111764](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42562111764)
@@ -276,9 +296,12 @@ Docker portů. Žádný workflow výsledek sám o sobě nedokládá obnovu produ
 
 ## Stav obnovy mimo syntetický CI
 
-- Syntetický recovery běh: **NOT TESTED**, dokud není zaznamenán výsledek
-  přesného PR headu.
+- Syntetický recovery běh na HEAD `33792e0`: **PARTIAL / BLOCKED**; PostgreSQL
+  restore a snapshot prošly, úplná schema fingerprint kontrola selhala.
+- Přesný DDL objekt z chyby zatím **UNKNOWN**; další běh přidá do logu pouze
+  sanitizované názvy rozdílů. Auth API a Storage soubory zatím **NOT TESTED**
+  po obnově.
 - Produkční T029 obnova: **BLOCKED / NOT VERIFIED**.
 - Primární VeraCrypt trezor zůstává zachován; externí offline kopie je
   **PENDING**.
-- PR #62 a PR #63 zůstávají beze změny ve stavu Draft; žádný PR se nemerguje.
+- PR #64 zůstává Draft; žádný PR se nemerguje.

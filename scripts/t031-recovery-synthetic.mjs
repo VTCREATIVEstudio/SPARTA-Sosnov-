@@ -20,6 +20,7 @@ import {
   missingLocalStatusFields,
   formatLocalServiceSummary,
   stoppedNonDatabaseContainers,
+  schemaObjectDifferences,
 } from "./t031-recovery-restore.mjs";
 
 const RUNNER_TEMP = resolve(process.env.RUNNER_TEMP || tmpdir());
@@ -1175,6 +1176,7 @@ async function main() {
   const restartedServices = startStoppedServices(RESTORE_ID);
   console.log("[T031] explicitly restarted stopped non-database containers=" + restartedServices);
   const restoreRuntime = await waitForLocalStatus(restoreProject);
+  activeStage = "verify restored PostgreSQL parity";
   const afterRestart = collectTopology(RESTORE_ID, restoreProject.networkId);
   assert(
     !sourceTopology.networks.some((name) => afterRestart.networks.includes(name)),
@@ -1196,9 +1198,15 @@ async function main() {
     "PostgreSQL role, table/default grant, RLS, event-trigger, Auth/app migration-history, or probe-row parity mismatch",
   );
   const targetSchemaDigest = schemaDigest(restoreProject, "restore-schema.sql");
+  const schemaDifferences = schemaObjectDifferences(
+    readFileSync(join(DIAGNOSTIC_ROOT, "source-schema.sql"), "utf8"),
+    readFileSync(join(DIAGNOSTIC_ROOT, "restore-schema.sql"), "utf8"),
+  );
   assert(
     sourceSchemaDigest === targetSchemaDigest,
-    "PostgreSQL schema fingerprint mismatch after restore",
+    "PostgreSQL schema fingerprint mismatch after restore; differing DDL objects: " +
+      (schemaDifferences.slice(0, 12).join("; ") || "unclassified SQL preamble") +
+      (schemaDifferences.length > 12 ? "; and " + (schemaDifferences.length - 12) + " more" : ""),
   );
 
   activeStage = "restore Auth behavior";

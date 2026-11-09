@@ -8,6 +8,7 @@ import {
   missingLocalStatusFields,
   formatLocalServiceSummary,
   stoppedNonDatabaseContainers,
+  schemaObjectDifferences,
 } from "../../scripts/t031-recovery-restore.mjs";
 
 const eventTriggers = [
@@ -235,5 +236,41 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
         "target-db",
       ),
     ).toEqual(["target-kong", "target-auth"]);
+  });
+
+  it("summarizes schema differences by object name without returning DDL bodies", () => {
+    const source = [
+      "-- PostgreSQL schema dump",
+      "-- Name: t031_probe; Type: TABLE; Schema: public; Owner: postgres",
+      "CREATE TABLE public.t031_probe (id integer);",
+      "-- Name: id; Type: CONSTRAINT; Schema: public; Owner: postgres",
+      "ALTER TABLE public.t031_probe ADD CONSTRAINT id CHECK (id > 0);",
+      "-- Name: id; Type: CONSTRAINT; Schema: public; Owner: postgres",
+      "ALTER TABLE public.t031_other ADD CONSTRAINT id CHECK (id < 100);",
+      "-- Name: t031_probe_fn(); Type: FUNCTION; Schema: public; Owner: postgres",
+      "CREATE FUNCTION public.t031_probe_fn() RETURNS text AS $$synthetic-source-body$$;",
+      "-- Name: t031_source_only; Type: TABLE; Schema: public; Owner: postgres",
+      "CREATE TABLE public.t031_source_only (id integer);",
+    ].join("\n");
+    const target = [
+      "-- PostgreSQL schema dump",
+      "-- Name: t031_probe; Type: TABLE; Schema: public; Owner: postgres",
+      "CREATE TABLE public.t031_probe (id integer);",
+      "-- Name: id; Type: CONSTRAINT; Schema: public; Owner: postgres",
+      "ALTER TABLE public.t031_probe ADD CONSTRAINT id CHECK (id > 0);",
+      "-- Name: t031_probe_fn(); Type: FUNCTION; Schema: public; Owner: postgres",
+      "CREATE FUNCTION public.t031_probe_fn() RETURNS text AS $$synthetic-target-body$$;",
+      "-- Name: t031_target_only; Type: TABLE; Schema: public; Owner: postgres",
+      "CREATE TABLE public.t031_target_only (id integer);",
+    ].join("\n");
+    const differences = schemaObjectDifferences(source, target);
+
+    expect(differences).toEqual([
+      "multiplicity-diff: CONSTRAINT public id",
+      "definition-diff: FUNCTION public t031_probe_fn()",
+      "source-only: TABLE public t031_source_only",
+      "target-only: TABLE public t031_target_only",
+    ]);
+    expect(differences.join(" ")).not.toContain("synthetic-");
   });
 });
