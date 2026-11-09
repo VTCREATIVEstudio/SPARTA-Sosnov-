@@ -44,12 +44,28 @@ function redact(value) {
   return String(value)
     .replace(/\beyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\b/g, "[REDACTED_JWT]")
     .replace(/postgres(?:ql)?:\/\/[^\s"'<>]+/gi, "[REDACTED_DATABASE_URL]")
+    .replace(/\bBearer\s+[^\s,;]+/gi, "Bearer [REDACTED]")
     .replace(
-      /(service[_ -]?role|anon|secret[_ -]?key|password|token)(\s*[:=]\s*)([^\s,;]+)/gi,
+      /(service[_ -]?role|anon|[A-Z0-9_]*(?:api[_ -]?key|publishable[_ -]?key|jwt[_ -]?secret|secret|password|token))(\s*[:=]\s*)([^\s,;]+)/gi,
       "$1$2[REDACTED]",
     )
-    .replace(/[\r\n]+/g, " ")
-    .slice(0, 700);
+    .replace(/[\r\n]+/g, " ");
+}
+
+function summarizeFailure(value) {
+  const lines = String(value)
+    .split(/\r?\n/)
+    .map((line) => redact(line).trim())
+    .filter(Boolean);
+  const relevant = lines.filter((line) =>
+    /\b(error|failed|failure|denied|refused|timeout|timed out|unauthorized|forbidden|unavailable|deadline exceeded|connection reset|could not|unable|rate limit|no such|cannot)\b/i.test(
+      line,
+    ),
+  );
+  return (relevant.length ? relevant.slice(-4) : lines.slice(-3))
+    .map((line) => line.slice(-500))
+    .join(" | ")
+    .slice(-1500);
 }
 
 function run(command, args, options = {}) {
@@ -64,7 +80,7 @@ function run(command, args, options = {}) {
   const label = options.label || command;
   if (result.error) throw new Error(label + " could not start");
   if (result.status !== 0) {
-    const detail = redact(result.stderr || "").trim();
+    const detail = summarizeFailure((result.stderr || "") + "\n" + (result.stdout || ""));
     throw new Error(label + " exited with code " + result.status + (detail ? ": " + detail : ""));
   }
   return result.stdout || "";
