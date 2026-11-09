@@ -383,7 +383,7 @@ function hashFile(filePath) {
   return createHash("sha256").update(readFileSync(filePath)).digest("hex");
 }
 
-function inspectRoleStatements(allRolesSql) {
+function inspectRoleStatements(allRolesSql, sourceRole) {
   const statements = allRolesSql.match(/[^;]*;/gs) || [];
   const relevant = statements.filter((statement) => {
     const normalized = statement.replaceAll('"', "");
@@ -405,7 +405,22 @@ function inspectRoleStatements(allRolesSql) {
     !/\bPASSWORD\b|\bIDENTIFIED BY\b/i.test(output),
     "role backup unexpectedly contains password material",
   );
-  writeFileSync(join(BACKUP_ROOT, "roles.sql"), output, "utf8");
+  assert(
+    /\bNOLOGIN\b/i.test(output) && sourceRole?.canLogin === false,
+    "synthetic role backup does not describe the expected NOLOGIN role",
+  );
+  assert(
+    sourceRole.superuser === false &&
+      sourceRole.createRole === false &&
+      sourceRole.createDb === false &&
+      sourceRole.replication === false &&
+      sourceRole.bypassRls === false &&
+      sourceRole.inherit === true &&
+      sourceRole.connectionLimit === -1 &&
+      sourceRole.config === null,
+    "synthetic source role attributes require unsupported restore privileges",
+  );
+  writeFileSync(join(BACKUP_ROOT, "roles.sql"), "CREATE ROLE " + TEST_ROLE + " NOLOGIN;\n", "utf8");
 }
 
 function storageMetadataSql() {
@@ -527,13 +542,16 @@ function schemaDigest(project, localName) {
   return createHash("sha256").update(normalized).digest("hex");
 }
 
-function exportSyntheticRole(project) {
+function exportSyntheticRole(project, sourceRoles) {
   const roles = dockerExec(
     databaseContainer(project.id),
     ["pg_dumpall", "-U", "postgres", "--roles-only", "--no-role-passwords"],
     { label: "password-free synthetic role export" },
   );
-  inspectRoleStatements(roles);
+  inspectRoleStatements(
+    roles,
+    sourceRoles.find((role) => role.name === TEST_ROLE),
+  );
 }
 
 function writeManifest() {
@@ -850,7 +868,7 @@ async function main() {
   const sourceSnapshot = snapshotSql(sourceProject);
   const sourceSchemaDigest = schemaDigest(sourceProject, "source-schema.sql");
   activeStage = "backup of synthetic PostgreSQL role";
-  exportSyntheticRole(sourceProject);
+  exportSyntheticRole(sourceProject, sourceSnapshot.roles);
 
   activeStage = "synthetic backup creation";
   const sourceDb = databaseContainer(SOURCE_ID);
