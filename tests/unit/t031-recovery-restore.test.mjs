@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createClient } from "@supabase/supabase-js";
+import { createServer } from "node:http";
 import {
   buildRestoreList,
   buildAuthRestoreArgs,
@@ -10,11 +11,39 @@ import {
   formatLocalServiceSummary,
   formatApiTransportFailure,
   captureFetchError,
+  createFreshFetch,
+  probeHttpFresh,
   runApiCall,
   stoppedNonDatabaseContainers,
   schemaObjectDifferences,
   normalizeSchemaDump,
 } from "../../scripts/t031-recovery-restore.mjs";
+
+async function withHttpServer(handler, operation) {
+  const server = createServer(handler);
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  try {
+    await operation("http://127.0.0.1:" + address.port, server);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+async function closedLocalUrl() {
+  const server = createServer();
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  await new Promise((resolve) => server.close(resolve));
+  return "http://127.0.0.1:" + address.port;
+}
 
 const eventTriggers = [
   {
@@ -315,6 +344,99 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
     expect(detail).toBe("TypeError fetch failed causeCode=ECONNREFUSED errno=-111 syscall=connect");
     expect(detail).not.toContain("synthetic-secret");
     expect(detail).not.toContain("http");
+  });
+
+  it("probes HTTP status over a fresh socket and omits response bodies and request secrets", async () => {
+    const sockets = new Set();
+    const seenKeys = [];
+    const syntheticKey = "synthetic-probe-key-do-not-log";
+
+    await withHttpServer(
+      (request, response) => {
+        sockets.add(request.socket);
+        seenKeys.push(request.headers.apikey);
+        response.writeHead(503, { "content-type": "application/json" });
+        response.end('{"error":"synthetic response body must not escape"}');
+      },
+      async (url) => {
+        const first = await probeHttpFresh(url + "/auth/v1/health", {
+          headers: { apikey: syntheticKey },
+        });
+        const second = await probeHttpFresh(url + "/auth/v1/health", {
+          headers: { apikey: syntheticKey },
+        });
+
+        expect(first).toMatchObject({ kind: "http", status: 503 });
+        expect(second).toMatchObject({ kind: "http", status: 503 });
+        expect(seenKeys).toEqual([syntheticKey, syntheticKey]);
+        expect(first.durationMs).toEqual(expect.any(Number));
+        expect(sockets.size).toBe(2);
+        expect(JSON.stringify([first, second])).not.toContain(syntheticKey);
+        expect(JSON.stringify([first, second])).not.toContain("synthetic response body");
+        expect(JSON.stringify([first, second])).not.toContain(url);
+      },
+    );
+  });
+
+  it("uses a distinct socket per fetch while preserving HTTP response semantics", async () => {
+    const sockets = new Set();
+    const requestBodies = [];
+    const responseStatuses = [];
+
+    await withHttpServer(
+      (request, response) => {
+        sockets.add(request.socket);
+        const chunks = [];
+        request.on("data", (chunk) => chunks.push(chunk));
+        request.on("end", () => {
+          requestBodies.push(Buffer.concat(chunks).toString("utf8"));
+          response.writeHead(200, { "content-type": "application/json" });
+          response.end('{"ok":true}');
+        });
+      },
+      async (url) => {
+        const fetch = createFreshFetch(
+          () => {},
+          10000,
+          (status) => responseStatuses.push(status),
+        );
+        for (let index = 0; index < 2; index += 1) {
+          const response = await fetch(url + "/auth/v1/token", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ fixture: "synthetic", index }),
+          });
+          expect(response.status).toBe(200);
+          await expect(response.json()).resolves.toEqual({ ok: true });
+        }
+
+        expect(sockets.size).toBe(2);
+        expect(responseStatuses).toEqual([200, 200]);
+        expect(requestBodies).toEqual([
+          '{"fixture":"synthetic","index":0}',
+          '{"fixture":"synthetic","index":1}',
+        ]);
+      },
+    );
+  });
+
+  it("reports a thrown fresh-fetch transport failure without exposing its URL", async () => {
+    const url = await closedLocalUrl();
+    let transportError;
+    const fetch = createFreshFetch((error) => {
+      transportError = error;
+    });
+
+    await expect(
+      runApiCall("fresh Auth HTTP request", () => fetch(url + "/auth/v1/health"), {
+        formatTransportFailure: (error) => formatApiTransportFailure(transportError || error),
+        formatApiError: () => "unexpected HTTP/Auth response",
+      }),
+    ).rejects.toThrow(/fresh Auth HTTP request request failed: .*causeCode=ECONNREFUSED/);
+
+    const diagnostic = formatApiTransportFailure(transportError);
+    expect(diagnostic).not.toContain(url);
+    expect(diagnostic).not.toContain("auth/v1");
   });
 
   it("routes Supabase SDK {error} fetch failures through transport diagnostics", async () => {

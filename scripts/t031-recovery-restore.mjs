@@ -1,4 +1,7 @@
 import { createHash } from "node:crypto";
+import { request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
+import { performance } from "node:perf_hooks";
 
 const APPLICATION_SCHEMAS = new Set(["public", "supabase_migrations"]);
 const MULTI_WORD_DESCRIPTIONS = [
@@ -256,8 +259,159 @@ export function captureFetchError(fetchImplementation, onFailure) {
   };
 }
 
+function safeTransportCode(code) {
+  return typeof code === "string" && /^[A-Z0-9_]+$/.test(code) ? code : "UNKNOWN";
+}
+
+function normalizedHeaders(headers) {
+  const result = {};
+  new Headers(headers).forEach((value, name) => {
+    result[name] = value;
+  });
+  result.connection = "close";
+  return result;
+}
+
+export function probeHttpFresh(url, { headers = {}, timeoutMs = 2000 } = {}) {
+  const startedAt = performance.now();
+  return new Promise((resolveProbe) => {
+    let request;
+    let timeout;
+    let completed = false;
+    const finish = (result) => {
+      if (completed) return;
+      completed = true;
+      clearTimeout(timeout);
+      resolveProbe({
+        ...result,
+        durationMs: Math.max(0, Math.round(performance.now() - startedAt)),
+      });
+    };
+
+    try {
+      const parsedUrl = new URL(url);
+      const requestFunction =
+        parsedUrl.protocol === "http:"
+          ? httpRequest
+          : parsedUrl.protocol === "https:"
+            ? httpsRequest
+            : undefined;
+      if (!requestFunction)
+        throw Object.assign(new Error("unsupported protocol"), { code: "EPROTONOSUPPORT" });
+
+      request = requestFunction(
+        parsedUrl,
+        { method: "GET", headers: normalizedHeaders(headers), agent: false },
+        (response) => {
+          response.resume();
+          response.once("end", () => finish({ kind: "http", status: response.statusCode || 0 }));
+        },
+      );
+      request.once("error", (error) =>
+        finish({ kind: "transport", code: safeTransportCode(error?.code) }),
+      );
+      timeout = setTimeout(
+        () => {
+          request.destroy(Object.assign(new Error("probe timed out"), { code: "ETIMEDOUT" }));
+        },
+        Math.max(1, timeoutMs),
+      );
+      request.end();
+    } catch (error) {
+      finish({ kind: "transport", code: safeTransportCode(error?.code) });
+    }
+  });
+}
+
+export function createFreshFetch(onFailure = () => {}, timeoutMs = 10000, onResponse = () => {}) {
+  return async (input, init = {}) => {
+    const requestInput = typeof Request !== "undefined" && input instanceof Request ? input : null;
+    const url = requestInput ? requestInput.url : String(input);
+    const method = init.method || requestInput?.method || "GET";
+    const headers = normalizedHeaders(init.headers || requestInput?.headers);
+    headers["accept-encoding"] ||= "identity";
+    let body = init.body;
+    if (body === undefined && requestInput?.body) {
+      body = Buffer.from(await requestInput.clone().arrayBuffer());
+    }
+    const signal = init.signal || requestInput?.signal;
+    const parsedUrl = new URL(url);
+    const requestFunction =
+      parsedUrl.protocol === "http:"
+        ? httpRequest
+        : parsedUrl.protocol === "https:"
+          ? httpsRequest
+          : undefined;
+    if (!requestFunction)
+      throw Object.assign(new Error("unsupported protocol"), { code: "EPROTONOSUPPORT" });
+    if (
+      body != null &&
+      typeof body !== "string" &&
+      !Buffer.isBuffer(body) &&
+      !(body instanceof Uint8Array) &&
+      !(body instanceof ArrayBuffer)
+    ) {
+      throw new TypeError("fresh fetch supports only string or byte request bodies");
+    }
+
+    return new Promise((resolveResponse, rejectResponse) => {
+      let timeout;
+      let completed = false;
+      const complete = (callback, value) => {
+        if (completed) return;
+        completed = true;
+        clearTimeout(timeout);
+        callback(value);
+      };
+      const fail = (error) => {
+        if (completed) return;
+        onFailure(error);
+        complete(rejectResponse, error);
+      };
+
+      try {
+        const request = requestFunction(
+          parsedUrl,
+          { method, headers, agent: false, signal },
+          (response) => {
+            const chunks = [];
+            response.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+            response.once("error", fail);
+            response.once("end", () => {
+              const status = response.statusCode || 0;
+              const responseBody = [204, 205, 304].includes(status) ? null : Buffer.concat(chunks);
+              const responseHeaders = new Headers();
+              for (let index = 0; index < response.rawHeaders.length; index += 2)
+                responseHeaders.append(response.rawHeaders[index], response.rawHeaders[index + 1]);
+              const result = new Response(responseBody, {
+                status,
+                statusText: response.statusMessage,
+                headers: responseHeaders,
+              });
+              onResponse(status);
+              complete(resolveResponse, result);
+            });
+          },
+        );
+        request.once("error", fail);
+        timeout = setTimeout(
+          () => {
+            request.destroy(Object.assign(new Error("request timed out"), { code: "ETIMEDOUT" }));
+          },
+          Math.max(1, timeoutMs),
+        );
+        if (body instanceof ArrayBuffer) request.write(Buffer.from(body));
+        else if (body != null) request.write(body);
+        request.end();
+      } catch (error) {
+        fail(error);
+      }
+    });
+  };
+}
+
 export function formatApiTransportFailure(error, serviceSummary = "") {
-  const cause = error?.cause;
+  const cause = error?.cause || error;
   const errorName =
     typeof error?.name === "string" && /^[A-Za-z][A-Za-z0-9]*Error$/.test(error.name)
       ? error.name

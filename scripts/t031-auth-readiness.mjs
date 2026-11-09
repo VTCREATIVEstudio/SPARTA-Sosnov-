@@ -3,11 +3,13 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { randomBytes } from "node:crypto";
+import { performance } from "node:perf_hooks";
 import { spawnSync } from "node:child_process";
 import {
-  captureFetchError,
+  createFreshFetch,
   formatApiTransportFailure,
   formatLocalServiceSummary,
+  probeHttpFresh,
   runApiCall,
   stoppedNonDatabaseContainers,
 } from "./t031-recovery-restore.mjs";
@@ -20,10 +22,13 @@ const RUNNER_TEMP = resolve(process.env.RUNNER_TEMP || tmpdir());
 const PROJECT_DIR = resolve(RUNNER_TEMP, PROJECT_ID);
 const PROJECT_ROOT = process.cwd();
 const SENSITIVE_ENV = /^(SUPABASE_|DATABASE_URL$|PG|POSTGRES_)/i;
+const READINESS_SAMPLE_OFFSETS_MS = [0, 100, 250, 500, 1000, 2000, 4000, 8000];
+const TRANSPORT_TIMEOUT_MS = 1200;
 
 let networkCreated = false;
 let projectCreated = false;
 let lastFetchError;
+let lastApiHttpStatus;
 let activeStage = "preflight";
 
 function isolatedCliEnvironment() {
@@ -44,7 +49,8 @@ function run(command, args, options = {}) {
     encoding: "utf8",
     maxBuffer: 16 * 1024 * 1024,
     windowsHide: true,
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: [options.input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+    input: options.input,
   });
   if (result.error || result.status !== 0) {
     throw new Error((options.label || command) + " failed; exit=" + String(result.status));
@@ -147,6 +153,22 @@ function databaseContainerName(names) {
   return name;
 }
 
+function containerForService(names, expectedService) {
+  const name = names.find((candidate) => serviceName(candidate) === expectedService);
+  assert(name, expectedService + " container missing from isolated Auth stack");
+  return name;
+}
+
+function internalServiceAlias(containerName, expectedService) {
+  const container = inspectContainer(containerName);
+  const connection = container.NetworkSettings?.Networks?.[NETWORK_ID];
+  assert(connection, expectedService + " container is outside the isolated Auth network");
+  const aliases = connection.Aliases || [];
+  const alias = aliases.find((candidate) => candidate === expectedService);
+  assert(alias, "expected internal network alias missing for " + expectedService);
+  return alias;
+}
+
 function verifyTopology() {
   const names = projectContainers();
   assert(names.length > 0, "isolated Auth stack has no containers");
@@ -181,6 +203,22 @@ function verifyTopology() {
   );
 
   const dbName = databaseContainerName(names);
+  const studioName = containerForService(names, "studio");
+  const kongName = containerForService(names, "kong");
+  const authName = containerForService(names, "auth");
+  const kongContainer = inspectContainer(kongName);
+  const authContainer = inspectContainer(authName);
+  assert(
+    kongContainer.Config?.ExposedPorts?.["8000/tcp"],
+    "Kong internal HTTP port is unavailable",
+  );
+  assert(
+    authContainer.Config?.ExposedPorts?.["9999/tcp"],
+    "Auth internal HTTP port is unavailable",
+  );
+  internalServiceAlias(studioName, "studio");
+  const kongAlias = internalServiceAlias(kongName, "kong");
+  const authAlias = internalServiceAlias(authName, "auth");
   const storageName = names.find(
     (candidate) => candidate.includes("supabase_storage_") && candidate.endsWith(PROJECT_ID),
   );
@@ -197,7 +235,7 @@ function verifyTopology() {
     "[T031 Auth] topology PASS: one project network, distinct DB/Storage volumes, loopback bindings=" +
       bindings.length,
   );
-  return { names, dbName };
+  return { names, dbName, studioName, kongAlias, authAlias };
 }
 
 function getStatus(project) {
@@ -223,37 +261,153 @@ function wait(delayMs) {
   return new Promise((resolveDelay) => setTimeout(resolveDelay, delayMs));
 }
 
-async function probeAuthHealth(runtime) {
-  lastFetchError = undefined;
-  const guardedFetch = captureFetchError(globalThis.fetch, (error) => {
-    lastFetchError = error;
-  });
-  try {
-    const response = await guardedFetch(runtime.apiUrl + "/auth/v1/health", {
+function probeRoutes(runtime, topology) {
+  const internalRoutes = [
+    {
+      name: "internal-kong",
+      url: "http://" + topology.kongAlias + ":8000/auth/v1/health",
       headers: { apikey: runtime.anonKey },
-      signal: AbortSignal.timeout(3000),
+    },
+    {
+      name: "direct-auth",
+      url: "http://" + topology.authAlias + ":9999/health",
+      headers: {},
+    },
+  ];
+  const scriptOptions = JSON.stringify({ routes: internalRoutes, timeoutMs: TRANSPORT_TIMEOUT_MS });
+  const internalScript = [
+    'const { request } = require("node:http");',
+    'const { performance } = require("node:perf_hooks");',
+    "const options = " + scriptOptions + ";",
+    "function probe(route) {",
+    "  const started = performance.now();",
+    "  return new Promise((resolve) => {",
+    "    let settled = false;",
+    "    let timer;",
+    "    const finish = (result) => {",
+    "      if (settled) return;",
+    "      settled = true;",
+    "      clearTimeout(timer);",
+    "      resolve({ ...result, durationMs: Math.max(0, Math.round(performance.now() - started)) });",
+    "    };",
+    '    const req = request(route.url, { method: "GET", headers: { ...route.headers, connection: "close" }, agent: false }, (response) => {',
+    "      response.resume();",
+    '      response.once("end", () => finish({ name: route.name, kind: "http", status: response.statusCode || 0 }));',
+    "    });",
+    '    req.once("error", (error) => finish({ name: route.name, kind: "transport", code: typeof error?.code === "string" && /^[A-Z0-9_]+$/.test(error.code) ? error.code : "UNKNOWN" }));',
+    '    timer = setTimeout(() => req.destroy(Object.assign(new Error("probe timed out"), { code: "ETIMEDOUT" })), options.timeoutMs);',
+    "    req.end();",
+    "  });",
+    "}",
+    "Promise.all(options.routes.map(probe)).then((results) => process.stdout.write(JSON.stringify(results)));",
+  ].join("\n");
+
+  const hostPromise = probeHttpFresh(runtime.apiUrl + "/auth/v1/health", {
+    headers: { apikey: runtime.anonKey },
+    timeoutMs: TRANSPORT_TIMEOUT_MS,
+  }).then((result) => ({ name: "host-loopback", ...result }));
+  const internalPromise = Promise.resolve().then(() => {
+    const output = docker(["exec", "-i", topology.studioName, "node", "-"], {
+      input: internalScript,
+      label: "probe internal Kong and Auth health endpoints",
     });
-    return { kind: "http", status: response.status, ok: response.ok };
-  } catch (error) {
-    return {
-      kind: "transport",
-      detail: formatApiTransportFailure(lastFetchError || error),
-    };
-  }
+    return JSON.parse(output);
+  });
+
+  return Promise.all([hostPromise, internalPromise]).then(([host, internal]) => {
+    const results = [host, ...internal];
+    const names = results.map((result) => result.name).sort();
+    assert(
+      names.join(",") === "direct-auth,host-loopback,internal-kong",
+      "internal Auth probe returned an unexpected result set",
+    );
+    return Object.fromEntries(results.map((result) => [result.name, result]));
+  });
 }
 
-function formatHealth(result) {
+function isHealthyProbe(result) {
+  return result?.kind === "http" && result.status === 200;
+}
+
+function formatProbe(result) {
   return result.kind === "http"
-    ? "HTTP status=" + result.status + " ok=" + result.ok
-    : "transport " + result.detail;
+    ? "HTTP status=" + result.status + " duration=" + result.durationMs + "ms"
+    : "transport code=" + result.code + " duration=" + result.durationMs + "ms";
+}
+
+function logProbeSet(phase, elapsedMs, results) {
+  const sampleTime = Number.isFinite(elapsedMs) ? " elapsed=" + elapsedMs + "ms" : "";
+  for (const name of ["host-loopback", "internal-kong", "direct-auth"])
+    console.log(
+      "[T031 Auth] " + phase + sampleTime + " " + name + ": " + formatProbe(results[name]),
+    );
+}
+
+async function probeAfterRestart(runtime, topology, serviceStartCompletedAt, restartStartedAt) {
+  const firstReadyMs = Object.create(null);
+  let lastResults = Object.create(null);
+  let allReady = false;
+  let lastElapsedMs = 0;
+
+  for (const offsetMs of READINESS_SAMPLE_OFFSETS_MS) {
+    const elapsedBeforeSample = performance.now() - serviceStartCompletedAt;
+    if (offsetMs > 0 && elapsedBeforeSample >= offsetMs) continue;
+    const remainingMs = offsetMs - elapsedBeforeSample;
+    if (remainingMs > 0) await wait(remainingMs);
+    lastResults = await probeRoutes(runtime, topology);
+    const elapsedMs = Math.round(performance.now() - serviceStartCompletedAt);
+    lastElapsedMs = elapsedMs;
+    logProbeSet("post-restart", elapsedMs, lastResults);
+    for (const name of ["host-loopback", "internal-kong", "direct-auth"])
+      if (firstReadyMs[name] === undefined && isHealthyProbe(lastResults[name]))
+        firstReadyMs[name] = elapsedMs;
+    allReady = ["host-loopback", "internal-kong", "direct-auth"].every((name) =>
+      isHealthyProbe(lastResults[name]),
+    );
+    if (allReady) break;
+  }
+
+  if (!allReady) {
+    const last = ["host-loopback", "internal-kong", "direct-auth"]
+      .map((name) => name + "=" + formatProbe(lastResults[name]))
+      .join("; ");
+    throw new Error(
+      "Auth transport readiness not reached by final sample offset " +
+        READINESS_SAMPLE_OFFSETS_MS.at(-1) +
+        "ms; final sample elapsed=" +
+        lastElapsedMs +
+        "ms; last=" +
+        last +
+        "; container states=" +
+        serviceStateText(),
+    );
+  }
+
+  console.log(
+    "[T031 Auth] readiness PASS; first HTTP 200 host-loopback=" +
+      firstReadyMs["host-loopback"] +
+      "ms internal-kong=" +
+      firstReadyMs["internal-kong"] +
+      "ms direct-auth=" +
+      firstReadyMs["direct-auth"] +
+      "ms; total since restart request=" +
+      Math.round(performance.now() - restartStartedAt) +
+      "ms",
+  );
 }
 
 function apiClient(runtime, key) {
   return createClient(runtime.apiUrl, key, {
     global: {
-      fetch: captureFetchError(globalThis.fetch, (error) => {
-        lastFetchError = error;
-      }),
+      fetch: createFreshFetch(
+        (error) => {
+          lastFetchError = error;
+        },
+        10000,
+        (status) => {
+          lastApiHttpStatus = status;
+        },
+      ),
     },
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
@@ -290,20 +444,24 @@ function formatApiError(error) {
     .join(" ");
 }
 
-function isTransientAuthFailure(message) {
-  return (
-    message.includes("fetch failed") ||
-    message.includes("AuthRetryableFetchError") ||
-    /status=50[234]\b/.test(message)
-  );
-}
-
 function apiCall(label, operation) {
   lastFetchError = undefined;
+  lastApiHttpStatus = undefined;
   return runApiCall(label, operation, {
     formatTransportFailure: apiTransportDiagnostic,
     formatApiError,
-  });
+  }).then(
+    (result) => {
+      if (Number.isInteger(lastApiHttpStatus))
+        console.log("[T031 Auth] " + label + " HTTP status=" + lastApiHttpStatus);
+      return result;
+    },
+    (error) => {
+      if (Number.isInteger(lastApiHttpStatus))
+        console.log("[T031 Auth] " + label + " HTTP status=" + lastApiHttpStatus);
+      throw error;
+    },
+  );
 }
 
 async function lookupUser(runtime, userId) {
@@ -328,54 +486,6 @@ async function loginUser(runtime, email, password, userId) {
   );
 }
 
-async function awaitAuthHttpResponse(runtime, firstProbe) {
-  if (firstProbe.kind === "http") return firstProbe;
-  const deadline = Date.now() + 20000;
-  let last = firstProbe;
-  while (Date.now() < deadline) {
-    await wait(1000);
-    last = await probeAuthHealth(runtime);
-    if (last.kind === "http") return last;
-  }
-  throw new Error("Auth endpoint did not return HTTP after 20 seconds; last=" + formatHealth(last));
-}
-
-async function lookupAfterRestart(runtime, userId) {
-  try {
-    await lookupUser(runtime, userId);
-    console.log("[T031 Auth] immediate post-restart admin lookup: PASS");
-    return;
-  } catch (error) {
-    console.log("[T031 Auth] immediate post-restart admin lookup: " + error.message);
-    if (!isTransientAuthFailure(error.message)) throw error;
-  }
-
-  let lastError;
-  for (let attempt = 1; attempt <= 20; attempt += 1) {
-    await wait(1000);
-    const health = await probeAuthHealth(runtime);
-    if (attempt === 1 || attempt === 20 || health.kind === "http")
-      console.log("[T031 Auth] readiness retry " + attempt + ": " + formatHealth(health));
-    try {
-      await lookupUser(runtime, userId);
-      console.log("[T031 Auth] admin lookup after readiness retry " + attempt + ": PASS");
-      return;
-    } catch (error) {
-      lastError = error;
-      if (!isTransientAuthFailure(error.message)) throw error;
-    }
-  }
-  const probe = await probeAuthHealth(runtime);
-  throw new Error(
-    "Auth admin lookup did not recover after 20 retries; last=" +
-      (lastError?.message || "unknown Auth failure") +
-      "; last health=" +
-      formatHealth(probe) +
-      "; container states=" +
-      serviceStateText(),
-  );
-}
-
 async function main() {
   assert(process.env.GITHUB_ACTIONS === "true", "Auth readiness probe must run in GitHub Actions");
   assert(!existsSync(PROJECT_DIR), "generated Auth project identity already exists");
@@ -394,11 +504,13 @@ async function main() {
   cli(project, ["start"], "start isolated Auth stack");
   let runtime = getStatus(project);
   let topology = verifyTopology();
-  const initialHealth = await probeAuthHealth(runtime);
-  console.log("[T031 Auth] initial endpoint probe: " + formatHealth(initialHealth));
-  const initialHttp = await awaitAuthHttpResponse(runtime, initialHealth);
-  if (initialHealth.kind !== "http")
-    console.log("[T031 Auth] initial endpoint returned HTTP: " + formatHealth(initialHttp));
+  console.log("[T031 Auth] service states before restart: " + serviceSummary());
+  const beforeRestart = await probeRoutes(runtime, topology);
+  logProbeSet("before-restart", undefined, beforeRestart);
+  assert(
+    isHealthyProbe(beforeRestart["host-loopback"]),
+    "host loopback Auth endpoint did not return HTTP 200 before restart",
+  );
 
   activeStage = "create synthetic Auth identity before service restart";
   const email = "t031-auth-ready-" + RUN_ID + "-" + RUN_ATTEMPT + "@example.invalid";
@@ -423,6 +535,7 @@ async function main() {
     inspectContainer(topology.dbName).State?.Status === "running",
     "PostgreSQL stopped during non-database service lifecycle test",
   );
+  const restartStartedAt = performance.now();
   cli(project, ["start"], "run Supabase start with the database already running");
   const stopped = projectContainers().map((name) => ({
     name,
@@ -433,15 +546,23 @@ async function main() {
     docker(["start", ...restartNames], {
       label: "restart stopped non-database synthetic services",
     });
-  console.log("[T031 Auth] explicit non-database restarts=" + restartNames.length);
+  const serviceStartCompletedAt = performance.now();
+  console.log(
+    "[T031 Auth] explicit non-database restarts=" +
+      restartNames.length +
+      "; restart operation elapsed=" +
+      Math.round(serviceStartCompletedAt - restartStartedAt) +
+      "ms",
+  );
 
   activeStage = "probe Auth HTTP, transport, service, and authentication state after restart";
+  console.log("[T031 Auth] service states after restart: " + serviceSummary());
+  await probeAfterRestart(runtime, topology, serviceStartCompletedAt, restartStartedAt);
   runtime = getStatus(project);
   topology = verifyTopology();
-  console.log("[T031 Auth] service states after restart: " + serviceSummary());
-  const immediateHealth = await probeAuthHealth(runtime);
-  console.log("[T031 Auth] immediate post-restart endpoint: " + formatHealth(immediateHealth));
-  await lookupAfterRestart(runtime, userId);
+
+  await lookupUser(runtime, userId);
+  console.log("[T031 Auth] post-restart admin lookup: PASS");
 
   activeStage = "verify synthetic Auth password login after restart";
   await loginUser(runtime, email, password, userId);
