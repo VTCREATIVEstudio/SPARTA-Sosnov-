@@ -572,18 +572,17 @@ function writeRestoreList(sourceDb) {
     label: "list synthetic PostgreSQL archive entries",
   });
   const lines = list.split(/\r?\n/);
+  // pg_restore --list places the global object's namespace placeholder before its tag.
   const eventTriggerEntries = lines.filter((line) => {
     if (line.startsWith(";")) return false;
     const fields = line.trim().split(/\s+/);
     return fields[3] === "EVENT" && fields[4] === "TRIGGER";
   });
-  const eventTriggerNames = eventTriggerEntries
-    .map((line) => line.trim().split(/\s+/)[5])
-    .filter(Boolean);
+  const eventTriggerNames = eventTriggerEntries.map((line) => line.trim().split(/\s+/)[6]);
   const retainedManagedTriggers = MANAGED_EVENT_TRIGGERS.flatMap((name) => {
     const entries = eventTriggerEntries.filter((line) => {
       const fields = line.trim().split(/\s+/);
-      return fields[5] === name;
+      return fields[6] === name;
     });
     assert(
       entries.length === 1,
