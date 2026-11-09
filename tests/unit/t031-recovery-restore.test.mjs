@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildRestoreList,
+  buildAuthRestoreArgs,
   prepareRestoreTarget,
   restoreInDependencyOrder,
 } from "../../scripts/t031-recovery-restore.mjs";
@@ -151,5 +152,14 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
     });
 
     expect(calls).toEqual(["roles", "auth-users", "app-schema-data-and-foreign-keys"]);
+  });
+
+  it("restores Auth data without disabling triggers owned by the Supabase Auth role", () => {
+    const args = buildAuthRestoreArgs();
+
+    expect(args).toContain("--data-only");
+    expect(args).toContain("--single-transaction");
+    expect(args).toContain("--exit-on-error");
+    expect(args).not.toContain("--disable-triggers");
   });
 });

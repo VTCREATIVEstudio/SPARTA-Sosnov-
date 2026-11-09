@@ -1,10 +1,10 @@
 # T031 — syntetická záloha a obnova v GitHub Actions
 
-**Stav implementace:** lokální omezený PostgreSQL 17 test pořadí Auth/FK **PASS**;
-další plný recovery běh po této opravě čeká na CI. Poslední běh
-[42558741109](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42558741109)
-prošel výběrem platformního baseline a selhal při přidání FK do aplikační tabulky,
-protože Auth uživatel ještě nebyl obnoven.
+**Stav implementace:** omezené PostgreSQL 17 testy pořadí Auth/FK a Auth dumpu
+**PASS**; další plný recovery běh po opravě Auth vlastnictví čeká na CI. Poslední
+běh [42559964247](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42559964247)
+prošel PostgreSQL restore a FK pořadím, ale Auth export skončil na nepovoleném
+vypínání triggerů.
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
 
@@ -21,7 +21,7 @@ runneru a API smoke testu, nikoli úplné obnovy.
 Samostatné `.github/workflows/t031-recovery-synthetic.yml` běží výhradně při
 otevření nebo změně PR a reaguje na kód obnovy, jeho regresní testy, CI
 závislosti a Supabase konfiguraci; změna samotné stavové dokumentace plný běh
-nespustí. Před Supabase CLI a startem stacku spustí šest cílených regresí
+nespustí. Před Supabase CLI a startem stacku spustí sedm cílených regresí
 `tests/unit/t031-recovery-restore.test.mjs`. Nemá oprávnění zápisu
 (`contents: read`), nepoužívá repozitářové secrets a checkout neuchovává GitHub
 credentials.
@@ -77,9 +77,18 @@ baseline). Poté selhal přesně při obnově FK:
 syntetickou identitu odkazovanou aplikačním řádkem. Skript proto nyní obnovuje
 role, Auth data a teprve poté aplikační PostgreSQL archiv s jeho FK.
 
+Následující běh
+[42559964247](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42559964247)
+potvrdil průchod PostgreSQL restore i závislostí aplikačního FK, ale zastavil se
+v Auth fázi s `ERROR: must be owner of table audit_log_entries` při příkazu
+`ALTER TABLE auth.audit_log_entries DISABLE TRIGGER ALL`. `--disable-triggers`
+tedy vyžadoval vlastnictví platformní Auth tabulky. Skript příznak odstranil;
+datový Auth dump se obnovuje transakčně bez vypínání triggerů, aby zachoval
+kontroly omezení a nepotřeboval změnit vlastníky platformních tabulek.
+
 ## Lokální omezený PostgreSQL regresní test
 
-Před dalším plným CI jsem reprodukoval tři chyby na dočasných PostgreSQL 17
+Před dalším plným CI jsem reprodukoval chyby na dočasných PostgreSQL 17
 kontejnerech s `--network none`, bez publikovaných portů. Zdroj měl ID
 `d5305f761a1237cbe7ce2f226754f87732aa7da3b517c5779fba489ee1bd2486`; po
 výměně target kontejneru se ID změnilo z
@@ -104,6 +113,17 @@ Dočasné kontejnery a jejich anonymous volumes byly odstraněny přes `--rm`;
 SHA-ověřený syntetický archiv byl smazán. Tento lokální test pokrývá PostgreSQL
 TOC, pořadí resetu a clean restore; neprovádí Auth/Storage API ani nenahrazuje
 následující plný CI běh.
+
+Samostatný Auth-role test ověřil dump/restore s tabulkami vlastněnými rolí
+`auth_owner` a cílovým inserterem `restore_actor`. Dva PostgreSQL 17 kontejnery
+měly `--network none`, prázdná port bindings a oddělené anonymous volumes.
+`pg_restore --disable-triggers` skončil reprodukovatelně na
+`ERROR: must be owner of table users`; stejný data-only dump bez tohoto příznaku
+se úspěšně obnovil a vrátil paritu `auth.users:audit_log_entries = 1:1`.
+Zdrojový container ID
+`8a61e7f355f9328a72d33ca7fa9d935b3de3ad7e84df59d454d9de51bd9dd137`, target
+`5023edcf3e01b04d6769f519c815ebcb93074bd4ba715784d6476927f48a39bb`. Kontejnery
+i jejich volumes byly ověřeny jako odstraněné; test nevolal Supabase Auth API.
 
 Po chybě FK jsem ověřil pořadí na dvou dalších izolovaných PostgreSQL 17
 kontejnerech: `--network none`, bez port bindings, s navzájem odlišnými

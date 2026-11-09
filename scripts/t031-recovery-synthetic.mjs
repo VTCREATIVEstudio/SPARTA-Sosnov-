@@ -13,6 +13,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import {
   buildRestoreList,
+  buildAuthRestoreArgs,
   prepareRestoreTarget,
   restoreInDependencyOrder,
 } from "./t031-recovery-restore.mjs";
@@ -1070,22 +1071,9 @@ async function main() {
         "/tmp/auth.dump",
         "copy Auth backup to isolated target",
       );
-      dockerExec(
-        restoreDb,
-        [
-          "pg_restore",
-          "--data-only",
-          "--single-transaction",
-          "--exit-on-error",
-          "--disable-triggers",
-          "-U",
-          "postgres",
-          "-d",
-          "postgres",
-          "/tmp/auth.dump",
-        ],
-        { label: "restore synthetic Auth tables and users before dependent app rows" },
-      );
+      dockerExec(restoreDb, buildAuthRestoreArgs(), {
+        label: "restore synthetic Auth data before dependent app rows",
+      });
     },
     restorePostgres: () => {
       activeStage = "restore PostgreSQL schema, grants, RLS, and data";

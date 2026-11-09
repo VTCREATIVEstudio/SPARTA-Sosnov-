@@ -210,3 +210,17 @@ export function restoreInDependencyOrder({ restoreRoles, restoreAuth, restorePos
   restoreAuth();
   restorePostgres();
 }
+
+export function buildAuthRestoreArgs() {
+  return [
+    "pg_restore",
+    "--data-only",
+    "--single-transaction",
+    "--exit-on-error",
+    "-U",
+    "postgres",
+    "-d",
+    "postgres",
+    "/tmp/auth.dump",
+  ];
+}
