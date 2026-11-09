@@ -14,6 +14,13 @@
   stacku. Vytvoří jednu identitu před restartem a po něm přes interní Kong
   ověří přihlášení, privátní Storage a úklid. Předchozí výsledky níže patří
   hostitelské transportní variantě. Kompletní restore má samostatnou bránu.
+  První [běh M1](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42699879250)
+  na SHA `b60762a496dda4480a74d5c5e49e41b6338ae8c5` prošel Auth lookupem
+  a přihlášením. Storage vytvoření bucketu vrátilo HTTP 502. Úklid prošel,
+  Supabase Preview a plný job byly přeskočeny a Vercel evidoval nula
+  deploymentů pro SHA. Druhý kandidát ověřuje dostupnost čtecího Storage
+  endpointu spolu s Auth ve stejném limitu vzorkování před jediným pokusem
+  o vytvoření bucketu.
 
 **Stav implementace:** cílené regresní testy transportu a SDK `{ error }`,
 životního cyklu cílových služeb, Auth/FK pořadí, oprávnění, migračního baseline,

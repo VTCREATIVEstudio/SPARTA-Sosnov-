@@ -381,6 +381,27 @@ function main() {
       "image identity changed",
     );
     result = runClient("probe", { ...getStatus(project), ...identity, userId });
+  } catch (error) {
+    if (activeStage === "internal Kong SDK Auth and Storage after restart") {
+      try {
+        const states = projectContainers()
+          .filter((name) => ["kong", "auth", "storage"].includes(serviceName(name)))
+          .map((name) => {
+            const state = inspectContainer(name).State;
+            return (
+              serviceName(name) +
+              "=" +
+              state.Status +
+              "/" +
+              (state.Health?.Status ?? "no-healthcheck")
+            );
+          });
+        console.log("[T031] service states at failure " + states.join(" "));
+      } catch {
+        console.log("[T031] service states unavailable");
+      }
+    }
+    throw error;
   } finally {
     cleanup(volumes);
     console.log("[T031] cleanup PASS: containers, network, volumes and directory absent");

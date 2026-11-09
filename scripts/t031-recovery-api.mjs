@@ -152,14 +152,35 @@ async function runWorker(mode, input) {
       });
     const admin = client(input.serviceRoleKey);
     stage = "readiness";
-    const readiness = await waitForHttpReadiness(() =>
-      probeHttpFresh(KONG_ORIGIN + "/auth/v1/health", {
-        headers: { apikey: input.anonKey },
-        timeoutMs: T031_AUTH_READINESS_TIMEOUT_MS,
-      }),
+    const readiness = await waitForHttpReadiness(
+      async () => {
+        const auth = probeHttpFresh(KONG_ORIGIN + "/auth/v1/health", {
+          headers: { apikey: input.anonKey },
+          timeoutMs: T031_AUTH_READINESS_TIMEOUT_MS,
+        });
+        if (mode === "seed") return { auth: await auth };
+        // Check the same authenticated Storage route family used by the SDK before its first write.
+        const storage = probeHttpFresh(KONG_ORIGIN + "/storage/v1/bucket", {
+          headers: {
+            apikey: input.serviceRoleKey,
+            authorization: "Bearer " + input.serviceRoleKey,
+          },
+          timeoutMs: T031_AUTH_READINESS_TIMEOUT_MS,
+        });
+        const [authResult, storageResult] = await Promise.all([auth, storage]);
+        return { auth: authResult, storage: storageResult };
+      },
+      {
+        isReady: (result) =>
+          Object.values(result).every((probe) => probe.kind === "http" && probe.status === 200),
+      },
     );
-    if (!readiness.ready)
-      return { ok: false, stage, detail: formatHttpProbeResult(readiness.result) };
+    if (!readiness.ready) {
+      const detail = Object.entries(readiness.result)
+        .map(([name, probe]) => name + ": " + formatHttpProbeResult(probe))
+        .join(" | ");
+      return { ok: false, stage, detail };
+    }
     const ready = { samples: readiness.samples, elapsedMs: readiness.elapsedMs };
 
     const call = async (name, operation) => {
