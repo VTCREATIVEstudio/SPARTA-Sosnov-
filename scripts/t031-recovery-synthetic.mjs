@@ -1068,6 +1068,12 @@ async function main() {
   const restoreDb = stopNonDatabaseContainers(RESTORE_ID);
   copyIntoContainer(
     restoreDb,
+    join(BACKUP_ROOT, "database.dump"),
+    "/tmp/database.dump",
+    "copy PostgreSQL archive after target baseline reset",
+  );
+  copyIntoContainer(
+    restoreDb,
     join(BACKUP_ROOT, "roles.sql"),
     "/tmp/roles.sql",
     "copy role backup",

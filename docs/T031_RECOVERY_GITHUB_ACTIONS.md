@@ -1,9 +1,9 @@
 # T031 — syntetická záloha a obnova v GitHub Actions
 
 **Stav implementace:** obnova ověřována; poslední běh
-[42553438787](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42553438787)
-selhal v PostgreSQL fázi kvůli chybějícímu výchozímu objektu pro `DROP POLICY`;
-cílená oprava čeká na opakované CI ověření.
+[42554222305](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42554222305)
+selhal v PostgreSQL fázi, protože po přípravě cílového baseline nebyl archiv
+znovu dostupný v DB kontejneru; cílená oprava čeká na CI ověření.
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
 
@@ -54,7 +54,14 @@ obnovu ze zálohy. Bez tohoto výchozího schématu PostgreSQL odmítá
 `DROP POLICY IF EXISTS ... ON public.t031_recovery_probe`, protože samotná
 klauzule `IF EXISTS` nepřekryje neexistující tabulku. Předchozí běh
 [42553438787](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42553438787)
-zastavil obnovu přesně na této chybě; další běh ověřuje cílenou opravu.
+zastavil obnovu přesně na této chybě. Následující běh
+[42554222305](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42554222305)
+potvrdil úspěšný čistý preflight, oddělené kontejnery/sítě/volumes a SHA-256
+manifest `6481a9c462d2e5ef5c1447d6d1513d0f56b8703bd09ac87ae81a63fa1ce4cf21`;
+selhal až s přesným chybějícím souborem
+`pg_restore: error: could not open input file "/tmp/database.dump": No such
+file or directory`. Skript nyní kopíruje archiv znovu po přípravě/resetu cíle
+a před spuštěním obnovy.
 
 Plný PostgreSQL archive obsahuje event triggery spravované Supabase stackem;
 lokální role `postgres` je v čistém cíli nemůže odstranit ani znovu vytvořit.
