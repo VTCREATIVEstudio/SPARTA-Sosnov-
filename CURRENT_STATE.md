@@ -1,5 +1,14 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
+## T031 recovery execution — GitHub Actions
+
+Samostatný PR-only syntetický PostgreSQL/Auth/Storage backup/restore workflow
+je implementován v `codex/t031-recovery-github-actions`; před prvním běžícím
+workflow je výsledek **NOT TESTED**. Neprovádí produkční export, připojení,
+migraci ani deployment a nezasahuje do lokálních Docker volumes. Rozsah a
+kritéria důkazu: `docs/T031_RECOVERY_GITHUB_ACTIONS.md`. T029 zůstává
+**BLOCKED / NOT VERIFIED**; externí offline kopie **PENDING**.
+
 ## Auditní stav — 8. 11. 2026
 
 `origin/main` byl ověřen na `ad11772e84afbdc6dd31c9445feb669757e0c313`.
