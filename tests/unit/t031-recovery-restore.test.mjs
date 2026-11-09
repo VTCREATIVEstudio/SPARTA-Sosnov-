@@ -5,6 +5,7 @@ import {
   buildAuthDumpArgs,
   prepareRestoreTarget,
   restoreInDependencyOrder,
+  missingLocalStatusFields,
 } from "../../scripts/t031-recovery-restore.mjs";
 
 const eventTriggers = [
@@ -179,5 +180,28 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
     expect(args).toContain("--data-only");
     expect(args).toContain("--schema=auth");
     expect(args).toContain("--exclude-table-data=auth.schema_migrations");
+  });
+
+  it("reports missing local status field names without exposing status values", () => {
+    expect(
+      missingLocalStatusFields({
+        API_URL: "http://127.0.0.1:54321",
+        DB_URL: "postgresql://synthetic-user@127.0.0.1:54322/postgres",
+        SERVICE_ROLE_KEY: "synthetic-service-key",
+        ANON_KEY: "synthetic-anon-key",
+      }),
+    ).toEqual([]);
+
+    expect(missingLocalStatusFields({ API_URL: "http://127.0.0.1:54321" })).toEqual([
+      "DB_URL",
+      "SERVICE_ROLE_KEY",
+      "ANON_KEY",
+    ]);
+    expect(missingLocalStatusFields(null)).toEqual([
+      "API_URL",
+      "DB_URL",
+      "SERVICE_ROLE_KEY",
+      "ANON_KEY",
+    ]);
   });
 });

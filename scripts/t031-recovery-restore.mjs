@@ -225,3 +225,9 @@ export function buildAuthDumpArgs() {
     "/tmp/auth.dump",
   ];
 }
+
+export function missingLocalStatusFields(status) {
+  return ["API_URL", "DB_URL", "SERVICE_ROLE_KEY", "ANON_KEY"].filter(
+    (field) => typeof status?.[field] !== "string" || status[field].trim() === "",
+  );
+}

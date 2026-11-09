@@ -2,11 +2,12 @@
 
 **Stav implementace:** omezené regresní testy Auth/FK pořadí, Auth oprávnění,
 zachování Auth migračního baseline a výběru PostgreSQL TOC **PASS**. Recovery
-run [42563727756](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42563727756)
-na HEAD `6a6da79b8cb080d48f72b3596251f9b3577d1bad` prošel regresním preflightem,
-ale selhal při obnově platformních default ACL role `supabase_admin`. Úprava
-TOC výběru a parity kontroly prošla lokálními cílenými testy; další plný běh
-zatím není spuštěn.
+run [42564716248](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42564716248)
+na HEAD `102db0589e1ef0382d1db0538c112d136a18248d` prošel PostgreSQL restore,
+ale při restartu cíle nebyla ve status JSON dostupná alespoň jedna požadovaná
+hodnota. Konkrétní chybějící pole zůstává **UNKNOWN**; přidána sanitizovaná
+diagnostika jeho názvu. Další plný běh čeká na lokální regresní ověření této
+diagnostiky.
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
 
@@ -23,7 +24,7 @@ runneru a API smoke testu, nikoli úplné obnovy.
 Samostatné `.github/workflows/t031-recovery-synthetic.yml` běží výhradně při
 otevření nebo změně PR a reaguje na kód obnovy, jeho regresní testy, CI
 závislosti a Supabase konfiguraci; změna samotné stavové dokumentace plný běh
-nespustí. Před Supabase CLI a startem stacku spustí osm cílených regresí
+nespustí. Před Supabase CLI a startem stacku spustí cílené regresní testy
 `tests/unit/t031-recovery-restore.test.mjs`. Nemá oprávnění zápisu
 (`contents: read`), nepoužívá repozitářové secrets a checkout neuchovává GitHub
 credentials.
@@ -133,6 +134,20 @@ bez publikovaných portů a pouze se syntetickou rolí reprodukoval přesnou chy
 `permission denied to change default privileges`; stejný snapshot dotaz vrátil
 ACL s vlastníkem `supabase_admin`. Dočasný kontejner se odstranil. Cílený
 regresní soubor po změně prošel 8/8 testů.
+
+Recovery běh
+[42564716248](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42564716248)
+na `102db0589e1ef0382d1db0538c112d136a18248d` prošel filtrem default ACL:
+`selected=12`, šest shodných event triggerů zůstalo v cíli, 569 platformních
+položek se přeskočilo a manifest `SHA256SUMS` měl SHA-256
+`df0805eaacc07d7ef9295f453da84068da9698eff6e6511f165b63269ebaced6`.
+PostgreSQL restore skončil bez chyby. Po `supabase start` selhal následný
+preflight `getStatus` zprávou `local Supabase status omitted required local
+endpoints`; JSON se úspěšně parsoval, ale log neuvádí, které z polí `API_URL`,
+`DB_URL`, `SERVICE_ROLE_KEY`, `ANON_KEY` chybělo. Hodnoty statusu se kvůli
+klíčům nesmí vypisovat. Funkce `missingLocalStatusFields` nyní vrací pouze názvy
+chybějících polí a regresní test kontroluje, že diagnostika neobsahuje hodnoty.
+Tento test sám neurčuje, které pole chybělo v daném běhu.
 
 ## Lokální omezený PostgreSQL regresní test
 

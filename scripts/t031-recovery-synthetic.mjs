@@ -17,6 +17,7 @@ import {
   buildAuthDumpArgs,
   prepareRestoreTarget,
   restoreInDependencyOrder,
+  missingLocalStatusFields,
 } from "./t031-recovery-restore.mjs";
 
 const RUNNER_TEMP = resolve(process.env.RUNNER_TEMP || tmpdir());
@@ -225,9 +226,10 @@ function writeProject(projectId, includeSyntheticMigration = true) {
 function getStatus(project) {
   const raw = cli(project, ["status", "-o", "json"], "Supabase status for " + project.id);
   const status = JSON.parse(raw);
+  const missingFields = missingLocalStatusFields(status);
   assert(
-    status.API_URL && status.DB_URL && status.SERVICE_ROLE_KEY && status.ANON_KEY,
-    "local Supabase status omitted required local endpoints",
+    missingFields.length === 0,
+    "local Supabase status omitted required fields: " + missingFields.join(", "),
   );
   const api = new URL(status.API_URL);
   assert(
