@@ -64,6 +64,7 @@ function parseTocEntry(line) {
 }
 
 function isRestoreEntry(entry) {
+  if (entry.description === "DEFAULT ACL") return false;
   return APPLICATION_SCHEMAS.has(entry.namespace);
 }
 

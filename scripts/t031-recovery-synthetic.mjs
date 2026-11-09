@@ -517,6 +517,20 @@ function snapshotSql(project) {
       ].join("\n"),
     ),
   );
+  snapshot.defaultAcls = JSON.parse(
+    query(
+      project,
+      [
+        "SELECT coalesce(jsonb_agg(jsonb_build_object(",
+        " 'owner',owner_role.rolname,'schema',n.nspname,'objectType',d.defaclobjtype,",
+        " 'acl',d.defaclacl::text",
+        " ) ORDER BY owner_role.rolname,n.nspname,d.defaclobjtype),'[]'::jsonb)::text",
+        "FROM pg_default_acl d",
+        "JOIN pg_roles owner_role ON owner_role.oid=d.defaclrole",
+        "LEFT JOIN pg_namespace n ON n.oid=d.defaclnamespace;",
+      ].join("\n"),
+    ),
+  );
   snapshot.policies = JSON.parse(
     query(
       project,
@@ -1121,7 +1135,7 @@ async function main() {
   const targetSnapshot = snapshotSql(restoreProject);
   assert(
     JSON.stringify(sourceSnapshot) === JSON.stringify(targetSnapshot),
-    "PostgreSQL role, grant, RLS, event-trigger, Auth/app migration-history, or probe-row parity mismatch",
+    "PostgreSQL role, table/default grant, RLS, event-trigger, Auth/app migration-history, or probe-row parity mismatch",
   );
   const targetSchemaDigest = schemaDigest(restoreProject, "restore-schema.sql");
   assert(
@@ -1192,7 +1206,7 @@ async function main() {
   }
 
   console.log(
-    "[T031] Auth, Storage API, PostgreSQL schema, roles, grants, RLS, and migration history parity=PASS",
+    "[T031] Auth, Storage API, PostgreSQL schema, roles, table/default grants, RLS, and migration history parity=PASS",
   );
   console.log(
     "[T031] Storage bytes, bucket settings, owner, MIME, size, cache-control, and user metadata parity=PASS",
@@ -1205,7 +1219,7 @@ async function main() {
     "- Result: **PASS** for the synthetic CI scope.",
     "- Source and restore IDs are distinct; Docker networks and named volumes do not overlap.",
     "- All observed published service ports bind to loopback.",
-    "- PostgreSQL schema, roles, grants, RLS, app migration history, and synthetic row parity passed.",
+    "- PostgreSQL schema, roles, table/default grants, RLS, app migration history, and synthetic row parity passed.",
     "- Auth schema data restored; synthetic account login works against the isolated target.",
     "- Storage metadata was recreated through the API and downloaded file SHA-256 matches.",
     "- SHA-256 manifest digest: " + manifestDigest + ".",

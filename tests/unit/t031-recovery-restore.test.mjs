@@ -48,6 +48,7 @@ const toc = [
   "18; 3256 108 POLICY storage objects t031_recovery_storage_owner_read t031_restore_reader",
   "19; 0 0 EVENT TRIGGER - pgrst_ddl_watch postgres",
   "20; 0 0 EVENT TRIGGER - t031_source_only_trigger postgres",
+  "21; 826 16454 DEFAULT ACL DEFAULT PRIVILEGES FOR SEQUENCES public supabase_admin",
 ].join("\n");
 
 describe("T031 synthetic PostgreSQL restore preparation", () => {
@@ -68,6 +69,9 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
       "18; 3256 108 POLICY storage objects t031_recovery_storage_owner_read t031_restore_reader",
     );
     expect(activeLines).not.toContain(
+      "21; 826 16454 DEFAULT ACL DEFAULT PRIVILEGES FOR SEQUENCES public supabase_admin",
+    );
+    expect(activeLines).not.toContain(
       "11; 1259 105 TABLE storage vector_indexes supabase_storage_admin",
     );
     expect(activeLines).not.toContain(
@@ -77,7 +81,7 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
     expect(activeLines).not.toContain("19; 0 0 EVENT TRIGGER - pgrst_ddl_watch postgres");
     expect(activeLines).toContain("20; 0 0 EVENT TRIGGER - t031_source_only_trigger postgres");
     expect(result.targetManagedTriggerCount).toBe(1);
-    expect(result.platformBaselineCount).toBe(8);
+    expect(result.platformBaselineCount).toBe(9);
   });
 
   it("stops if a target-only or mismatched managed event trigger could alter restore behavior", () => {

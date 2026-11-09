@@ -2,10 +2,11 @@
 
 **Stav implementace:** omezené regresní testy Auth/FK pořadí, Auth oprávnění,
 zachování Auth migračního baseline a výběru PostgreSQL TOC **PASS**. Recovery
-run [42562111764](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42562111764)
-na HEAD `7ad96490b611c576ea46e9349abfd0fee710aff0` prošel osmi cílenými testy,
-pak selhal na vlastnictví `storage.objects`; oprava je lokálně pokryta stejným
-regresním souborem. Další plný běh čeká na push opravy.
+run [42563727756](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42563727756)
+na HEAD `6a6da79b8cb080d48f72b3596251f9b3577d1bad` prošel regresním preflightem,
+ale selhal při obnově platformních default ACL role `supabase_admin`. Úprava
+TOC výběru a parity kontroly prošla lokálními cílenými testy; další plný běh
+zatím není spuštěn.
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
 
@@ -113,6 +114,26 @@ fingerprint se dál porovnávají. Test
 `tests/unit/t031-recovery-restore.test.mjs` nyní výslovně kontroluje, že položka
 TOC `ROW SECURITY storage objects` ani Storage ACL/policies nejsou vybírány.
 
+Následující recovery běh
+[42563727756](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42563727756)
+potvrdil, že restore pokračoval za `storage.objects`; TOC měl `selected=18`,
+šest shodných event triggerů ponechaných v cíli a 563 položek z čistého
+platformního baseline. Manifest byl ověřen před obnovou; SHA-256 souboru
+`SHA256SUMS` byl `20fc0b9603f40bc2ec22b88350bd1d354200c28c79148c5e1033ca1dbaaa0e1a`.
+Restore pak selhal při `DEFAULT ACL`:
+`ERROR: permission denied to change default privileges` pro
+`ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT ALL ON SEQUENCES TO postgres`.
+Stejně jako Storage RLS jde o role/platformní baseline z čistého stacku, který
+zdroj i cíl inicializují stejným CLI a syntetickou migrací. Obnova nyní tyto
+`DEFAULT ACL` položky zachová z cíle; `snapshotSql` porovnává jejich vlastníka,
+schéma, typ objektu a ACL, zatímco úplný schema fingerprint zůstává druhou
+kontrolou. Regresní TOC fixture zahrnuje default ACL `supabase_admin` a ověřuje,
+že se nepředává `pg_restore`. Omezený PostgreSQL 17 test s `--network none`,
+bez publikovaných portů a pouze se syntetickou rolí reprodukoval přesnou chybu
+`permission denied to change default privileges`; stejný snapshot dotaz vrátil
+ACL s vlastníkem `supabase_admin`. Dočasný kontejner se odstranil. Cílený
+regresní soubor po změně prošel 8/8 testů.
+
 ## Lokální omezený PostgreSQL regresní test
 
 Před dalším plným CI jsem reprodukoval chyby na dočasných PostgreSQL 17
@@ -172,9 +193,11 @@ Plný PostgreSQL archive obsahuje event triggery a další objekty spravované
 Supabase stackem. Lokální role `postgres` některé z nich nemůže odstranit ani
 znovu vytvořit; poslední selhání doložilo tuto hranici na
 `storage.vector_indexes`. TOC seznam obnovuje aplikační `public` schéma a
-`supabase_migrations`. Platformní `storage.objects` ACL, RLS a policies
-zůstávají z čistého stacku; source i restore je vytvářejí stejnou syntetickou
-migrací a snapshot i schema fingerprint po obnově ověřují jejich paritu.
+`supabase_migrations`. Platformní `storage.objects` ACL, RLS, policies a
+`DEFAULT ACL` položky zůstávají z čistého stacku; source i restore je vytvářejí
+stejnou Supabase inicializací a syntetickou migrací. Snapshot porovnává tabulkové
+granty, default ACL, policies a event triggery; schema fingerprint ověřuje úplné
+DDL po obnově.
 Skript porovná katalog event triggerů zdroje a cíle; shodné platformní
 triggery v cíli zachová, zdrojové triggery, které v cíli chybí, obnoví.
 Nečekané triggery jen v cíli nebo rozdílná definice stejnojmenného triggeru
