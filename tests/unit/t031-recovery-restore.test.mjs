@@ -10,6 +10,7 @@ import {
   formatLocalServiceSummary,
   formatApiTransportFailure,
   captureFetchError,
+  runApiCall,
   stoppedNonDatabaseContainers,
   schemaObjectDifferences,
   normalizeSchemaDump,
@@ -90,6 +91,10 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
     expect(activeLines).toContain("20; 0 0 EVENT TRIGGER - t031_source_only_trigger postgres");
     expect(result.targetManagedTriggerCount).toBe(1);
     expect(result.platformBaselineCount).toBe(9);
+    expect(result.selectedCount).toBe(11);
+    expect(
+      result.selectedCount + result.targetManagedTriggerCount + result.platformBaselineCount,
+    ).toBe(21);
   });
 
   it("stops if a target-only or mismatched managed event trigger could alter restore behavior", () => {
@@ -312,7 +317,7 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
     expect(detail).not.toContain("http");
   });
 
-  it("captures native fetch cause before Supabase Auth wraps it", async () => {
+  it("routes Supabase SDK {error} fetch failures through transport diagnostics", async () => {
     const cause = Object.assign(new Error("connect ECONNREFUSED token=synthetic-secret"), {
       code: "ECONNREFUSED",
       errno: -111,
@@ -337,8 +342,67 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
     expect(result.error?.name).toBe("AuthRetryableFetchError");
     expect(result.error?.cause).toBeUndefined();
     expect(capturedError).toBe(fetchError);
-    expect(formatApiTransportFailure(capturedError, "auth:running/healthy/exit-0")).toBe(
-      "TypeError fetch failed causeCode=ECONNREFUSED errno=-111 syscall=connect container states: auth:running/healthy/exit-0",
+    await expect(
+      runApiCall("restored Auth user lookup", async () => result, {
+        formatTransportFailure: (error) =>
+          formatApiTransportFailure(capturedError || error, "auth:running/healthy/exit-0"),
+        formatApiError: () => "unexpected HTTP/Auth response",
+      }),
+    ).rejects.toThrow(
+      "restored Auth user lookup request failed: TypeError fetch failed causeCode=ECONNREFUSED errno=-111 syscall=connect container states: auth:running/healthy/exit-0",
+    );
+  });
+
+  it("routes thrown fetch failures through transport diagnostics", async () => {
+    const cause = Object.assign(new Error("connect ECONNREFUSED token=synthetic-secret"), {
+      code: "ECONNREFUSED",
+      errno: -111,
+      syscall: "connect",
+    });
+    const error = Object.assign(new TypeError("fetch failed"), { cause });
+
+    await expect(
+      runApiCall(
+        "restored Auth health probe",
+        async () => {
+          throw error;
+        },
+        {
+          formatTransportFailure: formatApiTransportFailure,
+          formatApiError: () => "unexpected HTTP/Auth response",
+        },
+      ),
+    ).rejects.toThrow(
+      "restored Auth health probe request failed: TypeError fetch failed causeCode=ECONNREFUSED errno=-111 syscall=connect",
+    );
+  });
+
+  it("keeps HTTP/Auth response errors distinct from transport failures", async () => {
+    await expect(
+      runApiCall(
+        "restored Auth user lookup",
+        async () => ({
+          data: null,
+          error: {
+            name: "AuthApiError",
+            status: 401,
+            code: "invalid_jwt",
+            message: "Invalid synthetic credential",
+          },
+        }),
+        {
+          formatTransportFailure: formatApiTransportFailure,
+          formatApiError: (error) =>
+            [
+              error.name,
+              "status=" + error.status,
+              "code=" + error.code,
+              "container states: auth:exited/unhealthy/exit-1",
+            ].join(" "),
+        },
+      ),
+    ).rejects.toThrow(
+      "restored Auth user lookup failed: AuthApiError status=401 code=invalid_jwt container states: auth:exited/unhealthy/exit-1",
     );
   });
 });

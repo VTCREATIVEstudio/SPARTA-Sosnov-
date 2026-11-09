@@ -258,17 +258,44 @@ export function captureFetchError(fetchImplementation, onFailure) {
 
 export function formatApiTransportFailure(error, serviceSummary = "") {
   const cause = error?.cause;
+  const errorName =
+    typeof error?.name === "string" && /^[A-Za-z][A-Za-z0-9]*Error$/.test(error.name)
+      ? error.name
+      : "request error";
   const parts = [
-    error?.name === "TypeError" ? "TypeError" : "request error",
+    errorName,
     error?.message === "fetch failed" ? "fetch failed" : "transport failure",
   ];
   if (typeof cause?.code === "string" && /^[A-Z0-9_]+$/.test(cause.code))
     parts.push("causeCode=" + cause.code);
   if (Number.isInteger(cause?.errno)) parts.push("errno=" + cause.errno);
+  if (Number.isInteger(error?.status)) parts.push("status=" + error.status);
   if (typeof cause?.syscall === "string" && /^[a-z_]+$/.test(cause.syscall))
     parts.push("syscall=" + cause.syscall);
   if (serviceSummary) parts.push("container states: " + serviceSummary);
   return parts.join(" ");
+}
+
+export async function runApiCall(label, operation, { formatTransportFailure, formatApiError }) {
+  try {
+    const result = await operation();
+    if (result?.error) {
+      if (
+        result.error.message === "fetch failed" ||
+        (result.error.name === "AuthRetryableFetchError" && result.error.status === 0)
+      ) {
+        throw new Error(label + " request failed: " + formatTransportFailure(result.error));
+      }
+      const detail = formatApiError(result.error);
+      throw new Error(label + " failed" + (detail ? ": " + detail : ""));
+    }
+    return result?.data;
+  } catch (error) {
+    const message = String(error?.message || "");
+    if (message.startsWith(label + " failed") || message.startsWith(label + " request failed"))
+      throw error;
+    throw new Error(label + " request failed: " + formatTransportFailure(error));
+  }
 }
 
 export function stoppedNonDatabaseContainers(containers, databaseName) {

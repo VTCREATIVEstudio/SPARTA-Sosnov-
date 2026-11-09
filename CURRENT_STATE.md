@@ -4,20 +4,20 @@
 
 Samostatný PR-only syntetický PostgreSQL/Auth/Storage backup/restore workflow
 je implementován v `codex/t031-recovery-github-actions` a zůstává omezen na
-syntetická data. Recovery run
-[`42659302247`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42659302247)
-ověřil oddělení source/restore, SHA-256 manifest, PostgreSQL restore, start
-cílových služeb, paritu katalogového snapshotu a normalizovaný schema
-fingerprint. Falešný fingerprint rozdíl z náhodného `pg_dump` psql restrict
-klíče je lokálně opraven a integrován. Běh poté skončil v Auth admin lookupu
-transportní chybou `fetch failed`; její konkrétní síťový kód ani stav služeb
-běh nezaznamenal: instalovaný Auth klient zahodí native fetch cause při wrapperu.
-Nový fetch capture zachová jen transportní cause v paměti a vypíše ji
-sanitizovaně; test nad skutečným klientem prochází lokálně 15/15 a čeká na
-integrované ověření. Storage bytes/metadata po restore zůstávají
-**NOT TESTED**, proto je T031 stále **PARTIAL / BLOCKED**. Neprovádí produkční
-export, připojení, migraci ani deployment a nezasahuje do lokálních Docker
-volumes. Rozsah a kritéria důkazu: `docs/T031_RECOVERY_GITHUB_ACTIONS.md`.
+syntetická data. Poslední plný recovery run
+[`42661359539`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42661359539)
+na HEAD `4093429bc242341a79a6505b2c24a2dfdc0172d3` prošel PostgreSQL restore,
+snapshotem a normalizovaným schema fingerprintem, poté selhal na Auth admin
+lookupu (`fetch failed`). Kódová příčina chybějící diagnostiky je ověřena:
+větev Supabase SDK `result.error` obcházela formatter transportu a stav služeb.
+Cílené regresní testy obou chybových cest a HTTP/Auth odpovědi procházejí
+17/17. Skutečná příčina selhání po restartu zůstává **UNKNOWN** do omezeného
+Auth-only testu po restartu; plný recovery běh je pozastaven. Storage
+bytes/metadata po obnově zůstávají **NOT TESTED**, proto je T031 stále
+**PARTIAL / BLOCKED**. PR #64 zůstává Draft. Žádný produkční export, migrace,
+merge ani deployment; původní Docker kontejnery/volumes a VeraCrypt trezor
+zůstávají nedotčené. Externí offline kopie je **PENDING**. Rozsah a kritéria
+důkazu: `docs/T031_RECOVERY_GITHUB_ACTIONS.md`.
 T029 zůstává **BLOCKED / NOT VERIFIED**; externí offline kopie **PENDING**.
 
 ## Auditní stav — 8. 11. 2026

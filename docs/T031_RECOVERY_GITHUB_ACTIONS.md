@@ -2,15 +2,21 @@
 
 **Stav implementace:** dílčí regresní testy životního cyklu cílových služeb,
 Auth/FK pořadí, Auth oprávnění, zachování migračního baseline a výběru
-PostgreSQL TOC **PASS**. Poslední recovery run
-[42659302247](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42659302247)
-na HEAD `519d5bebddd87d38e4d90af9b19be9e5275ef149` prošel manifestem
-`9eb4f619df9fe5f0499b2cbb513c7137a06fad1fc3fbdbf7d75c98a6a6bf5fdb`, obnovou
-PostgreSQL, paritou snapshotu i normalizovaným schema fingerprintem. Selhal
-první Auth admin lookup na `fetch failed`; přesný transportní kód a stav služeb
-se v tomto běhu nezachytily. Nová bezpečná diagnostika těchto polí prochází
-lokálně 15/15 a čeká na integrované ověření. Auth API je **PARTIAL / FAIL**,
-Storage API a souborová obnova **NOT TESTED**.
+PostgreSQL TOC **PASS**. Recovery run
+[42661359539](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42661359539)
+na HEAD `4093429bc242341a79a6505b2c24a2dfdc0172d3` ověřil manifest
+`2434816a9dd4cfd01a4c1b02eb1aed91f45f8e81ceb4f319d0fb327cb81d62f4`, obnovu
+PostgreSQL, snapshot i normalizovaný schema fingerprint. Selhal při Auth admin
+lookupu (`fetch failed`). Kontrola kódu potvrdila, že tehdejší větev
+`result.error` obcházela transportní diagnostiku a stav služeb. Lokální testy
+této větve, vyhozené fetch výjimky a HTTP/Auth odpovědí nyní procházejí 17/17.
+Oprava vysvětluje chybějící diagnostiku, ale příčina původního transportního
+selhání zůstává **UNKNOWN**. Další krok je omezený syntetický Auth stack po
+simulovaném restartu; ověří samostatně transport, HTTP status, stav Kong/Auth
+kontejnerů, administrativní lookup a heslové přihlášení. Plná obnova se spustí
+nejvýše při explicitní události přidání štítku `t031-full-recovery`; další push
+na PR ji automaticky neopakuje. Storage API a soubory zůstávají **NOT TESTED**
+po obnově.
 
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
@@ -32,6 +38,18 @@ nespustí. Před Supabase CLI a startem stacku spustí cílené regresní testy
 `tests/unit/t031-recovery-restore.test.mjs`. Nemá oprávnění zápisu
 (`contents: read`), nepoužívá repozitářové secrets a checkout neuchovává GitHub
 credentials.
+
+Při běžné PR události workflow nejprve spustí regresní testy a jednosložkový
+Auth readiness test po restartu. Použije unikátní syntetickou identitu, lokální
+loopback endpoint, samostatnou projektovou síť a oddělené DB/Storage volumes;
+produkční proměnné se do CLI prostředí nepředávají. Nevytváří SQL dumpy ani
+artefakty a výstup neobsahuje klíče, heslo, token ani tělo HTTP odpovědi.
+CLI prostředí vynechá všechny `SUPABASE_*`, `DATABASE_URL`, `PG*` a
+`POSTGRES_*` proměnné.
+Ověří surovou HTTP odpověď `/auth/v1/health`, stav kontejnerů Kong/Auth, admin
+lookup služby Auth a heslové přihlášení uživatele po restartu. Tak se rozliší
+transportní chyba, HTTP odpověď a chyba autentizace; `supabase status` slouží
+jen k získání lokálních endpointů a klíčů, nikoli jako důkaz dostupnosti API.
 
 ## Syntetický postup
 
@@ -64,6 +82,60 @@ schéma cíle. Předchozí běh
 selhal při PostgreSQL obnově policy, jejíž tabulka v cíli neexistovala. Cílová
 migrace nyní proběhne před `pg_restore --clean` a skript ověřuje, že tabulka
 existuje.
+
+## Rozsah selektivní PostgreSQL obnovy
+
+`pg_restore --use-list` aktivuje pouze TOC položky ze schémat `public` a
+`supabase_migrations` a případné event triggery přítomné ve zdroji, ale chybějící
+v čistém cíli. Přesný seznam povinně obsahuje syntetickou probe tabulku, její
+data, ACL, RLS a policy a tabulku i řádek migrační historie. Shodné event
+triggery spravované Supabase se ponechávají z cíle; jejich jméno, vlastník,
+funkce, událost, stav a tagy se porovnávají. `DEFAULT ACL` i položky ostatních
+schémat nejsou aktivní v restore listu. Auth data se obnovují samostatným
+data-only archivem před aplikačními FK; Storage metadata a skutečné bajty se
+obnovují přes API.
+
+Integrované syntetické běhy zaznamenaly 12 vybraných TOC položek, 6 shodných
+event triggerů ponechaných z cíle a 569 položek mimo výběr. V tomto fixture
+569 položek pochází z čistého Supabase baseline a `pg_restore --clean` je
+nedropuje ani znovu nevytváří, protože jsou v seznamu zakomentované. Tento
+výběr omezuje restore na aplikační probe, její data/oprávnění/RLS, syntetickou
+migrační historii a případné source-only triggery. Je bezpečný pouze pro tento
+čistý izolovaný cíl, který vzniká stejným připnutým Supabase CLI/image baseline;
+platformní Auth/Storage objekty a shodné platformní triggery se zachovají z cíle.
+Kontrola
+PostgreSQL snapshotu a úplného schema fingerprintu po obnově ověřila paritu
+celého syntetického schématu, rolí, grantů, RLS, policy, event triggerů a
+migrační historie. Dokládá to izolovaný fixture s aktuálním Supabase CLI/image
+baseline, nikoli obecně bezpečný výběr pro neověřený cíl ani produkční schéma
+nebo data. `pg_restore --clean` čistí pouze objekty uvedené v restore listu;
+ostatní položky jsou v seznamu zakomentované a nejsou cílem operace; viz také
+[dokumentaci PostgreSQL `pg_restore`](https://www.postgresql.org/docs/17/app-pgrestore.html).
+
+Předchozí chyba `database.dump` je zachycena regresním testem pořadí: migrace,
+`db reset`, kontrola cílového baseline, zastavení ne-DB služeb, pak nové
+zkopírování `database.dump` do běžícího DB kontejneru a `pg_restore`. Reset tak
+nemůže odstranit dočasnou kopii v `/tmp`; zdrojový soubor v runneru se ověřuje
+SHA-256 manifestem před obnovou i po ní. Auth data se obnovují transakčně před
+aplikačními FK a PostgreSQL archiv se obnovuje jedinou transakcí s
+`--exit-on-error`.
+
+## Řízená diagnostická pauza
+
+V bězích 42659302247 a 42661359539 skončil Auth admin lookup na `fetch failed`.
+Při kontrole `apiCall()` se potvrdil konkrétní kódový problém: Supabase SDK
+vrátilo `{ error: AuthRetryableFetchError }`, ale větev `result.error` pouze
+vypsala obecnou chybu a ukončila operaci. Nedostala se do `catch`, který
+formátoval transportní příčinu a stav služeb. Lokální regresní test simuluje
+návrat SDK `{ error }` s zachyceným native `ECONNREFUSED`; druhý test ověřuje
+výjimku z fetch a třetí odlišuje HTTP/Auth 401 odpověď. Všechny cílené testy
+prošly 17/17.
+
+Tato oprava vysvětluje, proč předchozí diagnostika nepřinesla příčinu; sama
+neprokazuje, zda původní síťové selhání způsobil krátký readiness interval,
+trvalá chyba routingu nebo stav Kong/Auth. To zůstává **UNKNOWN** do výsledku
+omezeného běhu. Bez tohoto výsledku se nepřidá `t031-full-recovery` štítek a
+nespustí se plná obnova.
 
 Běh
 [42554222305](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42554222305)

@@ -6,9 +6,11 @@ on:
       - opened
       - synchronize
       - reopened
+      - labeled
     paths:
       - ".github/workflows/t031-recovery-synthetic.yml"
       - "scripts/t031-recovery-synthetic.mjs"
+      - "scripts/t031-auth-readiness.mjs"
       - "scripts/t031-recovery-restore.mjs"
       - "tests/unit/t031-recovery-restore.test.mjs"
       - "package.json"
@@ -19,7 +21,39 @@ permissions:
   contents: read
 
 jobs:
+  auth-readiness:
+    if: ${{ !(github.event.action == 'labeled' && github.event.label.name == 't031-full-recovery') }}
+    name: Synthetic Auth readiness after service restart
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Use Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install repository dependencies
+        run: npx npm@11.17.0 ci
+
+      - name: Run T031 transport and SDK error regressions
+        run: npx vitest run tests/unit/t031-recovery-restore.test.mjs
+
+      - name: Install the CI Supabase CLI version
+        uses: supabase/setup-cli@46f7f98c7f948ad727d22c1e67fab04c223a0520 # v3.0.0
+        with:
+          version: 2.116.0
+
+      - name: Probe synthetic Auth after target service restart
+        run: node scripts/t031-auth-readiness.mjs
+
   synthetic-recovery:
+    if: ${{ github.event.action == 'labeled' && github.event.label.name == 't031-full-recovery' }}
     name: Synthetic PostgreSQL, Auth, and Storage restore
     runs-on: ubuntu-24.04
     timeout-minutes: 40

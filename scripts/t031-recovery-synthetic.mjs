@@ -24,6 +24,7 @@ import {
   stoppedNonDatabaseContainers,
   schemaObjectDifferences,
   normalizeSchemaDump,
+  runApiCall,
 } from "./t031-recovery-restore.mjs";
 
 const RUNNER_TEMP = resolve(process.env.RUNNER_TEMP || tmpdir());
@@ -714,35 +715,31 @@ function runRlsProbe(project, userId) {
 
 async function apiCall(label, operation, projectId = "") {
   lastFetchError = undefined;
-  try {
-    const result = await operation();
-    if (result?.error) {
-      if (result.error.message === "fetch failed") {
-        throw new Error(
-          label +
-            " request failed: " +
-            apiTransportDiagnostic(lastFetchError || result.error, projectId),
-        );
-      }
+  return runApiCall(label, operation, {
+    formatTransportFailure: (error) => apiTransportDiagnostic(lastFetchError || error, projectId),
+    formatApiError: (error) => {
       const detail = redact(
         [
-          result.error.status ? "status=" + result.error.status : "",
-          result.error.code ? "code=" + result.error.code : "",
-          result.error.message || "",
+          error.status ? "status=" + error.status : "",
+          error.code ? "code=" + error.code : "",
+          error.message || "",
         ]
           .filter(Boolean)
           .join(" "),
       );
-      throw new Error(label + " failed" + (detail ? ": " + detail : ""));
-    }
-    return result?.data;
-  } catch (error) {
-    const message = String(error?.message || "");
-    if (message.startsWith(label + " failed") || message.startsWith(label + " request failed"))
-      throw error;
-    const detail = apiTransportDiagnostic(error, projectId);
-    throw new Error(label + " request failed: " + detail);
-  }
+      let serviceSummary = "";
+      if (projectId) {
+        try {
+          serviceSummary = getLocalServiceSummary(projectId);
+        } catch {
+          serviceSummary = "unavailable";
+        }
+      }
+      return [detail, serviceSummary ? "container states: " + serviceSummary : ""]
+        .filter(Boolean)
+        .join("; ");
+    },
+  });
 }
 
 function apiTransportDiagnostic(error, projectId) {
