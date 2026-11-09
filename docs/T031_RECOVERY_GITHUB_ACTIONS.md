@@ -1,9 +1,10 @@
 # T031 — syntetická záloha a obnova v GitHub Actions
 
-**Stav implementace:** lokální omezený PostgreSQL 17 regresní test **PASS**;
-nový plný PR recovery běh po opravě ještě neproběhl. Poslední plný běh
-[42554821900](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42554821900)
-selhal při čištění platformní tabulky `storage.vector_indexes`.
+**Stav implementace:** lokální omezený PostgreSQL 17 test pořadí Auth/FK **PASS**;
+další plný recovery běh po této opravě čeká na CI. Poslední běh
+[42558741109](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42558741109)
+prošel výběrem platformního baseline a selhal při přidání FK do aplikační tabulky,
+protože Auth uživatel ještě nebyl obnoven.
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
 
@@ -20,7 +21,7 @@ runneru a API smoke testu, nikoli úplné obnovy.
 Samostatné `.github/workflows/t031-recovery-synthetic.yml` běží výhradně při
 otevření nebo změně PR a reaguje na kód obnovy, jeho regresní testy, CI
 závislosti a Supabase konfiguraci; změna samotné stavové dokumentace plný běh
-nespustí. Před Supabase CLI a startem stacku spustí pět cílených regresí
+nespustí. Před Supabase CLI a startem stacku spustí šest cílených regresí
 `tests/unit/t031-recovery-restore.test.mjs`. Nemá oprávnění zápisu
 (`contents: read`), nepoužívá repozitářové secrets a checkout neuchovává GitHub
 credentials.
@@ -66,6 +67,16 @@ No such file or directory`. Důvodem byl reset cílové DB mezi kopírováním d
 a `pg_restore`; dump se nyní kopíruje znovu až po resetu a po zastavení ostatních
 služeb cílového stacku.
 
+Běh
+[42558741109](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42558741109)
+potvrdil, že obnova vynechává platformní Storage položky (`selected=22`, šest
+shodných event triggerů ponecháno z cíle, 559 položek ponecháno z čistého
+baseline). Poté selhal přesně při obnově FK:
+`insert or update on table "t031_recovery_probe" violates foreign key constraint
+"t031_recovery_probe_owner_id_fkey"`, protože `auth.users` ještě neobsahovala
+syntetickou identitu odkazovanou aplikačním řádkem. Skript proto nyní obnovuje
+role, Auth data a teprve poté aplikační PostgreSQL archiv s jeho FK.
+
 ## Lokální omezený PostgreSQL regresní test
 
 Před dalším plným CI jsem reprodukoval tři chyby na dočasných PostgreSQL 17
@@ -93,6 +104,17 @@ Dočasné kontejnery a jejich anonymous volumes byly odstraněny přes `--rm`;
 SHA-ověřený syntetický archiv byl smazán. Tento lokální test pokrývá PostgreSQL
 TOC, pořadí resetu a clean restore; neprovádí Auth/Storage API ani nenahrazuje
 následující plný CI běh.
+
+Po chybě FK jsem ověřil pořadí na dvou dalších izolovaných PostgreSQL 17
+kontejnerech: `--network none`, bez port bindings, s navzájem odlišnými
+anonymous volumes. Zdrojový container ID byl
+`98d96c381f5d8830b0e3f2bc11ccba2d053e0b944410d499248465525a4cc1de`, target
+`3f8b97fab5cf570b3d7ec44d416ae1cbbaddda9c770812b669b8611764ab6a32`. Restore
+aplikačního dumpu před Auth nejprve reprodukoval FK chybu; datový Auth dump
+obnovený před aplikačním dumpem prošel a join syntetického uživatele s
+`public.t031_recovery_probe` vrátil 1 řádek. Oba kontejnery i jejich volumes
+byly odstraněny; dočasné archivní soubory byly ověřeny a odstraněny. Test
+neověřuje přihlášení přes Supabase Auth API ani Storage API.
 
 Plný PostgreSQL archive obsahuje event triggery a další objekty spravované
 Supabase stackem. Lokální role `postgres` některé z nich nemůže odstranit ani

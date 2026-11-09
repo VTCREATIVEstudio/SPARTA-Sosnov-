@@ -11,7 +11,11 @@ import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { createHash, randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { buildRestoreList, prepareRestoreTarget } from "./t031-recovery-restore.mjs";
+import {
+  buildRestoreList,
+  prepareRestoreTarget,
+  restoreInDependencyOrder,
+} from "./t031-recovery-restore.mjs";
 
 const RUNNER_TEMP = resolve(process.env.RUNNER_TEMP || tmpdir());
 const RUN_ID = process.env.GITHUB_RUN_ID;
@@ -1011,7 +1015,7 @@ async function main() {
   writeManifest();
   console.log("[T031] SHA-256 manifest created and verified; digest=" + manifestDigest);
 
-  activeStage = "restore PostgreSQL and roles";
+  activeStage = "prepare isolated restore target";
   const restoreDb = prepareRestoreTarget({
     writeMigration: () => writeSyntheticMigration(restoreProject),
     resetDatabase: () =>
@@ -1032,76 +1036,85 @@ async function main() {
         "copy PostgreSQL archive after target baseline reset",
       ),
   });
-  copyIntoContainer(
-    restoreDb,
-    join(BACKUP_ROOT, "roles.sql"),
-    "/tmp/roles.sql",
-    "copy role backup",
-  );
-  dockerExec(
-    restoreDb,
-    [
-      "psql",
-      "-X",
-      "-v",
-      "ON_ERROR_STOP=1",
-      "-U",
-      "postgres",
-      "-d",
-      "postgres",
-      "-f",
-      "/tmp/roles.sql",
-    ],
-    { label: "restore synthetic PostgreSQL role" },
-  );
-  copyIntoContainer(
-    restoreDb,
-    join(BACKUP_ROOT, "restore.list"),
-    "/tmp/restore.list",
-    "copy PostgreSQL restore selection",
-  );
-  dockerExec(
-    restoreDb,
-    [
-      "pg_restore",
-      "--verbose",
-      "--clean",
-      "--if-exists",
-      "--use-list=/tmp/restore.list",
-      "--single-transaction",
-      "--exit-on-error",
-      "-U",
-      "postgres",
-      "-d",
-      "postgres",
-      "/tmp/database.dump",
-    ],
-    { label: "restore PostgreSQL schema, grants, RLS, and data" },
-  );
-
-  activeStage = "restore Auth";
-  copyIntoContainer(
-    restoreDb,
-    join(BACKUP_ROOT, "auth.dump"),
-    "/tmp/auth.dump",
-    "copy Auth backup to isolated target",
-  );
-  dockerExec(
-    restoreDb,
-    [
-      "pg_restore",
-      "--data-only",
-      "--single-transaction",
-      "--exit-on-error",
-      "--disable-triggers",
-      "-U",
-      "postgres",
-      "-d",
-      "postgres",
-      "/tmp/auth.dump",
-    ],
-    { label: "restore synthetic Auth tables and users" },
-  );
+  restoreInDependencyOrder({
+    restoreRoles: () => {
+      activeStage = "restore synthetic PostgreSQL role";
+      copyIntoContainer(
+        restoreDb,
+        join(BACKUP_ROOT, "roles.sql"),
+        "/tmp/roles.sql",
+        "copy role backup",
+      );
+      dockerExec(
+        restoreDb,
+        [
+          "psql",
+          "-X",
+          "-v",
+          "ON_ERROR_STOP=1",
+          "-U",
+          "postgres",
+          "-d",
+          "postgres",
+          "-f",
+          "/tmp/roles.sql",
+        ],
+        { label: "restore synthetic PostgreSQL role" },
+      );
+    },
+    restoreAuth: () => {
+      activeStage = "restore Auth";
+      copyIntoContainer(
+        restoreDb,
+        join(BACKUP_ROOT, "auth.dump"),
+        "/tmp/auth.dump",
+        "copy Auth backup to isolated target",
+      );
+      dockerExec(
+        restoreDb,
+        [
+          "pg_restore",
+          "--data-only",
+          "--single-transaction",
+          "--exit-on-error",
+          "--disable-triggers",
+          "-U",
+          "postgres",
+          "-d",
+          "postgres",
+          "/tmp/auth.dump",
+        ],
+        { label: "restore synthetic Auth tables and users before dependent app rows" },
+      );
+    },
+    restorePostgres: () => {
+      activeStage = "restore PostgreSQL schema, grants, RLS, and data";
+      copyIntoContainer(
+        restoreDb,
+        join(BACKUP_ROOT, "restore.list"),
+        "/tmp/restore.list",
+        "copy PostgreSQL restore selection",
+      );
+      dockerExec(
+        restoreDb,
+        [
+          "pg_restore",
+          "--verbose",
+          "--clean",
+          "--if-exists",
+          "--use-list=/tmp/restore.list",
+          "--single-transaction",
+          "--exit-on-error",
+          "-U",
+          "postgres",
+          "-d",
+          "postgres",
+          "/tmp/database.dump",
+        ],
+        { label: "restore PostgreSQL schema, grants, RLS, and data" },
+      );
+    },
+  });
 
   activeStage = "restart and verify restored services";
   cli(restoreProject, ["start"], "restart restored Supabase services");

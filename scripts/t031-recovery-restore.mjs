@@ -204,3 +204,9 @@ export function prepareRestoreTarget({
   copyArchive(databaseContainer);
   return databaseContainer;
 }
+
+export function restoreInDependencyOrder({ restoreRoles, restoreAuth, restorePostgres }) {
+  restoreRoles();
+  restoreAuth();
+  restorePostgres();
+}

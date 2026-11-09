@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildRestoreList, prepareRestoreTarget } from "../../scripts/t031-recovery-restore.mjs";
+import {
+  buildRestoreList,
+  prepareRestoreTarget,
+  restoreInDependencyOrder,
+} from "../../scripts/t031-recovery-restore.mjs";
 
 const eventTriggers = [
   {
@@ -136,5 +140,16 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
     ).toThrow("synthetic restore baseline did not create its probe table");
 
     expect(calls).toEqual(["write-migration", "reset-target", "check-baseline"]);
+  });
+
+  it("restores Auth identities before PostgreSQL rows and constraints that reference them", () => {
+    const calls = [];
+    restoreInDependencyOrder({
+      restoreRoles: () => calls.push("roles"),
+      restoreAuth: () => calls.push("auth-users"),
+      restorePostgres: () => calls.push("app-schema-data-and-foreign-keys"),
+    });
+
+    expect(calls).toEqual(["roles", "auth-users", "app-schema-data-and-foreign-keys"]);
   });
 });
