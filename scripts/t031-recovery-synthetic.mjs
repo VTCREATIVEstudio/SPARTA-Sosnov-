@@ -572,18 +572,25 @@ function writeRestoreList(sourceDb) {
     label: "list synthetic PostgreSQL archive entries",
   });
   const lines = list.split(/\r?\n/);
-  const eventTriggerEntries = lines.filter(
-    (line) => !line.startsWith(";") && line.includes("EVENT TRIGGER"),
-  );
+  const eventTriggerEntries = lines.filter((line) => {
+    if (line.startsWith(";")) return false;
+    const fields = line.trim().split(/\s+/);
+    return fields[3] === "EVENT" && fields[4] === "TRIGGER";
+  });
+  const eventTriggerNames = eventTriggerEntries
+    .map((line) => line.trim().split(/\s+/)[5])
+    .filter(Boolean);
   const retainedManagedTriggers = MANAGED_EVENT_TRIGGERS.flatMap((name) => {
     const entries = eventTriggerEntries.filter((line) => {
       const fields = line.trim().split(/\s+/);
-      const triggerTypeIndex = fields.indexOf("TRIGGER");
-      return triggerTypeIndex >= 0 && fields[triggerTypeIndex + 1] === name;
+      return fields[5] === name;
     });
     assert(
       entries.length === 1,
-      "PostgreSQL archive did not contain exactly one platform-managed " + name + " trigger",
+      "PostgreSQL archive did not contain exactly one platform-managed " +
+        name +
+        " trigger; found " +
+        (eventTriggerNames.join(", ") || "none"),
     );
     return entries;
   });
