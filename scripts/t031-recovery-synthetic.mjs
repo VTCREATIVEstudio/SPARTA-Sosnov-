@@ -145,13 +145,13 @@ function writeProject(projectId) {
     "  on storage.objects",
     "  for insert",
     "  to authenticated",
-    "  with check (bucket_id = '" + BUCKET + "' and owner_id = (select auth.uid()));",
+    "  with check (bucket_id = '" + BUCKET + "' and owner_id::text = (select auth.uid())::text);",
     "",
     "create policy t031_recovery_storage_owner_read",
     "  on storage.objects",
     "  for select",
     "  to authenticated",
-    "  using (bucket_id = '" + BUCKET + "' and owner_id = (select auth.uid()));",
+    "  using (bucket_id = '" + BUCKET + "' and owner_id::text = (select auth.uid())::text);",
     "",
   ].join("\n");
   writeFileSync(
@@ -698,7 +698,7 @@ async function main() {
     "generated project identity already exists on this ephemeral runner",
   );
 
-  activeStage = "source stack startup";
+  activeStage = "source Supabase stack startup and migration initialization";
   cli(sourceProject, ["start"], "source Supabase startup");
   activeStage = "source network and loopback verification";
   const sourceRuntime = getStatus(sourceProject);
