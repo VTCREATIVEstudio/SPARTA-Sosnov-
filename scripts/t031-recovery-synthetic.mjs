@@ -20,7 +20,6 @@ const RESTORE_ID = "t031-syn-restore-" + RUN_ID + "-" + RUN_ATTEMPT;
 const TEST_ROLE = "t031_restore_reader";
 const BUCKET = "t031-recovery-private";
 const OBJECT = "fixture.bin";
-const MANAGED_EVENT_TRIGGERS = ["pgrst_ddl_watch", "pgrst_drop_watch"];
 const MIGRATION_VERSION = "20261109000000";
 const MIGRATION_NAME = "t031_synthetic_recovery_probe";
 const PROJECT_ROOT = process.cwd();
@@ -461,6 +460,21 @@ function stableObject(record) {
   });
 }
 
+function eventTriggerSnapshot(project) {
+  return JSON.parse(
+    query(
+      project,
+      [
+        "SELECT coalesce(jsonb_agg(jsonb_build_object(",
+        " 'name',e.evtname,'event',e.evtevent,'enabled',e.evtenabled,",
+        " 'owner',r.rolname,'function',e.evtfoid::regprocedure::text,'tags',e.evttags",
+        ") ORDER BY e.evtname),'[]'::jsonb)::text",
+        "FROM pg_event_trigger e JOIN pg_roles r ON r.oid=e.evtowner;",
+      ].join("\n"),
+    ),
+  );
+}
+
 function snapshotSql(project) {
   const roleNames = [
     "anon",
@@ -504,18 +518,7 @@ function snapshotSql(project) {
       ].join("\n"),
     ),
   );
-  snapshot.eventTriggers = JSON.parse(
-    query(
-      project,
-      [
-        "SELECT coalesce(jsonb_agg(jsonb_build_object(",
-        " 'name',e.evtname,'event',e.evtevent,'enabled',e.evtenabled,",
-        " 'owner',r.rolname,'function',e.evtfoid::regprocedure::text,'tags',e.evttags",
-        ") ORDER BY e.evtname),'[]'::jsonb)::text",
-        "FROM pg_event_trigger e JOIN pg_roles r ON r.oid=e.evtowner;",
-      ].join("\n"),
-    ),
-  );
+  snapshot.eventTriggers = eventTriggerSnapshot(project);
   snapshot.migrations = JSON.parse(
     query(
       project,
@@ -567,40 +570,60 @@ function exportSyntheticRole(project, sourceRoles) {
   );
 }
 
-function writeRestoreList(sourceDb) {
-  const list = dockerExec(sourceDb, ["pg_restore", "--list", "/tmp/database.dump"], {
+function writeRestoreList(restoreDb, sourceEventTriggers, targetEventTriggers) {
+  const list = dockerExec(restoreDb, ["pg_restore", "--list", "/tmp/database.dump"], {
     label: "list synthetic PostgreSQL archive entries",
   });
   const lines = list.split(/\r?\n/);
-  // pg_restore --list places the global object's namespace placeholder before its tag.
   const eventTriggerEntries = lines.filter((line) => {
     if (line.startsWith(";")) return false;
     const fields = line.trim().split(/\s+/);
     return fields[3] === "EVENT" && fields[4] === "TRIGGER";
   });
-  const eventTriggerNames = eventTriggerEntries.map((line) => line.trim().split(/\s+/)[6]);
-  const retainedManagedTriggers = MANAGED_EVENT_TRIGGERS.flatMap((name) => {
-    const entries = eventTriggerEntries.filter((line) => {
-      const fields = line.trim().split(/\s+/);
-      return fields[6] === name;
-    });
+  const sourceByName = new Map(sourceEventTriggers.map((trigger) => [trigger.name, trigger]));
+  const targetByName = new Map(targetEventTriggers.map((trigger) => [trigger.name, trigger]));
+  const unexpectedTargetTriggers = targetEventTriggers
+    .filter((trigger) => !sourceByName.has(trigger.name))
+    .map((trigger) => trigger.name);
+  assert(
+    unexpectedTargetTriggers.length === 0,
+    "restore target has event triggers absent from source: " + unexpectedTargetTriggers.join(", "),
+  );
+  const conflictingSharedTriggers = sourceEventTriggers
+    .filter((trigger) => {
+      const targetTrigger = targetByName.get(trigger.name);
+      return (
+        targetTrigger &&
+        JSON.stringify(canonical(trigger)) !== JSON.stringify(canonical(targetTrigger))
+      );
+    })
+    .map((trigger) => trigger.name);
+  assert(
+    conflictingSharedTriggers.length === 0,
+    "source and clean target event triggers differ: " + conflictingSharedTriggers.join(", "),
+  );
+  assert(
+    eventTriggerEntries.length === sourceEventTriggers.length,
+    "PostgreSQL archive event trigger count does not match source catalog: archive=" +
+      eventTriggerEntries.length +
+      ", source=" +
+      sourceEventTriggers.length,
+  );
+
+  const retainedTargetTriggers = sourceEventTriggers.flatMap((trigger) => {
+    const entries = eventTriggerEntries.filter((line) =>
+      line.trim().split(/\s+/).includes(trigger.name),
+    );
     assert(
       entries.length === 1,
-      "PostgreSQL archive did not contain exactly one platform-managed " +
-        name +
-        " trigger; found " +
-        (eventTriggerNames.join(", ") || "none"),
+      "PostgreSQL archive must contain exactly one event trigger entry for " + trigger.name,
     );
-    return entries;
+    return targetByName.has(trigger.name) ? entries : [];
   });
-  assert(
-    eventTriggerEntries.length === MANAGED_EVENT_TRIGGERS.length,
-    "PostgreSQL archive contains an unclassified event trigger; refusing a partial event-trigger restore",
-  );
   const restoreList = lines
     .map((line) =>
-      retainedManagedTriggers.includes(line)
-        ? "; T031 retains and verifies target-managed event triggers\n; " + line
+      retainedTargetTriggers.includes(line)
+        ? "; T031 retains and verifies identical target-managed event trigger\n; " + line
         : line,
     )
     .join("\n");
@@ -947,7 +970,6 @@ async function main() {
   docker(["cp", sourceDb + ":/tmp/database.dump", join(BACKUP_ROOT, "database.dump")], {
     label: "copy synthetic PostgreSQL backup",
   });
-  writeRestoreList(sourceDb);
   dockerExec(
     sourceDb,
     [
@@ -968,8 +990,6 @@ async function main() {
   docker(["cp", sourceDb + ":/tmp/auth.dump", join(BACKUP_ROOT, "auth.dump")], {
     label: "copy synthetic Auth backup",
   });
-  writeManifest();
-  console.log("[T031] SHA-256 manifest created and verified; digest=" + manifestDigest);
 
   activeStage = "source shutdown and target isolation";
   cli(sourceProject, ["stop"], "stop synthetic source stack");
@@ -1020,6 +1040,19 @@ async function main() {
     "restore target unexpectedly contains synthetic Storage metadata",
   );
 
+  activeStage = "clean target event-trigger inventory and PostgreSQL TOC selection";
+  const restoreDbContainer = databaseContainer(RESTORE_ID);
+  const targetEventTriggers = eventTriggerSnapshot(restoreProject);
+  copyIntoContainer(
+    restoreDbContainer,
+    join(BACKUP_ROOT, "database.dump"),
+    "/tmp/database.dump",
+    "copy PostgreSQL backup for archive inventory",
+  );
+  writeRestoreList(restoreDbContainer, sourceSnapshot.eventTriggers, targetEventTriggers);
+  writeManifest();
+  console.log("[T031] SHA-256 manifest created and verified; digest=" + manifestDigest);
+
   activeStage = "restore PostgreSQL and roles";
   writeSyntheticMigration(restoreProject);
   const restoreDb = stopNonDatabaseContainers(RESTORE_ID);
@@ -1044,12 +1077,6 @@ async function main() {
       "/tmp/roles.sql",
     ],
     { label: "restore synthetic PostgreSQL role" },
-  );
-  copyIntoContainer(
-    restoreDb,
-    join(BACKUP_ROOT, "database.dump"),
-    "/tmp/database.dump",
-    "copy PostgreSQL backup to isolated target",
   );
   copyIntoContainer(
     restoreDb,

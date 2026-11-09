@@ -44,13 +44,15 @@ Auth a Storage API, zkouší heslové přihlášení, privátní přístup k sou
 RLS viditelnost řádku, obsahové hashe a paritu PostgreSQL schématu, rolí,
 grantů, policies a migrační historie.
 
-Plný PostgreSQL archive obsahuje také Supabase platformou spravované event
-triggery `pgrst_ddl_watch` a `pgrst_drop_watch`. Cílová inicializace stacku je
-vytvoří; restore jako lokální role `postgres` je nemůže odstranit. Restore list
-proto tyto dva známé triggery nepřepisuje a odmítne neznámou položku event
-triggeru. Jejich vlastníka, událost, stav, funkci a tagy porovnává mezi zdrojem
-a cílem spolu se schema fingerprintem. `database.dump` zůstává beze změny v
-manifestu. Selektivní TOC list používá oficiální
+Plný PostgreSQL archive obsahuje event triggery spravované Supabase stackem;
+lokální role `postgres` je v čistém cíli nemůže odstranit ani znovu vytvořit.
+Po startu cíle skript porovná katalog zdroje a cíle a v PostgreSQL TOC listu
+vynechá jen položky, které už v cíli existují se stejným vlastníkem, událostí,
+stavem, funkcí a tagy. Zdrojové triggery, které v čistém cíli chybí, se dál
+obnovují. Nečekané triggery jen v cíli nebo rozdílná definice stejnojmenného
+triggeru obnovu zastaví před vytvořením manifestu. Po obnově se kontroluje úplná
+parita katalogu event triggerů i schema fingerprint. `database.dump` zůstává
+beze změny v manifestu. Selektivní TOC list používá oficiální
 [PostgreSQL `pg_restore --use-list`](https://www.postgresql.org/docs/17/app-pgrestore.html)
 mechanismus.
 
