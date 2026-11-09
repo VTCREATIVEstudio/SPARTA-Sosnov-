@@ -8,8 +8,12 @@ import { spawnSync } from "node:child_process";
 import {
   createFreshFetch,
   formatApiTransportFailure,
+  formatHttpProbeResult,
   formatLocalServiceSummary,
   probeHttpFresh,
+  T031_AUTH_READINESS_SAMPLE_OFFSETS_MS,
+  T031_AUTH_READINESS_TIMEOUT_MS,
+  waitForHttpReadiness,
   runApiCall,
   stoppedNonDatabaseContainers,
 } from "./t031-recovery-restore.mjs";
@@ -22,9 +26,6 @@ const RUNNER_TEMP = resolve(process.env.RUNNER_TEMP || tmpdir());
 const PROJECT_DIR = resolve(RUNNER_TEMP, PROJECT_ID);
 const PROJECT_ROOT = process.cwd();
 const SENSITIVE_ENV = /^(SUPABASE_|DATABASE_URL$|PG|POSTGRES_)/i;
-const READINESS_SAMPLE_OFFSETS_MS = [0, 100, 250, 500, 1000, 2000, 4000, 8000];
-const TRANSPORT_TIMEOUT_MS = 1200;
-
 let networkCreated = false;
 let projectCreated = false;
 let lastFetchError;
@@ -274,7 +275,10 @@ function probeRoutes(runtime, topology) {
       headers: {},
     },
   ];
-  const scriptOptions = JSON.stringify({ routes: internalRoutes, timeoutMs: TRANSPORT_TIMEOUT_MS });
+  const scriptOptions = JSON.stringify({
+    routes: internalRoutes,
+    timeoutMs: T031_AUTH_READINESS_TIMEOUT_MS,
+  });
   const internalScript = [
     'const { request } = require("node:http");',
     'const { performance } = require("node:perf_hooks");',
@@ -304,7 +308,7 @@ function probeRoutes(runtime, topology) {
 
   const hostPromise = probeHttpFresh(runtime.apiUrl + "/auth/v1/health", {
     headers: { apikey: runtime.anonKey },
-    timeoutMs: TRANSPORT_TIMEOUT_MS,
+    timeoutMs: T031_AUTH_READINESS_TIMEOUT_MS,
   }).then((result) => ({ name: "host-loopback", ...result }));
   const internalPromise = Promise.resolve().then(() => {
     const output = docker(["exec", "-i", topology.studioName, "node", "-"], {
@@ -330,9 +334,7 @@ function isHealthyProbe(result) {
 }
 
 function formatProbe(result) {
-  return result.kind === "http"
-    ? "HTTP status=" + result.status + " duration=" + result.durationMs + "ms"
-    : "transport code=" + result.code + " duration=" + result.durationMs + "ms";
+  return formatHttpProbeResult(result);
 }
 
 function logProbeSet(phase, elapsedMs, results) {
@@ -345,37 +347,28 @@ function logProbeSet(phase, elapsedMs, results) {
 
 async function probeAfterRestart(runtime, topology, serviceStartCompletedAt, restartStartedAt) {
   const firstReadyMs = Object.create(null);
-  let lastResults = Object.create(null);
-  let allReady = false;
-  let lastElapsedMs = 0;
+  const names = ["host-loopback", "internal-kong", "direct-auth"];
+  const readiness = await waitForHttpReadiness(() => probeRoutes(runtime, topology), {
+    sampleOffsetsMs: T031_AUTH_READINESS_SAMPLE_OFFSETS_MS,
+    startedAt: serviceStartCompletedAt,
+    now: () => performance.now(),
+    sleep: wait,
+    isReady: (results) => names.every((name) => isHealthyProbe(results[name])),
+    onSample: (results, elapsedMs) => {
+      logProbeSet("post-restart", elapsedMs, results);
+      for (const name of names)
+        if (firstReadyMs[name] === undefined && isHealthyProbe(results[name]))
+          firstReadyMs[name] = elapsedMs;
+    },
+  });
 
-  for (const offsetMs of READINESS_SAMPLE_OFFSETS_MS) {
-    const elapsedBeforeSample = performance.now() - serviceStartCompletedAt;
-    if (offsetMs > 0 && elapsedBeforeSample >= offsetMs) continue;
-    const remainingMs = offsetMs - elapsedBeforeSample;
-    if (remainingMs > 0) await wait(remainingMs);
-    lastResults = await probeRoutes(runtime, topology);
-    const elapsedMs = Math.round(performance.now() - serviceStartCompletedAt);
-    lastElapsedMs = elapsedMs;
-    logProbeSet("post-restart", elapsedMs, lastResults);
-    for (const name of ["host-loopback", "internal-kong", "direct-auth"])
-      if (firstReadyMs[name] === undefined && isHealthyProbe(lastResults[name]))
-        firstReadyMs[name] = elapsedMs;
-    allReady = ["host-loopback", "internal-kong", "direct-auth"].every((name) =>
-      isHealthyProbe(lastResults[name]),
-    );
-    if (allReady) break;
-  }
-
-  if (!allReady) {
-    const last = ["host-loopback", "internal-kong", "direct-auth"]
-      .map((name) => name + "=" + formatProbe(lastResults[name]))
-      .join("; ");
+  if (!readiness.ready) {
+    const last = names.map((name) => name + "=" + formatProbe(readiness.result[name])).join("; ");
     throw new Error(
       "Auth transport readiness not reached by final sample offset " +
-        READINESS_SAMPLE_OFFSETS_MS.at(-1) +
+        T031_AUTH_READINESS_SAMPLE_OFFSETS_MS.at(-1) +
         "ms; final sample elapsed=" +
-        lastElapsedMs +
+        readiness.elapsedMs +
         "ms; last=" +
         last +
         "; container states=" +

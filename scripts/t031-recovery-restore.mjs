@@ -4,6 +4,10 @@ import { request as httpsRequest } from "node:https";
 import { performance } from "node:perf_hooks";
 
 const APPLICATION_SCHEMAS = new Set(["public", "supabase_migrations"]);
+export const T031_AUTH_READINESS_SAMPLE_OFFSETS_MS = Object.freeze([
+  0, 100, 250, 500, 1000, 2000, 4000, 8000,
+]);
+export const T031_AUTH_READINESS_TIMEOUT_MS = 1200;
 const MULTI_WORD_DESCRIPTIONS = [
   "MATERIALIZED VIEW DATA",
   "FOREIGN DATA WRAPPER",
@@ -259,6 +263,60 @@ export function captureFetchError(fetchImplementation, onFailure) {
   };
 }
 
+export function formatHttpProbeResult(result) {
+  return result?.kind === "http"
+    ? "HTTP status=" + result.status + " duration=" + result.durationMs + "ms"
+    : "transport code=" +
+        (result?.code || "UNKNOWN") +
+        " duration=" +
+        (result?.durationMs ?? 0) +
+        "ms";
+}
+
+export async function waitForHttpReadiness(
+  probe,
+  {
+    sampleOffsetsMs = T031_AUTH_READINESS_SAMPLE_OFFSETS_MS,
+    isReady = (result) => result?.kind === "http" && result.status === 200,
+    onSample = () => {},
+    now = () => performance.now(),
+    sleep = (delayMs) => new Promise((resolve) => setTimeout(resolve, delayMs)),
+    startedAt = now(),
+  } = {},
+) {
+  let result;
+  let samples = 0;
+  let elapsedMs = Math.max(0, Math.round(now() - startedAt));
+
+  for (const offsetMs of sampleOffsetsMs) {
+    const elapsedBeforeSample = now() - startedAt;
+    if (offsetMs > 0 && elapsedBeforeSample >= offsetMs) continue;
+    const remainingMs = offsetMs - elapsedBeforeSample;
+    if (remainingMs > 0) await sleep(remainingMs);
+
+    result = await probe();
+    samples += 1;
+    elapsedMs = Math.max(0, Math.round(now() - startedAt));
+    onSample(result, elapsedMs);
+    if (isReady(result)) return { ready: true, result, elapsedMs, samples };
+  }
+
+  return { ready: false, result, elapsedMs, samples };
+}
+
+export async function runAfterHttpReadiness(probe, operation, options = {}) {
+  const { formatFailure, ...readinessOptions } = options;
+  const readiness = await waitForHttpReadiness(probe, readinessOptions);
+  if (!readiness.ready) {
+    const detail = formatFailure
+      ? formatFailure(readiness)
+      : "HTTP readiness not reached; last=" + formatHttpProbeResult(readiness.result);
+    throw new Error(detail);
+  }
+
+  return { ...readiness, value: await operation(readiness.result) };
+}
+
 function safeTransportCode(code) {
   return typeof code === "string" && /^[A-Z0-9_]+$/.test(code) ? code : "UNKNOWN";
 }
@@ -407,6 +465,30 @@ export function createFreshFetch(onFailure = () => {}, timeoutMs = 10000, onResp
         fail(error);
       }
     });
+  };
+}
+
+export function createSupabaseFetchWithFreshAuth(
+  apiUrl,
+  {
+    onFailure = () => {},
+    timeoutMs = 10000,
+    onAuthResponse = () => {},
+    fallbackFetch = globalThis.fetch,
+  } = {},
+) {
+  const apiBase = apiUrl.endsWith("/") ? apiUrl : apiUrl + "/";
+  const authPath = new URL("auth/v1", apiBase).pathname.replace(/\/$/, "");
+  const reportFetchError = (error) => onFailure(error);
+  const nativeFetch = captureFetchError(fallbackFetch, reportFetchError);
+  const freshAuthFetch = createFreshFetch(reportFetchError, timeoutMs, onAuthResponse);
+
+  return (input, init) => {
+    const url = input instanceof Request ? input.url : String(input);
+    const pathname = new URL(url, apiBase).pathname;
+    return pathname === authPath || pathname.startsWith(authPath + "/")
+      ? freshAuthFetch(input, init)
+      : nativeFetch(input, init);
   };
 }
 

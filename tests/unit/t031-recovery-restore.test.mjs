@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { createServer } from "node:http";
 import {
@@ -12,7 +12,10 @@ import {
   formatApiTransportFailure,
   captureFetchError,
   createFreshFetch,
+  createSupabaseFetchWithFreshAuth,
+  formatHttpProbeResult,
   probeHttpFresh,
+  runAfterHttpReadiness,
   runApiCall,
   stoppedNonDatabaseContainers,
   schemaObjectDifferences,
@@ -416,6 +419,104 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
           '{"fixture":"synthetic","index":0}',
           '{"fixture":"synthetic","index":1}',
         ]);
+      },
+    );
+  });
+
+  it("does not start the Auth lookup until the HTTP readiness probe returns 200", async () => {
+    let elapsedMs = 0;
+    const events = [];
+    const probes = [
+      { kind: "transport", code: "ECONNREFUSED", durationMs: 4 },
+      { kind: "http", status: 200, durationMs: 3 },
+    ];
+
+    const result = await runAfterHttpReadiness(
+      async () => {
+        events.push("probe");
+        return probes.shift();
+      },
+      async () => {
+        events.push("Auth lookup");
+        return "synthetic-user";
+      },
+      {
+        sampleOffsetsMs: [0, 25],
+        now: () => elapsedMs,
+        sleep: async (delayMs) => {
+          elapsedMs += delayMs;
+        },
+      },
+    );
+
+    expect(events).toEqual(["probe", "probe", "Auth lookup"]);
+    expect(result.value).toBe("synthetic-user");
+    expect(result.result).toMatchObject({ kind: "http", status: 200 });
+    expect(result.elapsedMs).toBe(25);
+  });
+
+  it("fails closed without starting Auth when HTTP readiness never returns 200", async () => {
+    let elapsedMs = 0;
+    const lookup = vi.fn(async () => "synthetic-user");
+
+    await expect(
+      runAfterHttpReadiness(async () => ({ kind: "http", status: 503, durationMs: 2 }), lookup, {
+        sampleOffsetsMs: [0, 5],
+        now: () => elapsedMs,
+        sleep: async (delayMs) => {
+          elapsedMs += delayMs;
+        },
+        formatFailure: ({ result }) => "HTTP not ready: " + formatHttpProbeResult(result),
+      }),
+    ).rejects.toThrow("HTTP not ready: HTTP status=503 duration=2ms");
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it("uses fresh sockets for actual Supabase SDK Auth calls and native fetch for Storage", async () => {
+    const authSockets = new Set();
+    const authPaths = [];
+    let fallbackCalls = 0;
+    const userId = "00000000-0000-0000-0000-000000000001";
+
+    await withHttpServer(
+      (request, response) => {
+        if (request.url.startsWith("/auth/v1/")) {
+          authSockets.add(request.socket);
+          authPaths.push(request.url);
+          response.writeHead(200, { "content-type": "application/json" });
+          response.end(JSON.stringify({ user: { id: userId } }));
+          return;
+        }
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end("[]");
+      },
+      async (url) => {
+        const fetch = createSupabaseFetchWithFreshAuth(url, {
+          fallbackFetch: async (...args) => {
+            fallbackCalls += 1;
+            return globalThis.fetch(...args);
+          },
+        });
+        const client = createClient(url, "synthetic-test-key", {
+          global: { fetch },
+          auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+        });
+
+        for (let index = 0; index < 2; index += 1) {
+          const result = await client.auth.admin.getUserById(userId);
+          expect(result.error).toBeNull();
+          expect(result.data.user.id).toBe(userId);
+        }
+        const buckets = await client.storage.listBuckets();
+        expect(buckets.error).toBeNull();
+        expect(buckets.data).toEqual([]);
+
+        expect(authPaths).toEqual([
+          "/auth/v1/admin/users/" + userId,
+          "/auth/v1/admin/users/" + userId,
+        ]);
+        expect(authSockets.size).toBe(2);
+        expect(fallbackCalls).toBe(1);
       },
     );
   });

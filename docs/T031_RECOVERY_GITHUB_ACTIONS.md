@@ -1,8 +1,8 @@
 # T031 — syntetická záloha a obnova v GitHub Actions
 
 **Stav implementace:** cílené regresní testy transportu a SDK `{ error }`,
-životního cyklu cílových služeb, Auth/FK pořadí, oprávnění, migračního baseline
-a PostgreSQL TOC **PASS (20/20)**. Poslední plný recovery run
+životního cyklu cílových služeb, Auth/FK pořadí, oprávnění, migračního baseline,
+PostgreSQL TOC a Auth HTTP readiness **PASS (23/23 lokálně)**. Poslední plný recovery run
 [42669111871](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42669111871)
 na HEAD `df6e149a7a18e517759424bd14f91792592a7325` vytvořil SHA-256 manifest
 `21445b096314bb152e4e3ffb02f06a2de4b3abc614bd37e3c41aeff729e56b45`, obnovil
@@ -24,11 +24,27 @@ Kong/host cesty, nikoli nedostupnosti přímého Auth. Auth API operace následo
 po opětovné kontrole statusu a topologie (zhruba 11 s po vzorku se všemi 200),
 nejde tedy o nulovou prodlevu po readiness.
 
-Klientské Auth požadavky nyní používají čerstvé HTTP sockety; readiness sonda
-provádí pouze plánované, čtecí vzorky a Auth lookup/login spouští jednou po
-HTTP 200 všech cest. Workflow běželo jen jako Auth readiness; plný restore job
-zůstal **SKIPPED**. Plná DB/Auth/Storage obnova proto stále **PARTIAL / BLOCKED**;
-obnovu Storage souborů a metadat tento A/B test neověřil. PR #64 zůstává Draft.
+Auth-only run
+[42679132716](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42679132716)
+po restartu doložil přechodnou nedostupnost host loopback API: interní Kong i
+přímý Auth endpoint již vracely HTTP 200 a kontejnery byly healthy, ale host
+cesta stále timeoutovala (`ETIMEDOUT`). Hlavní `t031-recovery-synthetic.mjs`
+proto nyní před obnoveným Auth admin lookupem provede omezené čtecí sondování
+host `/auth/v1/health` endpointu a pokračuje pouze po HTTP 200. Mezi poslední
+sondou a jednorázovým lookupem neprovádí další status/topology operace.
+Supabase SDK Auth requesty jsou směrovány přes `createFreshFetch` s
+`agent: false` a `Connection: close`; Storage i ostatní SDK cesty zachovávají
+nativní `fetch` kvůli kompatibilitě s upload body. Auth-only readiness skript
+sdílí stejný časový plán, timeout a smyčku. Lokální cílené testy po změně
+prošly **23/23**, včetně skutečných `supabase-js` admin lookupů na dvou
+odlišných TCP socketech, pořadí probe→lookup a fail-closed chování. Po změně
+zatím neběžel nový stack ani kompletní recovery workflow.
+
+V A/B sondě používaly SDK Auth požadavky čerstvé HTTP sockety; její readiness
+kontrola vyžadovala pouze plánované, čtecí vzorky a HTTP 200 všech tří cest.
+Workflow běželo jen jako Auth readiness; plný restore job zůstal **SKIPPED**.
+Plná DB/Auth/Storage obnova proto stále **PARTIAL / BLOCKED**; obnovu Storage
+souborů a metadat tato sonda neověřila. PR #64 zůstává Draft.
 
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny

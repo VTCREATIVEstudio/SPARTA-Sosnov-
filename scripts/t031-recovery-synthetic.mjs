@@ -20,7 +20,12 @@ import {
   missingLocalStatusFields,
   formatLocalServiceSummary,
   formatApiTransportFailure,
-  captureFetchError,
+  formatHttpProbeResult,
+  probeHttpFresh,
+  createSupabaseFetchWithFreshAuth,
+  T031_AUTH_READINESS_SAMPLE_OFFSETS_MS,
+  T031_AUTH_READINESS_TIMEOUT_MS,
+  runAfterHttpReadiness,
   stoppedNonDatabaseContainers,
   schemaObjectDifferences,
   normalizeSchemaDump,
@@ -743,22 +748,26 @@ async function apiCall(label, operation, projectId = "") {
 }
 
 function apiTransportDiagnostic(error, projectId) {
-  let serviceSummary = "";
-  if (projectId) {
-    try {
-      serviceSummary = getLocalServiceSummary(projectId);
-    } catch {
-      serviceSummary = "unavailable";
-    }
-  }
+  const serviceSummary = localServiceSummary(projectId);
   return formatApiTransportFailure(error, serviceSummary);
+}
+
+function localServiceSummary(projectId) {
+  if (!projectId) return "";
+  try {
+    return getLocalServiceSummary(projectId);
+  } catch {
+    return "unavailable";
+  }
 }
 
 function apiClient(runtime, key) {
   return createClient(runtime.apiUrl, key, {
     global: {
-      fetch: captureFetchError(globalThis.fetch, (error) => {
-        lastFetchError = error;
+      fetch: createSupabaseFetchWithFreshAuth(runtime.apiUrl, {
+        onFailure: (error) => {
+          lastFetchError = error;
+        },
       }),
     },
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
@@ -1243,10 +1252,54 @@ async function main() {
 
   activeStage = "restore Auth behavior";
   const targetAdmin = apiClient(restoreRuntime, restoreRuntime.serviceRoleKey);
-  const authLookup = await apiCall(
-    "restored Auth user lookup",
-    () => targetAdmin.auth.admin.getUserById(userId),
-    RESTORE_ID,
+  const readinessAndLookup = await runAfterHttpReadiness(
+    () =>
+      probeHttpFresh(restoreRuntime.apiUrl + "/auth/v1/health", {
+        headers: { apikey: restoreRuntime.anonKey },
+        timeoutMs: T031_AUTH_READINESS_TIMEOUT_MS,
+      }),
+    async (probe) => {
+      try {
+        return await apiCall(
+          "restored Auth user lookup",
+          () => targetAdmin.auth.admin.getUserById(userId),
+          RESTORE_ID,
+        );
+      } catch (error) {
+        throw new Error(
+          error.message +
+            "; immediately preceding host/Kong readiness: " +
+            formatHttpProbeResult(probe),
+        );
+      }
+    },
+    {
+      sampleOffsetsMs: T031_AUTH_READINESS_SAMPLE_OFFSETS_MS,
+      onSample: (probe, elapsedMs) => {
+        if (probe?.kind === "http" && probe.status === 200) return;
+        console.log(
+          "[T031] restored Auth host/Kong readiness sample elapsed=" +
+            elapsedMs +
+            "ms " +
+            formatHttpProbeResult(probe),
+        );
+      },
+      formatFailure: ({ result, elapsedMs }) =>
+        "restored Auth host/Kong HTTP readiness not reached after " +
+        elapsedMs +
+        "ms; last=" +
+        formatHttpProbeResult(result) +
+        "; container states=" +
+        localServiceSummary(RESTORE_ID),
+    },
+  );
+  const authLookup = readinessAndLookup.value;
+  console.log(
+    "[T031] restored Auth host/Kong readiness confirmed immediately before lookup: " +
+      formatHttpProbeResult(readinessAndLookup.result) +
+      " elapsed=" +
+      readinessAndLookup.elapsedMs +
+      "ms",
   );
   assert(authLookup?.user?.id === userId, "restored Auth user identity mismatch");
   assert(

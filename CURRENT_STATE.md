@@ -23,6 +23,16 @@ příčinu původního `EPIPE`. Oprava používá čerstvá HTTP spojení, omeze
 čtecí vzorkování a jednorázové Auth API ověření bez explicitního retry.
 Cílené transportní/SDK regresní testy prošly 20/20.
 
+Auth-only běh [`42679132716`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42679132716)
+po restartu ukázal, že interní Kong i přímý Auth vracely HTTP 200 a služby byly
+healthy, zatímco host loopback v posledním vzorku stále timeoutoval
+(`ETIMEDOUT`). Následná změna v PR #64 proto přidává do hlavního restore
+časově omezenou HTTP readiness kontrolu host/Kong endpointu bezprostředně před
+Auth lookupem a směruje skutečné Auth požadavky `supabase-js` přes fresh-socket
+transport; Storage zůstává na nativním fetchi. Cílená lokální sada po této
+změně prošla **23/23**. Kompletní restore ani Auth-only workflow po této změně
+zatím neběžely; funkčnost stacku a DB/Auth/Storage parity zůstávají neověřené.
+
 Plná obnova po této opravě neběžela. Storage bytes/metadata po obnově zůstávají
 **NOT TESTED**, proto T031 stále **PARTIAL / BLOCKED**. PR #64 zůstává Draft;
 plný workflow job byl při A/B běhu **SKIPPED**. Žádný produkční export,
