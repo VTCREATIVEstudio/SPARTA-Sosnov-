@@ -242,3 +242,11 @@ export function formatLocalServiceSummary(services) {
     })
     .join(", ");
 }
+
+export function stoppedNonDatabaseContainers(containers, databaseName) {
+  return containers
+    .filter(
+      ({ name, status }) => name !== databaseName && (status === "exited" || status === "created"),
+    )
+    .map(({ name }) => name);
+}

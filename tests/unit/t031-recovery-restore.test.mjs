@@ -7,6 +7,7 @@ import {
   restoreInDependencyOrder,
   missingLocalStatusFields,
   formatLocalServiceSummary,
+  stoppedNonDatabaseContainers,
 } from "../../scripts/t031-recovery-restore.mjs";
 
 const eventTriggers = [
@@ -219,5 +220,20 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
 
     expect(summary).toBe("kong:exited/unhealthy/exit-1");
     expect(summary).not.toContain("synthetic-secret");
+  });
+
+  it("restarts only stopped target services and never restarts the restored database", () => {
+    expect(
+      stoppedNonDatabaseContainers(
+        [
+          { name: "target-db", status: "running" },
+          { name: "target-kong", status: "exited" },
+          { name: "target-auth", status: "created" },
+          { name: "target-storage", status: "running" },
+          { name: "target-dead", status: "dead" },
+        ],
+        "target-db",
+      ),
+    ).toEqual(["target-kong", "target-auth"]);
   });
 });

@@ -2,13 +2,11 @@
 
 **Stav implementace:** omezené regresní testy Auth/FK pořadí, Auth oprávnění,
 zachování Auth migračního baseline a výběru PostgreSQL TOC **PASS**. Recovery
-run [42564716248](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42564716248)
-na HEAD `102db0589e1ef0382d1db0538c112d136a18248d` prošel PostgreSQL restore,
-ale při restartu cíle chyběly ve status JSON `API_URL`, `SERVICE_ROLE_KEY` a
-`ANON_KEY`; `DB_URL` byl přítomen. Příčina nedostupné API/klíčů zůstává
-**UNKNOWN**. Sanitizovaná diagnostika kontejnerových stavů prošla lokálními
-regresními testy; následující recovery běh bude sloužit k určení konkrétního
-selhavšího cílového servisu.
+run [42566623678](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42566623678)
+na HEAD `fc78d3014318128942f5cd272dbbb96797c7a87f` prošel PostgreSQL restore,
+ale po restartu zůstaly všechny ne-DB kontejnery cíle zastavené. Oprava, která
+znovu spustí jen zastavené služby cíle a počká na status, čeká na lokální
+regresní ověření; plný běh zatím znovu spuštěn nebyl.
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
 
@@ -149,6 +147,27 @@ kvůli klíčům nevypisují. Kód nyní přidá jen názvy služeb, Docker stav
 exit kód; nepřidává env proměnné, klíče ani logy kontejnerů. Regresní testy
 ověřují, že diagnostika tyto hodnoty neodhaluje. Skutečný stav kontejnerů tohoto
 již odstraněného runneru nelze zpětně zjistit.
+
+Následující běh
+[42566623678](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42566623678)
+na `fc78d3014318128942f5cd272dbbb96797c7a87f` potvrdil, že chybějící status
+pole odpovídají zastaveným službám: `db:running/healthy/exit-0`, zatímco
+`kong`, `auth`, `rest`, `storage`, `realtime`, `inbucket`, `studio`, `pg`,
+`edge`, `vector` a `analytics` byly `exited`. Tím se vysvětluje absence
+`API_URL`, `SERVICE_ROLE_KEY` a `ANON_KEY`; `DB_URL` zůstala dostupná.
+SHA-256 manifestu byl
+`6654a13854f12c5691d9c5cf90a7c60f5840c70a94056b76f4e74bd9de36e8e9`.
+Sanitizovaný výpis kontejnerů byl přesně `db:running/healthy/exit-0,
+studio:exited/unhealthy/exit-143, pg:exited/unhealthy/exit-0, edge:exited/exit-15,
+storage:exited/unhealthy/exit-0, rest:exited/exit-0,
+realtime:exited/unhealthy/exit-0, inbucket:exited/unhealthy/exit-0,
+auth:exited/unhealthy/exit-0, kong:exited/unhealthy/exit-0,
+vector:exited/unhealthy/exit-137, analytics:exited/unhealthy/exit-137`.
+`supabase start` vrátil úspěch, ale po DB-only obnově neobnovil zastavené
+služby. Oprava po CLI startu vybere jen `exited`/`created` kontejnery z cílového
+projektu mimo DB, spustí je bez změny portů nebo sítí a čeká nejvýše 30 sekund
+na status. Regrese ověřuje, že běžící DB ani běžící služby znovu nestartuje;
+lokální regresní sada prošla 11/11.
 
 ## Lokální omezený PostgreSQL regresní test
 

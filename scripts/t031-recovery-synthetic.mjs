@@ -19,6 +19,7 @@ import {
   restoreInDependencyOrder,
   missingLocalStatusFields,
   formatLocalServiceSummary,
+  stoppedNonDatabaseContainers,
 } from "./t031-recovery-restore.mjs";
 
 const RUNNER_TEMP = resolve(process.env.RUNNER_TEMP || tmpdir());
@@ -230,17 +231,7 @@ function getStatus(project) {
   const missingFields = missingLocalStatusFields(status);
   let serviceSummary = "";
   if (missingFields.length) {
-    const services = projectContainers(project.id).map((name) => {
-      const container = inspectContainer(name);
-      const state = container.State || {};
-      return {
-        service: name.match(/supabase_([^_]+)_/)?.[1] || "other",
-        status: state.Status || "unknown",
-        health: state.Health?.Status,
-        exitCode: Number.isInteger(state.ExitCode) ? state.ExitCode : null,
-      };
-    });
-    serviceSummary = formatLocalServiceSummary(services);
+    serviceSummary = getLocalServiceSummary(project.id);
   }
   assert(
     missingFields.length === 0,
@@ -264,6 +255,52 @@ function getStatus(project) {
     serviceRoleKey: status.SERVICE_ROLE_KEY,
     anonKey: status.ANON_KEY,
   };
+}
+
+function getLocalServiceSummary(projectId) {
+  const services = projectContainers(projectId).map((name) => {
+    const container = inspectContainer(name);
+    const state = container.State || {};
+    return {
+      service: name.match(/supabase_([^_]+)_/)?.[1] || "other",
+      status: state.Status || "unknown",
+      health: state.Health?.Status,
+      exitCode: Number.isInteger(state.ExitCode) ? state.ExitCode : null,
+    };
+  });
+  return formatLocalServiceSummary(services);
+}
+
+function startStoppedServices(projectId) {
+  const database = databaseContainer(projectId);
+  const containers = projectContainers(projectId).map((name) => ({
+    name,
+    status: inspectContainer(name).State?.Status || "unknown",
+  }));
+  const stopped = stoppedNonDatabaseContainers(containers, database);
+  if (stopped.length) {
+    docker(["start", ...stopped], {
+      label: "restart stopped non-database services after PostgreSQL restore",
+    });
+  }
+  return stopped.length;
+}
+
+async function waitForLocalStatus(project, timeoutMs = 30000) {
+  const deadline = Date.now() + timeoutMs;
+  let lastStatusError;
+  while (Date.now() <= deadline) {
+    try {
+      return getStatus(project);
+    } catch (error) {
+      const message = String(error?.message || error);
+      if (!message.startsWith("local Supabase status omitted required fields:")) throw error;
+      lastStatusError = error;
+      if (Date.now() >= deadline) break;
+      await new Promise((resolveDelay) => setTimeout(resolveDelay, 1000));
+    }
+  }
+  throw lastStatusError || new Error("local Supabase status did not become ready");
 }
 
 function projectContainers(projectId) {
@@ -1135,7 +1172,9 @@ async function main() {
 
   activeStage = "restart and verify restored services";
   cli(restoreProject, ["start"], "restart restored Supabase services");
-  const restoreRuntime = getStatus(restoreProject);
+  const restartedServices = startStoppedServices(RESTORE_ID);
+  console.log("[T031] explicitly restarted stopped non-database containers=" + restartedServices);
+  const restoreRuntime = await waitForLocalStatus(restoreProject);
   const afterRestart = collectTopology(RESTORE_ID, restoreProject.networkId);
   assert(
     !sourceTopology.networks.some((name) => afterRestart.networks.includes(name)),
