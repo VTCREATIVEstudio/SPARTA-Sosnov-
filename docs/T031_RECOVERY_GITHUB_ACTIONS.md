@@ -1,9 +1,9 @@
 # T031 — syntetická záloha a obnova v GitHub Actions
 
-**Stav implementace:** obnova ověřována; poslední běh
-[42554222305](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42554222305)
-selhal v PostgreSQL fázi, protože po přípravě cílového baseline nebyl archiv
-znovu dostupný v DB kontejneru; cílená oprava čeká na CI ověření.
+**Stav implementace:** lokální omezený PostgreSQL 17 regresní test **PASS**;
+nový plný PR recovery běh po opravě ještě neproběhl. Poslední plný běh
+[42554821900](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42554821900)
+selhal při čištění platformní tabulky `storage.vector_indexes`.
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
 
@@ -18,9 +18,12 @@ skončil **SUCCESS** a jeho kroky `Start local Supabase` i
 `Storage public and private access smoke` prošly. Jde o důkaz existujícího
 runneru a API smoke testu, nikoli úplné obnovy.
 Samostatné `.github/workflows/t031-recovery-synthetic.yml` běží výhradně při
-otevření nebo změně PR a reaguje jen na soubory testu, jeho závislosti a tuto
-evidenci. Nemá oprávnění zápisu (`contents: read`), nepoužívá repozitářové
-secrets a checkout neuchovává GitHub credentials.
+otevření nebo změně PR a reaguje na kód obnovy, jeho regresní testy, CI
+závislosti a Supabase konfiguraci; změna samotné stavové dokumentace plný běh
+nespustí. Před Supabase CLI a startem stacku spustí pět cílených regresí
+`tests/unit/t031-recovery-restore.test.mjs`. Nemá oprávnění zápisu
+(`contents: read`), nepoužívá repozitářové secrets a checkout neuchovává GitHub
+credentials.
 
 ## Syntetický postup
 
@@ -47,31 +50,61 @@ Auth a Storage API, zkouší heslové přihlášení, privátní přístup k sou
 RLS viditelnost řádku, obsahové hashe a paritu PostgreSQL schématu, rolí,
 grantů, policies a migrační historie.
 
-Po ověření prázdného cíle se dočasně aplikuje stejná syntetická migrace jako
-výchozí schéma cíle. `pg_restore --clean` tak může nejdřív bezpečně odstranit
-testovací policy a tabulku v opačném pořadí závislostí a následně ověřit jejich
-obnovu ze zálohy. Bez tohoto výchozího schématu PostgreSQL odmítá
-`DROP POLICY IF EXISTS ... ON public.t031_recovery_probe`, protože samotná
-klauzule `IF EXISTS` nepřekryje neexistující tabulku. Předchozí běh
+Po ověření prázdného cíle se aplikuje stejná syntetická migrace jako výchozí
+schéma cíle. Předchozí běh
 [42553438787](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42553438787)
-zastavil obnovu přesně na této chybě. Následující běh
-[42554222305](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42554222305)
-potvrdil úspěšný čistý preflight, oddělené kontejnery/sítě/volumes a SHA-256
-manifest `6481a9c462d2e5ef5c1447d6d1513d0f56b8703bd09ac87ae81a63fa1ce4cf21`;
-selhal až s přesným chybějícím souborem
-`pg_restore: error: could not open input file "/tmp/database.dump": No such
-file or directory`. Skript nyní kopíruje archiv znovu po přípravě/resetu cíle
-a před spuštěním obnovy.
+selhal při PostgreSQL obnově policy, jejíž tabulka v cíli neexistovala. Cílová
+migrace nyní proběhne před `pg_restore --clean` a skript ověřuje, že tabulka
+existuje.
 
-Plný PostgreSQL archive obsahuje event triggery spravované Supabase stackem;
-lokální role `postgres` je v čistém cíli nemůže odstranit ani znovu vytvořit.
-Po startu cíle skript porovná katalog zdroje a cíle a v PostgreSQL TOC listu
-vynechá jen položky, které už v cíli existují se stejným vlastníkem, událostí,
-stavem, funkcí a tagy. Zdrojové triggery, které v čistém cíli chybí, se dál
-obnovují. Nečekané triggery jen v cíli nebo rozdílná definice stejnojmenného
-triggeru obnovu zastaví před vytvořením manifestu. Po obnově se kontroluje úplná
-parita katalogu event triggerů i schema fingerprint. `database.dump` zůstává
-beze změny v manifestu. Selektivní TOC list používá oficiální
+Běh
+[42554222305](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42554222305)
+potvrdil prázdný preflight, oddělené kontejnery/sítě/volumes a manifest
+`6481a9c462d2e5ef5c1447d6d1513d0f56b8703bd09ac87ae81a63fa1ce4cf21`, potom
+selhal s `pg_restore: error: could not open input file "/tmp/database.dump":
+No such file or directory`. Důvodem byl reset cílové DB mezi kopírováním dumpu
+a `pg_restore`; dump se nyní kopíruje znovu až po resetu a po zastavení ostatních
+služeb cílového stacku.
+
+## Lokální omezený PostgreSQL regresní test
+
+Před dalším plným CI jsem reprodukoval tři chyby na dočasných PostgreSQL 17
+kontejnerech s `--network none`, bez publikovaných portů. Zdroj měl ID
+`d5305f761a1237cbe7ce2f226754f87732aa7da3b517c5779fba489ee1bd2486`; po
+výměně target kontejneru se ID změnilo z
+`9ca1ad12339f01c6bd197b2ed3bb5479588f56db82d3e61d5429e2ab7b2b8600` na
+`961840cfd58731160b7db9bd42bcf06cdc7ce4ef5c39fe706641be9e0222a162` a
+`/tmp/database.dump` v nástupnickém kontejneru chyběl. Kopie po resetu dovolila
+`pg_restore --list`; použitý umělý archiv měl SHA-256
+`39261e4f3b5ed1404947160c6552df361b7b2df936ab2c25a336b9710a10617d`.
+
+Samostatný restore výběru s policy do DB bez výchozí tabulky selhal na
+neexistující `public.t031_recovery_probe`. Úplný `pg_restore --clean` reprodukoval
+poslední CI chybu:
+`ERROR: must be owner of table vector_indexes` při
+`ALTER TABLE ... storage.vector_indexes DROP CONSTRAINT ...`. Selektivní seznam
+TOC pak obnovil `public`, `supabase_migrations` a syntetické ACL/RLS policies
+pro `storage.objects`; platformní Storage tabulky zůstaly z čistého Supabase
+baseline. Ověření po obnově prošlo: anon viděl 0 řádků, authenticated 1,
+migrační historie 1, obě syntetické policies 1 a vlastník
+`storage.vector_indexes` zůstal `supabase_storage_admin`.
+
+Dočasné kontejnery a jejich anonymous volumes byly odstraněny přes `--rm`;
+SHA-ověřený syntetický archiv byl smazán. Tento lokální test pokrývá PostgreSQL
+TOC, pořadí resetu a clean restore; neprovádí Auth/Storage API ani nenahrazuje
+následující plný CI běh.
+
+Plný PostgreSQL archive obsahuje event triggery a další objekty spravované
+Supabase stackem. Lokální role `postgres` některé z nich nemůže odstranit ani
+znovu vytvořit; poslední selhání doložilo tuto hranici na
+`storage.vector_indexes`. TOC seznam obnovuje aplikační `public` schéma,
+`supabase_migrations` a syntetické Storage policy/ACL/RLS položky. Platformní
+tabulky zůstávají z čistého stacku a jejich úplná schema parity se ověřuje po
+obnově. Skript porovná katalog event triggerů zdroje a cíle; shodné platformní
+triggery v cíli zachová, zdrojové triggery, které v cíli chybí, obnoví.
+Nečekané triggery jen v cíli nebo rozdílná definice stejnojmenného triggeru
+obnovu zastaví. `database.dump` zůstává beze změny v manifestu. Selektivní TOC
+list používá oficiální
 [PostgreSQL `pg_restore --use-list`](https://www.postgresql.org/docs/17/app-pgrestore.html)
 mechanismus.
 

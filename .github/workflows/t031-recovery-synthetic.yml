@@ -9,12 +9,11 @@ on:
     paths:
       - ".github/workflows/t031-recovery-synthetic.yml"
       - "scripts/t031-recovery-synthetic.mjs"
+      - "scripts/t031-recovery-restore.mjs"
+      - "tests/unit/t031-recovery-restore.test.mjs"
       - "package.json"
       - "package-lock.json"
       - "supabase/config.toml"
-      - "docs/T031_RECOVERY_GITHUB_ACTIONS.md"
-      - "CURRENT_STATE.md"
-      - "docs/TICKETS.md"
 
 permissions:
   contents: read
@@ -38,6 +37,9 @@ jobs:
 
       - name: Install repository dependencies
         run: npx npm@11.17.0 ci
+
+      - name: Run T031 restore regressions before starting Supabase
+        run: npx vitest run tests/unit/t031-recovery-restore.test.mjs
 
       - name: Install the CI Supabase CLI version
         uses: supabase/setup-cli@46f7f98c7f948ad727d22c1e67fab04c223a0520 # v3.0.0

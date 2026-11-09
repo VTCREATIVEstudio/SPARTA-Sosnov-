@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { createHash, randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
+import { buildRestoreList, prepareRestoreTarget } from "./t031-recovery-restore.mjs";
 
 const RUNNER_TEMP = resolve(process.env.RUNNER_TEMP || tmpdir());
 const RUN_ID = process.env.GITHUB_RUN_ID;
@@ -575,60 +576,16 @@ function writeRestoreList(restoreDb, sourceEventTriggers, targetEventTriggers) {
   const list = dockerExec(restoreDb, ["pg_restore", "--list", "/tmp/database.dump"], {
     label: "list synthetic PostgreSQL archive entries",
   });
-  const lines = list.split(/\r?\n/);
-  const eventTriggerEntries = lines.filter((line) => {
-    if (line.startsWith(";")) return false;
-    const fields = line.trim().split(/\s+/);
-    return fields[3] === "EVENT" && fields[4] === "TRIGGER";
-  });
-  const sourceByName = new Map(sourceEventTriggers.map((trigger) => [trigger.name, trigger]));
-  const targetByName = new Map(targetEventTriggers.map((trigger) => [trigger.name, trigger]));
-  const unexpectedTargetTriggers = targetEventTriggers
-    .filter((trigger) => !sourceByName.has(trigger.name))
-    .map((trigger) => trigger.name);
-  assert(
-    unexpectedTargetTriggers.length === 0,
-    "restore target has event triggers absent from source: " + unexpectedTargetTriggers.join(", "),
+  const restoreList = buildRestoreList(list, sourceEventTriggers, targetEventTriggers);
+  writeFileSync(join(BACKUP_ROOT, "restore.list"), restoreList.text, "utf8");
+  console.log(
+    "[T031] PostgreSQL TOC selected=" +
+      restoreList.selectedCount +
+      " target-managed event triggers retained=" +
+      restoreList.targetManagedTriggerCount +
+      " platform baseline entries skipped=" +
+      restoreList.platformBaselineCount,
   );
-  const conflictingSharedTriggers = sourceEventTriggers
-    .filter((trigger) => {
-      const targetTrigger = targetByName.get(trigger.name);
-      return (
-        targetTrigger &&
-        JSON.stringify(canonical(trigger)) !== JSON.stringify(canonical(targetTrigger))
-      );
-    })
-    .map((trigger) => trigger.name);
-  assert(
-    conflictingSharedTriggers.length === 0,
-    "source and clean target event triggers differ: " + conflictingSharedTriggers.join(", "),
-  );
-  assert(
-    eventTriggerEntries.length === sourceEventTriggers.length,
-    "PostgreSQL archive event trigger count does not match source catalog: archive=" +
-      eventTriggerEntries.length +
-      ", source=" +
-      sourceEventTriggers.length,
-  );
-
-  const retainedTargetTriggers = sourceEventTriggers.flatMap((trigger) => {
-    const entries = eventTriggerEntries.filter((line) =>
-      line.trim().split(/\s+/).includes(trigger.name),
-    );
-    assert(
-      entries.length === 1,
-      "PostgreSQL archive must contain exactly one event trigger entry for " + trigger.name,
-    );
-    return targetByName.has(trigger.name) ? entries : [];
-  });
-  const restoreList = lines
-    .map((line) =>
-      retainedTargetTriggers.includes(line)
-        ? "; T031 retains and verifies identical target-managed event trigger\n; " + line
-        : line,
-    )
-    .join("\n");
-  writeFileSync(join(BACKUP_ROOT, "restore.list"), restoreList + "\n", "utf8");
 }
 
 function writeManifest() {
@@ -1055,23 +1012,26 @@ async function main() {
   console.log("[T031] SHA-256 manifest created and verified; digest=" + manifestDigest);
 
   activeStage = "restore PostgreSQL and roles";
-  writeSyntheticMigration(restoreProject);
-  cli(
-    restoreProject,
-    ["db", "reset", "--local", "--yes"],
-    "prepare synthetic target baseline for clean restore",
-  );
-  assert(
-    query(restoreProject, "SELECT to_regclass('public.t031_recovery_probe') IS NOT NULL;") === "t",
-    "synthetic restore baseline did not create its probe table",
-  );
-  const restoreDb = stopNonDatabaseContainers(RESTORE_ID);
-  copyIntoContainer(
-    restoreDb,
-    join(BACKUP_ROOT, "database.dump"),
-    "/tmp/database.dump",
-    "copy PostgreSQL archive after target baseline reset",
-  );
+  const restoreDb = prepareRestoreTarget({
+    writeMigration: () => writeSyntheticMigration(restoreProject),
+    resetDatabase: () =>
+      cli(
+        restoreProject,
+        ["db", "reset", "--local", "--yes"],
+        "prepare synthetic target baseline for clean restore",
+      ),
+    baselineExists: () =>
+      query(restoreProject, "SELECT to_regclass('public.t031_recovery_probe') IS NOT NULL;") ===
+      "t",
+    stopServices: () => stopNonDatabaseContainers(RESTORE_ID),
+    copyArchive: (databaseContainer) =>
+      copyIntoContainer(
+        databaseContainer,
+        join(BACKUP_ROOT, "database.dump"),
+        "/tmp/database.dump",
+        "copy PostgreSQL archive after target baseline reset",
+      ),
+  });
   copyIntoContainer(
     restoreDb,
     join(BACKUP_ROOT, "roles.sql"),

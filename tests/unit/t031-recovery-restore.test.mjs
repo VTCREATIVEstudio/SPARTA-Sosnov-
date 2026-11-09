@@ -1,0 +1,140 @@
+import { describe, expect, it } from "vitest";
+import { buildRestoreList, prepareRestoreTarget } from "../../scripts/t031-recovery-restore.mjs";
+
+const eventTriggers = [
+  {
+    name: "pgrst_ddl_watch",
+    event: "ddl_command_end",
+    enabled: "O",
+    owner: "postgres",
+    function: "extensions.pgrst_ddl_watch()",
+    tags: ["CREATE TABLE"],
+  },
+  {
+    name: "t031_source_only_trigger",
+    event: "ddl_command_end",
+    enabled: "O",
+    owner: "postgres",
+    function: "public.t031_source_only()",
+    tags: ["CREATE TABLE"],
+  },
+];
+
+const toc = [
+  "; PostgreSQL archive list",
+  "1; 2615 100 SCHEMA - supabase_migrations postgres",
+  "2; 0 0 ACL - SCHEMA supabase_migrations postgres",
+  "3; 1259 101 TABLE public t031_recovery_probe postgres",
+  "4; 0 101 ACL public TABLE t031_recovery_probe postgres",
+  "5; 1259 102 TABLE supabase_migrations schema_migrations postgres",
+  "6; 0 101 TABLE DATA public t031_recovery_probe postgres",
+  "7; 0 102 TABLE DATA supabase_migrations schema_migrations postgres",
+  "8; 2606 103 CONSTRAINT public t031_recovery_probe t031_recovery_probe_pkey postgres",
+  "9; 0 101 ROW SECURITY public t031_recovery_probe postgres",
+  "10; 3256 104 POLICY public t031_recovery_probe t031_recovery_probe_owner_read postgres",
+  "11; 1259 105 TABLE storage vector_indexes supabase_storage_admin",
+  "12; 0 105 TABLE DATA storage vector_indexes supabase_storage_admin",
+  "13; 2606 106 FK CONSTRAINT storage vector_indexes vector_indexes_bucket_id_fkey supabase_storage_admin",
+  "14; 1259 107 TABLE storage objects t031_restore_reader",
+  "15; 0 107 ACL storage TABLE objects t031_restore_reader",
+  "16; 0 107 ROW SECURITY storage objects t031_restore_reader",
+  "17; 3256 108 POLICY storage objects t031_recovery_storage_owner_insert t031_restore_reader",
+  "18; 3256 108 POLICY storage objects t031_recovery_storage_owner_read t031_restore_reader",
+  "19; 0 0 EVENT TRIGGER - pgrst_ddl_watch postgres",
+  "20; 0 0 EVENT TRIGGER - t031_source_only_trigger postgres",
+].join("\n");
+
+describe("T031 synthetic PostgreSQL restore preparation", () => {
+  it("keeps the application, migration history, and synthetic Storage RLS while retaining managed platform objects", () => {
+    const result = buildRestoreList(toc, eventTriggers, [eventTriggers[0]]);
+    const activeLines = result.text.split(/\r?\n/).filter((line) => line && !line.startsWith(";"));
+
+    expect(activeLines).toContain("3; 1259 101 TABLE public t031_recovery_probe postgres");
+    expect(activeLines).toContain(
+      "7; 0 102 TABLE DATA supabase_migrations schema_migrations postgres",
+    );
+    expect(activeLines).toContain(
+      "18; 3256 108 POLICY storage objects t031_recovery_storage_owner_read t031_restore_reader",
+    );
+    expect(activeLines).not.toContain(
+      "11; 1259 105 TABLE storage vector_indexes supabase_storage_admin",
+    );
+    expect(activeLines).not.toContain(
+      "13; 2606 106 FK CONSTRAINT storage vector_indexes vector_indexes_bucket_id_fkey supabase_storage_admin",
+    );
+    expect(activeLines).not.toContain("14; 1259 107 TABLE storage objects t031_restore_reader");
+    expect(activeLines).not.toContain("19; 0 0 EVENT TRIGGER - pgrst_ddl_watch postgres");
+    expect(activeLines).toContain("20; 0 0 EVENT TRIGGER - t031_source_only_trigger postgres");
+    expect(result.targetManagedTriggerCount).toBe(1);
+    expect(result.platformBaselineCount).toBe(4);
+  });
+
+  it("stops if a target-only or mismatched managed event trigger could alter restore behavior", () => {
+    expect(() =>
+      buildRestoreList(toc, eventTriggers, [
+        eventTriggers[0],
+        { ...eventTriggers[0], name: "target_only" },
+      ]),
+    ).toThrow("event triggers absent from source");
+
+    expect(() =>
+      buildRestoreList(toc, eventTriggers, [{ ...eventTriggers[0], enabled: "D" }]),
+    ).toThrow("event triggers differ");
+  });
+
+  it("rejects a missing archive entry needed to restore the synthetic fixture", () => {
+    const withoutHistory = toc
+      .split("\n")
+      .filter((line) => !line.includes("TABLE DATA supabase_migrations schema_migrations"))
+      .join("\n");
+
+    expect(() => buildRestoreList(withoutHistory, eventTriggers, [eventTriggers[0]])).toThrow(
+      "missing required synthetic restore entry: TABLE DATA supabase_migrations schema_migrations",
+    );
+  });
+
+  it("resets the target before checking its baseline and copying the archive", () => {
+    const calls = [];
+    const databaseContainer = prepareRestoreTarget({
+      writeMigration: () => calls.push("write-migration"),
+      resetDatabase: () => calls.push("reset-target"),
+      baselineExists: () => {
+        calls.push("check-baseline");
+        return true;
+      },
+      stopServices: () => {
+        calls.push("stop-services");
+        return "target-db-container";
+      },
+      copyArchive: (container) => calls.push("copy-archive:" + container),
+    });
+
+    expect(databaseContainer).toBe("target-db-container");
+    expect(calls).toEqual([
+      "write-migration",
+      "reset-target",
+      "check-baseline",
+      "stop-services",
+      "copy-archive:target-db-container",
+    ]);
+  });
+
+  it("does not copy into a reset target when the policy-dependent baseline table is absent", () => {
+    const calls = [];
+
+    expect(() =>
+      prepareRestoreTarget({
+        writeMigration: () => calls.push("write-migration"),
+        resetDatabase: () => calls.push("reset-target"),
+        baselineExists: () => {
+          calls.push("check-baseline");
+          return false;
+        },
+        stopServices: () => calls.push("stop-services"),
+        copyArchive: () => calls.push("copy-archive"),
+      }),
+    ).toThrow("synthetic restore baseline did not create its probe table");
+
+    expect(calls).toEqual(["write-migration", "reset-target", "check-baseline"]);
+  });
+});

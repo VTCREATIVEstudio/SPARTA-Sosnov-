@@ -1,0 +1,206 @@
+const APPLICATION_SCHEMAS = new Set(["public", "supabase_migrations"]);
+const MULTI_WORD_DESCRIPTIONS = [
+  "MATERIALIZED VIEW DATA",
+  "FOREIGN DATA WRAPPER",
+  "FK CONSTRAINT",
+  "TABLE DATA",
+  "SEQUENCE SET",
+  "EVENT TRIGGER",
+  "ROW SECURITY",
+  "DEFAULT ACL",
+  "BLOB COMMENTS",
+  "BLOB DATA",
+];
+
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((key) => [key, canonical(value[key])]),
+    );
+  }
+  return value;
+}
+
+function parseTocEntry(line) {
+  if (!line.trim() || line.startsWith(";")) return null;
+  const match = line.match(/^\s*\d+;\s+\d+\s+\d+\s+(.+)$/);
+  if (!match) throw new Error("Unable to parse PostgreSQL archive TOC entry");
+
+  const tokens = match[1].trim().split(/\s+/);
+  const description =
+    MULTI_WORD_DESCRIPTIONS.find((candidate) => tokens.join(" ").startsWith(candidate + " ")) ||
+    tokens[0];
+  const descriptionTokens = description.split(" ");
+  const objectTokens = tokens.slice(descriptionTokens.length);
+  let namespace = objectTokens[0] || null;
+  let tag = objectTokens[1] || null;
+  let name = objectTokens[2] || null;
+
+  if (description === "SCHEMA" && namespace === "-") {
+    namespace = tag;
+    tag = namespace;
+    name = null;
+  } else if (description === "ACL" && namespace === "-" && tag === "SCHEMA") {
+    namespace = name;
+    tag = "SCHEMA";
+    name = null;
+  } else if (description === "EVENT TRIGGER") {
+    namespace = null;
+    tag = objectTokens[1] || null;
+    name = tag;
+  }
+
+  return {
+    line,
+    description,
+    namespace,
+    tag,
+    name,
+    tokens,
+  };
+}
+
+function isSyntheticStorageEntry(entry) {
+  if (entry.namespace !== "storage") return false;
+  if (entry.description === "ACL" && entry.tag === "TABLE" && entry.name === "objects") {
+    return true;
+  }
+  if (entry.description === "ROW SECURITY" && entry.tag === "objects") {
+    return true;
+  }
+  return (
+    entry.description === "POLICY" &&
+    entry.tag === "objects" &&
+    entry.name?.startsWith("t031_recovery_")
+  );
+}
+
+function isRestoreEntry(entry) {
+  return APPLICATION_SCHEMAS.has(entry.namespace) || isSyntheticStorageEntry(entry);
+}
+
+function hasEntry(entries, description, namespace, tag, name) {
+  return entries.some(
+    (entry) =>
+      entry.description === description &&
+      entry.namespace === namespace &&
+      entry.tag === tag &&
+      (name === undefined || entry.name === name),
+  );
+}
+
+export function buildRestoreList(list, sourceEventTriggers, targetEventTriggers) {
+  const lines = list.split(/\r?\n/);
+  const entries = lines.map(parseTocEntry).filter(Boolean);
+  const eventTriggerEntries = entries.filter((entry) => entry.description === "EVENT TRIGGER");
+  const sourceByName = new Map(sourceEventTriggers.map((trigger) => [trigger.name, trigger]));
+  const targetByName = new Map(targetEventTriggers.map((trigger) => [trigger.name, trigger]));
+  const unexpectedTargetTriggers = targetEventTriggers
+    .filter((trigger) => !sourceByName.has(trigger.name))
+    .map((trigger) => trigger.name);
+  if (unexpectedTargetTriggers.length) {
+    throw new Error(
+      "restore target has event triggers absent from source: " +
+        unexpectedTargetTriggers.join(", "),
+    );
+  }
+
+  const conflictingSharedTriggers = sourceEventTriggers
+    .filter((trigger) => {
+      const targetTrigger = targetByName.get(trigger.name);
+      return (
+        targetTrigger &&
+        JSON.stringify(canonical(trigger)) !== JSON.stringify(canonical(targetTrigger))
+      );
+    })
+    .map((trigger) => trigger.name);
+  if (conflictingSharedTriggers.length) {
+    throw new Error(
+      "source and clean target event triggers differ: " + conflictingSharedTriggers.join(", "),
+    );
+  }
+  if (eventTriggerEntries.length !== sourceEventTriggers.length) {
+    throw new Error(
+      "PostgreSQL archive event trigger count does not match source catalog: archive=" +
+        eventTriggerEntries.length +
+        ", source=" +
+        sourceEventTriggers.length,
+    );
+  }
+
+  for (const trigger of sourceEventTriggers) {
+    const matches = eventTriggerEntries.filter((entry) => entry.name === trigger.name);
+    if (matches.length !== 1) {
+      throw new Error(
+        "PostgreSQL archive must contain exactly one event trigger entry for " + trigger.name,
+      );
+    }
+  }
+
+  const selectedLines = new Set();
+  const targetManagedTriggerLines = new Set();
+  for (const entry of entries) {
+    if (entry.description === "EVENT TRIGGER") {
+      if (targetByName.has(entry.name)) targetManagedTriggerLines.add(entry.line);
+      else selectedLines.add(entry.line);
+      continue;
+    }
+    if (isRestoreEntry(entry)) selectedLines.add(entry.line);
+  }
+
+  const requiredEntries = [
+    ["TABLE", "public", "t031_recovery_probe"],
+    ["TABLE DATA", "public", "t031_recovery_probe"],
+    ["ACL", "public", "TABLE", "t031_recovery_probe"],
+    ["ROW SECURITY", "public", "t031_recovery_probe"],
+    ["POLICY", "public", "t031_recovery_probe", "t031_recovery_probe_owner_read"],
+    ["TABLE", "supabase_migrations", "schema_migrations"],
+    ["TABLE DATA", "supabase_migrations", "schema_migrations"],
+    ["POLICY", "storage", "objects", "t031_recovery_storage_owner_insert"],
+    ["POLICY", "storage", "objects", "t031_recovery_storage_owner_read"],
+  ];
+  const selectedEntries = entries.filter((entry) => selectedLines.has(entry.line));
+  for (const [description, namespace, tag, name] of requiredEntries) {
+    if (!hasEntry(selectedEntries, description, namespace, tag, name)) {
+      throw new Error(
+        "PostgreSQL archive is missing required synthetic restore entry: " +
+          [description, namespace, tag, name].filter(Boolean).join(" "),
+      );
+    }
+  }
+
+  const output = lines.map((line) => {
+    if (!line.trim() || line.startsWith(";")) return line;
+    if (targetManagedTriggerLines.has(line)) {
+      return "; T031 retains and verifies identical target-managed event trigger\n; " + line;
+    }
+    if (selectedLines.has(line)) return line;
+    return "; T031 retains target-provisioned Supabase platform baseline\n; " + line;
+  });
+  return {
+    text: output.join("\n") + "\n",
+    selectedCount: selectedLines.size,
+    targetManagedTriggerCount: targetManagedTriggerLines.size,
+    platformBaselineCount: entries.length - selectedLines.size - targetManagedTriggerLines.size,
+  };
+}
+
+export function prepareRestoreTarget({
+  writeMigration,
+  resetDatabase,
+  baselineExists,
+  stopServices,
+  copyArchive,
+}) {
+  writeMigration();
+  resetDatabase();
+  if (!baselineExists()) {
+    throw new Error("synthetic restore baseline did not create its probe table");
+  }
+  const databaseContainer = stopServices();
+  copyArchive(databaseContainer);
+  return databaseContainer;
+}
