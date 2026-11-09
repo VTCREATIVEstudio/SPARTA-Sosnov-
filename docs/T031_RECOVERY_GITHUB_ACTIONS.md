@@ -3,15 +3,16 @@
 **Stav implementace:** dílčí regresní testy životního cyklu cílových služeb,
 Auth/FK pořadí, Auth oprávnění, zachování migračního baseline a výběru
 PostgreSQL TOC **PASS**. Recovery run
-[42654999735](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42654999735)
-na HEAD `33792e03fcc13fb226574ff6f3e707c389e338b1` ověřil manifest
-`13ce09db71ae90aa75b7145549f6313ab44ffa1a0d275b162ced5ea2f4614294`, obnovu
-PostgreSQL i paritu snapshotu; po explicitním restartu 11 zastavených služeb
-prošel i topology check. Selhal až úplný schema fingerprint. Původní běh po
-selhání odstranil dočasné soubory, proto nelze z jeho logu určit rozdílný DDL
-objekt. Doplněná sanitizovaná diagnostika vypíše jen kategorii, typ a název
-objektu bez definice SQL. Její lokální regresní test nyní prochází 12/12;
-další plný PR běh může určit konkrétní rozdíl.
+[42657577343](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42657577343)
+na HEAD `adb231032086fae59e3723a106621d7dd69c3337` ověřil manifest
+`1ecdaf9e3d82bbda0fe4cf88c0e115fd40af170ad3156a3377c119d6e59fa071`, restore
+PostgreSQL i paritu snapshotu. Selhal jen schema fingerprint s rozdíly
+`EVENT TRIGGER - pgrst_drop_watch` a `preamble`. Rozdíly vysvětluje náhodný
+`\restrict` klíč pg_dump: otevírací řádek patřil do preamble a ukončovací
+`\unrestrict` se při parsování připojil k poslednímu objektu. Ověřil jsem to
+lokální regresní reprodukcí; normalizace nově odstraňuje pouze tyto řádky z
+schema-only fingerprintu, nikoli ze zálohy. Cílená sada nyní prochází 13/13;
+další recovery běh musí potvrdit úplnou obnovu i Auth/Storage API.
 
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
@@ -118,6 +119,24 @@ ale poslední běh neuchoval SQL diagnostiku; doplněný safe diff nyní vypisuj
 nejvýše 12 odlišných objektů bez SQL těl. Lokální regresní test této diagnostiky
 prošel 12/12. Zatím není prokázána úplná PostgreSQL schema parita ani Auth API
 a Storage souborová obnova.
+
+Běh
+[42657577343](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42657577343)
+zopakoval úspěšné vytvoření a ověření syntetického manifestu
+`1ecdaf9e3d82bbda0fe4cf88c0e115fd40af170ad3156a3377c119d6e59fa071`, oddělení
+source/restore sítí a volumes, obnovu `pg_restore`, start 11 služeb a paritu
+PostgreSQL snapshotu. Sanitizovaný diff hlásil pouze `EVENT TRIGGER -
+pgrst_drop_watch` a `preamble`. Catalog snapshot event triggerů přitom prošel.
+PostgreSQL 17 `pg_dump` při neuvedení `--restrict-key` generuje náhodný psql
+`\restrict` klíč; jeho startovní a koncový řádek jsou bezpečnostní obálka
+skriptu, nikoli DDL. Parser započítal startovní klíč do preamble a koncový do
+posledního event trigger bloku. Lokální fixture s odlišnými klíči reprodukovala
+oba falešné rozdíly a prošla po normalizaci; kontrola nadále zachytí skutečné
+DDL a duplicitní názvy constraintů. Viz
+[PostgreSQL 17 pg_dump documentation](https://www.postgresql.org/docs/17/app-pgdump.html).
+Normalizace se používá pouze pro porovnání schema-only fingerprintu; archiv
+`database.dump` a SHA-256 manifest se nemění. Auth login ani Storage file
+restore se kvůli této chybě ještě neprovedly.
 
 Běh
 [42562111764](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42562111764)
@@ -296,11 +315,12 @@ Docker portů. Žádný workflow výsledek sám o sobě nedokládá obnovu produ
 
 ## Stav obnovy mimo syntetický CI
 
-- Syntetický recovery běh na HEAD `33792e0`: **PARTIAL / BLOCKED**; PostgreSQL
-  restore a snapshot prošly, úplná schema fingerprint kontrola selhala.
-- Přesný DDL objekt z chyby zatím **UNKNOWN**; další běh přidá do logu pouze
-  sanitizované názvy rozdílů. Auth API a Storage soubory zatím **NOT TESTED**
-  po obnově.
+- Poslední syntetický recovery běh na HEAD `adb2310`: **PARTIAL / BLOCKED**;
+  PostgreSQL restore a snapshot prošly, schema fingerprint selhal na náhodném
+  psql restrict klíči, ne na doložené DDL odchylce. Normalizace má lokální
+  regresní důkaz; čeká na potvrzení integrovaným během.
+- Auth API a Storage soubory: **NOT TESTED** po obnově, protože běh skončil na
+  fingerprint bráně.
 - Produkční T029 obnova: **BLOCKED / NOT VERIFIED**.
 - Primární VeraCrypt trezor zůstává zachován; externí offline kopie je
   **PENDING**.

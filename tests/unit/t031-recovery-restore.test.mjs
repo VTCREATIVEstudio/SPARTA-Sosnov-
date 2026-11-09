@@ -9,6 +9,7 @@ import {
   formatLocalServiceSummary,
   stoppedNonDatabaseContainers,
   schemaObjectDifferences,
+  normalizeSchemaDump,
 } from "../../scripts/t031-recovery-restore.mjs";
 
 const eventTriggers = [
@@ -272,5 +273,25 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
       "target-only: TABLE public t031_target_only",
     ]);
     expect(differences.join(" ")).not.toContain("synthetic-");
+  });
+
+  it("normalizes PostgreSQL's per-dump psql restrict key before schema comparison", () => {
+    const source = [
+      "-- PostgreSQL database dump",
+      "\\restrict sourceKey123",
+      "-- Name: pgrst_drop_watch; Type: EVENT TRIGGER; Schema: -; Owner: postgres",
+      "CREATE EVENT TRIGGER pgrst_drop_watch ON ddl_command_end EXECUTE FUNCTION pgrst_watch();",
+      "\\unrestrict sourceKey123",
+    ].join("\n");
+    const target = [
+      "-- PostgreSQL database dump",
+      "\\restrict targetKey456",
+      "-- Name: pgrst_drop_watch; Type: EVENT TRIGGER; Schema: -; Owner: postgres",
+      "CREATE EVENT TRIGGER pgrst_drop_watch ON ddl_command_end EXECUTE FUNCTION pgrst_watch();",
+      "\\unrestrict targetKey456",
+    ].join("\n");
+
+    expect(normalizeSchemaDump(source)).toBe(normalizeSchemaDump(target));
+    expect(schemaObjectDifferences(source, target)).toEqual([]);
   });
 });

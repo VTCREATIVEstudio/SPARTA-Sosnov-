@@ -21,6 +21,7 @@ import {
   formatLocalServiceSummary,
   stoppedNonDatabaseContainers,
   schemaObjectDifferences,
+  normalizeSchemaDump,
 } from "./t031-recovery-restore.mjs";
 
 const RUNNER_TEMP = resolve(process.env.RUNNER_TEMP || tmpdir());
@@ -635,13 +636,7 @@ function schemaDigest(project, localName) {
   );
   const localPath = join(DIAGNOSTIC_ROOT, localName);
   docker(["cp", dbName + ":" + remote, localPath], { label: "copy schema fingerprint" });
-  const normalized =
-    readFileSync(localPath, "utf8")
-      .split(/\r?\n/)
-      .filter((line) => !/^-- (?:Dumped from|Dumped by|Started on|Completed on)/.test(line))
-      .join("\n")
-      .replace(/\n{3,}/g, "\n\n")
-      .trim() + "\n";
+  const normalized = normalizeSchemaDump(readFileSync(localPath, "utf8"));
   writeFileSync(localPath, normalized, "utf8");
   return createHash("sha256").update(normalized).digest("hex");
 }

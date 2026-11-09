@@ -262,7 +262,7 @@ function schemaObjectBlocks(sql) {
     if (value) blocks.set(key, [...(blocks.get(key) || []), value]);
   };
 
-  for (const line of sql.split(/\r?\n/)) {
+  for (const line of normalizeSchemaDump(sql).split(/\r?\n/)) {
     const match = line.match(/^-- Name: (.*); Type: ([^;]+); Schema: (.*); Owner: (.*)$/);
     if (match) {
       save();
@@ -274,6 +274,21 @@ function schemaObjectBlocks(sql) {
   }
   save();
   return blocks;
+}
+
+export function normalizeSchemaDump(sql) {
+  return (
+    sql
+      .split(/\r?\n/)
+      .filter(
+        (line) =>
+          !/^-- (?:Dumped from|Dumped by|Started on|Completed on)/.test(line) &&
+          !/^\\(?:un)?restrict [A-Za-z0-9]+$/.test(line),
+      )
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim() + "\n"
+  );
 }
 
 export function schemaObjectDifferences(sourceSql, targetSql) {

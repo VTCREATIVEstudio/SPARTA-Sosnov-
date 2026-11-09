@@ -3,11 +3,18 @@
 ## T031 recovery execution — GitHub Actions
 
 Samostatný PR-only syntetický PostgreSQL/Auth/Storage backup/restore workflow
-je implementován v `codex/t031-recovery-github-actions`; před prvním běžícím
-workflow je výsledek **NOT TESTED**. Neprovádí produkční export, připojení,
-migraci ani deployment a nezasahuje do lokálních Docker volumes. Rozsah a
-kritéria důkazu: `docs/T031_RECOVERY_GITHUB_ACTIONS.md`. T029 zůstává
-**BLOCKED / NOT VERIFIED**; externí offline kopie **PENDING**.
+je implementován v `codex/t031-recovery-github-actions` a zůstává omezen na
+syntetická data. Recovery run
+[`42657577343`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42657577343)
+ověřil oddělení source/restore, SHA-256 manifest, PostgreSQL restore, start
+cílových služeb a paritu katalogového snapshotu. Schema fingerprint tehdy
+zachytil náhodný `pg_dump` psql restrict klíč, který není DDL; jeho odstranění
+z fingerprint normalizace prochází lokálně cíleným testem 13/13 a čeká na
+integrované potvrzení. Auth login a Storage bytes/metadata po restore zůstávají
+**NOT TESTED**, proto je T031 stále **PARTIAL / BLOCKED**. Neprovádí produkční
+export, připojení, migraci ani deployment a nezasahuje do lokálních Docker
+volumes. Rozsah a kritéria důkazu: `docs/T031_RECOVERY_GITHUB_ACTIONS.md`.
+T029 zůstává **BLOCKED / NOT VERIFIED**; externí offline kopie **PENDING**.
 
 ## Auditní stav — 8. 11. 2026
 
