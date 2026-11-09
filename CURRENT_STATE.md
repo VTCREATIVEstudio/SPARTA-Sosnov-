@@ -30,8 +30,17 @@ healthy, zatímco host loopback v posledním vzorku stále timeoutoval
 časově omezenou HTTP readiness kontrolu host/Kong endpointu bezprostředně před
 Auth lookupem a směruje skutečné Auth požadavky `supabase-js` přes fresh-socket
 transport; Storage zůstává na nativním fetchi. Cílená lokální sada po této
-změně prošla **23/23**. Kompletní restore ani Auth-only workflow po této změně
-zatím neběžely; funkčnost stacku a DB/Auth/Storage parity zůstávají neověřené.
+změně prošla **23/23**. Kompletní restore po této změně neběžel; po pushi
+automaticky proběhl Auth-only run
+[`42684709252`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42684709252).
+CI regresní sada v něm prošla a plný restore job byl **SKIPPED**. Readiness sonda
+po restartu v 2,351 s zaznamenala host `ECONNRESET`, Kong `ECONNREFUSED` a
+přímý Auth HTTP 200; v 5,336 s host `ETIMEDOUT`, zatímco Kong/Auth vracely HTTP
+200; v 9,514 s host stále `ETIMEDOUT`, Kong/Auth HTTP 200 a oba kontejnery byly
+healthy. Host API nedosáhlo HTTP readiness v omezeném okně. Integrovaná gate
+proto správně zůstává fail-closed před Auth lookupem. Příčina níže v síťové
+vrstvě zatím není určena; kompletní restore ani DB/Auth/Storage parita se
+netestovaly.
 
 Plná obnova po této opravě neběžela. Storage bytes/metadata po obnově zůstávají
 **NOT TESTED**, proto T031 stále **PARTIAL / BLOCKED**. PR #64 zůstává Draft;

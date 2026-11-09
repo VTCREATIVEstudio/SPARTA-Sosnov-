@@ -38,13 +38,22 @@ nativní `fetch` kvůli kompatibilitě s upload body. Auth-only readiness skript
 sdílí stejný časový plán, timeout a smyčku. Lokální cílené testy po změně
 prošly **23/23**, včetně skutečných `supabase-js` admin lookupů na dvou
 odlišných TCP socketech, pořadí probe→lookup a fail-closed chování. Po změně
-zatím neběžel nový stack ani kompletní recovery workflow.
+automaticky proběhl Auth-only run
+[42684709252](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42684709252).
+CI regresní krok prošel a plný recovery job byl **SKIPPED**. Readiness sonda
+po restartu v 2,351 s zaznamenala host `ECONNRESET`, Kong `ECONNREFUSED` a
+přímý Auth HTTP 200; v 5,336 s host `ETIMEDOUT`, zatímco Kong/Auth vracely HTTP
+200; v 9,514 s host stále `ETIMEDOUT`, Kong/Auth HTTP 200 a oba kontejnery byly
+healthy. Ověření host HTTP readiness tak skončilo fail-closed před Auth lookupem.
+Tato evidence lokalizuje selhání na host loopback cestu vůči funkčním interním
+endpointům; konkrétní nižší příčina síťové vrstvy zůstává neurčena. Kompletní
+recovery po změně neběžel.
 
-V A/B sondě používaly SDK Auth požadavky čerstvé HTTP sockety; její readiness
-kontrola vyžadovala pouze plánované, čtecí vzorky a HTTP 200 všech tří cest.
-Workflow běželo jen jako Auth readiness; plný restore job zůstal **SKIPPED**.
-Plná DB/Auth/Storage obnova proto stále **PARTIAL / BLOCKED**; obnovu Storage
-souborů a metadat tato sonda neověřila. PR #64 zůstává Draft.
+Auth-only workflow používá unikátní syntetickou identitu, izolovanou síť a
+oddělené volumes; plný restore job zůstal v bězích A/B i `42684709252`
+**SKIPPED**. Poslední sonda fail-closed před Auth lookupem kvůli host loopback
+timeoutu. Plná DB/Auth/Storage obnova proto stále **PARTIAL / BLOCKED**; obnovu
+Storage souborů a metadat nový běh neověřil. PR #64 zůstává Draft.
 
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
