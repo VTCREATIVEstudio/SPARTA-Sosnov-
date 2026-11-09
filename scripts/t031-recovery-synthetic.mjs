@@ -576,9 +576,11 @@ function writeRestoreList(sourceDb) {
     (line) => !line.startsWith(";") && line.includes("EVENT TRIGGER"),
   );
   const retainedManagedTriggers = MANAGED_EVENT_TRIGGERS.flatMap((name) => {
-    const entries = eventTriggerEntries.filter((line) =>
-      line.includes("EVENT TRIGGER " + name + " "),
-    );
+    const entries = eventTriggerEntries.filter((line) => {
+      const fields = line.trim().split(/\s+/);
+      const triggerTypeIndex = fields.indexOf("TRIGGER");
+      return triggerTypeIndex >= 0 && fields[triggerTypeIndex + 1] === name;
+    });
     assert(
       entries.length === 1,
       "PostgreSQL archive did not contain exactly one platform-managed " + name + " trigger",
