@@ -760,10 +760,7 @@ async function main() {
 
   assert(
     Number(
-      query(
-        sourceProject,
-        "SELECT count(*) FROM auth.sessions WHERE user_id='" + userId + "'::uuid;",
-      ),
+      query(sourceProject, "SELECT count(*) FROM auth.sessions WHERE user_id='" + userId + "';"),
     ) === 0,
     "synthetic Auth sessions remained after sign-out; export stopped",
   );
@@ -771,7 +768,7 @@ async function main() {
     Number(
       query(
         sourceProject,
-        "SELECT count(*) FROM auth.refresh_tokens WHERE user_id='" + userId + "'::uuid;",
+        "SELECT count(*) FROM auth.refresh_tokens WHERE user_id='" + userId + "';",
       ),
     ) === 0,
     "synthetic Auth refresh tokens remained after sign-out; export stopped",
