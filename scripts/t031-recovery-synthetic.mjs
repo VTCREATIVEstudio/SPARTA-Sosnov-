@@ -1056,6 +1056,15 @@ async function main() {
 
   activeStage = "restore PostgreSQL and roles";
   writeSyntheticMigration(restoreProject);
+  cli(
+    restoreProject,
+    ["db", "reset", "--local", "--yes"],
+    "prepare synthetic target baseline for clean restore",
+  );
+  assert(
+    query(restoreProject, "SELECT to_regclass('public.t031_recovery_probe') IS NOT NULL;") === "t",
+    "synthetic restore baseline did not create its probe table",
+  );
   const restoreDb = stopNonDatabaseContainers(RESTORE_ID);
   copyIntoContainer(
     restoreDb,

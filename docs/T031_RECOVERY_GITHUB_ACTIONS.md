@@ -1,6 +1,9 @@
 # T031 — syntetická záloha a obnova v GitHub Actions
 
-**Stav implementace:** připraveno k prvnímu běhu; výsledek CI zatím **NOT TESTED**
+**Stav implementace:** obnova ověřována; poslední běh
+[42553438787](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42553438787)
+selhal v PostgreSQL fázi kvůli chybějícímu výchozímu objektu pro `DROP POLICY`;
+cílená oprava čeká na opakované CI ověření.
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
 
@@ -44,6 +47,15 @@ Auth a Storage API, zkouší heslové přihlášení, privátní přístup k sou
 RLS viditelnost řádku, obsahové hashe a paritu PostgreSQL schématu, rolí,
 grantů, policies a migrační historie.
 
+Po ověření prázdného cíle se dočasně aplikuje stejná syntetická migrace jako
+výchozí schéma cíle. `pg_restore --clean` tak může nejdřív bezpečně odstranit
+testovací policy a tabulku v opačném pořadí závislostí a následně ověřit jejich
+obnovu ze zálohy. Bez tohoto výchozího schématu PostgreSQL odmítá
+`DROP POLICY IF EXISTS ... ON public.t031_recovery_probe`, protože samotná
+klauzule `IF EXISTS` nepřekryje neexistující tabulku. Předchozí běh
+[42553438787](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42553438787)
+zastavil obnovu přesně na této chybě; další běh ověřuje cílenou opravu.
+
 Plný PostgreSQL archive obsahuje event triggery spravované Supabase stackem;
 lokální role `postgres` je v čistém cíli nemůže odstranit ani znovu vytvořit.
 Po startu cíle skript porovná katalog zdroje a cíle a v PostgreSQL TOC listu
@@ -75,10 +87,15 @@ roli. Storage object ID a systémové časy se při API obnově znovu generují;
 porovnávají se obsah, bucket settings, vlastník, MIME typ, velikost,
 cache-control a user metadata.
 
-Obecná podpora migrace Auth účtů přes SQL export/import je popsána v
-[Supabase Auth migration guide](https://supabase.com/kb/troubleshooting/migrating-auth-users-between-projects).
-Supabase odděluje Storage metadata od souborových bajtů a doporučuje spravovat
-objekty přes Storage API: [Storage schema](https://supabase.com/docs/guides/storage/schema/design).
+Supabase potvrzuje migraci všech tabulek Auth schématu včetně hashů hesel přes
+plný `.backup` nebo SQL export/import (`pg_dump`/`psql`), bez univerzálního
+skriptu jen pro Auth: [Auth migration guide](https://supabase.com/kb/troubleshooting/migrating-auth-users-between-projects).
+Obecné kroky logické zálohy/obnovy jsou v
+[CLI backup/restore guide](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).
+Supabase odděluje Storage metadata od souborových bajtů; úplná záloha musí
+zahrnout obojí. Test bajty stahuje a obnovuje přes Storage API a metadata
+porovnává s databází: [Storage schema](https://supabase.com/docs/guides/storage/schema/design),
+[Storage backup/restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore).
 
 Při první konkrétní chybě se zaznamená přesná fáze a sanitizovaný výstup.
 Případné selhání síťové vazby nebude následováno automatickými pokusy o změnu
