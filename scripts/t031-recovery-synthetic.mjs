@@ -128,27 +128,8 @@ function cli(project, args, label) {
   });
 }
 
-function writeProject(projectId) {
-  const dir = join(WORK_ROOT, projectId);
-  const supabaseDir = join(dir, "supabase");
-  const migrationsDir = join(supabaseDir, "migrations");
-  mkdirSync(migrationsDir, { recursive: true });
-
-  let config = readFileSync(join(PROJECT_ROOT, "supabase", "config.toml"), "utf8");
-  config = config.replace(/^project_id\s*=.*$/m, 'project_id = "' + projectId + '"');
-  const seedPattern = /(\[db\.seed\][\s\S]*?\nenabled\s*=\s*)true/;
-  assert(
-    seedPattern.test(config),
-    "repository local config did not contain the expected seed guard",
-  );
-  config = config.replace(seedPattern, "$1false");
-  assert(
-    !/https:\/\/[a-z0-9-]+\.supabase\.co/i.test(config),
-    "unexpected hosted Supabase URL in local config",
-  );
-
-  writeFileSync(join(supabaseDir, "config.toml"), config, "utf8");
-  const migration = [
+function syntheticMigrationSql() {
+  return [
     "create table public.t031_recovery_probe (",
     "  id uuid primary key default gen_random_uuid(),",
     "  owner_id uuid not null references auth.users(id) on delete cascade,",
@@ -177,11 +158,38 @@ function writeProject(projectId) {
     "  using (bucket_id = '" + BUCKET + "' and owner_id::text = (select auth.uid())::text);",
     "",
   ].join("\n");
-  writeFileSync(
-    join(migrationsDir, MIGRATION_VERSION + "_" + MIGRATION_NAME + ".sql"),
-    migration,
-    "utf8",
+}
+
+function writeSyntheticMigration(project) {
+  const migrationPath = join(
+    project.dir,
+    "supabase",
+    "migrations",
+    MIGRATION_VERSION + "_" + MIGRATION_NAME + ".sql",
   );
+  writeFileSync(migrationPath, syntheticMigrationSql(), "utf8");
+}
+
+function writeProject(projectId, includeSyntheticMigration = true) {
+  const dir = join(WORK_ROOT, projectId);
+  const supabaseDir = join(dir, "supabase");
+  const migrationsDir = join(supabaseDir, "migrations");
+  mkdirSync(migrationsDir, { recursive: true });
+
+  let config = readFileSync(join(PROJECT_ROOT, "supabase", "config.toml"), "utf8");
+  config = config.replace(/^project_id\s*=.*$/m, 'project_id = "' + projectId + '"');
+  const seedPattern = /(\[db\.seed\][\s\S]*?\nenabled\s*=\s*)true/;
+  assert(
+    seedPattern.test(config),
+    "repository local config did not contain the expected seed guard",
+  );
+  config = config.replace(seedPattern, "$1false");
+  assert(
+    !/https:\/\/[a-z0-9-]+\.supabase\.co/i.test(config),
+    "unexpected hosted Supabase URL in local config",
+  );
+
+  writeFileSync(join(supabaseDir, "config.toml"), config, "utf8");
 
   const cliEnv = { ...process.env };
   for (const key of [
@@ -195,13 +203,15 @@ function writeProject(projectId) {
   ])
     delete cliEnv[key];
 
-  return {
+  const project = {
     id: projectId,
     dir,
     cliEnv,
     networkId: projectId + "-net",
     networkCreated: false,
   };
+  if (includeSyntheticMigration) writeSyntheticMigration(project);
+  return project;
 }
 
 function getStatus(project) {
@@ -722,7 +732,7 @@ async function main() {
 
   console.log("[T031] Supabase CLI " + run("supabase", ["--version"]).trim());
   sourceProject = writeProject(SOURCE_ID);
-  restoreProject = writeProject(RESTORE_ID);
+  restoreProject = writeProject(RESTORE_ID, false);
   const existingNames = docker(["ps", "-a", "--format", "{{.Names}}"]);
   assert(
     !existingNames.includes(SOURCE_ID) && !existingNames.includes(RESTORE_ID),
@@ -938,6 +948,7 @@ async function main() {
   );
 
   activeStage = "restore PostgreSQL and roles";
+  writeSyntheticMigration(restoreProject);
   const restoreDb = stopNonDatabaseContainers(RESTORE_ID);
   copyIntoContainer(
     restoreDb,
