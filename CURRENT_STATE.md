@@ -1,5 +1,23 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
+## T031 RECOVERY EXECUTION — 9. 11. 2026
+
+**PARTIAL / BLOCKED.** Primární VeraCrypt kontejner `E:\T031-Backup\primary.hc` (64 GiB, NTFS) prošel zápisem, čtením, SHA-256 a dříve i odpojením a opětovným připojením. ACL kořene svazku je chráněná a přístup mají operátor, SYSTEM a Administrators. Při poslední kontrole byl svazek připojen jako `P:`. Sekundární trezor a offline kopie jsou **PENDING / BLOCKED**, protože externí HDD není dostupný.
+
+Supabase CLI 2.118.0 při startu nového syntetického zdroje publikoval porty na `0.0.0.0` a `::` i přes nastavení bridge `host_binding_ipv4=127.0.0.1`. Nové zdrojové kontejnery byly zastaveny a jejich volumes zachovány. Oddělený neškodný Docker kontejner s explicitním `127.0.0.1:58190:8080` měl správné mapování; na hostiteli fungoval loopback a připojení na zjištěné ostatní IPv4 a IPv6 adresy selhala. Test z jiného zařízení neproběhl. Testovací kontejner je zastavený a zachovaný.
+
+Úplná syntetická záloha a obnova PostgreSQL/Auth/Storage ani manifest zálohy nevznikly. Kompletní stack s explicitním loopback mapováním ještě nebyl bezpečně sestaven a ověřen. Produkční export, migrace, deployment a merge neproběhly. Podrobná evidence a omezení: [T031-RB-03](docs/T031_RB_03_RELEASE_STORAGE_PREFLIGHT.md).
+
+## Historický T031-RB-03 checkpoint před restartem Windows (8. 11. 2026)
+
+Pokračování probíhá v Draft PR #63 z ověřeného základu `main` `c6e691e102f19e2e1a9295d7a3d43356a74d0a16`; původní dirty checkout `codex/t031-net-02` zůstal nedotčený. Vlastník oznámil, že instalace VeraCryptu 1.26.29 skončila a vyžaduje restart. Restart je odložen; žádný kontejner nebyl vytvořen ani připojen a žádný příkaz vyžadující dokončený restart/ovladač neběží.
+
+Na zdravém interním NTFS `E:` (`Disk 1`, SATA, 931,5 GiB; 619,5 GiB volných při kontrole) existuje nová `E:\T031-Backup` s chráněným ACL pro aktuálního operátora, SYSTEM a Administrators. ACL kořene E: zůstalo beze změny. `primary.hc` neexistuje. Externí HDD nebyl připojen; žádný USB/removable svazek se v inventuře neukázal.
+
+Docker Desktop 29.9.2 a lokální Supabase CLI 2.118.0 byly ověřeny. Stávající kontejnery, volumes i instance na portech 54322/55422 nebyly změněny. Pro další krok jsou připraveny dvě nové prázdné interní bridge sítě (`t031-rec-src-20261108`, `t031-rec-restore-20261108`) s host bindingem `127.0.0.1`; stacky ani nové volumes zatím neběží. Dva prázdné Supabase projektové adresáře jsou v `%TEMP%\t031-recovery-20261108`. Windows Firewall je zapnutý se zablokovaným příchozím a povoleným odchozím provozem; pravidla nebyla měněna.
+
+**T031-RB-03 zůstává BLOCKED / PARTIAL CHECKPOINT.** Úplný syntetický PostgreSQL/Auth/Storage backup, restore, SHA-256 manifest i sekundární kopie nejsou provedené. T029, produkční záloha/obnova a produkční import zůstávají BLOCKED. Podrobnosti a přesný postup po restartu: [`docs/T031_RB_03_RELEASE_STORAGE_PREFLIGHT.md`](docs/T031_RB_03_RELEASE_STORAGE_PREFLIGHT.md). PR #62 nebylo změněno.
+
 ## Auditní stav — 8. 11. 2026
 
 `origin/main` byl ověřen na `ad11772e84afbdc6dd31c9445feb669757e0c313`.
