@@ -7,6 +7,7 @@ import {
   restoreInDependencyOrder,
   missingLocalStatusFields,
   formatLocalServiceSummary,
+  formatApiTransportFailure,
   stoppedNonDatabaseContainers,
   schemaObjectDifferences,
   normalizeSchemaDump,
@@ -293,5 +294,19 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
 
     expect(normalizeSchemaDump(source)).toBe(normalizeSchemaDump(target));
     expect(schemaObjectDifferences(source, target)).toEqual([]);
+  });
+
+  it("reports safe fetch failure codes without URLs or credentials", () => {
+    const cause = Object.assign(new Error("connect ECONNREFUSED token=synthetic-secret"), {
+      code: "ECONNREFUSED",
+      errno: -111,
+      syscall: "connect",
+    });
+    const error = Object.assign(new TypeError("fetch failed"), { cause });
+    const detail = formatApiTransportFailure(error);
+
+    expect(detail).toBe("TypeError fetch failed causeCode=ECONNREFUSED errno=-111 syscall=connect");
+    expect(detail).not.toContain("synthetic-secret");
+    expect(detail).not.toContain("http");
   });
 });

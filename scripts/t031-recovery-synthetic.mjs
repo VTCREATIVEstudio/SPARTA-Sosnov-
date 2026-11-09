@@ -19,6 +19,7 @@ import {
   restoreInDependencyOrder,
   missingLocalStatusFields,
   formatLocalServiceSummary,
+  formatApiTransportFailure,
   stoppedNonDatabaseContainers,
   schemaObjectDifferences,
   normalizeSchemaDump,
@@ -709,7 +710,7 @@ function runRlsProbe(project, userId) {
   );
 }
 
-async function apiCall(label, operation) {
+async function apiCall(label, operation, projectId = "") {
   try {
     const result = await operation();
     if (result?.error) {
@@ -727,17 +728,21 @@ async function apiCall(label, operation) {
     return result?.data;
   } catch (error) {
     if (String(error?.message || "").startsWith(label + " failed")) throw error;
-    const detail = redact(
-      [
-        error?.name || "",
-        error?.status ? "status=" + error.status : "",
-        error?.code ? "code=" + error.code : "",
-        error?.message || "",
-      ]
-        .filter(Boolean)
-        .join(" "),
+    const detail = formatApiTransportFailure(error);
+    let serviceSummary = "";
+    if (projectId) {
+      try {
+        serviceSummary = getLocalServiceSummary(projectId);
+      } catch {
+        serviceSummary = "unavailable";
+      }
+    }
+    throw new Error(
+      label +
+        " request failed: " +
+        detail +
+        (serviceSummary ? "; container states: " + serviceSummary : ""),
     );
-    throw new Error(label + " request failed" + (detail ? ": " + detail : ""));
   }
 }
 
@@ -795,19 +800,31 @@ async function createSyntheticStorageFixture(runtime, email, password, localFile
   );
 }
 
-async function restoreStorageFixture(runtime, email, password, sourceRecord, backupFile) {
+async function restoreStorageFixture(
+  runtime,
+  email,
+  password,
+  sourceRecord,
+  backupFile,
+  projectId,
+) {
   const bucket = sourceRecord.bucket;
   const admin = apiClient(runtime, runtime.serviceRoleKey);
-  await apiCall("restore Storage bucket through API", () =>
-    admin.storage.createBucket(bucket.id, {
-      public: bucket.public,
-      fileSizeLimit: bucket.file_size_limit,
-      allowedMimeTypes: bucket.allowed_mime_types,
-    }),
+  await apiCall(
+    "restore Storage bucket through API",
+    () =>
+      admin.storage.createBucket(bucket.id, {
+        public: bucket.public,
+        fileSizeLimit: bucket.file_size_limit,
+        allowedMimeTypes: bucket.allowed_mime_types,
+      }),
+    projectId,
   );
   const user = apiClient(runtime, runtime.anonKey);
-  await apiCall("restore Auth sign-in for Storage upload", () =>
-    user.auth.signInWithPassword({ email, password }),
+  await apiCall(
+    "restore Auth sign-in for Storage upload",
+    () => user.auth.signInWithPassword({ email, password }),
+    projectId,
   );
   const metadata = sourceRecord.object.metadata || {};
   const cacheMatch = String(metadata.cacheControl || "").match(/max-age=(\d+)/);
@@ -818,20 +835,25 @@ async function restoreStorageFixture(runtime, email, password, sourceRecord, bac
     "Storage user metadata was not present in source inventory",
   );
   const bytes = readFileSync(backupFile);
-  const uploaded = await apiCall("restore Storage object through API", () =>
-    user.storage.from(bucket.id).upload(sourceRecord.object.name, bytes, {
-      cacheControl: cacheMatch[1],
-      contentType: metadata.mimetype || "application/octet-stream",
-      metadata: objectMetadata,
-      upsert: false,
-    }),
+  const uploaded = await apiCall(
+    "restore Storage object through API",
+    () =>
+      user.storage.from(bucket.id).upload(sourceRecord.object.name, bytes, {
+        cacheControl: cacheMatch[1],
+        contentType: metadata.mimetype || "application/octet-stream",
+        metadata: objectMetadata,
+        upsert: false,
+      }),
+    projectId,
   );
   assert(
     uploaded?.path === sourceRecord.object.name,
     "Storage API did not confirm the restored object path",
   );
-  const downloaded = await apiCall("restored private Storage API download", () =>
-    user.storage.from(bucket.id).download(sourceRecord.object.name),
+  const downloaded = await apiCall(
+    "restored private Storage API download",
+    () => user.storage.from(bucket.id).download(sourceRecord.object.name),
+    projectId,
   );
   const restoredBytes = Buffer.from(await downloaded.arrayBuffer());
   assert(restoredBytes.equals(bytes), "restored Storage API bytes differ from backup file");
@@ -840,8 +862,10 @@ async function restoreStorageFixture(runtime, email, password, sourceRecord, bac
     .from(bucket.id)
     .download(sourceRecord.object.name);
   assert(anonymousResult?.error, "private synthetic Storage object was readable anonymously");
-  await apiCall("synthetic Auth sign-out after Storage verification", () =>
-    user.auth.signOut({ scope: "global" }),
+  await apiCall(
+    "synthetic Auth sign-out after Storage verification",
+    () => user.auth.signOut({ scope: "global" }),
+    projectId,
   );
   return restoredBytes;
 }
@@ -1206,16 +1230,24 @@ async function main() {
 
   activeStage = "restore Auth behavior";
   const targetAdmin = apiClient(restoreRuntime, restoreRuntime.serviceRoleKey);
-  const authLookup = await apiCall("restored Auth user lookup", () =>
-    targetAdmin.auth.admin.getUserById(userId),
+  const authLookup = await apiCall(
+    "restored Auth user lookup",
+    () => targetAdmin.auth.admin.getUserById(userId),
+    RESTORE_ID,
   );
   assert(authLookup?.user?.id === userId, "restored Auth user identity mismatch");
   assert(
     authLookup.user.user_metadata?.t031_fixture === "synthetic-only",
     "restored Auth metadata mismatch",
   );
-  const login = await apiCall("restored synthetic Auth password login", () =>
-    apiClient(restoreRuntime, restoreRuntime.anonKey).auth.signInWithPassword({ email, password }),
+  const login = await apiCall(
+    "restored synthetic Auth password login",
+    () =>
+      apiClient(restoreRuntime, restoreRuntime.anonKey).auth.signInWithPassword({
+        email,
+        password,
+      }),
+    RESTORE_ID,
   );
   assert(
     login?.user?.id === userId && login.session,
@@ -1229,6 +1261,7 @@ async function main() {
     password,
     storageRecord,
     fixturePath,
+    RESTORE_ID,
   );
   const targetStorage = JSON.parse(query(restoreProject, storageMetadataSql()));
   assert(

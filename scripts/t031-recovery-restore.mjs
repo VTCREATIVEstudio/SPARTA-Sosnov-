@@ -245,6 +245,20 @@ export function formatLocalServiceSummary(services) {
     .join(", ");
 }
 
+export function formatApiTransportFailure(error) {
+  const cause = error?.cause;
+  const parts = [
+    error?.name === "TypeError" ? "TypeError" : "request error",
+    error?.message === "fetch failed" ? "fetch failed" : "transport failure",
+  ];
+  if (typeof cause?.code === "string" && /^[A-Z0-9_]+$/.test(cause.code))
+    parts.push("causeCode=" + cause.code);
+  if (Number.isInteger(cause?.errno)) parts.push("errno=" + cause.errno);
+  if (typeof cause?.syscall === "string" && /^[a-z_]+$/.test(cause.syscall))
+    parts.push("syscall=" + cause.syscall);
+  return parts.join(" ");
+}
+
 export function stoppedNonDatabaseContainers(containers, databaseName) {
   return containers
     .filter(

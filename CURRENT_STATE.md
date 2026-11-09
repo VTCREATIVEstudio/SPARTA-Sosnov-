@@ -5,12 +5,14 @@
 Samostatný PR-only syntetický PostgreSQL/Auth/Storage backup/restore workflow
 je implementován v `codex/t031-recovery-github-actions` a zůstává omezen na
 syntetická data. Recovery run
-[`42657577343`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42657577343)
+[`42659302247`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42659302247)
 ověřil oddělení source/restore, SHA-256 manifest, PostgreSQL restore, start
-cílových služeb a paritu katalogového snapshotu. Schema fingerprint tehdy
-zachytil náhodný `pg_dump` psql restrict klíč, který není DDL; jeho odstranění
-z fingerprint normalizace prochází lokálně cíleným testem 13/13 a čeká na
-integrované potvrzení. Auth login a Storage bytes/metadata po restore zůstávají
+cílových služeb, paritu katalogového snapshotu a normalizovaný schema
+fingerprint. Falešný fingerprint rozdíl z náhodného `pg_dump` psql restrict
+klíče je lokálně opraven a integrován. Běh poté skončil v Auth admin lookupu
+transportní chybou `fetch failed`; její konkrétní síťový kód ani stav služeb
+běh nezaznamenal. Sanitizovaná diagnostika této chyby prochází lokálně 14/14 a
+čeká na integrované ověření. Storage bytes/metadata po restore zůstávají
 **NOT TESTED**, proto je T031 stále **PARTIAL / BLOCKED**. Neprovádí produkční
 export, připojení, migraci ani deployment a nezasahuje do lokálních Docker
 volumes. Rozsah a kritéria důkazu: `docs/T031_RECOVERY_GITHUB_ACTIONS.md`.

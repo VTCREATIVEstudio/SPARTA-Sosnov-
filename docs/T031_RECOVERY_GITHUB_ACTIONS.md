@@ -2,17 +2,15 @@
 
 **Stav implementace:** dílčí regresní testy životního cyklu cílových služeb,
 Auth/FK pořadí, Auth oprávnění, zachování migračního baseline a výběru
-PostgreSQL TOC **PASS**. Recovery run
-[42657577343](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42657577343)
-na HEAD `adb231032086fae59e3723a106621d7dd69c3337` ověřil manifest
-`1ecdaf9e3d82bbda0fe4cf88c0e115fd40af170ad3156a3377c119d6e59fa071`, restore
-PostgreSQL i paritu snapshotu. Selhal jen schema fingerprint s rozdíly
-`EVENT TRIGGER - pgrst_drop_watch` a `preamble`. Rozdíly vysvětluje náhodný
-`\restrict` klíč pg_dump: otevírací řádek patřil do preamble a ukončovací
-`\unrestrict` se při parsování připojil k poslednímu objektu. Ověřil jsem to
-lokální regresní reprodukcí; normalizace nově odstraňuje pouze tyto řádky z
-schema-only fingerprintu, nikoli ze zálohy. Cílená sada nyní prochází 13/13;
-další recovery běh musí potvrdit úplnou obnovu i Auth/Storage API.
+PostgreSQL TOC **PASS**. Poslední recovery run
+[42659302247](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42659302247)
+na HEAD `519d5bebddd87d38e4d90af9b19be9e5275ef149` prošel manifestem
+`9eb4f619df9fe5f0499b2cbb513c7137a06fad1fc3fbdbf7d75c98a6a6bf5fdb`, obnovou
+PostgreSQL, paritou snapshotu i normalizovaným schema fingerprintem. Selhal
+první Auth admin lookup na `fetch failed`; přesný transportní kód a stav služeb
+se v tomto běhu nezachytily. Nová bezpečná diagnostika těchto polí prochází
+lokálně 14/14 a čeká na integrované ověření. Auth API je **PARTIAL / FAIL**,
+Storage API a souborová obnova **NOT TESTED**.
 
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
@@ -137,6 +135,19 @@ DDL a duplicitní názvy constraintů. Viz
 Normalizace se používá pouze pro porovnání schema-only fingerprintu; archiv
 `database.dump` a SHA-256 manifest se nemění. Auth login ani Storage file
 restore se kvůli této chybě ještě neprovedly.
+
+Běh
+[42659302247](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42659302247)
+na HEAD `519d5bebddd87d38e4d90af9b19be9e5275ef149` prošel schema fingerprintem
+a ověřil manifest `9eb4f619df9fe5f0499b2cbb513c7137a06fad1fc3fbdbf7d75c98a6a6bf5fdb`,
+obnovu PostgreSQL, restart 11 služeb, topology i katalogový snapshot. V části
+`restore Auth behavior` selhal první `auth.admin.getUserById` transportní chybou
+`fetch failed`. Běh neobsahuje vnořený síťový kód ani stav služeb v okamžiku
+chyby, takže přesná příčina zatím **UNKNOWN**; může jít o transport nebo
+readiness Auth endpointu. Storage API obnova se nespustila. Nová lokálně
+ověřená diagnostika vypíše pouze bezpečný transportní kód/errno/syscall a
+sanitizovaný stav cílových kontejnerů; nevypíše URL, keys ani env hodnoty.
+Další recovery běh má určit konkrétní překážku Auth bez změny portů nebo sítí.
 
 Běh
 [42562111764](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42562111764)
@@ -315,12 +326,12 @@ Docker portů. Žádný workflow výsledek sám o sobě nedokládá obnovu produ
 
 ## Stav obnovy mimo syntetický CI
 
-- Poslední syntetický recovery běh na HEAD `adb2310`: **PARTIAL / BLOCKED**;
-  PostgreSQL restore a snapshot prošly, schema fingerprint selhal na náhodném
-  psql restrict klíči, ne na doložené DDL odchylce. Normalizace má lokální
-  regresní důkaz; čeká na potvrzení integrovaným během.
-- Auth API a Storage soubory: **NOT TESTED** po obnově, protože běh skončil na
-  fingerprint bráně.
+- Poslední syntetický recovery běh na HEAD `519d5be`: **PARTIAL / BLOCKED**;
+  PostgreSQL restore, snapshot a normalizovaný schema fingerprint prošly.
+- Auth API restore ověření: **FAIL / exact transport cause UNKNOWN**;
+  `auth.admin.getUserById` vrátil `fetch failed`. Sanitizované transportní a
+  service-state detaily jsou doplněny pro další ověření. Storage soubory:
+  **NOT TESTED**, protože běh skončil před Storage fází.
 - Produkční T029 obnova: **BLOCKED / NOT VERIFIED**.
 - Primární VeraCrypt trezor zůstává zachován; externí offline kopie je
   **PENDING**.
