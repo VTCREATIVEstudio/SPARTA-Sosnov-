@@ -51,7 +51,7 @@ const toc = [
 ].join("\n");
 
 describe("T031 synthetic PostgreSQL restore preparation", () => {
-  it("keeps the application, migration history, and synthetic Storage RLS while retaining managed platform objects", () => {
+  it("restores application RLS and migration history while retaining ownership-restricted Storage baseline", () => {
     const result = buildRestoreList(toc, eventTriggers, [eventTriggers[0]]);
     const activeLines = result.text.split(/\r?\n/).filter((line) => line && !line.startsWith(";"));
 
@@ -59,7 +59,12 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
     expect(activeLines).toContain(
       "7; 0 102 TABLE DATA supabase_migrations schema_migrations postgres",
     );
-    expect(activeLines).toContain(
+    expect(activeLines).not.toContain("15; 0 107 ACL storage TABLE objects t031_restore_reader");
+    expect(activeLines).not.toContain("16; 0 107 ROW SECURITY storage objects t031_restore_reader");
+    expect(activeLines).not.toContain(
+      "17; 3256 108 POLICY storage objects t031_recovery_storage_owner_insert t031_restore_reader",
+    );
+    expect(activeLines).not.toContain(
       "18; 3256 108 POLICY storage objects t031_recovery_storage_owner_read t031_restore_reader",
     );
     expect(activeLines).not.toContain(
@@ -72,7 +77,7 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
     expect(activeLines).not.toContain("19; 0 0 EVENT TRIGGER - pgrst_ddl_watch postgres");
     expect(activeLines).toContain("20; 0 0 EVENT TRIGGER - t031_source_only_trigger postgres");
     expect(result.targetManagedTriggerCount).toBe(1);
-    expect(result.platformBaselineCount).toBe(4);
+    expect(result.platformBaselineCount).toBe(8);
   });
 
   it("stops if a target-only or mismatched managed event trigger could alter restore behavior", () => {

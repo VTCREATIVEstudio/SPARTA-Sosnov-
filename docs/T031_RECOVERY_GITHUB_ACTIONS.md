@@ -1,11 +1,11 @@
 # T031 — syntetická záloha a obnova v GitHub Actions
 
-**Stav implementace:** omezené PostgreSQL 17 testy pořadí Auth/FK, oprávnění
-Auth dumpu a zachování Auth migračního baseline **PASS**; další plný recovery běh
-po opravách čeká na CI. Poslední běh
-[42561038792](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42561038792)
-prošel PostgreSQL a Auth/FK pořadím, ale odmítl zápis do platformní tabulky
-`auth.schema_migrations`.
+**Stav implementace:** omezené regresní testy Auth/FK pořadí, Auth oprávnění,
+zachování Auth migračního baseline a výběru PostgreSQL TOC **PASS**. Recovery
+run [42562111764](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42562111764)
+na HEAD `7ad96490b611c576ea46e9349abfd0fee710aff0` prošel osmi cílenými testy,
+pak selhal na vlastnictví `storage.objects`; oprava je lokálně pokryta stejným
+regresním souborem. Další plný běh čeká na push opravy.
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
 
@@ -98,6 +98,21 @@ nově ověřuje. Uživatelská data Auth se nadále exportují a obnovují jako
 samostatný data-only archiv. Aplikační migrační historie v
 `supabase_migrations.schema_migrations` se obnovuje z hlavního dumpu.
 
+Běh
+[42562111764](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42562111764)
+prošel cílenými regresními testy a vytvořením oddělených source/restore
+stacků, ale při PostgreSQL obnově selhal přesně na `ROW SECURITY storage.objects`:
+`ERROR: must be owner of table objects` při
+`ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY`. Omezená lokální
+syntetická PostgreSQL 17 reprodukce s platformním vlastníkem tabulky a
+samostatným restore aktérem zachytila tutéž chybu; běžela s `--network none` a
+bez publikovaných portů. Oprava přestává obnovovat Storage ACL, RLS a policies
+z archivu. Čistý restore stack už má tyto platformní objekty vytvořené stejnou
+syntetickou migrací jako source; výsledné granty, policies a úplný schema
+fingerprint se dál porovnávají. Test
+`tests/unit/t031-recovery-restore.test.mjs` nyní výslovně kontroluje, že položka
+TOC `ROW SECURITY storage objects` ani Storage ACL/policies nejsou vybírány.
+
 ## Lokální omezený PostgreSQL regresní test
 
 Před dalším plným CI jsem reprodukoval chyby na dočasných PostgreSQL 17
@@ -156,10 +171,11 @@ neověřuje přihlášení přes Supabase Auth API ani Storage API.
 Plný PostgreSQL archive obsahuje event triggery a další objekty spravované
 Supabase stackem. Lokální role `postgres` některé z nich nemůže odstranit ani
 znovu vytvořit; poslední selhání doložilo tuto hranici na
-`storage.vector_indexes`. TOC seznam obnovuje aplikační `public` schéma,
-`supabase_migrations` a syntetické Storage policy/ACL/RLS položky. Platformní
-tabulky zůstávají z čistého stacku a jejich úplná schema parity se ověřuje po
-obnově. Skript porovná katalog event triggerů zdroje a cíle; shodné platformní
+`storage.vector_indexes`. TOC seznam obnovuje aplikační `public` schéma a
+`supabase_migrations`. Platformní `storage.objects` ACL, RLS a policies
+zůstávají z čistého stacku; source i restore je vytvářejí stejnou syntetickou
+migrací a snapshot i schema fingerprint po obnově ověřují jejich paritu.
+Skript porovná katalog event triggerů zdroje a cíle; shodné platformní
 triggery v cíli zachová, zdrojové triggery, které v cíli chybí, obnoví.
 Nečekané triggery jen v cíli nebo rozdílná definice stejnojmenného triggeru
 obnovu zastaví. `database.dump` zůstává beze změny v manifestu. Selektivní TOC

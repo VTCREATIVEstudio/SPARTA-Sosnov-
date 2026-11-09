@@ -63,23 +63,8 @@ function parseTocEntry(line) {
   };
 }
 
-function isSyntheticStorageEntry(entry) {
-  if (entry.namespace !== "storage") return false;
-  if (entry.description === "ACL" && entry.tag === "TABLE" && entry.name === "objects") {
-    return true;
-  }
-  if (entry.description === "ROW SECURITY" && entry.tag === "objects") {
-    return true;
-  }
-  return (
-    entry.description === "POLICY" &&
-    entry.tag === "objects" &&
-    entry.name?.startsWith("t031_recovery_")
-  );
-}
-
 function isRestoreEntry(entry) {
-  return APPLICATION_SCHEMAS.has(entry.namespace) || isSyntheticStorageEntry(entry);
+  return APPLICATION_SCHEMAS.has(entry.namespace);
 }
 
 function hasEntry(entries, description, namespace, tag, name) {
@@ -159,8 +144,6 @@ export function buildRestoreList(list, sourceEventTriggers, targetEventTriggers)
     ["POLICY", "public", "t031_recovery_probe", "t031_recovery_probe_owner_read"],
     ["TABLE", "supabase_migrations", "schema_migrations"],
     ["TABLE DATA", "supabase_migrations", "schema_migrations"],
-    ["POLICY", "storage", "objects", "t031_recovery_storage_owner_insert"],
-    ["POLICY", "storage", "objects", "t031_recovery_storage_owner_read"],
   ];
   const selectedEntries = entries.filter((entry) => selectedLines.has(entry.line));
   for (const [description, namespace, tag, name] of requiredEntries) {
