@@ -1,5 +1,20 @@
 # T031 — syntetická záloha a obnova v GitHub Actions
 
+## Průběh M0–M3
+
+- **M0 PASS.** Na začátku byly worktree a vzdálená větev PR #64 shodné a čisté
+  na SHA `267c511ece088101ad18ad1993d8a281b0b0dc76`. Vzdálený `main` i merge
+  base byly `c6e691e102f19e2e1a9295d7a3d43356a74d0a16`. CI / verify byl úspěšný.
+  Vercel metadata potvrdila jeden připojený projekt v týmu, root repozitáře
+  a produkční větev `main`. První kandidát obsahuje branch-only opt-out
+  v `vercel.json`. Pět posledních Supabase Preview kontrol pro tuto větev
+  uvedlo, že k ní není přiřazena Supabase větev. Změny se nedotýkají adresáře
+  `supabase/` a používají existující PR a větev.
+- **M1 v ověřování.** Sonda používá skutečné SDK v existující síti syntetického
+  stacku. Vytvoří jednu identitu před restartem a po něm přes interní Kong
+  ověří přihlášení, privátní Storage a úklid. Předchozí výsledky níže patří
+  hostitelské transportní variantě. Kompletní restore má samostatnou bránu.
+
 **Stav implementace:** cílené regresní testy transportu a SDK `{ error }`,
 životního cyklu cílových služeb, Auth/FK pořadí, oprávnění, migračního baseline,
 PostgreSQL TOC a Auth HTTP readiness **PASS (23/23 lokálně)**. Poslední plný recovery run

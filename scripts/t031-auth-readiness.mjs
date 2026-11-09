@@ -1,22 +1,11 @@
-import { createClient } from "@supabase/supabase-js";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { randomBytes } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { spawnSync } from "node:child_process";
-import {
-  createFreshFetch,
-  formatApiTransportFailure,
-  formatHttpProbeResult,
-  formatLocalServiceSummary,
-  probeHttpFresh,
-  T031_AUTH_READINESS_SAMPLE_OFFSETS_MS,
-  T031_AUTH_READINESS_TIMEOUT_MS,
-  waitForHttpReadiness,
-  runApiCall,
-  stoppedNonDatabaseContainers,
-} from "./t031-recovery-restore.mjs";
+import { stoppedNonDatabaseContainers } from "./t031-recovery-restore.mjs";
+import { RECOVERY_CLIENT_IMAGE, runRecoveryApi, storagePolicySql } from "./t031-recovery-api.mjs";
 
 const RUN_ID = process.env.GITHUB_RUN_ID;
 const RUN_ATTEMPT = process.env.GITHUB_RUN_ATTEMPT || "1";
@@ -25,17 +14,14 @@ const NETWORK_ID = PROJECT_ID + "-net";
 const RUNNER_TEMP = resolve(process.env.RUNNER_TEMP || tmpdir());
 const PROJECT_DIR = resolve(RUNNER_TEMP, PROJECT_ID);
 const PROJECT_ROOT = process.cwd();
-const SENSITIVE_ENV = /^(SUPABASE_|DATABASE_URL$|PG|POSTGRES_)/i;
+const DOCKER_PROJECT_LABEL = "com.supabase.cli.project=" + PROJECT_ID;
+const SAFE_CLI_ENV = new Set(["PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "CI", "GITHUB_ACTIONS"]);
 let networkCreated = false;
 let projectCreated = false;
-let lastFetchError;
-let lastApiHttpStatus;
 let activeStage = "preflight";
 
 function isolatedCliEnvironment() {
-  const env = { ...process.env };
-  for (const key of Object.keys(env)) if (SENSITIVE_ENV.test(key)) delete env[key];
-  return env;
+  return Object.fromEntries(Object.entries(process.env).filter(([key]) => SAFE_CLI_ENV.has(key)));
 }
 
 function assert(condition, message) {
@@ -49,6 +35,7 @@ function run(command, args, options = {}) {
     env,
     encoding: "utf8",
     maxBuffer: 16 * 1024 * 1024,
+    timeout: options.timeout ?? 300000,
     windowsHide: true,
     stdio: [options.input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
     input: options.input,
@@ -120,7 +107,9 @@ function projectContainers() {
   return docker(["ps", "-a", "--format", "{{.Names}}"])
     .split(/\r?\n/)
     .map((name) => name.trim())
-    .filter((name) => name && name.includes(PROJECT_ID));
+    .filter(
+      (name) => name && (name.endsWith("_" + PROJECT_ID) || name === "t031-api-" + PROJECT_ID),
+    );
 }
 
 function inspectContainer(name) {
@@ -131,19 +120,6 @@ function inspectContainer(name) {
 
 function serviceName(name) {
   return name.match(/^supabase_([^_]+)_/)?.[1] || "other";
-}
-
-function serviceSummary() {
-  const services = projectContainers().map((name) => {
-    const state = inspectContainer(name).State || {};
-    return {
-      service: serviceName(name),
-      status: state.Status || "unknown",
-      health: state.Health?.Status,
-      exitCode: Number.isInteger(state.ExitCode) ? state.ExitCode : null,
-    };
-  });
-  return formatLocalServiceSummary(services);
 }
 
 function databaseContainerName(names) {
@@ -179,8 +155,12 @@ function verifyTopology() {
 
   for (const name of names) {
     const container = inspectContainer(name);
-    for (const networkName of Object.keys(container.NetworkSettings?.Networks || {}))
-      networkNames.add(networkName);
+    const networks = Object.keys(container.NetworkSettings?.Networks || {});
+    assert(
+      networks.length === 1 && networks[0] === NETWORK_ID,
+      "container outside project network",
+    );
+    networkNames.add(networks[0]);
     for (const entries of Object.values(container.NetworkSettings?.Ports || {})) {
       for (const entry of entries || []) {
         if (entry?.HostPort) bindings.push(entry.HostIp || "");
@@ -204,22 +184,13 @@ function verifyTopology() {
   );
 
   const dbName = databaseContainerName(names);
-  const studioName = containerForService(names, "studio");
   const kongName = containerForService(names, "kong");
-  const authName = containerForService(names, "auth");
   const kongContainer = inspectContainer(kongName);
-  const authContainer = inspectContainer(authName);
   assert(
     kongContainer.Config?.ExposedPorts?.["8000/tcp"],
     "Kong internal HTTP port is unavailable",
   );
-  assert(
-    authContainer.Config?.ExposedPorts?.["9999/tcp"],
-    "Auth internal HTTP port is unavailable",
-  );
-  internalServiceAlias(studioName, "studio");
-  const kongAlias = internalServiceAlias(kongName, "kong");
-  const authAlias = internalServiceAlias(authName, "auth");
+  internalServiceAlias(kongName, "kong");
   const storageName = names.find(
     (candidate) => candidate.includes("supabase_storage_") && candidate.endsWith(PROJECT_ID),
   );
@@ -236,7 +207,14 @@ function verifyTopology() {
     "[T031 Auth] topology PASS: one project network, distinct DB/Storage volumes, loopback bindings=" +
       bindings.length,
   );
-  return { names, dbName, studioName, kongAlias, authAlias };
+  const images = Object.fromEntries(
+    ["db", "kong", "auth", "storage"].map((service) => {
+      const id = inspectContainer(containerForService(names, service)).Image;
+      assert(/^sha256:[a-f0-9]{64}$/.test(id), "invalid image identity for " + service);
+      return [service, id];
+    }),
+  );
+  return { names, dbName, images, volumes: [...new Set([...mounts.values()].flat())] };
 }
 
 function getStatus(project) {
@@ -252,362 +230,186 @@ function getStatus(project) {
   assert(isLoopback(api.hostname), "Auth API endpoint is not loopback");
   assert(isLoopback(database.hostname), "database endpoint is not loopback");
   return {
-    apiUrl: status.API_URL,
     anonKey: status.ANON_KEY,
     serviceRoleKey: status.SERVICE_ROLE_KEY,
   };
 }
 
-function wait(delayMs) {
-  return new Promise((resolveDelay) => setTimeout(resolveDelay, delayMs));
+function projectVolumes() {
+  return docker(["volume", "ls", "--format", "{{.Name}}"])
+    .split(/\r?\n/)
+    .filter((name) => name.endsWith("_" + PROJECT_ID));
 }
 
-function probeRoutes(runtime, topology) {
-  const internalRoutes = [
-    {
-      name: "internal-kong",
-      url: "http://" + topology.kongAlias + ":8000/auth/v1/health",
-      headers: { apikey: runtime.anonKey },
-    },
-    {
-      name: "direct-auth",
-      url: "http://" + topology.authAlias + ":9999/health",
-      headers: {},
-    },
-  ];
-  const scriptOptions = JSON.stringify({
-    routes: internalRoutes,
-    timeoutMs: T031_AUTH_READINESS_TIMEOUT_MS,
-  });
-  const internalScript = [
-    'const { request } = require("node:http");',
-    'const { performance } = require("node:perf_hooks");',
-    "const options = " + scriptOptions + ";",
-    "function probe(route) {",
-    "  const started = performance.now();",
-    "  return new Promise((resolve) => {",
-    "    let settled = false;",
-    "    let timer;",
-    "    const finish = (result) => {",
-    "      if (settled) return;",
-    "      settled = true;",
-    "      clearTimeout(timer);",
-    "      resolve({ ...result, durationMs: Math.max(0, Math.round(performance.now() - started)) });",
-    "    };",
-    '    const req = request(route.url, { method: "GET", headers: { ...route.headers, connection: "close" }, agent: false }, (response) => {',
-    "      response.resume();",
-    '      response.once("end", () => finish({ name: route.name, kind: "http", status: response.statusCode || 0 }));',
-    "    });",
-    '    req.once("error", (error) => finish({ name: route.name, kind: "transport", code: typeof error?.code === "string" && /^[A-Z0-9_]+$/.test(error.code) ? error.code : "UNKNOWN" }));',
-    '    timer = setTimeout(() => req.destroy(Object.assign(new Error("probe timed out"), { code: "ETIMEDOUT" })), options.timeoutMs);',
-    "    req.end();",
-    "  });",
-    "}",
-    "Promise.all(options.routes.map(probe)).then((results) => process.stdout.write(JSON.stringify(results)));",
-  ].join("\n");
+function labeledVolumes() {
+  return docker([
+    "volume",
+    "ls",
+    "--filter",
+    "label=" + DOCKER_PROJECT_LABEL,
+    "--format",
+    "{{.Name}}",
+  ])
+    .split(/\r?\n/)
+    .filter(Boolean);
+}
 
-  const hostPromise = probeHttpFresh(runtime.apiUrl + "/auth/v1/health", {
-    headers: { apikey: runtime.anonKey },
-    timeoutMs: T031_AUTH_READINESS_TIMEOUT_MS,
-  }).then((result) => ({ name: "host-loopback", ...result }));
-  const internalPromise = Promise.resolve().then(() => {
-    const output = docker(["exec", "-i", topology.studioName, "node", "-"], {
-      input: internalScript,
-      label: "probe internal Kong and Auth health endpoints",
+function cleanup(volumes) {
+  const failures = [];
+  const step = (name, action) => {
+    try {
+      action();
+    } catch {
+      failures.push(name);
+    }
+  };
+  if (projectCreated) {
+    step("worker", () => {
+      const name = "t031-api-" + PROJECT_ID;
+      if (projectContainers().includes(name)) docker(["rm", "-f", name]);
     });
-    return JSON.parse(output);
-  });
-
-  return Promise.all([hostPromise, internalPromise]).then(([host, internal]) => {
-    const results = [host, ...internal];
-    const names = results.map((result) => result.name).sort();
-    assert(
-      names.join(",") === "direct-auth,host-loopback,internal-kong",
-      "internal Auth probe returned an unexpected result set",
-    );
-    return Object.fromEntries(results.map((result) => [result.name, result]));
-  });
-}
-
-function isHealthyProbe(result) {
-  return result?.kind === "http" && result.status === 200;
-}
-
-function formatProbe(result) {
-  return formatHttpProbeResult(result);
-}
-
-function logProbeSet(phase, elapsedMs, results) {
-  const sampleTime = Number.isFinite(elapsedMs) ? " elapsed=" + elapsedMs + "ms" : "";
-  for (const name of ["host-loopback", "internal-kong", "direct-auth"])
-    console.log(
-      "[T031 Auth] " + phase + sampleTime + " " + name + ": " + formatProbe(results[name]),
-    );
-}
-
-async function probeAfterRestart(runtime, topology, serviceStartCompletedAt, restartStartedAt) {
-  const firstReadyMs = Object.create(null);
-  const names = ["host-loopback", "internal-kong", "direct-auth"];
-  const readiness = await waitForHttpReadiness(() => probeRoutes(runtime, topology), {
-    sampleOffsetsMs: T031_AUTH_READINESS_SAMPLE_OFFSETS_MS,
-    startedAt: serviceStartCompletedAt,
-    now: () => performance.now(),
-    sleep: wait,
-    isReady: (results) => names.every((name) => isHealthyProbe(results[name])),
-    onSample: (results, elapsedMs) => {
-      logProbeSet("post-restart", elapsedMs, results);
-      for (const name of names)
-        if (firstReadyMs[name] === undefined && isHealthyProbe(results[name]))
-          firstReadyMs[name] = elapsedMs;
-    },
-  });
-
-  if (!readiness.ready) {
-    const last = names.map((name) => name + "=" + formatProbe(readiness.result[name])).join("; ");
-    throw new Error(
-      "Auth transport readiness not reached by final sample offset " +
-        T031_AUTH_READINESS_SAMPLE_OFFSETS_MS.at(-1) +
-        "ms; final sample elapsed=" +
-        readiness.elapsedMs +
-        "ms; last=" +
-        last +
-        "; container states=" +
-        serviceStateText(),
-    );
-  }
-
-  console.log(
-    "[T031 Auth] readiness PASS; first HTTP 200 host-loopback=" +
-      firstReadyMs["host-loopback"] +
-      "ms internal-kong=" +
-      firstReadyMs["internal-kong"] +
-      "ms direct-auth=" +
-      firstReadyMs["direct-auth"] +
-      "ms; total since restart request=" +
-      Math.round(performance.now() - restartStartedAt) +
-      "ms",
-  );
-}
-
-function apiClient(runtime, key) {
-  return createClient(runtime.apiUrl, key, {
-    global: {
-      fetch: createFreshFetch(
-        (error) => {
-          lastFetchError = error;
-        },
-        10000,
-        (status) => {
-          lastApiHttpStatus = status;
+    step("Supabase stop", () =>
+      run(
+        "supabase",
+        ["stop", "--no-backup", "--project-id", PROJECT_ID, "--network-id", NETWORK_ID],
+        {
+          cwd: PROJECT_DIR,
+          env: isolatedCliEnvironment(),
         },
       ),
-    },
-    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+    );
+    step("project directory", () => rmSync(PROJECT_DIR, { recursive: true, force: true }));
+  }
+  if (networkCreated) {
+    step("network", () => {
+      if (networkExists()) docker(["network", "rm", NETWORK_ID]);
+    });
+  }
+  step("verification", () => {
+    const remainingVolumes = docker(["volume", "ls", "--format", "{{.Name}}"]).split(/\r?\n/);
+    assert(
+      !existsSync(PROJECT_DIR) &&
+        !networkExists() &&
+        projectContainers().length === 0 &&
+        projectVolumes().length === 0 &&
+        labeledVolumes().length === 0 &&
+        volumes.every((name) => !remainingVolumes.includes(name)),
+      "remaining isolated resources",
+    );
   });
+  assert(failures.length === 0, "cleanup failed for " + failures.join(", "));
 }
 
-function apiTransportDiagnostic(error) {
-  let services = "";
-  try {
-    services = serviceSummary();
-  } catch {
-    services = "unavailable";
-  }
-  return formatApiTransportFailure(lastFetchError || error, services);
+function networkExists() {
+  return docker(["network", "ls", "--format", "{{.Name}}"]).split(/\r?\n/).includes(NETWORK_ID);
 }
 
-function serviceStateText() {
-  try {
-    return serviceSummary();
-  } catch {
-    return "unavailable";
-  }
-}
-
-function formatApiError(error) {
-  return [
-    error?.name || "Auth error",
-    Number.isInteger(error?.status) ? "status=" + error.status : "",
-    typeof error?.code === "string" && /^[A-Za-z0-9_-]+$/.test(error.code)
-      ? "code=" + error.code
-      : "",
-    "container states=" + serviceStateText(),
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
-function apiCall(label, operation) {
-  lastFetchError = undefined;
-  lastApiHttpStatus = undefined;
-  return runApiCall(label, operation, {
-    formatTransportFailure: apiTransportDiagnostic,
-    formatApiError,
-  }).then(
-    (result) => {
-      if (Number.isInteger(lastApiHttpStatus))
-        console.log("[T031 Auth] " + label + " HTTP status=" + lastApiHttpStatus);
-      return result;
-    },
-    (error) => {
-      if (Number.isInteger(lastApiHttpStatus))
-        console.log("[T031 Auth] " + label + " HTTP status=" + lastApiHttpStatus);
-      throw error;
-    },
-  );
-}
-
-async function lookupUser(runtime, userId) {
-  const admin = apiClient(runtime, runtime.serviceRoleKey);
-  const result = await apiCall("restored Auth user lookup", () =>
-    admin.auth.admin.getUserById(userId),
-  );
-  assert(result?.user?.id === userId, "Auth admin lookup returned the wrong synthetic identity");
-}
-
-async function loginUser(runtime, email, password, userId) {
-  const anon = apiClient(runtime, runtime.anonKey);
-  const result = await apiCall("restored Auth password login", () =>
-    anon.auth.signInWithPassword({ email, password }),
-  );
-  assert(
-    result?.user?.id === userId && result?.session,
-    "Auth password login did not return a session",
-  );
-  await apiCall("Auth sign-out after readiness probe", () =>
-    anon.auth.signOut({ scope: "global" }),
-  );
-}
-
-async function main() {
+function main() {
   assert(process.env.GITHUB_ACTIONS === "true", "Auth readiness probe must run in GitHub Actions");
   assert(!existsSync(PROJECT_DIR), "generated Auth project identity already exists");
-  assert(
-    !docker(["ps", "-a", "--format", "{{.Names}}"]).includes(PROJECT_ID),
-    "generated Auth containers exist",
-  );
-  assert(
-    !docker(["network", "ls", "--format", "{{.Name}}"]).includes(NETWORK_ID),
-    "generated Auth network exists",
-  );
+  assert(/^\d+$/.test(RUN_ID || "") && /^\d+$/.test(RUN_ATTEMPT), "invalid run identity");
+  assert(projectContainers().length === 0, "generated Auth containers exist");
+  assert(!networkExists(), "generated Auth network exists");
+  assert(projectVolumes().length === 0 && labeledVolumes().length === 0, "generated volumes exist");
 
-  const project = makeProject();
-  createNetwork();
-  activeStage = "initial isolated Supabase startup";
-  cli(project, ["start"], "start isolated Auth stack");
-  let runtime = getStatus(project);
-  let topology = verifyTopology();
-  console.log("[T031 Auth] service states before restart: " + serviceSummary());
-  const beforeRestart = await probeRoutes(runtime, topology);
-  logProbeSet("before-restart", undefined, beforeRestart);
-  assert(
-    isHealthyProbe(beforeRestart["host-loopback"]),
-    "host loopback Auth endpoint did not return HTTP 200 before restart",
-  );
+  let volumes = [];
+  let result;
+  try {
+    const project = makeProject();
+    createNetwork();
+    activeStage = "initial isolated Supabase startup";
+    cli(project, ["start"], "start isolated Auth and Storage stack");
+    const topology = verifyTopology();
+    volumes = topology.volumes;
+    const runtime = getStatus(project);
+    console.log("[T031] service image IDs " + JSON.stringify(topology.images));
+    console.log("[T031] SDK client image " + RECOVERY_CLIENT_IMAGE);
 
-  activeStage = "create synthetic Auth identity before service restart";
-  const email = "t031-auth-ready-" + RUN_ID + "-" + RUN_ATTEMPT + "@example.invalid";
-  const password = randomBytes(32).toString("base64url") + "aA7!";
-  const admin = apiClient(runtime, runtime.serviceRoleKey);
-  const created = await apiCall("create synthetic Auth readiness user", () =>
-    admin.auth.admin.createUser({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: { t031_fixture: "synthetic-readiness-only" },
-    }),
-  );
-  assert(created?.user?.id, "Auth API did not create the synthetic readiness identity");
-  const userId = created.user.id;
+    activeStage = "create synthetic fixture policies and Auth identity";
+    docker(
+      [
+        "exec",
+        topology.dbName,
+        "psql",
+        "-X",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-U",
+        "postgres",
+        "-d",
+        "postgres",
+        "-c",
+        storagePolicySql(),
+      ],
+      { label: "install synthetic Storage policies" },
+    );
+    const identity = {
+      email: "t031-auth-ready-" + RUN_ID + "-" + RUN_ATTEMPT + "@example.invalid",
+      password: randomBytes(32).toString("base64url") + "aA7!",
+    };
+    const runClient = (mode, input) =>
+      runRecoveryApi({ docker, projectId: PROJECT_ID, networkId: NETWORK_ID, mode, input });
+    const { userId } = runClient("seed", { ...runtime, ...identity });
 
-  activeStage = "emulate DB-only restore service lifecycle";
-  const nonDatabase = topology.names.filter((name) => name !== topology.dbName);
-  assert(nonDatabase.length > 0, "Auth stack has no non-database services to restart");
-  docker(["stop", ...nonDatabase], { label: "stop non-database synthetic services" });
-  assert(
-    inspectContainer(topology.dbName).State?.Status === "running",
-    "PostgreSQL stopped during non-database service lifecycle test",
-  );
-  const restartStartedAt = performance.now();
-  cli(project, ["start"], "run Supabase start with the database already running");
-  const stopped = projectContainers().map((name) => ({
-    name,
-    status: inspectContainer(name).State?.Status || "unknown",
-  }));
-  const restartNames = stoppedNonDatabaseContainers(stopped, topology.dbName);
-  if (restartNames.length)
-    docker(["start", ...restartNames], {
-      label: "restart stopped non-database synthetic services",
-    });
-  const serviceStartCompletedAt = performance.now();
+    activeStage = "emulate DB-only restore service lifecycle";
+    const nonDatabase = topology.names.filter((name) => name !== topology.dbName);
+    assert(nonDatabase.length > 0, "Auth stack has no non-database services to restart");
+    docker(["stop", ...nonDatabase], { label: "stop non-database synthetic services" });
+    assert(
+      inspectContainer(topology.dbName).State?.Status === "running",
+      "PostgreSQL stopped during non-database service lifecycle test",
+    );
+    const restartStartedAt = performance.now();
+    cli(project, ["start"], "run Supabase start with the database already running");
+    const stopped = projectContainers().map((name) => ({
+      name,
+      status: inspectContainer(name).State?.Status || "unknown",
+    }));
+    const restartNames = stoppedNonDatabaseContainers(stopped, topology.dbName);
+    if (restartNames.length)
+      docker(["start", ...restartNames], {
+        label: "restart stopped non-database synthetic services",
+      });
+    console.log(
+      "[T031] restart completed in " + Math.round(performance.now() - restartStartedAt) + "ms",
+    );
+    activeStage = "internal Kong SDK Auth and Storage after restart";
+    const restarted = verifyTopology();
+    volumes = [...new Set([...volumes, ...restarted.volumes])];
+    assert(
+      JSON.stringify(topology.images) === JSON.stringify(restarted.images),
+      "image identity changed",
+    );
+    result = runClient("probe", { ...getStatus(project), ...identity, userId });
+  } finally {
+    cleanup(volumes);
+    console.log("[T031] cleanup PASS: containers, network, volumes and directory absent");
+  }
   console.log(
-    "[T031 Auth] explicit non-database restarts=" +
-      restartNames.length +
-      "; restart operation elapsed=" +
-      Math.round(serviceStartCompletedAt - restartStartedAt) +
+    "[T031] internal Kong readiness PASS samples=" +
+      result.ready.samples +
+      " elapsed=" +
+      result.ready.elapsedMs +
       "ms",
   );
-
-  activeStage = "probe Auth HTTP, transport, service, and authentication state after restart";
-  console.log("[T031 Auth] service states after restart: " + serviceSummary());
-  await probeAfterRestart(runtime, topology, serviceStartCompletedAt, restartStartedAt);
-  runtime = getStatus(project);
-  topology = verifyTopology();
-
-  await lookupUser(runtime, userId);
-  console.log("[T031 Auth] post-restart admin lookup: PASS");
-
-  activeStage = "verify synthetic Auth password login after restart";
-  await loginUser(runtime, email, password, userId);
-  console.log("[T031 Auth] synthetic password login after restart: PASS; session omitted");
+  console.log("[T031] Auth lookup, password login and sign-out PASS");
   console.log(
-    "[T031 Auth] DIAGNOSTIC PASS; post-restart Auth admin lookup and password login verified",
+    "[T031] Storage upload/download SHA-256=" +
+      result.sha256 +
+      " anonymous HTTP=" +
+      result.denialStatus,
   );
 }
 
 try {
   assert(process.env.GITHUB_ACTIONS === "true", "Auth readiness probe must run in GitHub Actions");
-  console.log("[T031 Auth] Supabase CLI " + run("supabase", ["--version"]).trim());
-  await main();
-} catch (error) {
-  console.error(
-    "[T031 Auth] BLOCKED at " + activeStage + ": " + (error?.message || "unknown failure"),
+  assert(
+    process.env.RUNNER_ENVIRONMENT === "github-hosted",
+    "synthetic probe requires a GitHub-hosted runner",
   );
+  console.log("[T031] Supabase CLI " + run("supabase", ["--version"]).trim());
+  main();
+} catch (error) {
+  console.error("[T031] BLOCKED at " + activeStage + ": " + (error?.message || "unknown failure"));
   process.exitCode = 1;
-} finally {
-  try {
-    if (projectCreated) {
-      run("supabase", ["stop", "--network-id", NETWORK_ID], {
-        cwd: PROJECT_DIR,
-        env: isolatedCliEnvironment(),
-        label: "stop isolated Auth readiness stack",
-      });
-    }
-  } catch {
-    // Runner teardown discards this isolated synthetic stack.
-  }
-  try {
-    const volumes = docker(["volume", "ls", "--format", "{{.Name}}"])
-      .split(/\r?\n/)
-      .map((name) => name.trim())
-      .filter((name) => name && name.includes(PROJECT_ID));
-    if (volumes.length)
-      docker(["volume", "rm", ...volumes], { label: "remove Auth readiness volumes" });
-  } catch {
-    // Runner teardown discards any volume that remains mounted.
-  }
-  try {
-    if (networkCreated)
-      docker(["network", "rm", NETWORK_ID], { label: "remove Auth readiness network" });
-  } catch {
-    // Runner teardown discards a network that still has attachments.
-  }
-  try {
-    if (projectCreated && PROJECT_DIR.startsWith(RUNNER_TEMP + sep))
-      rmSync(PROJECT_DIR, { recursive: true, force: true });
-  } catch {
-    // The runner is ephemeral; the workspace is not uploaded.
-  }
-  if (networkCreated || projectCreated)
-    console.log("[T031 Auth] temporary project resources cleaned");
 }

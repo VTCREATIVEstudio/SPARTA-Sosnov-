@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { createServer } from "node:http";
+import { internalKongFetch, isStorageDenial } from "../../scripts/t031-recovery-api.mjs";
 import {
   buildRestoreList,
   buildAuthRestoreArgs,
@@ -627,5 +628,30 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
     ).rejects.toThrow(
       "restored Auth user lookup failed: AuthApiError status=401 code=invalid_jwt container states: auth:exited/unhealthy/exit-1",
     );
+  });
+});
+
+describe("T031 internal Kong SDK client", () => {
+  it("allows only internal Auth and Storage routes and refuses redirects", () => {
+    const transport = vi.fn();
+    const fetchFromKong = internalKongFetch(transport);
+    fetchFromKong("http://kong:8000/auth/v1/user", { method: "GET" });
+    expect(transport).toHaveBeenCalledWith("http://kong:8000/auth/v1/user", {
+      method: "GET",
+      redirect: "error",
+    });
+    expect(() => fetchFromKong("http://127.0.0.1:54321/auth/v1/user")).toThrow();
+    expect(() => fetchFromKong("http://kong:8000/rest/v1/example")).toThrow();
+    expect(transport).toHaveBeenCalledTimes(1);
+  });
+
+  it("distinguishes a private object denial from generic API and transport errors", () => {
+    const apiError = (status, statusCode) => ({ name: "StorageApiError", status, statusCode });
+    expect(isStorageDenial(apiError(404, "NoSuchKey"))).toBe(true);
+    expect(isStorageDenial(apiError(400, "404"))).toBe(true);
+    expect(isStorageDenial(apiError(400, "InvalidRequest"))).toBe(false);
+    expect(isStorageDenial(apiError(503, "404"))).toBe(false);
+    expect(isStorageDenial({ name: "StorageUnknownError", status: 403 })).toBe(false);
+    expect(isStorageDenial(null)).toBe(false);
   });
 });
