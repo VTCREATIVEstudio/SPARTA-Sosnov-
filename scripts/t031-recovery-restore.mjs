@@ -245,7 +245,18 @@ export function formatLocalServiceSummary(services) {
     .join(", ");
 }
 
-export function formatApiTransportFailure(error) {
+export function captureFetchError(fetchImplementation, onFailure) {
+  return async (...args) => {
+    try {
+      return await fetchImplementation(...args);
+    } catch (error) {
+      onFailure(error);
+      throw error;
+    }
+  };
+}
+
+export function formatApiTransportFailure(error, serviceSummary = "") {
   const cause = error?.cause;
   const parts = [
     error?.name === "TypeError" ? "TypeError" : "request error",
@@ -256,6 +267,7 @@ export function formatApiTransportFailure(error) {
   if (Number.isInteger(cause?.errno)) parts.push("errno=" + cause.errno);
   if (typeof cause?.syscall === "string" && /^[a-z_]+$/.test(cause.syscall))
     parts.push("syscall=" + cause.syscall);
+  if (serviceSummary) parts.push("container states: " + serviceSummary);
   return parts.join(" ");
 }
 

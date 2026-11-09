@@ -11,8 +11,10 @@ cílových služeb, paritu katalogového snapshotu a normalizovaný schema
 fingerprint. Falešný fingerprint rozdíl z náhodného `pg_dump` psql restrict
 klíče je lokálně opraven a integrován. Běh poté skončil v Auth admin lookupu
 transportní chybou `fetch failed`; její konkrétní síťový kód ani stav služeb
-běh nezaznamenal. Sanitizovaná diagnostika této chyby prochází lokálně 14/14 a
-čeká na integrované ověření. Storage bytes/metadata po restore zůstávají
+běh nezaznamenal: instalovaný Auth klient zahodí native fetch cause při wrapperu.
+Nový fetch capture zachová jen transportní cause v paměti a vypíše ji
+sanitizovaně; test nad skutečným klientem prochází lokálně 15/15 a čeká na
+integrované ověření. Storage bytes/metadata po restore zůstávají
 **NOT TESTED**, proto je T031 stále **PARTIAL / BLOCKED**. Neprovádí produkční
 export, připojení, migraci ani deployment a nezasahuje do lokálních Docker
 volumes. Rozsah a kritéria důkazu: `docs/T031_RECOVERY_GITHUB_ACTIONS.md`.

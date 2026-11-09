@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createClient } from "@supabase/supabase-js";
 import {
   buildRestoreList,
   buildAuthRestoreArgs,
@@ -8,6 +9,7 @@ import {
   missingLocalStatusFields,
   formatLocalServiceSummary,
   formatApiTransportFailure,
+  captureFetchError,
   stoppedNonDatabaseContainers,
   schemaObjectDifferences,
   normalizeSchemaDump,
@@ -308,5 +310,35 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
     expect(detail).toBe("TypeError fetch failed causeCode=ECONNREFUSED errno=-111 syscall=connect");
     expect(detail).not.toContain("synthetic-secret");
     expect(detail).not.toContain("http");
+  });
+
+  it("captures native fetch cause before Supabase Auth wraps it", async () => {
+    const cause = Object.assign(new Error("connect ECONNREFUSED token=synthetic-secret"), {
+      code: "ECONNREFUSED",
+      errno: -111,
+      syscall: "connect",
+    });
+    const fetchError = Object.assign(new TypeError("fetch failed"), { cause });
+    let capturedError;
+    const fetch = captureFetchError(
+      async () => {
+        throw fetchError;
+      },
+      (error) => {
+        capturedError = error;
+      },
+    );
+    const client = createClient("http://127.0.0.1:54321", "synthetic-test-key", {
+      global: { fetch },
+      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+    });
+    const result = await client.auth.admin.getUserById("00000000-0000-0000-0000-000000000001");
+
+    expect(result.error?.name).toBe("AuthRetryableFetchError");
+    expect(result.error?.cause).toBeUndefined();
+    expect(capturedError).toBe(fetchError);
+    expect(formatApiTransportFailure(capturedError, "auth:running/healthy/exit-0")).toBe(
+      "TypeError fetch failed causeCode=ECONNREFUSED errno=-111 syscall=connect container states: auth:running/healthy/exit-0",
+    );
   });
 });

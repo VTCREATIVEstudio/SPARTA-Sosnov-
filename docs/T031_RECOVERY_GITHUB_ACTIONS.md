@@ -9,7 +9,7 @@ na HEAD `519d5bebddd87d38e4d90af9b19be9e5275ef149` prošel manifestem
 PostgreSQL, paritou snapshotu i normalizovaným schema fingerprintem. Selhal
 první Auth admin lookup na `fetch failed`; přesný transportní kód a stav služeb
 se v tomto běhu nezachytily. Nová bezpečná diagnostika těchto polí prochází
-lokálně 14/14 a čeká na integrované ověření. Auth API je **PARTIAL / FAIL**,
+lokálně 15/15 a čeká na integrované ověření. Auth API je **PARTIAL / FAIL**,
 Storage API a souborová obnova **NOT TESTED**.
 
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
@@ -144,10 +144,14 @@ obnovu PostgreSQL, restart 11 služeb, topology i katalogový snapshot. V část
 `restore Auth behavior` selhal první `auth.admin.getUserById` transportní chybou
 `fetch failed`. Běh neobsahuje vnořený síťový kód ani stav služeb v okamžiku
 chyby, takže přesná příčina zatím **UNKNOWN**; může jít o transport nebo
-readiness Auth endpointu. Storage API obnova se nespustila. Nová lokálně
-ověřená diagnostika vypíše pouze bezpečný transportní kód/errno/syscall a
-sanitizovaný stav cílových kontejnerů; nevypíše URL, keys ani env hodnoty.
-Další recovery běh má určit konkrétní překážku Auth bez změny portů nebo sítí.
+readiness Auth endpointu. Lokální zdroj nainstalované verze `auth-js` ukazuje,
+že klient zabalí native fetch error do `AuthRetryableFetchError` a jeho
+transportní `cause` zahodí. Diagnostika nyní zachytí chybu uvnitř fetch wrapperu
+ještě před zabalením a při selhání vypíše pouze code/errno/syscall i stav
+cílových kontejnerů; test nad skutečným Supabase Auth klientem prokázal, že
+wrapper zachová původní chybu a log neobsahuje URL ani credentials. Storage API
+obnova se nespustila. Další recovery běh má určit konkrétní překážku Auth bez
+změny portů nebo sítí.
 
 Běh
 [42562111764](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42562111764)
@@ -330,7 +334,8 @@ Docker portů. Žádný workflow výsledek sám o sobě nedokládá obnovu produ
   PostgreSQL restore, snapshot a normalizovaný schema fingerprint prošly.
 - Auth API restore ověření: **FAIL / exact transport cause UNKNOWN**;
   `auth.admin.getUserById` vrátil `fetch failed`. Sanitizované transportní a
-  service-state detaily jsou doplněny pro další ověření. Storage soubory:
+  service-state detaily jsou doplněny; test ověřil, že SDK chybu wrapuje a
+  capture fetch wrapper zachová původní cause bez secrets. Storage soubory:
   **NOT TESTED**, protože běh skončil před Storage fází.
 - Produkční T029 obnova: **BLOCKED / NOT VERIFIED**.
 - Primární VeraCrypt trezor zůstává zachován; externí offline kopie je

@@ -20,6 +20,7 @@ import {
   missingLocalStatusFields,
   formatLocalServiceSummary,
   formatApiTransportFailure,
+  captureFetchError,
   stoppedNonDatabaseContainers,
   schemaObjectDifferences,
   normalizeSchemaDump,
@@ -43,6 +44,7 @@ const STORAGE_ROOT = join(BACKUP_ROOT, "storage");
 const MANIFEST_NAME = "SHA256SUMS";
 
 let activeStage = "preflight";
+let lastFetchError;
 let sourceProject;
 let restoreProject;
 let manifestDigest;
@@ -711,9 +713,17 @@ function runRlsProbe(project, userId) {
 }
 
 async function apiCall(label, operation, projectId = "") {
+  lastFetchError = undefined;
   try {
     const result = await operation();
     if (result?.error) {
+      if (result.error.message === "fetch failed") {
+        throw new Error(
+          label +
+            " request failed: " +
+            apiTransportDiagnostic(lastFetchError || result.error, projectId),
+        );
+      }
       const detail = redact(
         [
           result.error.status ? "status=" + result.error.status : "",
@@ -727,27 +737,33 @@ async function apiCall(label, operation, projectId = "") {
     }
     return result?.data;
   } catch (error) {
-    if (String(error?.message || "").startsWith(label + " failed")) throw error;
-    const detail = formatApiTransportFailure(error);
-    let serviceSummary = "";
-    if (projectId) {
-      try {
-        serviceSummary = getLocalServiceSummary(projectId);
-      } catch {
-        serviceSummary = "unavailable";
-      }
-    }
-    throw new Error(
-      label +
-        " request failed: " +
-        detail +
-        (serviceSummary ? "; container states: " + serviceSummary : ""),
-    );
+    const message = String(error?.message || "");
+    if (message.startsWith(label + " failed") || message.startsWith(label + " request failed"))
+      throw error;
+    const detail = apiTransportDiagnostic(error, projectId);
+    throw new Error(label + " request failed: " + detail);
   }
+}
+
+function apiTransportDiagnostic(error, projectId) {
+  let serviceSummary = "";
+  if (projectId) {
+    try {
+      serviceSummary = getLocalServiceSummary(projectId);
+    } catch {
+      serviceSummary = "unavailable";
+    }
+  }
+  return formatApiTransportFailure(error, serviceSummary);
 }
 
 function apiClient(runtime, key) {
   return createClient(runtime.apiUrl, key, {
+    global: {
+      fetch: captureFetchError(globalThis.fetch, (error) => {
+        lastFetchError = error;
+      }),
+    },
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
 }
