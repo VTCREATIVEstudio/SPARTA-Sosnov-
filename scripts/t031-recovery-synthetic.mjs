@@ -14,6 +14,7 @@ import { spawnSync } from "node:child_process";
 import {
   buildRestoreList,
   buildAuthRestoreArgs,
+  buildAuthDumpArgs,
   prepareRestoreTarget,
   restoreInDependencyOrder,
 } from "./t031-recovery-restore.mjs";
@@ -535,6 +536,15 @@ function snapshotSql(project) {
       ].join("\n"),
     ),
   );
+  snapshot.authMigrations = JSON.parse(
+    query(
+      project,
+      [
+        "SELECT coalesce(jsonb_agg(to_jsonb(m) ORDER BY m.version),'[]'::jsonb)::text",
+        "FROM auth.schema_migrations m;",
+      ].join("\n"),
+    ),
+  );
   snapshot.probeRows = Number(
     query(
       project,
@@ -933,23 +943,9 @@ async function main() {
   docker(["cp", sourceDb + ":/tmp/database.dump", join(BACKUP_ROOT, "database.dump")], {
     label: "copy synthetic PostgreSQL backup",
   });
-  dockerExec(
-    sourceDb,
-    [
-      "pg_dump",
-      "-U",
-      "postgres",
-      "-d",
-      "postgres",
-      "--format=custom",
-      "--compress=6",
-      "--schema=auth",
-      "--data-only",
-      "-f",
-      "/tmp/auth.dump",
-    ],
-    { label: "complete synthetic Auth schema data export" },
-  );
+  dockerExec(sourceDb, buildAuthDumpArgs(), {
+    label: "synthetic Auth user data export excluding platform migration state",
+  });
   docker(["cp", sourceDb + ":/tmp/auth.dump", join(BACKUP_ROOT, "auth.dump")], {
     label: "copy synthetic Auth backup",
   });
@@ -1125,7 +1121,7 @@ async function main() {
   const targetSnapshot = snapshotSql(restoreProject);
   assert(
     JSON.stringify(sourceSnapshot) === JSON.stringify(targetSnapshot),
-    "PostgreSQL role, grant, RLS, event-trigger, migration-history, or probe-row parity mismatch",
+    "PostgreSQL role, grant, RLS, event-trigger, Auth/app migration-history, or probe-row parity mismatch",
   );
   const targetSchemaDigest = schemaDigest(restoreProject, "restore-schema.sql");
   assert(

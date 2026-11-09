@@ -1,10 +1,11 @@
 # T031 — syntetická záloha a obnova v GitHub Actions
 
-**Stav implementace:** omezené PostgreSQL 17 testy pořadí Auth/FK a Auth dumpu
-**PASS**; další plný recovery běh po opravě Auth vlastnictví čeká na CI. Poslední
-běh [42559964247](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42559964247)
-prošel PostgreSQL restore a FK pořadím, ale Auth export skončil na nepovoleném
-vypínání triggerů.
+**Stav implementace:** omezené PostgreSQL 17 testy pořadí Auth/FK, oprávnění
+Auth dumpu a zachování Auth migračního baseline **PASS**; další plný recovery běh
+po opravách čeká na CI. Poslední běh
+[42561038792](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42561038792)
+prošel PostgreSQL a Auth/FK pořadím, ale odmítl zápis do platformní tabulky
+`auth.schema_migrations`.
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
 
@@ -21,7 +22,7 @@ runneru a API smoke testu, nikoli úplné obnovy.
 Samostatné `.github/workflows/t031-recovery-synthetic.yml` běží výhradně při
 otevření nebo změně PR a reaguje na kód obnovy, jeho regresní testy, CI
 závislosti a Supabase konfiguraci; změna samotné stavové dokumentace plný běh
-nespustí. Před Supabase CLI a startem stacku spustí sedm cílených regresí
+nespustí. Před Supabase CLI a startem stacku spustí osm cílených regresí
 `tests/unit/t031-recovery-restore.test.mjs`. Nemá oprávnění zápisu
 (`contents: read`), nepoužívá repozitářové secrets a checkout neuchovává GitHub
 credentials.
@@ -86,6 +87,17 @@ tedy vyžadoval vlastnictví platformní Auth tabulky. Skript příznak odstrani
 datový Auth dump se obnovuje transakčně bez vypínání triggerů, aby zachoval
 kontroly omezení a nepotřeboval změnit vlastníky platformních tabulek.
 
+Běh
+[42561038792](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42561038792)
+potvrdil obnovu aplikačního PostgreSQL archivu i Auth dat bez vypínání triggerů,
+potom selhal s `ERROR: permission denied for table schema_migrations` při
+`COPY auth.schema_migrations`. Jde o interní migrační stav Auth stacku, který
+vytvořil stejný Supabase CLI baseline zdroje i cíle. Auth export proto vynechává
+pouze data z `auth.schema_migrations`; cílový baseline zůstává a jeho parita se
+nově ověřuje. Uživatelská data Auth se nadále exportují a obnovují jako
+samostatný data-only archiv. Aplikační migrační historie v
+`supabase_migrations.schema_migrations` se obnovuje z hlavního dumpu.
+
 ## Lokální omezený PostgreSQL regresní test
 
 Před dalším plným CI jsem reprodukoval chyby na dočasných PostgreSQL 17
@@ -120,10 +132,15 @@ měly `--network none`, prázdná port bindings a oddělené anonymous volumes.
 `pg_restore --disable-triggers` skončil reprodukovatelně na
 `ERROR: must be owner of table users`; stejný data-only dump bez tohoto příznaku
 se úspěšně obnovil a vrátil paritu `auth.users:audit_log_entries = 1:1`.
-Zdrojový container ID
-`8a61e7f355f9328a72d33ca7fa9d935b3de3ad7e84df59d454d9de51bd9dd137`, target
-`5023edcf3e01b04d6769f519c815ebcb93074bd4ba715784d6476927f48a39bb`. Kontejnery
-i jejich volumes byly ověřeny jako odstraněné; test nevolal Supabase Auth API.
+Následující test přidal platformní `auth.schema_migrations`: neomezený dump
+reprodukoval `permission denied for table schema_migrations`, dump s
+`--exclude-table-data=auth.schema_migrations` obnovil uživatelská data a
+zachoval jeden řádek cílového migračního baseline. Zdrojový container ID
+`fce1c2f1c5d9c7b5c5c0793a4ac37fe0b5144934c6e6da637b86109ef0b088c6`, target
+`1ac957f31e80daa8bdd60008b1420d9a74dcd32641cb50e120d80e6e59586d2e`; obě
+prostředí měla `--network none`, bez port bindings a s odlišnými anonymous
+volumes. Kontejnery, volumes i dočasné dumpy byly ověřeny jako odstraněné.
+Testy nevolaly Supabase Auth API.
 
 Po chybě FK jsem ověřil pořadí na dvou dalších izolovaných PostgreSQL 17
 kontejnerech: `--network none`, bez port bindings, s navzájem odlišnými

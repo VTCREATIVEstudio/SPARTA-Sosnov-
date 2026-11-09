@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildRestoreList,
   buildAuthRestoreArgs,
+  buildAuthDumpArgs,
   prepareRestoreTarget,
   restoreInDependencyOrder,
 } from "../../scripts/t031-recovery-restore.mjs";
@@ -161,5 +162,13 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
     expect(args).toContain("--single-transaction");
     expect(args).toContain("--exit-on-error");
     expect(args).not.toContain("--disable-triggers");
+  });
+
+  it("leaves platform-owned Auth migration state on the matching target baseline", () => {
+    const args = buildAuthDumpArgs();
+
+    expect(args).toContain("--data-only");
+    expect(args).toContain("--schema=auth");
+    expect(args).toContain("--exclude-table-data=auth.schema_migrations");
   });
 });

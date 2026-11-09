@@ -224,3 +224,20 @@ export function buildAuthRestoreArgs() {
     "/tmp/auth.dump",
   ];
 }
+
+export function buildAuthDumpArgs() {
+  return [
+    "pg_dump",
+    "-U",
+    "postgres",
+    "-d",
+    "postgres",
+    "--format=custom",
+    "--compress=6",
+    "--schema=auth",
+    "--data-only",
+    "--exclude-table-data=auth.schema_migrations",
+    "-f",
+    "/tmp/auth.dump",
+  ];
+}
