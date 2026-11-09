@@ -4,10 +4,11 @@
 zachování Auth migračního baseline a výběru PostgreSQL TOC **PASS**. Recovery
 run [42564716248](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42564716248)
 na HEAD `102db0589e1ef0382d1db0538c112d136a18248d` prošel PostgreSQL restore,
-ale při restartu cíle nebyla ve status JSON dostupná alespoň jedna požadovaná
-hodnota. Konkrétní chybějící pole zůstává **UNKNOWN**; přidána sanitizovaná
-diagnostika jeho názvu. Další plný běh čeká na lokální regresní ověření této
-diagnostiky.
+ale při restartu cíle chyběly ve status JSON `API_URL`, `SERVICE_ROLE_KEY` a
+`ANON_KEY`; `DB_URL` byl přítomen. Příčina nedostupné API/klíčů zůstává
+**UNKNOWN**. Sanitizovaná diagnostika kontejnerových stavů prošla lokálními
+regresními testy; následující recovery běh bude sloužit k určení konkrétního
+selhavšího cílového servisu.
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
 
@@ -142,12 +143,12 @@ na `102db0589e1ef0382d1db0538c112d136a18248d` prošel filtrem default ACL:
 položek se přeskočilo a manifest `SHA256SUMS` měl SHA-256
 `df0805eaacc07d7ef9295f453da84068da9698eff6e6511f165b63269ebaced6`.
 PostgreSQL restore skončil bez chyby. Po `supabase start` selhal následný
-preflight `getStatus` zprávou `local Supabase status omitted required local
-endpoints`; JSON se úspěšně parsoval, ale log neuvádí, které z polí `API_URL`,
-`DB_URL`, `SERVICE_ROLE_KEY`, `ANON_KEY` chybělo. Hodnoty statusu se kvůli
-klíčům nesmí vypisovat. Funkce `missingLocalStatusFields` nyní vrací pouze názvy
-chybějících polí a regresní test kontroluje, že diagnostika neobsahuje hodnoty.
-Tento test sám neurčuje, které pole chybělo v daném běhu.
+preflight `getStatus` zprávou `local Supabase status omitted required fields:
+API_URL, SERVICE_ROLE_KEY, ANON_KEY`; `DB_URL` byl přítomen. Hodnoty statusu se
+kvůli klíčům nevypisují. Kód nyní přidá jen názvy služeb, Docker stav, health a
+exit kód; nepřidává env proměnné, klíče ani logy kontejnerů. Regresní testy
+ověřují, že diagnostika tyto hodnoty neodhaluje. Skutečný stav kontejnerů tohoto
+již odstraněného runneru nelze zpětně zjistit.
 
 ## Lokální omezený PostgreSQL regresní test
 

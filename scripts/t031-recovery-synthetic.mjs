@@ -18,6 +18,7 @@ import {
   prepareRestoreTarget,
   restoreInDependencyOrder,
   missingLocalStatusFields,
+  formatLocalServiceSummary,
 } from "./t031-recovery-restore.mjs";
 
 const RUNNER_TEMP = resolve(process.env.RUNNER_TEMP || tmpdir());
@@ -227,9 +228,25 @@ function getStatus(project) {
   const raw = cli(project, ["status", "-o", "json"], "Supabase status for " + project.id);
   const status = JSON.parse(raw);
   const missingFields = missingLocalStatusFields(status);
+  let serviceSummary = "";
+  if (missingFields.length) {
+    const services = projectContainers(project.id).map((name) => {
+      const container = inspectContainer(name);
+      const state = container.State || {};
+      return {
+        service: name.match(/supabase_([^_]+)_/)?.[1] || "other",
+        status: state.Status || "unknown",
+        health: state.Health?.Status,
+        exitCode: Number.isInteger(state.ExitCode) ? state.ExitCode : null,
+      };
+    });
+    serviceSummary = formatLocalServiceSummary(services);
+  }
   assert(
     missingFields.length === 0,
-    "local Supabase status omitted required fields: " + missingFields.join(", "),
+    "local Supabase status omitted required fields: " +
+      missingFields.join(", ") +
+      (serviceSummary ? "; container states: " + serviceSummary : ""),
   );
   const api = new URL(status.API_URL);
   assert(

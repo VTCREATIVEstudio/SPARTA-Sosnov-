@@ -231,3 +231,14 @@ export function missingLocalStatusFields(status) {
     (field) => typeof status?.[field] !== "string" || status[field].trim() === "",
   );
 }
+
+export function formatLocalServiceSummary(services) {
+  return services
+    .map(({ service, status, health, exitCode }) => {
+      let summary = service + ":" + status;
+      if (health) summary += "/" + health;
+      if (Number.isInteger(exitCode)) summary += "/exit-" + exitCode;
+      return summary;
+    })
+    .join(", ");
+}

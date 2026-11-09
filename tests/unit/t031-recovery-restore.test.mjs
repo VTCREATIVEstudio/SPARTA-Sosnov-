@@ -6,6 +6,7 @@ import {
   prepareRestoreTarget,
   restoreInDependencyOrder,
   missingLocalStatusFields,
+  formatLocalServiceSummary,
 } from "../../scripts/t031-recovery-restore.mjs";
 
 const eventTriggers = [
@@ -203,5 +204,20 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
       "SERVICE_ROLE_KEY",
       "ANON_KEY",
     ]);
+  });
+
+  it("limits restart diagnostics to service state fields and excludes container environment", () => {
+    const summary = formatLocalServiceSummary([
+      {
+        service: "kong",
+        status: "exited",
+        health: "unhealthy",
+        exitCode: 1,
+        environment: { SERVICE_ROLE_KEY: "synthetic-secret" },
+      },
+    ]);
+
+    expect(summary).toBe("kong:exited/unhealthy/exit-1");
+    expect(summary).not.toContain("synthetic-secret");
   });
 });
