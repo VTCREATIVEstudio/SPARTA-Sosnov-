@@ -6,6 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import {
   createSupabaseFetchWithFreshAuth,
   formatHttpProbeResult,
+  parseRecoveryJson,
   probeHttpFresh,
   T031_AUTH_READINESS_TIMEOUT_MS,
   waitForHttpReadiness,
@@ -109,9 +110,9 @@ export function runRecoveryApi({ docker, projectId, networkId, mode, input }) {
     label: "internal Kong SDK client (" + mode + ")",
     timeout: 100000,
   });
-  const result = JSON.parse(output);
+  const result = parseRecoveryJson(output, "SDK worker");
   if (!result.ok) throw new Error("internal Kong SDK " + result.stage + ": " + result.detail);
-  if (mode === "seed" && !UUID.test(result.userId ?? ""))
+  if (["seed", "source"].includes(mode) && !UUID.test(result.userId ?? ""))
     throw new Error("internal Kong SDK returned an invalid synthetic identity");
   return result;
 }
@@ -121,12 +122,12 @@ async function runWorker(mode, input) {
   let lastTransportError;
   try {
     if (
-      !["seed", "probe"].includes(mode) ||
+      !["seed", "probe", "source", "restore"].includes(mode) ||
       !/^t031-[a-z0-9-]+@example\.invalid$/.test(input.email) ||
       typeof input.password !== "string" ||
       !input.anonKey ||
       !input.serviceRoleKey ||
-      (mode === "probe" && !UUID.test(input.userId ?? ""))
+      (["probe", "restore"].includes(mode) && !UUID.test(input.userId ?? ""))
     )
       throw new Error("invalid synthetic client input");
 
@@ -191,7 +192,8 @@ async function runWorker(mode, input) {
       return data;
     };
 
-    if (mode === "seed") {
+    let userId = input.userId;
+    if (mode === "seed" || mode === "source") {
       const created = await call("create-user", () =>
         admin.auth.admin.createUser({
           email: input.email,
@@ -200,53 +202,94 @@ async function runWorker(mode, input) {
           user_metadata: { t031_fixture: "synthetic-only" },
         }),
       );
-      if (!UUID.test(created?.user?.id ?? "")) throw new Error("missing identity");
-      return { ok: true, userId: created.user.id };
+      userId = created?.user?.id;
+      if (!UUID.test(userId ?? "")) throw new Error("missing identity");
+      if (mode === "seed") return { ok: true, userId };
+    } else {
+      const lookup = await call("admin-lookup", () => admin.auth.admin.getUserById(userId));
+      if (
+        lookup?.user?.id !== userId ||
+        lookup.user.user_metadata?.t031_fixture !== "synthetic-only"
+      )
+        throw new Error("identity mismatch");
     }
 
-    const lookup = await call("admin-lookup", () => admin.auth.admin.getUserById(input.userId));
-    if (
-      lookup?.user?.id !== input.userId ||
-      lookup.user.user_metadata?.t031_fixture !== "synthetic-only"
-    )
-      throw new Error("identity mismatch");
     const user = client(input.anonKey);
     const login = await call("password-login", () =>
       user.auth.signInWithPassword({ email: input.email, password: input.password }),
     );
-    if (login?.user?.id !== input.userId || !login.session) throw new Error("session mismatch");
+    if (login?.user?.id !== userId || !login.session) throw new Error("session mismatch");
 
-    await call("create-bucket", () =>
-      admin.storage.createBucket(BUCKET, {
-        public: false,
-        fileSizeLimit: 4096,
-        allowedMimeTypes: ["application/octet-stream"],
-      }),
-    );
+    stage = "storage-fixture";
+    const bucket = {
+      public: false,
+      fileSizeLimit: 4096,
+      allowedMimeTypes: ["application/octet-stream"],
+    };
+    const options = {
+      cacheControl: "300",
+      contentType: "application/octet-stream",
+      metadata: METADATA,
+      upsert: false,
+    };
+    let fixture = FIXTURE;
+    if (mode === "restore") {
+      fixture = Buffer.from(input.storage.bytes, "base64");
+      if (
+        !fixture.length ||
+        fixture.length > bucket.fileSizeLimit ||
+        fixture.toString("base64") !== input.storage.bytes ||
+        input.storage.bucket?.id !== BUCKET ||
+        input.storage.bucket.public !== false ||
+        input.storage.object?.name !== OBJECT ||
+        input.storage.object.bucket_id !== BUCKET
+      )
+        throw new Error("invalid synthetic storage inventory");
+      const metadata = input.storage.object.metadata;
+      const cache = String(metadata?.cacheControl || "").match(/^max-age=(\d+)$/);
+      if (
+        !cache ||
+        (metadata.mimetype || metadata.contentType) !== options.contentType ||
+        input.storage.object.user_metadata?.t031_fixture !== "synthetic-only"
+      )
+        throw new Error("invalid synthetic storage metadata");
+      bucket.fileSizeLimit = input.storage.bucket.file_size_limit;
+      bucket.allowedMimeTypes = input.storage.bucket.allowed_mime_types;
+      options.cacheControl = cache[1];
+      options.metadata = input.storage.object.user_metadata;
+    }
+
+    await call("create-bucket", () => admin.storage.createBucket(BUCKET, bucket));
     const uploaded = await call("upload", () =>
-      user.storage.from(BUCKET).upload(OBJECT, FIXTURE, {
-        cacheControl: "300",
-        contentType: "application/octet-stream",
-        metadata: METADATA,
-        upsert: false,
-      }),
+      user.storage.from(BUCKET).upload(OBJECT, fixture, options),
     );
     if (uploaded?.path !== OBJECT) throw new Error("object path mismatch");
 
     const blob = await call("owner-download", () => user.storage.from(BUCKET).download(OBJECT));
     const downloaded = Buffer.from(await blob.arrayBuffer());
+    if (!downloaded.equals(fixture)) throw new Error("object bytes mismatch");
     const sha256 = createHash("sha256").update(downloaded).digest("hex");
-    if (sha256 !== createHash("sha256").update(FIXTURE).digest("hex"))
-      throw new Error("object SHA-256 mismatch");
 
-    stage = "anonymous-download";
-    lastTransportError = undefined;
-    const anonymous = await client(input.anonKey).storage.from(BUCKET).download(OBJECT);
-    if (!isStorageDenial(anonymous.error))
-      throw anonymous.error || new Error("object was readable");
+    let denial;
+    if (mode !== "source") {
+      stage = "anonymous-download";
+      lastTransportError = undefined;
+      const anonymous = await client(input.anonKey).storage.from(BUCKET).download(OBJECT);
+      if (!isStorageDenial(anonymous.error))
+        throw anonymous.error || new Error("object was readable");
+      denial = {
+        status: anonymous.error.status,
+        code:
+          anonymous.error.status === 400
+            ? String(anonymous.error.statusCode)
+            : String(anonymous.error.status),
+      };
+    }
 
     await call("sign-out", () => user.auth.signOut({ scope: "global" }));
-    return { ok: true, ready, sha256, denialStatus: anonymous.error.status };
+    if (mode === "source")
+      return { ok: true, userId, bytes: downloaded.toString("base64"), sha256 };
+    return { ok: true, ready, sha256, denial };
   } catch (error) {
     const code = lastTransportError?.cause?.code || lastTransportError?.code || error?.cause?.code;
     const status = error?.status;

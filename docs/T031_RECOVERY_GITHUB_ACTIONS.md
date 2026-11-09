@@ -10,7 +10,9 @@
   v `vercel.json`. Pět posledních Supabase Preview kontrol pro tuto větev
   uvedlo, že k ní není přiřazena Supabase větev. Změny se nedotýkají adresáře
   `supabase/` a používají existující PR a větev.
-- **M1 v ověřování.** Sonda používá skutečné SDK v existující síti syntetického
+- **M1 PASS.** [Běh 42700743574](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42700743574) na SHA d6b81f6ba8b5cdec95e8ac54ce98019f6cf9a0b3 prošel interním Auth a Storage, kontrolou SHA-256 a úklidem. Obě služby byly připravené po pěti vzorcích, za 2 052 ms. Plný recovery job a Supabase Preview byly přeskočeny. Vercel evidoval nula deploymentů pro SHA.
+
+  **Rozsah sondy.** Sonda používá skutečné SDK v existující síti syntetického
   stacku. Vytvoří jednu identitu před restartem a po něm přes interní Kong
   ověří přihlášení, privátní Storage a úklid. Předchozí výsledky níže patří
   hostitelské transportní variantě. Kompletní restore má samostatnou bránu.
@@ -21,6 +23,16 @@
   deploymentů pro SHA. Druhý kandidát ověřuje dostupnost čtecího Storage
   endpointu spolu s Auth ve stejném limitu vzorkování před jediným pokusem
   o vytvoření bucketu.
+
+- **M2 implementován.** Recovery používá stejný SDK klient a síť jako sonda.
+  Před a po obnově ověřuje všech šest položek manifestu, na cíli kontroluje
+  RLS a celkový PASS publikuje po ověřeném úklidu. Cílená sada M2 prošla 29/29.
+- **M3 kandidát.** Plný job vyžaduje první pokus a přidání labelu vlastníkem
+  na PR #64. Popis labelu musí být přesně roven checkout SHA. Při běžném
+  pushi běží pouze omezená sonda a standardní CI. Důkaz kandidáta tvoří
+  skutečný checkout SHA, checky a souhrn workflow na HEAD PR #64.
+
+## Historie před variantou B
 
 **Stav implementace:** cílené regresní testy transportu a SDK `{ error }`,
 životního cyklu cílových služeb, Auth/FK pořadí, oprávnění, migračního baseline,

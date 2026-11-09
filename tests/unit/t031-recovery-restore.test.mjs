@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { createServer } from "node:http";
-import { internalKongFetch, isStorageDenial } from "../../scripts/t031-recovery-api.mjs";
+import { createHash } from "node:crypto";
+import {
+  internalKongFetch,
+  isStorageDenial,
+  runRecoveryApi,
+} from "../../scripts/t031-recovery-api.mjs";
 import {
   buildRestoreList,
   buildAuthRestoreArgs,
@@ -21,6 +26,12 @@ import {
   stoppedNonDatabaseContainers,
   schemaObjectDifferences,
   normalizeSchemaDump,
+  assertFullRecoveryApproval,
+  assertRecoveryClean,
+  isolatedRecoveryEnvironment,
+  recoveryManifest,
+  validateRecoveryContainer,
+  verifyRecoveryManifest,
 } from "../../scripts/t031-recovery-restore.mjs";
 
 async function withHttpServer(handler, operation) {
@@ -653,5 +664,125 @@ describe("T031 internal Kong SDK client", () => {
     expect(isStorageDenial(apiError(503, "404"))).toBe(false);
     expect(isStorageDenial({ name: "StorageUnknownError", status: 403 })).toBe(false);
     expect(isStorageDenial(null)).toBe(false);
+  });
+});
+
+describe("T031 integrated recovery boundaries", () => {
+  it("hands credentials to a single network client only via stdin", () => {
+    const userId = "00000000-0000-0000-0000-000000000001";
+    const projectId = "t031-syn-src-42-1";
+    const input = { anonKey: "synthetic-anon", serviceRoleKey: "synthetic-admin" };
+    const docker = vi.fn(() => JSON.stringify({ ok: true, userId }));
+    expect(
+      runRecoveryApi({ docker, projectId, networkId: projectId + "-net", mode: "source", input })
+        .userId,
+    ).toBe(userId);
+    const [args, settings] = docker.mock.calls[0];
+    expect(args[args.indexOf("--network") + 1]).toBe(projectId + "-net");
+    expect(args).not.toContain("--env");
+    expect(args.join(" ")).not.toContain(input.serviceRoleKey);
+    expect(JSON.parse(settings.input)).toEqual(input);
+    expect(() =>
+      runRecoveryApi({ docker, projectId, networkId: "foreign-net", mode: "source", input }),
+    ).toThrow();
+    expect(docker).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects foreign networks and wildcard ports before any API work", () => {
+    const network = "t031-net";
+    const container = (networks, hostIp) => ({
+      NetworkSettings: {
+        Networks: networks,
+        Ports: { "8000/tcp": [{ HostIp: hostIp, HostPort: "54321" }] },
+      },
+    });
+    expect(
+      validateRecoveryContainer(container({ [network]: {} }, "127.0.0.1"), network),
+    ).toHaveLength(1);
+    expect(() =>
+      validateRecoveryContainer(container({ [network]: {}, bridge: {} }, "127.0.0.1"), network),
+    ).toThrow(/network/);
+    expect(() =>
+      validateRecoveryContainer(container({ [network]: {} }, "0.0.0.0"), network),
+    ).toThrow(/loopback/);
+    expect(() => validateRecoveryContainer(container({ [network]: {} }, "::"), network)).toThrow(
+      /loopback/,
+    );
+  });
+
+  it("detects a modified manifest, a missing entry, and a changed backup file", () => {
+    const hash = (value) => createHash("sha256").update(value).digest("hex");
+    const manifest = recoveryManifest(hash);
+    const digest = hash(manifest);
+    expect(() => verifyRecoveryManifest(manifest, digest, hash)).not.toThrow();
+    expect(() => verifyRecoveryManifest(manifest + "\n", digest, hash)).toThrow(/digest/);
+    const shortened = manifest.split("\n").slice(1).join("\n");
+    expect(() => verifyRecoveryManifest(shortened, hash(shortened), hash)).toThrow(
+      /expected files/,
+    );
+    expect(() => verifyRecoveryManifest(manifest, digest, (name) => hash(name + "!"))).toThrow(
+      /expected files/,
+    );
+  });
+
+  it("requires no Docker or work-directory residue and strips inherited credentials", () => {
+    const empty = { directory: false, network: false, containers: [], volumes: [] };
+    expect(() => assertRecoveryClean(empty)).not.toThrow();
+    expect(() => assertRecoveryClean({ ...empty, volumes: ["remaining"] })).toThrow(/remain/);
+    expect(() => assertRecoveryClean({ ...empty, directory: true })).toThrow(/remain/);
+    expect(
+      isolatedRecoveryEnvironment({
+        PATH: "bin",
+        SUPABASE_URL: "forbidden",
+        PGHOST: "forbidden",
+        DOCKER_HOST: "forbidden",
+        GITHUB_TOKEN: "forbidden",
+      }),
+    ).toEqual({ PATH: "bin" });
+  });
+});
+
+describe("T031 full recovery approval", () => {
+  const sha = "a".repeat(40);
+  const repository = { full_name: "VTCREATIVEstudio/SPARTA-Sosnov-" };
+  const validEvent = () => ({
+    action: "labeled",
+    number: 64,
+    repository,
+    sender: { login: "VTCREATIVEstudio" },
+    label: { name: "t031-full-recovery", description: sha },
+    pull_request: {
+      head: { sha, repo: repository, ref: "codex/t031-recovery-github-actions" },
+      base: { repo: repository, ref: "main" },
+    },
+  });
+
+  it("requires a new owner label for the exact checked-out head of PR #64", () => {
+    const event = validEvent();
+    expect(() => assertFullRecoveryApproval(event, "1", sha)).not.toThrow();
+    expect(() => assertFullRecoveryApproval(event, "1", "b".repeat(40))).toThrow(
+      /approval|owner label/,
+    );
+    expect(() => assertFullRecoveryApproval(event, "2", sha)).toThrow(/first-attempt/);
+    expect(() =>
+      assertFullRecoveryApproval({ ...event, action: "synchronize" }, "1", sha),
+    ).toThrow();
+  });
+
+  it("rejects unapproved labels, unexpected actors and fork heads", () => {
+    const event = validEvent();
+    expect(() =>
+      assertFullRecoveryApproval(
+        { ...event, label: { ...event.label, description: "b".repeat(40) } },
+        "1",
+        sha,
+      ),
+    ).toThrow();
+    expect(() =>
+      assertFullRecoveryApproval({ ...event, sender: { login: "other" } }, "1", sha),
+    ).toThrow();
+    const forkEvent = validEvent();
+    forkEvent.pull_request.head.repo = { full_name: "fork/SPARTA-Sosnov-" };
+    expect(() => assertFullRecoveryApproval(forkEvent, "1", sha)).toThrow();
   });
 });

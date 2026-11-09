@@ -607,3 +607,105 @@ export function schemaObjectDifferences(sourceSql, targetSql) {
   }
   return differences;
 }
+
+export const RECOVERY_MANIFEST_FILES = Object.freeze([
+  "auth.dump",
+  "database.dump",
+  "roles.sql",
+  "restore.list",
+  "storage-metadata.json",
+  "storage/fixture.bin",
+]);
+
+export function recoveryManifest(hashFor) {
+  return RECOVERY_MANIFEST_FILES.map((name) => hashFor(name) + "  " + name).join("\n") + "\n";
+}
+
+export function verifyRecoveryManifest(contents, expectedDigest, hashFor) {
+  if (createHash("sha256").update(contents).digest("hex") !== expectedDigest)
+    throw new Error("backup manifest digest changed");
+  if (contents !== recoveryManifest(hashFor))
+    throw new Error("backup manifest does not match the six expected files");
+}
+
+export function parseRecoveryJson(output, label = "recovery command") {
+  try {
+    return JSON.parse(output);
+  } catch {
+    throw new Error(label + " returned invalid JSON");
+  }
+}
+
+export function isolatedRecoveryEnvironment(env) {
+  const allowed = ["PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "CI", "GITHUB_ACTIONS"];
+  return Object.fromEntries(
+    allowed.filter((name) => env[name] !== undefined).map((name) => [name, env[name]]),
+  );
+}
+
+export function validateRecoveryContainer(container, networkId) {
+  const networks = Object.keys(container.NetworkSettings?.Networks || {});
+  if (networks.length !== 1 || networks[0] !== networkId)
+    throw new Error("container outside its isolated project network");
+  const bindings = Object.entries(container.NetworkSettings?.Ports || {}).flatMap(
+    ([port, entries]) =>
+      (entries || [])
+        .filter((entry) => entry?.HostPort)
+        .map((entry) => ({
+          port,
+          hostIp: entry.HostIp,
+          hostPort: entry.HostPort,
+        })),
+  );
+  if (bindings.some(({ hostIp }) => !["127.0.0.1", "::1"].includes(hostIp)))
+    throw new Error("published service port is not loopback-only");
+  return bindings;
+}
+
+export function validateRecoveryKong(container, networkId) {
+  if (
+    !container.Config?.ExposedPorts?.["8000/tcp"] ||
+    !container.NetworkSettings?.Networks?.[networkId]?.Aliases?.includes("kong")
+  )
+    throw new Error("internal Kong alias or HTTP port unavailable");
+}
+
+export function recoveryServiceImages(services) {
+  return Object.fromEntries(
+    ["db", "kong", "auth", "storage"].map((service) => {
+      const image = services.get(service)?.Image;
+      if (!/^sha256:[a-f0-9]{64}$/.test(image ?? ""))
+        throw new Error("invalid image identity for " + service);
+      return [service, image];
+    }),
+  );
+}
+
+export function assertRecoveryClean({ directory, network, containers, volumes }) {
+  if (directory || network || containers.length || volumes.length)
+    throw new Error("synthetic recovery resources remain");
+}
+
+export function assertFullRecoveryApproval(event, attempt, checkoutSha) {
+  const repository = "VTCREATIVEstudio/SPARTA-Sosnov-";
+  const pr = event?.pull_request;
+  const sha = pr?.head?.sha;
+  if (
+    attempt !== "1" ||
+    event?.action !== "labeled" ||
+    event?.number !== 64 ||
+    event.repository?.full_name !== repository ||
+    event.sender?.login !== "VTCREATIVEstudio" ||
+    pr?.head?.repo?.full_name !== repository ||
+    pr?.base?.repo?.full_name !== repository ||
+    pr.head.ref !== "codex/t031-recovery-github-actions" ||
+    pr.base.ref !== "main" ||
+    event.label?.name !== "t031-full-recovery" ||
+    !/^[a-f0-9]{40}$/.test(sha ?? "") ||
+    event.label.description !== sha ||
+    checkoutSha !== sha
+  )
+    throw new Error(
+      "full recovery requires a first-attempt owner label matching the checked-out PR #64 SHA",
+    );
+}

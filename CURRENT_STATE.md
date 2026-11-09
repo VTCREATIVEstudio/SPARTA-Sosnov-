@@ -2,6 +2,17 @@
 
 ## T031 recovery execution — GitHub Actions (9. 11. 2026)
 
+M1 interní Kong sonda prošla na
+[běhu 42700743574](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42700743574).
+Skutečné SDK ověřilo Auth a privátní Storage po restartu, včetně shodných
+bajtů, zamítnutého anonymního čtení a úklidu syntetických prostředků.
+Integrovaný kandidát PR #64 má interní SDK klient, přísnější kontrolu
+manifestu, RLS na cíli a ověřený úklid jako podmínku celkového PASS.
+Aktuální důkazy a hranice M0–M3 jsou v recovery runbooku.
+Plný job M4 čeká na samostatné schválení konkrétního SHA.
+
+### Historie hostitelské transportní varianty
+
 Samostatný PR-only syntetický PostgreSQL/Auth/Storage backup/restore workflow
 je implementován v `codex/t031-recovery-github-actions` a zůstává omezen na
 syntetická data. Poslední plný recovery run

@@ -4,7 +4,15 @@ import { join, resolve, sep } from "node:path";
 import { randomBytes } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { spawnSync } from "node:child_process";
-import { stoppedNonDatabaseContainers } from "./t031-recovery-restore.mjs";
+import {
+  assertRecoveryClean,
+  isolatedRecoveryEnvironment,
+  parseRecoveryJson,
+  recoveryServiceImages,
+  stoppedNonDatabaseContainers,
+  validateRecoveryContainer,
+  validateRecoveryKong,
+} from "./t031-recovery-restore.mjs";
 import { RECOVERY_CLIENT_IMAGE, runRecoveryApi, storagePolicySql } from "./t031-recovery-api.mjs";
 
 const RUN_ID = process.env.GITHUB_RUN_ID;
@@ -15,14 +23,9 @@ const RUNNER_TEMP = resolve(process.env.RUNNER_TEMP || tmpdir());
 const PROJECT_DIR = resolve(RUNNER_TEMP, PROJECT_ID);
 const PROJECT_ROOT = process.cwd();
 const DOCKER_PROJECT_LABEL = "com.supabase.cli.project=" + PROJECT_ID;
-const SAFE_CLI_ENV = new Set(["PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "CI", "GITHUB_ACTIONS"]);
 let networkCreated = false;
 let projectCreated = false;
 let activeStage = "preflight";
-
-function isolatedCliEnvironment() {
-  return Object.fromEntries(Object.entries(process.env).filter(([key]) => SAFE_CLI_ENV.has(key)));
-}
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -69,7 +72,7 @@ function makeProject() {
   assert(!/https:\/\/[a-z0-9-]+\.supabase\.co/i.test(config), "hosted URL found in local config");
   writeFileSync(join(PROJECT_DIR, "supabase", "config.toml"), config, "utf8");
 
-  const cliEnv = isolatedCliEnvironment();
+  const cliEnv = isolatedRecoveryEnvironment(process.env);
   return { dir: PROJECT_DIR, env: cliEnv };
 }
 
@@ -95,7 +98,10 @@ function createNetwork() {
     { label: "create loopback-only Auth readiness network" },
   );
   networkCreated = true;
-  const network = JSON.parse(docker(["network", "inspect", NETWORK_ID]))[0];
+  const network = parseRecoveryJson(
+    docker(["network", "inspect", NETWORK_ID]),
+    "network inspection",
+  )[0];
   assert(
     network.Driver === "bridge" &&
       network.Options?.["com.docker.network.bridge.host_binding_ipv4"] === "127.0.0.1",
@@ -113,7 +119,7 @@ function projectContainers() {
 }
 
 function inspectContainer(name) {
-  const parsed = JSON.parse(docker(["inspect", name]));
+  const parsed = parseRecoveryJson(docker(["inspect", name]), "container inspection");
   assert(parsed.length === 1, "container inspection did not return one container");
   return parsed[0];
 }
@@ -130,42 +136,16 @@ function databaseContainerName(names) {
   return name;
 }
 
-function containerForService(names, expectedService) {
-  const name = names.find((candidate) => serviceName(candidate) === expectedService);
-  assert(name, expectedService + " container missing from isolated Auth stack");
-  return name;
-}
-
-function internalServiceAlias(containerName, expectedService) {
-  const container = inspectContainer(containerName);
-  const connection = container.NetworkSettings?.Networks?.[NETWORK_ID];
-  assert(connection, expectedService + " container is outside the isolated Auth network");
-  const aliases = connection.Aliases || [];
-  const alias = aliases.find((candidate) => candidate === expectedService);
-  assert(alias, "expected internal network alias missing for " + expectedService);
-  return alias;
-}
-
 function verifyTopology() {
   const names = projectContainers();
   assert(names.length > 0, "isolated Auth stack has no containers");
-  const networkNames = new Set();
-  const bindings = [];
+  const services = new Map();
   const mounts = new Map();
-
+  let bindingCount = 0;
   for (const name of names) {
     const container = inspectContainer(name);
-    const networks = Object.keys(container.NetworkSettings?.Networks || {});
-    assert(
-      networks.length === 1 && networks[0] === NETWORK_ID,
-      "container outside project network",
-    );
-    networkNames.add(networks[0]);
-    for (const entries of Object.values(container.NetworkSettings?.Ports || {})) {
-      for (const entry of entries || []) {
-        if (entry?.HostPort) bindings.push(entry.HostIp || "");
-      }
-    }
+    bindingCount += validateRecoveryContainer(container, NETWORK_ID).length;
+    services.set(serviceName(name), container);
     mounts.set(
       name,
       (container.Mounts || [])
@@ -173,24 +153,8 @@ function verifyTopology() {
         .map((mount) => mount.Name),
     );
   }
-
-  assert(
-    networkNames.size === 1 && networkNames.has(NETWORK_ID),
-    "Auth stack network isolation failed",
-  );
-  assert(
-    bindings.every((hostIp) => hostIp === "127.0.0.1" || hostIp === "::1"),
-    "Auth stack published a non-loopback host binding",
-  );
-
   const dbName = databaseContainerName(names);
-  const kongName = containerForService(names, "kong");
-  const kongContainer = inspectContainer(kongName);
-  assert(
-    kongContainer.Config?.ExposedPorts?.["8000/tcp"],
-    "Kong internal HTTP port is unavailable",
-  );
-  internalServiceAlias(kongName, "kong");
+  validateRecoveryKong(services.get("kong") || {}, NETWORK_ID);
   const storageName = names.find(
     (candidate) => candidate.includes("supabase_storage_") && candidate.endsWith(PROJECT_ID),
   );
@@ -205,20 +169,17 @@ function verifyTopology() {
 
   console.log(
     "[T031 Auth] topology PASS: one project network, distinct DB/Storage volumes, loopback bindings=" +
-      bindings.length,
+      bindingCount,
   );
-  const images = Object.fromEntries(
-    ["db", "kong", "auth", "storage"].map((service) => {
-      const id = inspectContainer(containerForService(names, service)).Image;
-      assert(/^sha256:[a-f0-9]{64}$/.test(id), "invalid image identity for " + service);
-      return [service, id];
-    }),
-  );
+  const images = recoveryServiceImages(services);
   return { names, dbName, images, volumes: [...new Set([...mounts.values()].flat())] };
 }
 
 function getStatus(project) {
-  const status = JSON.parse(cli(project, ["status", "-o", "json"], "read local Supabase status"));
+  const status = parseRecoveryJson(
+    cli(project, ["status", "-o", "json"], "read local Supabase status"),
+    "local Supabase status",
+  );
   const missing = ["API_URL", "DB_URL", "SERVICE_ROLE_KEY", "ANON_KEY"].filter(
     (field) => typeof status?.[field] !== "string" || !status[field].trim(),
   );
@@ -274,7 +235,7 @@ function cleanup(volumes) {
         ["stop", "--no-backup", "--project-id", PROJECT_ID, "--network-id", NETWORK_ID],
         {
           cwd: PROJECT_DIR,
-          env: isolatedCliEnvironment(),
+          env: isolatedRecoveryEnvironment(process.env),
         },
       ),
     );
@@ -287,15 +248,16 @@ function cleanup(volumes) {
   }
   step("verification", () => {
     const remainingVolumes = docker(["volume", "ls", "--format", "{{.Name}}"]).split(/\r?\n/);
-    assert(
-      !existsSync(PROJECT_DIR) &&
-        !networkExists() &&
-        projectContainers().length === 0 &&
-        projectVolumes().length === 0 &&
-        labeledVolumes().length === 0 &&
-        volumes.every((name) => !remainingVolumes.includes(name)),
-      "remaining isolated resources",
-    );
+    assertRecoveryClean({
+      directory: existsSync(PROJECT_DIR),
+      network: networkExists(),
+      containers: projectContainers(),
+      volumes: [
+        ...projectVolumes(),
+        ...labeledVolumes(),
+        ...volumes.filter((name) => remainingVolumes.includes(name)),
+      ],
+    });
   });
   assert(failures.length === 0, "cleanup failed for " + failures.join(", "));
 }
@@ -418,7 +380,9 @@ function main() {
     "[T031] Storage upload/download SHA-256=" +
       result.sha256 +
       " anonymous HTTP=" +
-      result.denialStatus,
+      result.denial.status +
+      " code=" +
+      result.denial.code,
   );
 }
 
