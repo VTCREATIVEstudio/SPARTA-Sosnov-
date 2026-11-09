@@ -44,6 +44,12 @@ Auth a Storage API, zkouší heslové přihlášení, privátní přístup k sou
 RLS viditelnost řádku, obsahové hashe a paritu PostgreSQL schématu, rolí,
 grantů, policies a migrační historie.
 
+Každý stack používá vlastní Docker bridge síť vytvořenou s
+`com.docker.network.bridge.host_binding_ipv4=127.0.0.1`; `--network-id` se
+předává všem příkazům Supabase CLI. Tato vazba vychází z doporučeného postupu
+pro lokální stack v [Supabase Local Development & CLI](https://supabase.com/docs/guides/local-development)
+a v CI se ověřuje proti skutečným publikovaným host IP adresám.
+
 ## Rozsah a omezení důkazu
 
 Test obnovuje všechny objekty své syntetické Supabase databáze a záměrně

@@ -97,8 +97,31 @@ function dockerExec(container, args, options = {}) {
   });
 }
 
+function createLoopbackNetwork(project) {
+  docker(
+    [
+      "network",
+      "create",
+      "--driver",
+      "bridge",
+      "--opt",
+      "com.docker.network.bridge.host_binding_ipv4=127.0.0.1",
+      project.networkId,
+    ],
+    { label: "create loopback-bound Docker network for " + project.id },
+  );
+  project.networkCreated = true;
+  const inspected = JSON.parse(docker(["network", "inspect", project.networkId]));
+  assert(inspected.length === 1, "Docker network inspection did not return one network");
+  assert(
+    inspected[0].Driver === "bridge" &&
+      inspected[0].Options?.["com.docker.network.bridge.host_binding_ipv4"] === "127.0.0.1",
+    "Docker network is not configured with an IPv4 loopback host binding",
+  );
+}
+
 function cli(project, args, label) {
-  return run("supabase", args, {
+  return run("supabase", [...args, "--network-id", project.networkId], {
     cwd: project.dir,
     env: project.cliEnv,
     label,
@@ -172,7 +195,13 @@ function writeProject(projectId) {
   ])
     delete cliEnv[key];
 
-  return { id: projectId, dir, cliEnv };
+  return {
+    id: projectId,
+    dir,
+    cliEnv,
+    networkId: projectId + "-net",
+    networkCreated: false,
+  };
 }
 
 function getStatus(project) {
@@ -221,7 +250,7 @@ function inspectContainer(name) {
   return parsed[0];
 }
 
-function collectTopology(projectId) {
+function collectTopology(projectId, expectedNetwork) {
   const names = projectContainers(projectId);
   assert(names.length > 0, "no Supabase containers found for " + projectId);
   const findService = (service) =>
@@ -237,9 +266,8 @@ function collectTopology(projectId) {
   const serviceMounts = new Map();
   for (const container of names.map(inspectContainer)) {
     const name = container.Name.replace(/^\//, "");
-    for (const network of Object.keys(container.NetworkSettings?.Networks || {})) {
-      if (!["bridge", "host", "none"].includes(network)) networks.add(network);
-    }
+    for (const network of Object.keys(container.NetworkSettings?.Networks || {}))
+      networks.add(network);
     const mounted = (container.Mounts || [])
       .filter((mount) => mount.Type === "volume" && mount.Name)
       .map((mount) => mount.Name);
@@ -257,7 +285,10 @@ function collectTopology(projectId) {
       }
     }
   }
-  assert(networks.size > 0, "project-specific Docker network not found for " + projectId);
+  assert(
+    networks.size === 1 && networks.has(expectedNetwork),
+    "Supabase containers are not isolated on the expected Docker network for " + projectId,
+  );
   const dbVolumes = serviceMounts.get(dbName) || [];
   const storageVolumes = serviceMounts.get(storageName) || [];
   assert(dbVolumes.length > 0, "PostgreSQL container has no named volume");
@@ -697,12 +728,21 @@ async function main() {
     !existingNames.includes(SOURCE_ID) && !existingNames.includes(RESTORE_ID),
     "generated project identity already exists on this ephemeral runner",
   );
+  const existingNetworkNames = docker(["network", "ls", "--format", "{{.Name}}"]);
+  assert(
+    !existingNetworkNames.includes(sourceProject.networkId) &&
+      !existingNetworkNames.includes(restoreProject.networkId),
+    "generated Docker network identity already exists on this ephemeral runner",
+  );
+  activeStage = "loopback-bound source and restore network creation";
+  createLoopbackNetwork(sourceProject);
+  createLoopbackNetwork(restoreProject);
 
   activeStage = "source Supabase stack startup and migration initialization";
   cli(sourceProject, ["start"], "source Supabase startup");
   activeStage = "source network and loopback verification";
   const sourceRuntime = getStatus(sourceProject);
-  const sourceTopology = collectTopology(SOURCE_ID);
+  const sourceTopology = collectTopology(SOURCE_ID, sourceProject.networkId);
 
   activeStage = "synthetic schema migration";
   cli(sourceProject, ["db", "reset", "--local", "--yes"], "synthetic source migration reset");
@@ -864,7 +904,7 @@ async function main() {
 
   activeStage = "isolated restore stack startup and topology verification";
   cli(restoreProject, ["start"], "isolated restore Supabase startup");
-  const restoreTopology = collectTopology(RESTORE_ID);
+  const restoreTopology = collectTopology(RESTORE_ID, restoreProject.networkId);
   const overlap = {
     networks: sourceTopology.networks.filter((name) => restoreTopology.networks.includes(name)),
     volumes: sourceTopology.volumes.filter((name) => restoreTopology.volumes.includes(name)),
@@ -974,7 +1014,7 @@ async function main() {
   activeStage = "restart and verify restored services";
   cli(restoreProject, ["start"], "restart restored Supabase services");
   const restoreRuntime = getStatus(restoreProject);
-  const afterRestart = collectTopology(RESTORE_ID);
+  const afterRestart = collectTopology(RESTORE_ID, restoreProject.networkId);
   assert(
     !sourceTopology.networks.some((name) => afterRestart.networks.includes(name)),
     "restored stack now shares a Docker network with source",
@@ -1102,13 +1142,19 @@ try {
   for (const project of [restoreProject, sourceProject]) {
     if (!project?.dir) continue;
     try {
-      run("supabase", ["stop"], {
-        cwd: project.dir,
-        env: project.cliEnv,
-        label: "cleanup stop " + project.id,
-      });
+      cli(project, ["stop"], "cleanup stop " + project.id);
     } catch {
       // The GitHub-hosted runner teardown discards this temporary Docker state.
+    }
+  }
+  for (const project of [restoreProject, sourceProject]) {
+    if (!project?.networkCreated) continue;
+    try {
+      docker(["network", "rm", project.networkId], {
+        label: "cleanup remove Docker network " + project.networkId,
+      });
+    } catch {
+      // Ephemeral runner teardown discards a network that still has attachments.
     }
   }
   try {
