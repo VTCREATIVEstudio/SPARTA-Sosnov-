@@ -32,7 +32,7 @@ Zdrojem zálohy je plný logický `pg_dump` databáze, oddělený `pg_dump` dat 
 export syntetické role bez hesel, metadata Storage a skutečné bajty souboru
 stažené přes Storage API. Storage metadata se při obnově znovu vytvářejí přes
 API; skript přímo nezapisuje do `storage.objects`. SHA-256 manifest pokrývá
-všech pět záložních částí a kontroluje se před obnovou i po ní. Záloha zůstává
+všech šest záložních a obnovovacích souborů a kontroluje se před obnovou i po ní. Záloha zůstává
 v dočasném adresáři runneru; workflow nic neuploaduje jako artefakt a adresář
 se po běhu odstraní.
 
@@ -43,6 +43,15 @@ pojmenované volumes a jejich oddělení mezi zdrojem a cílem. Připojuje se p�
 Auth a Storage API, zkouší heslové přihlášení, privátní přístup k souboru,
 RLS viditelnost řádku, obsahové hashe a paritu PostgreSQL schématu, rolí,
 grantů, policies a migrační historie.
+
+Plný PostgreSQL archive obsahuje i Supabase platformou spravovaný event
+trigger `pgrst_drop_watch`. Cílová inicializace stacku jej vytvoří; restore
+jako lokální role `postgres` jej nemůže odstranit. Restore list proto tento
+jediný trigger nepřepisuje; jeho vlastníka a definici porovnává
+mezi zdrojem a cílem spolu se schema fingerprintem. `database.dump` zůstává
+beze změny v manifestu. Selektivní TOC list používá oficiální
+[PostgreSQL `pg_restore --use-list`](https://www.postgresql.org/docs/17/app-pgrestore.html)
+mechanismus.
 
 Každý stack používá vlastní Docker bridge síť vytvořenou s
 `com.docker.network.bridge.host_binding_ipv4=127.0.0.1`; `--network-id` se

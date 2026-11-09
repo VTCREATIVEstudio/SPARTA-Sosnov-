@@ -503,6 +503,18 @@ function snapshotSql(project) {
       ].join("\n"),
     ),
   );
+  snapshot.eventTriggers = JSON.parse(
+    query(
+      project,
+      [
+        "SELECT coalesce(jsonb_agg(jsonb_build_object(",
+        " 'name',e.evtname,'event',e.evtevent,'enabled',e.evtenabled,",
+        " 'owner',r.rolname,'definition',pg_get_event_triggerdef(e.oid)",
+        ") ORDER BY e.evtname),'[]'::jsonb)::text",
+        "FROM pg_event_trigger e JOIN pg_roles r ON r.oid=e.evtowner;",
+      ].join("\n"),
+    ),
+  );
   snapshot.migrations = JSON.parse(
     query(
       project,
@@ -554,11 +566,35 @@ function exportSyntheticRole(project, sourceRoles) {
   );
 }
 
+function writeRestoreList(sourceDb) {
+  const list = dockerExec(sourceDb, ["pg_restore", "--list", "/tmp/database.dump"], {
+    label: "list synthetic PostgreSQL archive entries",
+  });
+  const lines = list.split(/\r?\n/);
+  const retainedManagedTrigger = lines.filter(
+    (line) =>
+      !line.startsWith(";") && line.includes("EVENT TRIGGER") && line.includes("pgrst_drop_watch"),
+  );
+  assert(
+    retainedManagedTrigger.length === 1,
+    "PostgreSQL archive did not contain exactly one platform-managed pgrst_drop_watch trigger",
+  );
+  const restoreList = lines
+    .map((line) =>
+      retainedManagedTrigger.includes(line)
+        ? "; T031 retains and verifies the target-managed event trigger\n; " + line
+        : line,
+    )
+    .join("\n");
+  writeFileSync(join(BACKUP_ROOT, "restore.list"), restoreList + "\n", "utf8");
+}
+
 function writeManifest() {
   const files = [
     "auth.dump",
     "database.dump",
     "roles.sql",
+    "restore.list",
     "storage-metadata.json",
     "storage/fixture.bin",
   ];
@@ -893,6 +929,7 @@ async function main() {
   docker(["cp", sourceDb + ":/tmp/database.dump", join(BACKUP_ROOT, "database.dump")], {
     label: "copy synthetic PostgreSQL backup",
   });
+  writeRestoreList(sourceDb);
   dockerExec(
     sourceDb,
     [
@@ -996,12 +1033,19 @@ async function main() {
     "/tmp/database.dump",
     "copy PostgreSQL backup to isolated target",
   );
+  copyIntoContainer(
+    restoreDb,
+    join(BACKUP_ROOT, "restore.list"),
+    "/tmp/restore.list",
+    "copy PostgreSQL restore selection",
+  );
   dockerExec(
     restoreDb,
     [
       "pg_restore",
       "--clean",
       "--if-exists",
+      "--use-list=/tmp/restore.list",
       "--single-transaction",
       "--exit-on-error",
       "-U",
@@ -1058,7 +1102,7 @@ async function main() {
   const targetSnapshot = snapshotSql(restoreProject);
   assert(
     JSON.stringify(sourceSnapshot) === JSON.stringify(targetSnapshot),
-    "PostgreSQL role, grant, RLS, migration-history, or probe-row parity mismatch",
+    "PostgreSQL role, grant, RLS, event-trigger, migration-history, or probe-row parity mismatch",
   );
   const targetSchemaDigest = schemaDigest(restoreProject, "restore-schema.sql");
   assert(
