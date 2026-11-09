@@ -20,6 +20,7 @@ const RESTORE_ID = "t031-syn-restore-" + RUN_ID + "-" + RUN_ATTEMPT;
 const TEST_ROLE = "t031_restore_reader";
 const BUCKET = "t031-recovery-private";
 const OBJECT = "fixture.bin";
+const MANAGED_EVENT_TRIGGERS = ["pgrst_ddl_watch", "pgrst_drop_watch"];
 const MIGRATION_VERSION = "20261109000000";
 const MIGRATION_NAME = "t031_synthetic_recovery_probe";
 const PROJECT_ROOT = process.cwd();
@@ -571,18 +572,27 @@ function writeRestoreList(sourceDb) {
     label: "list synthetic PostgreSQL archive entries",
   });
   const lines = list.split(/\r?\n/);
-  const retainedManagedTrigger = lines.filter(
-    (line) =>
-      !line.startsWith(";") && line.includes("EVENT TRIGGER") && line.includes("pgrst_drop_watch"),
+  const eventTriggerEntries = lines.filter(
+    (line) => !line.startsWith(";") && line.includes("EVENT TRIGGER"),
   );
+  const retainedManagedTriggers = MANAGED_EVENT_TRIGGERS.flatMap((name) => {
+    const entries = eventTriggerEntries.filter((line) =>
+      line.includes("EVENT TRIGGER " + name + " "),
+    );
+    assert(
+      entries.length === 1,
+      "PostgreSQL archive did not contain exactly one platform-managed " + name + " trigger",
+    );
+    return entries;
+  });
   assert(
-    retainedManagedTrigger.length === 1,
-    "PostgreSQL archive did not contain exactly one platform-managed pgrst_drop_watch trigger",
+    eventTriggerEntries.length === MANAGED_EVENT_TRIGGERS.length,
+    "PostgreSQL archive contains an unclassified event trigger; refusing a partial event-trigger restore",
   );
   const restoreList = lines
     .map((line) =>
-      retainedManagedTrigger.includes(line)
-        ? "; T031 retains and verifies the target-managed event trigger\n; " + line
+      retainedManagedTriggers.includes(line)
+        ? "; T031 retains and verifies target-managed event triggers\n; " + line
         : line,
     )
     .join("\n");
