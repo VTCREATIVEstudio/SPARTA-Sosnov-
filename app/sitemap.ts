@@ -7,9 +7,6 @@ import { getPublicTeamsState } from "@/features/teams/teams-cache";
 import { getPublicPlayersState } from "@/features/players/players-cache";
 import { getCachedPublicMatchOverview } from "@/features/matches/matches-cache";
 import { hasPublicMatchContent } from "@/features/matches/matches-seo";
-import { getPublicStandingsSitemapSlug } from "@/features/standings/standings-cache";
-import { getPublicNewsSitemapEntries } from "@/features/articles/articles-cache";
-import { getPublicGallerySitemapEntries } from "@/features/galleries/galleries-cache";
 import { getPublicPartnersState } from "@/features/partners/partners-cache";
 
 export const revalidate = 300;
@@ -17,17 +14,13 @@ export const revalidate = 300;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (isPreviewDeployment()) return [];
 
-  const [settings, teams, players, matches, standingsSlug, articles, galleries, partners] =
-    await Promise.all([
-      getClubSettings(),
-      getPublicTeamsState(),
-      getPublicPlayersState(),
-      getCachedPublicMatchOverview(),
-      getPublicStandingsSitemapSlug(),
-      getPublicNewsSitemapEntries(),
-      getPublicGallerySitemapEntries(),
-      getPublicPartnersState(),
-    ]);
+  const [settings, teams, players, matches, partners] = await Promise.all([
+    getClubSettings(),
+    getPublicTeamsState(),
+    getPublicPlayersState(),
+    getCachedPublicMatchOverview(),
+    getPublicPartnersState(),
+  ]);
   const hasSettings = settings.status === "ready";
   const about = hasSettings ? null : await getClubAbout();
   const hasAbout = about?.status === "ready" && hasReadableClubText(about.data);
@@ -44,48 +37,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             priority: 0.8,
             url: new URL("/zapasy", getSiteUrl()).toString(),
           },
-        ]
-      : []),
-    ...(standingsSlug
-      ? [
-          {
-            changeFrequency: "weekly" as const,
-            priority: 0.7,
-            url: new URL(
-              `/tabulka?soutez=${encodeURIComponent(standingsSlug)}`,
-              getSiteUrl(),
-            ).toString(),
-          },
-        ]
-      : []),
-    ...(articles.length
-      ? [
-          {
-            changeFrequency: "daily" as const,
-            priority: 0.8,
-            url: new URL("/novinky", getSiteUrl()).toString(),
-          },
-          ...articles.map((article) => ({
-            changeFrequency: "weekly" as const,
-            lastModified: article.publishedAt,
-            priority: 0.7,
-            url: new URL(`/novinky/${encodeURIComponent(article.slug)}`, getSiteUrl()).toString(),
-          })),
-        ]
-      : []),
-    ...(galleries.length
-      ? [
-          {
-            changeFrequency: "weekly" as const,
-            priority: 0.7,
-            url: new URL("/galerie", getSiteUrl()).toString(),
-          },
-          ...galleries.map((gallery) => ({
-            changeFrequency: "weekly" as const,
-            lastModified: gallery.publishedAt,
-            priority: 0.6,
-            url: new URL(`/galerie/${encodeURIComponent(gallery.slug)}`, getSiteUrl()).toString(),
-          })),
         ]
       : []),
     ...(partners.status === "ready"

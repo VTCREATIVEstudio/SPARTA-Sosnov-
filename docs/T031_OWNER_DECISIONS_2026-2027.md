@@ -1,16 +1,17 @@
 # T031-DOC-01 — evidence rozhodnutí vlastníka pro sezonu 2026/2027
 
-**Revize 1 · 10. 11. 2026 · REVIEW.** Výchozí `main`
+**Revize 2 · 10. 11. 2026 · REVIEW.** Výchozí `main`
 `e1886d44536fc2b614edfdf4f177161bc32d9df6`. Záznam přebírá dříve sdělená
 rozhodnutí z potvrzení vlastníka v zadání T031-DOC-01. Datum zápisu označuje
-tuto revizi evidence. Data původních jednotlivých potvrzení nejsou doložena.
+tuto revizi evidence. Revize 2 zapracovává upřesnění vlastníka při review
+T029-B-02. Data původních jednotlivých potvrzení nejsou doložena.
 
 ## Rozhodnutí a podklady
 
 | Oblast | Sdělení vlastníka | Doložený zdroj | Technické ověření | Chybějící údaj nebo důkaz |
 | --- | --- | --- | --- | --- |
 | Předseda | Pavel Košík. | Zadání T031-DOC-01. | Mapování a zobrazení neověřeny. | Mapování funkce a ověření zobrazení v projektových datech. |
-| Čestný prezident | Otakar Němeček. | Zadání T031-DOC-01. | Mapování a zobrazení neověřeny. | Mapování čestné funkce a ověření zobrazení v projektových datech. |
+| Čestný prezident | Otomar Němeček. | Zadání T031-DOC-01, pravopis potvrzený vlastníkem při review T029-B-02. | Shoda jména se záznamem `otomar-nemecek` ověřena v B-02. V DB je vedený v obecné týmové roli `president`. | Schválení zdroje klubové funkce a ověření jejího zobrazení. |
 | Veřejné kontakty | Vlastník je potvrdil. | Zadání T031-DOC-01. | Shoda s konkrétní dávkou neověřena. | Přesné hodnoty pro dávku. |
 | Soupiska | Vlastník schválil aktuální soupisku. | Zadání T031-DOC-01. | Shoda s konkrétní dávkou neověřena. | Verze nebo hash schválené soupisky a mapování členství. |
 | Souhlasy členů | Vlastník deklaroval písemné souhlasy všech členů klubu. | Zadání T031-DOC-01. | Originály souhlasů nebyly nezávisle ověřeny. | Neveřejná evidence rozsahu souhlasů ke konkrétnímu obsahu dávky. |

@@ -65,14 +65,25 @@
 
 .photo {
   aspect-ratio: 4 / 5;
-  max-width: 16rem;
+  background: var(--color-surface-elevated);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-medium);
+  display: grid;
+  max-inline-size: 16rem;
   overflow: hidden;
+  place-items: center;
   position: relative;
   width: 100%;
 }
 
 .photo img {
   object-fit: cover;
+}
+
+.silhouette {
+  color: var(--color-text-secondary);
+  fill: currentColor;
+  inline-size: 42%;
 }
 
 .teamList {

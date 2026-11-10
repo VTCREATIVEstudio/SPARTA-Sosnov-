@@ -1,14 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-test("renders the public homepage with verified empty states and partners", async ({ page }) => {
+test("renders the public homepage without empty widgets and with partners", async ({ page }) => {
   await page.goto("/");
 
   await expect(page.getByRole("heading", { level: 1, name: "SPARTA Sosnová" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Domů" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByText("Další zápas zatím není potvrzen")).toBeVisible();
-  await expect(page.getByText("Poslední výsledek není k dispozici")).toBeVisible();
-  await expect(page.getByText("Zatím bez novinek")).toBeVisible();
-  await expect(page.getByText("Žádné nadcházející události")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Poznat klub" })).toHaveAttribute("href", "/klub");
+  for (const name of ["Aktuálně", "Novinky", "Klubové události"]) {
+    await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(0);
+  }
 
   const partnerItems = page.locator("#partneri").getByRole("listitem");
   await expect(partnerItems).toHaveCount(3);
@@ -29,21 +29,7 @@ test("renders the public homepage with verified empty states and partners", asyn
     .locator("a[href^='/'], a[href^='#']")
     .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
   expect(new Set(internalLinks)).toEqual(
-    new Set([
-      "/",
-      "/klub",
-      "/galerie",
-      "/kontakt",
-      "/statistiky",
-      "/tabulka",
-      "/tymy",
-      "/zapasy",
-      "/#aktualne",
-      "/novinky",
-      "/partneri",
-      "#aktualne",
-      "#main-content",
-    ]),
+    new Set(["/", "/klub", "/kontakt", "/tymy", "/zapasy", "/partneri", "/hraci", "#main-content"]),
   );
 });
 
@@ -83,6 +69,14 @@ test("exposes indexable homepage SEO and blocks internal routes", async ({ page,
 
   await page.goto("/foundation");
   await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", /noindex/);
+});
+
+test("keeps the matches route available with an honest unpopulated state", async ({ page }) => {
+  expect((await page.goto("/zapasy"))?.status()).toBe(200);
+  await expect(page.getByText("Další termín není zveřejněn")).toBeVisible();
+  await expect(page.getByText("Výsledek není k dispozici")).toBeVisible();
+  await expect(page.locator("main article")).toHaveCount(0);
+  await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "noindex, follow");
 });
 
 test("preloads only the homepage hero image", async ({ page }) => {
@@ -126,8 +120,19 @@ test("supports skip link and mobile menu on the homepage", async ({ page }) => {
   await expect(page.getByRole("main")).toBeFocused();
 
   const toggle = page.getByRole("button", { name: "Otevřít hlavní navigaci" });
-  await toggle.click();
+  await toggle.focus();
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("link", { name: "Domů" })).toBeFocused();
+  const navigation = page.getByRole("navigation", { name: "Hlavní navigace" });
+  await expect(navigation.getByRole("link")).toHaveText([
+    "Domů",
+    "Klub",
+    "Týmy",
+    "Hráči",
+    "Zápasy",
+    "Partneři",
+    "Kontakt",
+  ]);
   await page.keyboard.press("Escape");
   await expect(toggle).toBeFocused();
 });
@@ -138,7 +143,7 @@ test("primary navigation stays inline above its 64rem breakpoint", async ({ page
 
   await expect(page.getByRole("button", { name: "Otevřít hlavní navigaci" })).toBeHidden();
   const navigation = page.getByRole("navigation", { name: "Hlavní navigace" });
-  await expect(navigation.getByRole("link", { name: "Hráči" })).toHaveCount(0);
+  await expect(navigation.getByRole("link", { name: "Hráči" })).toBeVisible();
   await expect(navigation.getByRole("link", { name: "Týmy" })).toBeVisible();
 });
 

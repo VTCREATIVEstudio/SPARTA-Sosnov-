@@ -73,7 +73,7 @@ describe("T027 public gallery data and SEO", () => {
     expect(createGalleryMetadata(state, siteUrl)).toMatchObject({
       alternates: { canonical: "https://sparta.example/galerie/fotbalove-finale" },
       openGraph: { type: "website" },
-      robots: { index: true },
+      robots: { index: false },
     });
     expect(createGalleryJsonLd(state, siteUrl)).toMatchObject({
       "@type": "ImageGallery",

@@ -13,15 +13,23 @@ afterEach(cleanup);
 
 describe("players content", () => {
   it("renders public list and valid profile without private fields or statistics", () => {
-    render(<PlayersContent state={{ status: "ready", data: [publicPlayer] }} />);
+    const list = render(<PlayersContent state={{ status: "ready", data: [publicPlayer] }} />);
     expect(screen.getByRole("heading", { level: 1, name: "Hráči" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Profil hráče Michal Podroužek" })).toHaveAttribute(
       "href",
       "/hraci/michal-podrouzek",
     );
+    expect(list.container.querySelector("[data-player-silhouette]")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
 
-    render(<PlayerDetailContent state={{ status: "ready", data: publicPlayer }} />);
+    const detail = render(<PlayerDetailContent state={{ status: "ready", data: publicPlayer }} />);
+    expect(detail.container.querySelector("[data-player-silhouette]")).toHaveAttribute(
+      "focusable",
+      "false",
+    );
     expect(screen.getByRole("heading", { level: 1, name: "Michal Podroužek" })).toBeInTheDocument();
     expect(screen.getByText("Číslo dresu 11")).toBeInTheDocument();
     expect(screen.getByText("Kapitán")).toBeInTheDocument();
@@ -90,8 +98,8 @@ describe("players content", () => {
     ).toBeInTheDocument();
   });
 
-  it("uses an accessible fallback description for a public photo without alt text", () => {
-    render(
+  it("replaces the decorative silhouette with an accessible public photo", () => {
+    const { container } = render(
       <PlayerDetailContent
         state={{
           status: "ready",
@@ -111,5 +119,6 @@ describe("players content", () => {
     expect(
       screen.getByRole("img", { name: "Fotografie hráče Michal Podroužek" }),
     ).toBeInTheDocument();
+    expect(container.querySelector("[data-player-silhouette]")).not.toBeInTheDocument();
   });
 });

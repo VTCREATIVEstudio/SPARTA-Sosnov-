@@ -10,7 +10,7 @@ test("news list paginates and keeps a 320 px viewport usable", async ({ page }) 
     "href",
     "http://127.0.0.1:3000/novinky",
   );
-  await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", /index/);
+  await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "noindex, follow");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
@@ -32,11 +32,8 @@ test("published detail is semantic, escaped and links to public relations", asyn
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1, name: "Ověřená zpráva 1" })).toBeVisible();
   const navigation = page.getByRole("navigation", { name: "Hlavní navigace" });
-  await expect(navigation.locator('a[aria-current="page"]')).toHaveCount(1);
-  await expect(navigation.getByRole("link", { name: "Novinky", exact: true })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expect(navigation.getByRole("link", { name: "Novinky", exact: true })).toHaveCount(0);
+  await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "noindex, follow");
   await expect(page.locator("main article").getByText("<script>alert(1)</script>")).toBeVisible();
   await expect(page.locator("main article script")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Tým: SPARTA Sosnová A" })).toHaveAttribute(
@@ -62,9 +59,7 @@ test("absent article never exposes public content", async ({ request }) => {
   expect((await request.get("/novinky?page=0")).status()).toBe(404);
 });
 
-test("sitemap includes published articles with the database-enforced body contract", async ({
-  request,
-}) => {
+test("sitemap omits the deferred news section and its published fixtures", async ({ request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
-  expect(sitemap).toContain("/novinky/overena-zprava-1");
+  expect(sitemap).not.toContain("/novinky");
 });

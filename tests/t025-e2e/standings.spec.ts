@@ -57,7 +57,7 @@ test("published standings render stored public rows in database position order",
     "href",
     "http://127.0.0.1:3000/tabulka?soutez=t025-fixture-league",
   );
-  await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "index, follow");
+  await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "noindex, follow");
 });
 
 test("an empty default competition keeps the other populated competition available", async ({

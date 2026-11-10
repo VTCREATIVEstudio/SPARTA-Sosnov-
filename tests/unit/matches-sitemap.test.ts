@@ -76,52 +76,18 @@ describe("partners sitemap entry", () => {
   });
 });
 
-describe("news sitemap entries", () => {
-  it("includes only validated published entries supplied by the news cache", async () => {
-    articlesMock.getEntries.mockResolvedValue([
-      { slug: "overena-zprava", publishedAt: "2026-10-08T12:00:00+00:00" },
-    ]);
-    const urls = (await sitemap()).map((entry) => entry.url);
-    expect(urls).toContain("https://sparta.example/novinky");
-    expect(urls).toContain("https://sparta.example/novinky/overena-zprava");
-    articlesMock.getEntries.mockResolvedValue([]);
-    expect((await sitemap()).map((entry) => entry.url)).not.toContain(
-      "https://sparta.example/novinky",
-    );
-  });
-});
+it("excludes deferred sections even when their data readers would return entries", async () => {
+  articlesMock.getEntries.mockResolvedValue([{ slug: "overena-zprava" }]);
+  galleriesMock.getEntries.mockResolvedValue([{ slug: "fotbalove-finale" }]);
+  standingsMock.getSitemapSlug.mockResolvedValue("soutez-b");
 
-describe("gallery sitemap entries", () => {
-  it("includes only gallery routes supplied by the public-photo reader", async () => {
-    galleriesMock.getEntries.mockResolvedValue([
-      { slug: "fotbalove-finale", publishedAt: "2026-10-08T12:00:00+00:00" },
-    ]);
-    const urls = (await sitemap()).map((entry) => entry.url);
-    expect(urls).toContain("https://sparta.example/galerie");
-    expect(urls).toContain("https://sparta.example/galerie/fotbalove-finale");
-
-    galleriesMock.getEntries.mockResolvedValue([]);
-    expect((await sitemap()).map((entry) => entry.url)).not.toContain(
-      "https://sparta.example/galerie",
-    );
-  });
-});
-
-describe("standings sitemap entry", () => {
-  it("includes only populated competition URLs even when the default edition is empty", async () => {
-    standingsMock.getSitemapSlug.mockResolvedValue("soutez-b");
-    expect((await sitemap()).map((entry) => entry.url)).toContain(
-      "https://sparta.example/tabulka?soutez=soutez-b",
-    );
-
-    standingsMock.getSitemapSlug.mockResolvedValue(null);
-    expect((await sitemap()).map((entry) => entry.url)).not.toContain(
-      "https://sparta.example/tabulka",
-    );
-    expect((await sitemap()).map((entry) => entry.url)).not.toContain(
-      "https://sparta.example/statistiky",
-    );
-  });
+  const paths = (await sitemap()).map((entry) => new URL(entry.url).pathname);
+  for (const section of ["/novinky", "/galerie", "/tabulka", "/statistiky", "/foundation"]) {
+    expect(paths.some((path) => path === section || path.startsWith(section + "/"))).toBe(false);
+  }
+  expect(articlesMock.getEntries).not.toHaveBeenCalled();
+  expect(galleriesMock.getEntries).not.toHaveBeenCalled();
+  expect(standingsMock.getSitemapSlug).not.toHaveBeenCalled();
 });
 
 describe("matches sitemap entry", () => {

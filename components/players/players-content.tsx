@@ -13,16 +13,29 @@ import { getPlayerPositionLabel } from "@/features/teams/teams-presentation";
 import styles from "./players-content.module.css";
 
 function PlayerPhoto({ player }: { player: PublicPlayerDto }) {
-  if (!player.photo) return null;
+  const { photo } = player;
   return (
     <div className={styles.photo}>
-      <Image
-        alt={player.photo.altText?.trim() || `Fotografie hráče ${player.displayName}`}
-        fill
-        sizes="(min-width: 48rem) 16rem, 50vw"
-        src={getPublicMediaUrl(player.photo.objectPath)}
-        unoptimized={player.photo.mimeType === "image/svg+xml"}
-      />
+      {photo ? (
+        <Image
+          alt={photo.altText?.trim() || `Fotografie hráče ${player.displayName}`}
+          fill
+          sizes="(min-width: 48rem) 16rem, 100vw"
+          src={getPublicMediaUrl(photo.objectPath)}
+          unoptimized={photo.mimeType === "image/svg+xml"}
+        />
+      ) : (
+        <svg
+          aria-hidden="true"
+          className={styles.silhouette}
+          data-player-silhouette=""
+          focusable="false"
+          viewBox="0 0 80 80"
+        >
+          <circle cx="40" cy="26" r="15" />
+          <path d="M12 68c0-15 12-25 28-25s28 10 28 25v4H12Z" />
+        </svg>
+      )}
     </div>
   );
 }

@@ -25,7 +25,7 @@ test("players list and detail show current verified identity and SEO", async ({
   await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "index, follow");
   await expect(
     page.getByRole("navigation", { name: "Hlavní navigace" }).locator("a[aria-current='page']"),
-  ).toHaveCount(0);
+  ).toHaveText("Hráči");
   await expect(page.getByRole("heading", { name: "Statistiky" })).toHaveCount(0);
 
   const sitemap = await (await request.get("/sitemap.xml")).text();
@@ -48,6 +48,13 @@ for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of ["/hraci", "/hraci/michal-podrouzek"]) {
       await page.goto(path);
+      const silhouette = page.locator("[data-player-silhouette]").first();
+      await expect(silhouette).toBeVisible();
+      await expect(silhouette).toHaveAttribute("aria-hidden", "true");
+      const frame = await silhouette.locator("..").boundingBox();
+      expect(frame).not.toBeNull();
+      expect(frame!.width / frame!.height).toBeCloseTo(4 / 5, 2);
+      expect(frame!.width).toBeLessThanOrEqual(256);
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -67,9 +74,7 @@ test("keyboard navigation reaches player detail from its contextual list link on
   await link.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/hraci/michal-podrouzek");
-  await expect(
-    page.getByRole("navigation", { name: "Hlavní navigace" }).getByRole("link", { name: "Hráči" }),
-  ).toHaveCount(0);
+  await expect(page.locator('header a[href="/hraci"]')).toHaveAttribute("aria-current", "page");
 });
 
 test("player list allows long uninterrupted names to wrap on mobile", async ({ page }) => {

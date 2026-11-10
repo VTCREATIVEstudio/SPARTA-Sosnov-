@@ -39,7 +39,7 @@ export function createStandingsMetadata(state: PublicStandingsState, siteUrl: UR
     title: { absolute: title },
     description,
     alternates: { canonical },
-    robots: { index: ready, follow: true },
+    robots: { index: false, follow: true },
     openGraph: openGraph(title, description, canonical, siteUrl),
   };
 }

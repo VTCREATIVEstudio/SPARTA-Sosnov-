@@ -15,7 +15,7 @@ test("gallery list paginates accessibly at a 320 px viewport", async ({ page }) 
     "href",
     "http://127.0.0.1:3000/galerie",
   );
-  await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", /index/);
+  await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "noindex, follow");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
@@ -40,11 +40,8 @@ test("gallery detail renders only public photos with canonical and ImageGallery 
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1, name: "Fotbalové album 1" })).toBeVisible();
   const navigation = page.getByRole("navigation", { name: "Hlavní navigace" });
-  await expect(navigation.locator('a[aria-current="page"]')).toHaveCount(1);
-  await expect(navigation.getByRole("link", { name: "Galerie", exact: true })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expect(navigation.getByRole("link", { name: "Galerie", exact: true })).toHaveCount(0);
+  await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "noindex, follow");
   const images = page.locator("main figure img");
   await expect(images).toHaveCount(2);
   await expect(images.nth(0)).toHaveAttribute("alt", "Zákrok u branky");
@@ -74,10 +71,9 @@ test("published empty gallery stays available without indexing; hidden slug is 4
   expect((await request.get("/galerie/nepublikovana-galerie")).status()).toBe(404);
 });
 
-test("sitemap includes only galleries with an anonymously available photograph", async ({
+test("sitemap omits the deferred gallery section and its published fixtures", async ({
   request,
 }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
-  expect(sitemap).toContain("/galerie/fotbalove-album-1");
-  expect(sitemap).not.toContain("/galerie/prazdne-album");
+  expect(sitemap).not.toContain("/galerie");
 });

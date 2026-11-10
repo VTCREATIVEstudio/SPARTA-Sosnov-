@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { FoundationStatus } from "@/components/foundation-status";
@@ -17,6 +18,8 @@ export const metadata: Metadata = {
 };
 
 export default function FoundationPage() {
+  if (process.env.NODE_ENV !== "development") notFound();
+
   return (
     <>
       <Section aria-labelledby="foundation-title" className={styles.heroSection}>
