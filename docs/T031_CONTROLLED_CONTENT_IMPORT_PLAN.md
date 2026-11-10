@@ -8,6 +8,10 @@ kroky. Původní baseline návrhu byla `ae263d9` (T030-REWORK, PR #36, 10. 10. 2
 Pro T031-03 platí [evidence rozhodnutí a zdrojů sezony 2026/2027](T031_OWNER_DECISIONS_2026-2027.md).
 Obsahuje již sdělená rozhodnutí vlastníka a otevřené technické důkazy pro
 přijetí konkrétní dávky.
+Offline rozsah kroku 1C, samostatný kontrakt tabulky v1 a jeho blokace vede
+[ticket T031-03](T031_03_SEASON_CONTRACT.md). Kandidátní zdrojové řádky
+zůstávají v soukromém registru mimo repozitář.
+
 **Účel:** jednorázové naplnění veřejného MVP schválenými podklady před spuštěním.
 T029 zůstává **BLOCKED**. Schválení tohoto dokumentu ani zelené CI neopravňuje
 k připojení do DB, uploadu, produkčnímu importu, deploymentu nebo merge.
@@ -414,7 +418,7 @@ CI / verify PASS před merge, merge vždy až po explicitním souhlasu vlastník
 | --- | --- | --- | --- | --- |
 | T031-01 / S, O | Specifikace exportního protokolu, obálky, cílů a operátorského přístupu; navazuje na schválení tohoto plánu | Strict kontrakty a syntetické fixtures, tabulka oprávnění a rozhodnutí o rolích; T030 v1/v2 beze změny | Test verzí/hashů, odmítnutí prod/unknown target, žádné secrets, odmítnutí změněného approval; omezený přístup výslovně odlišen od bypass režimu | Review kontraktů; owner zvolí role, správce, retenci, chybějící obsahové kontrakty a mediální profil; žádné živé připojení |
 | T031-02 / S; živý export N, O | Read-only exporter v2; závisí na 01 | Exporter, protokol úplnosti, soukromé ukládání; syntetický integrační test | >1 000 řádků a více stránek, draft/originál, všech 14 počtů, souběžná změna mezi čteními, přesné účasti, omezená role, limity 10 MiB/10 000, neznámý projekt, symlink a redakce chyb | Owner schválí exportní účet/projekt; zvláštní povolení před prvním živým exportem |
-| T031-03 / K, O; mapování N | Ruční příjem pilotních podkladů dle §5; lze připravovat paralelně k 02 | Soukromá evidence zdrojů/práv, stabilní mapování, batch v1; seznam chybějících katalogů/sekcí | Každé ID/datum/score ručně potvrzeno, parseClubBody validní; sporné údaje a chybějící účast BLOCKED; bez scrapingu a souborů v repo | Klub/owner přijme konkrétní texty, fakta, práva a empty states; žádné uploady |
+| T031-03 / K, O; mapování N | Ruční příjem pilotních podkladů dle §5; lze připravovat paralelně k 02 | Soukromá evidence zdrojů/práv a mapování; samostatný offline kontrakt `standing-entries` v1 a kandidáti; přijatý batch čeká na důkazy | Každé ID/datum/score ručně potvrzeno, parseClubBody validní; sporné údaje a chybějící účast BLOCKED; bez scrapingu a souborů v repo | Klub/owner přijme konkrétní texty, fakta, práva a empty states; žádné uploady |
 | T031-04 / S → K, O | Offline verifier/encoder fotografií a manifest; 01 a pro reálné soubory 03 | Ověřené varianty mimo repo, hashe a technický report | Synteticky spoof MIME, SVG, truncated image, pixel bomb, EXIF/GPS, orientace, změna bytes a limit; pak lidské review skutečných variant a alt | Owner schválí profil, konkrétní varianty a zveřejnění samotných bytes; výběr případné závislosti zvlášť |
 | T031-05 / S → N, O | Online read-only dry-run a schvalovací balíček; 02–04 | Recomputed OFFLINE_PLAN + seznam konfliktů a operací + navázané approval | Žádné DB/Storage mutace ani audit v dry-run; hash tampering, stale snapshot, kolize slug/FK/účasti, nevyřešené reviews a production target BLOCKED | Technický review balíčku; vlastník schválí konkrétní neprodukční pilot, nikoli prod |
 | T031-06 / S → N, K, O | Samostatný upload/resume/cleanup adapter; 04–05 | Soukromý object journal, Storage verify a orphan recovery runbook | Bez upsert, odlišný existující objekt odmítnut, timeout reconcile, originál anon-denied; public varianta dostupná dle schválení, fail DB simulace nezanechá neznámý orphan | STOP před prvním skutečným uploadem; approval cíle, práv, variant a cleanup postupu |

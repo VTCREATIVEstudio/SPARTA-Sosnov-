@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "content:plan": "node scripts/content-intake.mjs",
     "content:export": "node scripts/content-export.mjs",
+    "content:standings:check": "node scripts/content-standings-check.mjs",
     "test:e2e": "playwright test",
     "test:e2e:preview": "playwright test --config playwright.preview.config.ts",
     "db:start": "supabase start",

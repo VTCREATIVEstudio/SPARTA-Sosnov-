@@ -15,8 +15,9 @@ const storageOrigin = z
   .url()
   .max(2048)
   .refine((value) => {
-    const url = new URL(value);
+    const url = URL.parse(value);
     return (
+      url !== null &&
       (url.protocol === "https:" || url.protocol === "http:") &&
       !url.username &&
       !url.password &&
@@ -46,7 +47,8 @@ export const targetIdentitySchema = z
   })
   .refine(
     (identity) => {
-      const url = new URL(identity.storage_origin);
+      const url = URL.parse(identity.storage_origin);
+      if (!url) return false;
       return identity.environment === "preview"
         ? url.protocol === "https:"
         : url.protocol === "https:" ||

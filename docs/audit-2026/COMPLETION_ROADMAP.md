@@ -1,9 +1,9 @@
 # SPARTA Sosnová — completion roadmap
 
 **Target** — selected public MVP. **Baseline verified 10 Nov 2026** — T029
-**BLOCKED**, `main` at `e1886d44536fc2b614edfdf4f177161bc32d9df6` after PR #64.
-The latest READY Production deployment is on `c6e691e`. The `e1886d4` deployment
-is **CANCELED**. [Current state and CI evidence](../../CURRENT_STATE.md).
+**BLOCKED**, `main` at `4cab8eb9bb7f60f195e37962e77f7efd0eda5aa0` after PR #65.
+T031-DOC-01 recorded the latest READY Production deployment on `c6e691e`
+and the `e1886d4` deployment as **CANCELED**. [Current state and CI evidence](../../CURRENT_STATE.md).
 
 Each item needs its own ticket/PR or owner-operated action, acceptance and STOP
 point. Production mutations, deployment, merge and issue closure require
@@ -15,7 +15,7 @@ formal [ticket registry](../TICKETS.md).
 | 0 | P1 · Audit documentation PR | Current main verified; dirty checkout preserved | Five audit docs, CURRENT_STATE/TICKETS/README/handover reconciled; docs-only diff and links checked; CI exact PR SHA; STOP for owner review |
 | 1A | P1 · T031-RB/RV full recovery | Owner confirms source, isolated target, operator, access and protected storage. M4 VERIFIED PASS covers isolated synthetic GitHub Actions recovery at `d783bf7` only. | DB/Auth plus separately inventoried Storage export; isolated full restore; migration/catalog/grant/RLS/policy/trigger/Auth/Storage parity; hashes/report; stop on mismatch |
 | 1B | P1 · Security and release controls | Fresh provider evidence; recovery before production mutations | Separate PR for excess privileges/default ACL/RPC; isolated negative tests; verify migration automation; manual #58 promotion/domain/rollback procedure; production writes require separate approval |
-| 1C | P1 · T031-03 club data | Use the [owner decision and source record](../T031_OWNER_DECISIONS_2026-2027.md). Obtain per-match FAČR IDs/URLs, primary standings evidence and team/partner mappings. | Map current entities; separately versioned `standing_entries` contract; accept exact batch/source/hash; import official position/points, never derive standings from matches |
+| 1C | P1 · [T031-03 club data](../T031_03_SEASON_CONTRACT.md) | Use the [owner decision and source record](../T031_OWNER_DECISIONS_2026-2027.md). Obtain per-match FAČR IDs/URLs, primary standings evidence and team/partner mappings. | Map current entities; separately versioned `standing_entries` contract; accept exact batch/source/hash; import official position/points, never derive standings from matches |
 | 2 | P1 · T031-04…07 intake pipeline | Accepted package and isolated target | Rights/media/hash validation; dry-run tied to target/input/snapshot; upload reconciliation; local/Preview-only transaction executor; changed-input/stale-snapshot/mid-run error/retry tests |
 | 3 | P1 · T031-08 isolated pilot | Steps 1A–2 accepted | One pilot with counts/relations/audit, idempotent rerun and failure rollback; reconcile actual state; stop on ambiguous outcome |
 | 4 | P1 · T031-09 and T029 Preview | Pilot passed, separate non-prod data and accepted batch | Protected data-backed Preview; page/empty-state acceptance; 320/390/768/1440, keyboard/focus/contrast/reduced motion, canonical/robots/sitemap/404/performance; alert test; owner accepts exact SHA/batch |
