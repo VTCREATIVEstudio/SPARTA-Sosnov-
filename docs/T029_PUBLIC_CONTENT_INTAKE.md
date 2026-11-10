@@ -1,6 +1,8 @@
 # T029 — obsah pro první veřejné vydání
 
-**Stav:** příprava / BLOCKED. Tento postup nevkládá data ani neschvaluje produkční zápis.
+**Stav:** historický úplný obsahový příjem / BLOCKED. Tento postup nevkládá data ani neschvaluje produkční zápis.
+
+> **Novější rozhodnutí vlastníka 10. 11. 2026: [MVP B — postupné spuštění](T029_SCOPE_REVIEW_VARIANT_B.md).** Níže uvedené požadavky na FAČR ID jsou nadále závazné pro dosavadní úplný T030/T031 import a pro každou skutečně publikovanou položku podle zvoleného kontraktu. Všech 26 detailních ID a historická tabulka **nejsou** podmínkou zveřejnění ostatních schválených klubových sekcí; neověřená utkání a sporné výsledky se nezobrazí. Pro zveřejnění bez FAČR ID je nutný zvláštní schválený a otestovaný kontrakt, nikoli obejití validace.
 
 Vlastník zvolil dvě vydání: nejprve veřejné MVP, poté plný CMS. Před prvním
 vydáním může pověřený technický správce kontrolovaně vložit schválený obsah;
@@ -56,7 +58,10 @@ upload ani automatické ověření práv; následující proces zůstává záva
    mobilní zobrazení, odkazy a stav prázdných sekcí. Rozdíl proti schválenému
    protokolu znamená zastavení publikace a vyhodnocení nápravy.
 
-Dokud nejsou dodané a schválené neprázdné podklady pro zápasy, články a
-galerie s reálným veřejným médiem, obsahová část F4-02 a T029 zůstává BLOCKED.
+Pro původní plný obsahový rozsah bez schválených podkladů pro zápasy, články
+a galerie zůstává T031 full-data příjem BLOCKED. Pro nově schválené MVP B
+mohou být novinky/galerie a neověřené sportovní sekce pravdivě prázdné či
+odložené po samostatném UI/content review. T029 jako release gate zůstává
+BLOCKED z dalších důvodů bezpečnosti, obnovy, QA a provozu.
 Po zprovoznění CMS převezmou běžné publikování admin a zpravodaj podle svých
 rolí; tento jednorázový postup se pro běžnou redakční práci nepoužívá.
