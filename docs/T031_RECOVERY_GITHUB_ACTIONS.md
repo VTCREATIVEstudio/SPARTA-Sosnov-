@@ -1,6 +1,6 @@
 # T031 — syntetická záloha a obnova v GitHub Actions
 
-## Průběh M0–M3
+## Průběh M0–M5
 
 - **M0 PASS.** Na začátku byly worktree a vzdálená větev PR #64 shodné a čisté
   na SHA `267c511ece088101ad18ad1993d8a281b0b0dc76`. Vzdálený `main` i merge
@@ -27,10 +27,42 @@
 - **M2 implementován.** Recovery používá stejný SDK klient a síť jako sonda.
   Před a po obnově ověřuje všech šest položek manifestu, na cíli kontroluje
   RLS a celkový PASS publikuje po ověřeném úklidu. Cílená sada M2 prošla 29/29.
-- **M3 kandidát.** Plný job vyžaduje první pokus a přidání labelu vlastníkem
-  na PR #64. Popis labelu musí být přesně roven checkout SHA. Při běžném
-  pushi běží pouze omezená sonda a standardní CI. Důkaz kandidáta tvoří
-  skutečný checkout SHA, checky a souhrn workflow na HEAD PR #64.
+- **M3 PASS.** Kandidát d783bf7b0e98a504b0b18d81b07f460864c4654d je HEAD
+  draftu PR #64. [Omezená sonda](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42702637643)
+  ověřila checkout SHA, interní Auth a Storage, anonymní odmítnutí (HTTP 400,
+  kód Storage 404) a úklid. ID obrazů PostgreSQL, Kong, Auth a Storage jsou
+  shodná s M1. [CI / verify](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42702637581)
+  prošel včetně formátu, obou buildů, databázových a RLS kontrol a E2E.
+  Lokálně prošlo 31 cílených a 388 celkových testů (6 přeskočeno), lint,
+  typecheck, kontrola secrets a audit produkčních závislostí. Výchozí
+  Windows format check narazil na CRLF checkout, kontrola s end-of-line auto prošla.
+  Plný recovery job a Supabase Preview byly přeskočeny. Vercel eviduje nula
+  deploymentů pro všechny tři pushnuté SHA M0–M3.
+- **M4 VERIFIED PASS.** Vlastník `VTCREATIVEstudio` schválil jediný běh pro
+  přesný SHA `d783bf7b0e98a504b0b18d81b07f460864c4654d`. Label
+  `t031-full-recovery` měl při spuštění popis přesně rovný tomuto SHA a po
+  dokončení byl odebrán. [Běh 42705680867](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42705680867)
+  skončil `SUCCESS`, pokus 1; plný job běžel 7m24s a jeho checkout i interní
+  kontrola potvrdily schválený SHA. Ověřena byla oddělená syntetická source a
+  restore topologie, pouze loopback publikované porty a shodné obrazy DB,
+  Kong, Auth a Storage s M1. PostgreSQL restore a parita schématu, rolí,
+  grantů, RLS, policies, triggerů, migrační historie a aplikačních dat prošly.
+  Obnovená Auth identita se úspěšně vyhledala, přihlásila heslem a odhlásila.
+  Privátní Storage bajty a metadata (bucket nastavení, vlastník, MIME, velikost,
+  cache-control a user metadata) byly shodné; anonymní download byl odmítnut
+  HTTP 400 / Storage 404. SHA-256 manifest byl ověřen před obnovou i po ní,
+  digest `b1b1e5fd92db6164ad7454173e3f7ea1a8c76495d638ff46c68874f1e600633b`.
+  Cleanup potvrdil odstranění běhových kontejnerů, sítí, volumes a dočasného
+  adresáře. Běh nepublikoval artefakty. Label byl následně odebrán; PR #64
+  zůstává Draft na testovaném SHA. M4 ověřuje pouze syntetický GitHub CI rozsah,
+  nikoli produkční obnovitelnost.
+- **M5 PASS — review a předání.** Závěrečný read-only review porovnal PR diff,
+  trigger bránu, checkout pin a důkazy běhu s testovaným SHA. Nenašel důvod
+  měnit kód. Výsledky M4 a stav předání jsou zaznamenány také v `CURRENT_STATE.md`.
+  Tato dokumentační aktualizace zůstává pouze v lokálním worktree; vzdálený PR
+  HEAD zůstává `d783bf7b0e98a504b0b18d81b07f460864c4654d`. M4/M5 nepovolily merge,
+  produkční přístup, export, migraci ani deployment. Produkční obnovitelnost
+  zůstává samostatnou branou.
 
 ## Historie před variantou B
 

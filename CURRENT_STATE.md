@@ -2,16 +2,27 @@
 
 ## T031 recovery execution — GitHub Actions (9. 11. 2026)
 
-M1 interní Kong sonda prošla na
-[běhu 42700743574](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42700743574).
-Skutečné SDK ověřilo Auth a privátní Storage po restartu, včetně shodných
-bajtů, zamítnutého anonymního čtení a úklidu syntetických prostředků.
-Integrovaný kandidát PR #64 má interní SDK klient, přísnější kontrolu
-manifestu, RLS na cíli a ověřený úklid jako podmínku celkového PASS.
-Aktuální důkazy a hranice M0–M3 jsou v recovery runbooku.
-Plný job M4 čeká na samostatné schválení konkrétního SHA.
+M0–M3 a jediný schválený syntetický restore M4 jsou PASS pro přesný
+[`d783bf7b0e98a504b0b18d81b07f460864c4654d`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/commit/d783bf7b0e98a504b0b18d81b07f460864c4654d)
+v Draft PR #64. [M4 běh 42705680867](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42705680867)
+skončil SUCCESS při prvním pokusu: PostgreSQL parita včetně RLS a migrační
+historie, Auth lookup/login/sign-out, Storage bajty a metadata, anonymní
+odmítnutí, manifest před/po obnově a cleanup syntetických Docker prostředků
+byly ověřeny. Spouštěcí label byl po běhu odebrán. Závěrečný M5 review nenašel
+nutnost kódové změny; výsledek a evidence jsou v
+`docs/T031_RECOVERY_GITHUB_ACTIONS.md`. Tato M5 dokumentační změna zůstává
+lokální; vzdálený HEAD nebyl změněn.
 
-### Historie hostitelské transportní varianty
+Ověření pokrývá jen izolovaný syntetický GitHub CI běh. Produkční obnovitelnost,
+export, migrace, merge a deployment nebyly součástí schválení. PR #64 zůstává
+Draft. Původní Docker kontejnery/volumes a VeraCrypt trezor zůstaly nedotčené;
+externí offline kopie zůstává PENDING. T029 zůstává BLOCKED / NOT VERIFIED.
+
+### Historická diagnostika před syntetickým restore M4
+
+Následující transportní běhy a stavové poznámky popisují předchozí diagnostiku
+před dokončením M4. Jejich tehdejší blokace byla v tomto úkolu překonána
+syntetickým během 42705680867; současný stav je uveden výše.
 
 Samostatný PR-only syntetický PostgreSQL/Auth/Storage backup/restore workflow
 je implementován v `codex/t031-recovery-github-actions` a zůstává omezen na
