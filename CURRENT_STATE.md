@@ -1,26 +1,39 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
-## T031 recovery execution — GitHub Actions (9. 11. 2026)
+## Ověřený stav — 10. 11. 2026
 
-M0–M3 a jediný schválený syntetický restore M4 jsou PASS pro přesný
-[`d783bf7b0e98a504b0b18d81b07f460864c4654d`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/commit/d783bf7b0e98a504b0b18d81b07f460864c4654d)
-v Draft PR #64. [M4 běh 42705680867](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42705680867)
-skončil SUCCESS při prvním pokusu: PostgreSQL parita včetně RLS a migrační
-historie, Auth lookup/login/sign-out, Storage bajty a metadata, anonymní
-odmítnutí, manifest před/po obnově a cleanup syntetických Docker prostředků
-byly ověřeny. Spouštěcí label byl po běhu odebrán. Závěrečný M5 review nenašel
-nutnost kódové změny; výsledek a evidence jsou v
-`docs/T031_RECOVERY_GITHUB_ACTIONS.md`. Dokumentační uzavření bylo následně
-pushnuto samostatným commitem `ba586ed71ec50bdef6a05ae18a2e932de73262e1`;
-neobsahuje změny kódu a nenahrazuje M4 test na SHA `d783bf7b0e98a504b0b18d81b07f460864c4654d`.
-CI / verify na dokumentačním SHA [prošlo](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42799032336),
-stejně jako [omezená sonda](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42799032674);
-plný restore job byl přeskočen a neopakoval se.
-
-Ověření pokrývá jen izolovaný syntetický GitHub CI běh. Produkční obnovitelnost,
-export, migrace, merge a deployment nebyly součástí schválení. PR #64 zůstává
-Draft. Původní Docker kontejnery/volumes a VeraCrypt trezor zůstaly nedotčené;
-externí offline kopie zůstává PENDING. T029 zůstává BLOCKED / NOT VERIFIED.
+- **GitHub:** [PR #64](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/64)
+  je **MERGED**. Squash SHA `e1886d44536fc2b614edfdf4f177161bc32d9df6`
+  je výchozí `origin/main` pro T031-DOC-01. Post-merge
+  [CI / verify 42807953398](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42807953398)
+  na tomto SHA prošlo.
+- **Vercel Production:** poslední READY deployment je na `c6e691e` a
+  ukazuje na něj alias větve `main`. Deployment `e1886d4` je **CANCELED**
+  (Ignored Build Step). Projektový alias `sparta-sosnova.vercel.app` míří na
+  starší `ad11772`. Nasazení a aliasy se ověřují odděleně.
+  [Production READY](https://vercel.com/vaclav2/sparta-sosnova/79bpDR6hBVSfT6FUeP6Z3iNFaHsM),
+  [CANCELED](https://vercel.com/vaclav2/sparta-sosnova/4yYJVhKgbwkW4nm8RCPPtBowBU3A),
+  [deployment projektového aliasu](https://vercel.com/vaclav2/sparta-sosnova/96RXVcZCXUgZjfnCmK9nRXbWY8bS).
+- **T031 M4 — VERIFIED PASS:** jediný schválený
+  [syntetický restore 42705680867](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42705680867)
+  prošel na `d783bf7b0e98a504b0b18d81b07f460864c4654d`. Oddělený syntetický
+  zdroj a restore cíl měly porty publikované jen na loopbacku. Test ověřil
+  PostgreSQL schéma, data, role, granty, RLS, policies, triggery a migrace.
+  Ověřil také Auth lookup, přihlášení a odhlášení, privátní Storage bajty a
+  metadata, odmítnutí anonymního stažení, SHA-256 manifest před i po obnově
+  a úklid běhových prostředků. Pozdější omezené sondy a CI mají vlastní
+  rozsah. [Průběh M0–M5 a důkazy](docs/T031_RECOVERY_GITHUB_ACTIONS.md).
+- **Produkční obnova — BLOCKED / NOT VERIFIED.** M4 použil výhradně syntetická
+  data v GitHub Actions. Úplná vzdálená záloha a obnova DB/Auth/Storage
+  zůstávají otevřené. Externí offline kopie byla naposledy evidována jako
+  PENDING. Lokální Docker ani stav trezoru se v T031-DOC-01 znovu neověřovaly.
+- **T029 — BLOCKED.** Otevřené jsou brány úplné obnovy, bezpečnosti, zdrojů
+  a schválení konkrétní dávky, Preview a vydání. `T031-GATE-01` označuje pouze
+  pracovní auditní checkpoint. Formální stav práce vede
+  [registr ticketů](docs/TICKETS.md) a [completion roadmap](docs/audit-2026/COMPLETION_ROADMAP.md).
+- **T031-03 — příprava podkladů.** Rozhodnutí vlastníka, hashově ověřené
+  vstupy a zbývající důkazy jsou v
+  [sezonní evidenci 2026/2027](docs/T031_OWNER_DECISIONS_2026-2027.md).
 
 ### Historická diagnostika před syntetickým restore M4
 
@@ -29,8 +42,7 @@ před dokončením M4. Jejich tehdejší blokace byla v tomto úkolu překonána
 syntetickým během 42705680867; současný stav je uveden výše.
 
 Samostatný PR-only syntetický PostgreSQL/Auth/Storage backup/restore workflow
-je implementován v `codex/t031-recovery-github-actions` a zůstává omezen na
-syntetická data. Poslední plný recovery run
+vznikl ve větvi `codex/t031-recovery-github-actions`. Tehdy poslední plný recovery run
 [`42669111871`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42669111871)
 na HEAD `df6e149a7a18e517759424bd14f91792592a7325` obnovil PostgreSQL,
 snapshot a schema fingerprint, poté selhal na Auth admin lookupu
@@ -68,15 +80,13 @@ proto správně zůstává fail-closed před Auth lookupem. Příčina níže v 
 vrstvě zatím není určena; kompletní restore ani DB/Auth/Storage parita se
 netestovaly.
 
-Plná obnova po této opravě neběžela. Storage bytes/metadata po obnově zůstávají
-**NOT TESTED**, proto T031 stále **PARTIAL / BLOCKED**. PR #64 zůstává Draft;
-plný workflow job byl při A/B běhu **SKIPPED**. Žádný produkční export,
-migrace, merge ani deployment; původní Docker kontejnery/volumes a VeraCrypt
-trezor zůstávají nedotčené. Externí offline kopie je **PENDING**. Rozsah a
-kritéria důkazu: `docs/T031_RECOVERY_GITHUB_ACTIONS.md`.
-T029 zůstává **BLOCKED / NOT VERIFIED**; externí offline kopie **PENDING**.
+V této etapě byly Storage bajty a metadata po obnově **NOT TESTED** a
+syntetická obnova **PARTIAL / BLOCKED**. PR #64 byl tehdy Draft a plný job
+byl při A/B běhu **SKIPPED**. Produkční export, migrace a nasazení se
+neprováděly. Původní Docker kontejnery, volumes a VeraCrypt trezor zůstaly
+nedotčené. Externí offline kopie byla vedena jako **PENDING**.
 
-## Auditní stav — 8. 11. 2026
+## Historický auditní stav — 8. 11. 2026
 
 `origin/main` byl ověřen na `ad11772e84afbdc6dd31c9445feb669757e0c313`.
 CI [`40125401186`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/40125401186)
@@ -95,14 +105,12 @@ nově ověřena tímto záznamem. Podmínky uzavření jsou v
 [Release readiness](docs/audit-2026/RELEASE_READINESS.md) a
 [Completion roadmap](docs/audit-2026/COMPLETION_ROADMAP.md).
 
-Tento odstavec je novější auditní overlay. Historické snapshoty níže zachovávají
-své datum a nejsou živým potvrzením stavu služeb.
+Tento audit a následující provozní snapshot zachycují stav k uvedeným datům.
 
-**Účel dokumentu:** živý popis skutečného stavu implementace.  
-**Stav:** T019–T028 implementačně DONE; T029 BLOCKED; T030-REWORK DONE; T031-01/02 DONE v omezeném rozsahu; T031-RB-01/RV-01 BLOCKED; T032 DONE; T033 DONE; T034 REVIEW / draft PR #59
-**Poslední aktualizace:** 8. 11. 2026 — audit main/CI/PR; provozní snapshot Supabase/Vercel zůstává k 2. 11. 2026
+**Stav při auditu:** T019–T028 implementačně DONE; T029 BLOCKED; T030-REWORK DONE; T031-01/02 DONE v omezeném rozsahu; T031-RB-01/RV-01 BLOCKED; T032 DONE; T033 DONE; T034 REVIEW / draft PR #59
+**Datum auditu:** 8. 11. 2026. Podkladový provozní snapshot Supabase/Vercel je z 2. 11. 2026.
 
-## Aktuální provozní snapshot — 24. 10. 2026
+## Historický provozní snapshot — 24. 10. 2026
 
 - **Aktuální `origin/main` ověřený 24. 10. 2026:**
   `4c2bb58c4f55172056bbcf83dce7ed98ce3b050c` (squash merge PR #56).

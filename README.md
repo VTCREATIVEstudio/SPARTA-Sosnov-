@@ -1,11 +1,9 @@
 # SPARTA SOSNOVÁ
 
-> **Aktuální release status (8. 11. 2026): T029 BLOCKED.** `main` je ověřen na
-> `ad11772e84afbdc6dd31c9445feb669757e0c313`; CI `40125401186` prošlo na stejném
-> SHA. CI neprokazuje schválený obsah, úplnou obnovu ani veřejné zpřístupnění.
-> Viz [Master audit](docs/audit-2026/MASTER_AUDIT_2026.md) a
-> [Release readiness](docs/audit-2026/RELEASE_READINESS.md). Supabase/Vercel
-> nálezy v auditu pocházejí z 2. 11. 2026.
+> **Release stav ověřený 10. 11. 2026 — T029 BLOCKED.** PR #64 je sloučeno
+> jako `e1886d4`, CI na merge SHA prošlo. Poslední READY Production deployment
+> je na `c6e691e`. Deployment `e1886d4` je CANCELED.
+> [Aktuální stav](CURRENT_STATE.md) a [release brány](docs/audit-2026/RELEASE_READINESS.md).
 
 Oficiální web a budoucí digitální klubová platforma SPARTA Sosnová.
 

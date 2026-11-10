@@ -1,6 +1,6 @@
 # T031-02 — read-only exporter v2
 
-**Stav:** implementace v review větvi; živé připojení ani export nebyly spuštěny.
+**Stav:** implementace **DONE**, sloučena v [PR #41](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/41). Živé připojení ani export nebyly součástí implementačního ověření.
 **Základ:** `e22b2a757a2f1011b1c21ebbab17ddb6006caba5` (merge T031-01/T029 docs).
 **Produkční cíl:** zakázán. **T029:** BLOCKED.
 

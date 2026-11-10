@@ -1,6 +1,17 @@
 # T031 — syntetická záloha a obnova v GitHub Actions
 
-## Průběh M0–M5
+## Stav po sloučení — 10. 11. 2026
+
+[PR #64](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/64) je
+**MERGED** jako squash `e1886d44536fc2b614edfdf4f177161bc32d9df6`.
+[CI / verify 42807953398](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42807953398)
+prošlo na merge SHA. [Poslední sonda PR 42800722520](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42800722520)
+na `eb4ce0603f7888b0faed70e7f4f9f560a1d95bf4` prošla přes interní Kong po
+restartu Auth a Storage. Plný restore v ní byl **SKIPPED**. Jediný plný
+**M4 VERIFIED PASS** patří k `d783bf7b0e98a504b0b18d81b07f460864c4654d`.
+Produkční obnova zůstává **BLOCKED / NOT VERIFIED**.
+
+## Historický průběh M0–M5 před sloučením
 
 - **M0 PASS.** Na začátku byly worktree a vzdálená větev PR #64 shodné a čisté
   na SHA `267c511ece088101ad18ad1993d8a281b0b0dc76`. Vzdálený `main` i merge
@@ -27,7 +38,7 @@
 - **M2 implementován.** Recovery používá stejný SDK klient a síť jako sonda.
   Před a po obnově ověřuje všech šest položek manifestu, na cíli kontroluje
   RLS a celkový PASS publikuje po ověřeném úklidu. Cílená sada M2 prošla 29/29.
-- **M3 PASS.** Kandidát d783bf7b0e98a504b0b18d81b07f460864c4654d je HEAD
+- **M3 PASS.** Kandidát d783bf7b0e98a504b0b18d81b07f460864c4654d byl tehdejší HEAD
   draftu PR #64. [Omezená sonda](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42702637643)
   ověřila checkout SHA, interní Auth a Storage, anonymní odmítnutí (HTTP 400,
   kód Storage 404) a úklid. ID obrazů PostgreSQL, Kong, Auth a Storage jsou
@@ -44,18 +55,19 @@
   dokončení byl odebrán. [Běh 42705680867](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42705680867)
   skončil `SUCCESS`, pokus 1; plný job běžel 7m24s a jeho checkout i interní
   kontrola potvrdily schválený SHA. Ověřena byla oddělená syntetická source a
-  restore topologie, pouze loopback publikované porty a shodné obrazy DB,
+  restore topologie, pět loopback vazeb v každém stacku a shodné obrazy DB,
   Kong, Auth a Storage s M1. PostgreSQL restore a parita schématu, rolí,
-  grantů, RLS, policies, triggerů, migrační historie a aplikačních dat prošly.
+  tabulkových i výchozích grantů, RLS, policies, triggerů, migrační historie
+  a aplikačních dat prošly.
   Obnovená Auth identita se úspěšně vyhledala, přihlásila heslem a odhlásila.
   Privátní Storage bajty a metadata (bucket nastavení, vlastník, MIME, velikost,
   cache-control a user metadata) byly shodné; anonymní download byl odmítnut
   HTTP 400 / Storage 404. SHA-256 manifest byl ověřen před obnovou i po ní,
   digest `b1b1e5fd92db6164ad7454173e3f7ea1a8c76495d638ff46c68874f1e600633b`.
   Cleanup potvrdil odstranění běhových kontejnerů, sítí, volumes a dočasného
-  adresáře. Běh nepublikoval artefakty. Label byl následně odebrán; PR #64
-  zůstává Draft na testovaném SHA. M4 ověřuje pouze syntetický GitHub CI rozsah,
-  nikoli produkční obnovitelnost.
+  adresáře. Běh nepublikoval artefakty. Label byl následně odebrán. PR #64
+  v době dokončení M4 zůstal Draft na testovaném SHA. Ověření M4 platí pouze
+  pro izolovaný syntetický běh v GitHub Actions.
 - **M5 PASS — review a předání.** Závěrečný read-only review porovnal PR diff,
   trigger bránu, checkout pin a důkazy běhu s testovaným SHA. Nenašel důvod
   měnit kód. Výsledky M4 a stav předání jsou zaznamenány také v `CURRENT_STATE.md`.
@@ -68,11 +80,11 @@
   restore neopakoval. M4/M5 nepovolily merge, produkční přístup, export,
   migraci ani deployment. Produkční obnovitelnost zůstává samostatnou branou.
 
-## Historie před variantou B
+## Historická diagnostika před variantou B a M4
 
-**Stav implementace:** cílené regresní testy transportu a SDK `{ error }`,
+**Tehdejší stav implementace:** cílené regresní testy transportu a SDK `{ error }`,
 životního cyklu cílových služeb, Auth/FK pořadí, oprávnění, migračního baseline,
-PostgreSQL TOC a Auth HTTP readiness **PASS (23/23 lokálně)**. Poslední plný recovery run
+PostgreSQL TOC a Auth HTTP readiness **PASS (23/23 lokálně)**. Tehdy poslední plný recovery run
 [42669111871](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42669111871)
 na HEAD `df6e149a7a18e517759424bd14f91792592a7325` vytvořil SHA-256 manifest
 `21445b096314bb152e4e3ffb02f06a2de4b3abc614bd37e3c41aeff729e56b45`, obnovil
@@ -122,8 +134,9 @@ recovery po změně neběžel.
 Auth-only workflow používá unikátní syntetickou identitu, izolovanou síť a
 oddělené volumes; plný restore job zůstal v bězích A/B i `42684709252`
 **SKIPPED**. Poslední sonda fail-closed před Auth lookupem kvůli host loopback
-timeoutu. Plná DB/Auth/Storage obnova proto stále **PARTIAL / BLOCKED**; obnovu
-Storage souborů a metadat nový běh neověřil. PR #64 zůstává Draft.
+timeoutu. V této etapě byla plná syntetická DB/Auth/Storage obnova
+**PARTIAL / BLOCKED** a obnova Storage souborů a metadat **NOT TESTED**.
+PR #64 byl tehdy Draft. Pozdější M4 doložil celý syntetický rozsah.
 
 **Rozsah:** izolovaný syntetický PostgreSQL/Auth/Storage zdroj a čistý restore cíl
 **Produkční export, připojení, migrace a deployment:** neprovedeny
@@ -132,7 +145,7 @@ Storage souborů a metadat nový běh neověřil. PR #64 zůstává Draft.
 
 CI na `main` už spouští `supabase start` na `ubuntu-24.04` s CLI `2.116.0`.
 Obsahuje aplikační kontroly a Storage API smoke, neprovádí však úplnou obnovu.
-Výchozí ověřený bod je `main` SHA
+Výchozí ověřený bod před PR #64 byl `main` SHA
 `c6e691e102f19e2e1a9295d7a3d43356a74d0a16`; CI run
 [42517691258](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42517691258)
 skončil **SUCCESS** a jeho kroky `Start local Supabase` i
@@ -523,20 +536,19 @@ Při první konkrétní chybě se zaznamená přesná fáze a sanitizovaný výs
 Případné selhání síťové vazby nebude následováno automatickými pokusy o změnu
 Docker portů. Žádný workflow výsledek sám o sobě nedokládá obnovu produkce.
 
-## Stav obnovy mimo syntetický CI
+## Historické běhy před M4 a stav produkční obnovy
 
-- Poslední plný recovery běh
+- Před M4 skončil plný syntetický recovery běh
   [42669111871](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42669111871)
-  na `df6e149` je **PARTIAL / BLOCKED**: PostgreSQL restore, snapshot a schema
+  na `df6e149` jako **PARTIAL / BLOCKED**: PostgreSQL restore, snapshot a schema
   fingerprint prošly; Auth API admin lookup selhal na `EPIPE` po `fetch failed`.
 - Auth-only A/B běh
   [42677320031](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42677320031)
   prokázal startovací okno host/Kong cesty a následné HTTP 200 všech tří cest,
   včetně úspěšného syntetického lookupu a přihlášení. Plný restore po opravě
   záměrně neběžel.
-- Obnova Storage bytes/metadata: **NOT TESTED**, protože poslední plný běh
-  skončil před Storage fází a A/B test Storage neobsahoval.
+- Obnova Storage bajtů a metadat v uvedených diagnostických bězích byla
+  **NOT TESTED**. Plný běh skončil před Storage fází a A/B test ji neobsahoval.
 - Produkční T029 obnova: **BLOCKED / NOT VERIFIED**.
-- Primární VeraCrypt trezor zůstává zachován; externí offline kopie je
-  **PENDING**.
-- PR #64 zůstává Draft; žádný PR se nemerguje.
+- Dřívější lokální evidence zaznamenala zachovaný primární VeraCrypt trezor
+  a externí offline kopii ve stavu **PENDING**.
