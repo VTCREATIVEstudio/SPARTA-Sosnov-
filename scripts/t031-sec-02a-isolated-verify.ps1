@@ -13,7 +13,7 @@ function Invoke-Supabase {
 
 function Set-ScenarioMigrations {
   param(
-    [ValidateSet('clean', 'owner-mismatch', 'role-inheritance', 'grantor-chain', 'public-grant')]
+    [ValidateSet('clean', 'clean-no-fixture', 'owner-mismatch', 'role-inheritance', 'grantor-chain', 'public-grant', 'default-public', 'default-role-inheritance')]
     [string]$Variant,
     [bool]$IncludeCandidate
   )
@@ -34,7 +34,7 @@ function Set-ScenarioMigrations {
     }
   }
 
-  $fixture = Get-Content -LiteralPath $script:AdversarialFixturePath -Raw
+  $fixture = if ($Variant -eq 'clean-no-fixture') { '' } else { Get-Content -LiteralPath $script:AdversarialFixturePath -Raw }
   switch ($Variant) {
     'owner-mismatch' {
       $fixture += "`nGRANT t031_sec02a_alt_owner TO postgres;`nALTER TABLE public.matches OWNER TO t031_sec02a_alt_owner;`nREVOKE t031_sec02a_alt_owner FROM postgres;`n"
@@ -70,13 +70,21 @@ revoke t031_sec02a_grantor from postgres;
     'public-grant' {
       $fixture += "`nGRANT TRUNCATE ON TABLE public.matches TO PUBLIC;`n"
     }
+    'default-public' {
+      $fixture += "`nALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT ALL ON TABLES TO PUBLIC;`nALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT ALL ON SEQUENCES TO PUBLIC;`nALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES TO PUBLIC;`nALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON SEQUENCES TO PUBLIC;`nALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA private GRANT ALL ON TABLES TO PUBLIC;`nALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA private GRANT ALL ON SEQUENCES TO PUBLIC;`n"
+    }
+    'default-role-inheritance' {
+      $fixture += "`nCREATE ROLE t031_sec02a_default_parent NOLOGIN;`nGRANT t031_sec02a_default_parent TO anon, authenticated;`nALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT ALL ON TABLES TO t031_sec02a_default_parent;`nALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT ALL ON SEQUENCES TO t031_sec02a_default_parent;`nALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES TO t031_sec02a_default_parent;`nALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON SEQUENCES TO t031_sec02a_default_parent;`nALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA private GRANT ALL ON TABLES TO t031_sec02a_default_parent;`nALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA private GRANT ALL ON SEQUENCES TO t031_sec02a_default_parent;`n"
+    }
   }
 
-  [System.IO.File]::WriteAllText(
-    (Join-Path $script:MigrationDir $script:AdversarialMigrationName),
-    $fixture,
-    [System.Text.UTF8Encoding]::new($false)
-  )
+  if ($fixture) {
+    [System.IO.File]::WriteAllText(
+      (Join-Path $script:MigrationDir $script:AdversarialMigrationName),
+      $fixture,
+      [System.Text.UTF8Encoding]::new($false)
+    )
+  }
 
   if ($IncludeCandidate) {
     Copy-Item -LiteralPath $script:CandidateMigration.FullName -Destination $script:MigrationDir
@@ -114,6 +122,12 @@ function Invoke-ExpectedMigrationFailure {
   if ($Variant -eq 'public-grant' -and $stateRows[0].anon_truncate -ne 'true') {
     throw "The PUBLIC-grant fixture did not retain its effective anon grant after rollback. See $log."
   }
+  if ($Variant -eq 'default-public' -and $stateRows[0].public_table_default -ne 'true') {
+    throw "The PUBLIC default-ACL fixture did not retain its grant after rollback. See $log."
+  }
+  if ($Variant -eq 'default-role-inheritance' -and $stateRows[0].inherited_default -ne 'true') {
+    throw "The inherited-role default-ACL fixture did not retain its grant after rollback. See $log."
+  }
   Write-Output "PASS: '$Variant' hostile owner/grantor/inheritance variant failed closed and rolled back."
 }
 
@@ -127,7 +141,7 @@ $script:TestDir = Join-Path $script:SandboxSupabase 'tests\database'
 $script:SeedMigrationName = '20260831164000_seed_confirmed_club_data.sql'
 $script:AdversarialMigrationName = '20261110174336_t031_sec02a_adversarial_acl_seed.sql'
 $script:CandidateMigration = Get-ChildItem -LiteralPath (Join-Path $script:RepoRoot 'supabase\migrations') -Filter '*t031_sec_02a_least_privilege_defaults.sql' | Select-Object -First 1
-$script:AdversarialFixturePath = Join-Path $script:RepoRoot 'supabase\tests\fixtures\t031_sec_02a_adversarial_default_acl_seed.sql'
+$script:AdversarialFixturePath = Join-Path $script:RepoRoot 'supabase\audit\t031_sec_02a_adversarial_default_acl_seed.sql'
 $script:SyntheticSeed = @'
 begin;
 insert into public.seasons (id, name, slug, starts_on, ends_on, is_current, status)
@@ -153,7 +167,18 @@ $failureStateSql = @'
 select
   pg_get_userbyid(c.relowner) as object_owner,
   has_table_privilege('authenticated', c.oid, 'TRUNCATE') as authenticated_truncate,
-  has_table_privilege('anon', c.oid, 'TRUNCATE') as anon_truncate
+  has_table_privilege('anon', c.oid, 'TRUNCATE') as anon_truncate,
+  exists (
+    select 1 from pg_default_acl d
+    cross join lateral aclexplode(d.defaclacl) a
+    where d.defaclrole = 'postgres'::regrole and d.defaclobjtype = 'r' and a.grantee = 0
+  ) as public_table_default,
+  exists (
+    select 1 from pg_default_acl d
+    cross join lateral aclexplode(d.defaclacl) a
+    join pg_roles r on r.rolname = 't031_sec02a_default_parent' and a.grantee = r.oid
+    where d.defaclrole = 'postgres'::regrole and d.defaclobjtype = 'r'
+  ) as inherited_default
 from pg_class c join pg_namespace n on n.oid = c.relnamespace
 where n.nspname = 'public' and c.relname = 'matches';
 '@
@@ -285,11 +310,16 @@ try {
   Write-Output "PASS: all-public-relation pre/post snapshot confirms $($unaffectedRows.Count) out-of-scope relations and the alternate-owner canary were untouched."
   Write-Output 'PASS: synthetic global + schema default ACLs were removed for postgres-owned public/private objects.'
 
-  foreach ($variant in @('owner-mismatch', 'role-inheritance', 'grantor-chain', 'public-grant')) {
+  foreach ($variant in @('owner-mismatch', 'role-inheritance', 'grantor-chain', 'public-grant', 'default-public', 'default-role-inheritance')) {
     Invoke-ExpectedMigrationFailure -Variant $variant
   }
 
-  Write-Output 'PASS: wrong-owner, inherited-role, alternate-grantor and PUBLIC-grant variants all failed closed with transaction rollback.'
+  Write-Output 'PASS: wrong-owner, inherited-role, alternate-grantor, PUBLIC object/default grant and inherited-default variants all failed closed with transaction rollback.'
+
+  Set-ScenarioMigrations -Variant 'clean-no-fixture' -IncludeCandidate $true
+  Invoke-Supabase @('db', 'reset', '--local', '--no-seed', '--workdir', $script:RunRoot)
+  Invoke-Supabase @('test', 'db', '--local', '--workdir', $script:RunRoot)
+  Write-Output 'PASS: CI-like no-adversarial-fixture database reset and discovered pgTAP suite.'
   Write-Output "Artifacts: $script:RunRoot"
 } finally {
   if ($started) {

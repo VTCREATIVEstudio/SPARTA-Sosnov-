@@ -206,8 +206,9 @@ schema-specific ACL pro `anon`/`authenticated` ve všech schématech; defaults
 `service_role` i `supabase_admin` zůstávají beze změny. T031-SEC-02B nezávisle našel příliš široký
 REVOKE cíl, chybějící MAINTAIN a neúplnou matici rolí; kandidát doplňuje přesný
 allowlist, owner/effective-privilege guardy a adversarial testy pro jiného
-ownera, inheritance, grantor a PUBLIC. Izolovaná validace, CI a nové nezávislé
-review se vztahují k přesnému výslednému SHA v Draft PR #69. Produkční aplikace
+ownera, inheritance, grantor, PUBLIC a zděděné default ACL. Zbylá PUBLIC nebo
+zděděná table/sequence default ACL nyní fail-closed shodí migraci před commitem.
+Izolovaná validace, CI a nové nezávislé review se vztahují k přesnému výslednému SHA v Draft PR #69. Produkční aplikace
 zůstává **BLOCKED** do nové chráněné zálohy, úspěšné úplné izolované obnovy,
 aktuální read-only kontroly katalogu, samostatného souhlasu vlastníka a
 schváleného rollbacku. Nasazení ani rollback se v tomto ticketu nespouští.

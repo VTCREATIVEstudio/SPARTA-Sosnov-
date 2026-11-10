@@ -131,4 +131,48 @@ $$;
 alter default privileges for role postgres
   revoke execute on functions from public;
 
+-- Fail closed if a grant survives through PUBLIC or inherited membership.
+-- The migration intentionally does not guess which alternate owner/grantor
+-- defaults are safe to revoke.
+do $$
+declare
+  remaining_defaults text;
+begin
+  with api_roles as (
+    select oid, rolname
+    from pg_roles
+    where rolname in ('anon', 'authenticated')
+  ), effective_defaults as (
+    select
+      case when d.defaclnamespace = 0 then '<global>'
+        else d.defaclnamespace::regnamespace::text end as schema_name,
+      case d.defaclobjtype when 'r' then 'tables' when 'S' then 'sequences'
+        when 'f' then 'functions' end as object_type,
+      a.privilege_type,
+      api.rolname as api_role,
+      case when a.grantee = 0 then 'PUBLIC' else a.grantee::regrole::text end as granted_to
+    from pg_default_acl d
+    cross join lateral aclexplode(d.defaclacl) a
+    cross join api_roles api
+    where d.defaclrole = 'postgres'::regrole
+      and d.defaclobjtype in ('r', 'S', 'f')
+      and case when a.grantee = 0 then true
+        else pg_has_role(api.oid, a.grantee, 'USAGE') end
+      and (d.defaclobjtype <> 'f' or a.privilege_type = 'EXECUTE')
+  )
+  select string_agg(
+    format('%s/%s grants %s to %s via %s', schema_name, object_type, privilege_type, api_role, granted_to),
+    ', ' order by schema_name, object_type, api_role, privilege_type
+  )
+  into remaining_defaults
+  from effective_defaults;
+
+  if remaining_defaults is not null then
+    raise exception 'T031-SEC-02A found effective default grants for anon/authenticated: %',
+      remaining_defaults
+      using errcode = '42501';
+  end if;
+end;
+$$;
+
 commit;

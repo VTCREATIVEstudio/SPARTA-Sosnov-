@@ -46,6 +46,14 @@ navíc porovnává efektivní práva všech 31 tabulek pro tři API role a snaps
 všech public relací, aby potvrdil, že mimoallowlistové objekty zůstaly beze
 změny.
 
+Následné nezávislé review rozšířilo adversarial kontrolu o default ACL
+udělená `PUBLIC` pro tabulky/sekvence a grants rodičovských rolí zděděných
+`anon`/`authenticated`. Migrace je bez zvláštního dopadového rozhodnutí
+neodvolává: po cílených REVOKE kontroluje globální i schema-specific katalog
+pomocí `pg_has_role(..., 'USAGE')` a při zbylém efektivním default grantu
+vyvolá chybu před commitem. Izolovaný harness ověřuje obě varianty pro
+`public` i `private` a kontroluje rollback původní ACL.
+
 Tabulka uvádí kontrakt repozitáře a známý produkční preflight; sloupec
 `T/R/T/M před` odděluje skutečně doložené `TRUNCATE` od práv, jejichž efektivní
 počty preflight neuváděl. Po opravě se všechna čtyři práva efektivně ověřují jako
@@ -153,8 +161,11 @@ jen postgres container; migrační data seeduje jako jedinou syntetickou
 kategorii a vynechá klubový roster. Před kandidátem i po něm uloží CSV efektivní
 matice všech 31 tabulek, sekvencí a allowlistu funkcí. Spustí schema,
 capability a SEC-02A pgTAP testy, read-only katalogový preflight
-`supabase/audit/t031_sec_02b_catalog_preflight.sql` a čtyři fail-closed
-varianty (jiný owner, inherited role, alternativní grantor a PUBLIC grant).
+`supabase/audit/t031_sec_02b_catalog_preflight.sql` a šest fail-closed
+varianty (jiný owner, inherited role, alternativní grantor, PUBLIC grant,
+PUBLIC default ACL a default ACL zděděné přes rodičovskou roli). Adversarial
+pre-candidate fixture leží v `supabase/audit/t031_sec_02a_adversarial_default_acl_seed.sql`, mimo
+automaticky spouštěný strom databázových testů.
 Skript ověřuje volné testovací porty a používá
 výhradně `--local`/`--workdir`, bez `.env`, `supabase link`, produkčního
 připojovacího řetězce nebo secrets. Vlastní network izoluje lokální kontejnery
@@ -187,13 +198,19 @@ preflight pro owner review je použitelný proti schválenému snapshotu; v tomt
    budoucí DB migrace i systémový updater musí nutné grants udělit explicitně.
    Defaults jiných creator rolí, včetně platformně spravovaného
    `supabase_admin`, zůstávají beze změny.
-3. **Granty pro nově vytvořené objekty.** Nová tabulka/sekvence/funkce
+3. **PUBLIC nebo zděděné table/sequence defaults.** Pokud po cílených
+   REVOKE zůstane pro `anon`/`authenticated` dostupný default grant přes
+   `PUBLIC` nebo rodičovskou roli, migrace selže před commitem. DBA musí
+   z read-only katalogového preflightu určit ownera, grantora a efekt membership
+   cesty a teprve potom schválit přesně cílenou úpravu kandidáta. Migrační SQL
+   takovou ACL bez dopadového posouzení neodvolává.
+4. **Granty pro nově vytvořené objekty.** Nová tabulka/sekvence/funkce
    vytvořená jako `postgres` nebude dostupná `anon` ani `authenticated`, dokud
    její migrace výslovně neudělí práva; defaults `service_role` se zachovávají.
    Je to záměrný opt-in model a může odhalit opomenutý GRANT až při CI.
-4. **Historický preflight není aktuální produkční stav.** V režimu tohoto
+5. **Historický preflight není aktuální produkční stav.** V režimu tohoto
    úkolu se produkce nekontaktuje; katalogové závěry jsou datované 8. 11. 2026.
-5. **Recovery gate zůstává samostatná.** Úspěch lokální/CI validace neopravňuje
+6. **Recovery gate zůstává samostatná.** Úspěch lokální/CI validace neopravňuje
    produkční SQL ani nepotvrzuje úplnou zálohu/obnovu DB/Auth/Storage.
 
 ## Produkční postup — pouze návrh, nespouštět v rámci T031-SEC-02A
@@ -256,11 +273,12 @@ V T031-SEC-02A se tento postup nespouští.
 | Kontrola | Výsledek |
 |---|---|
 | Výchozí `main` / PR baseline | **PASS** — `origin/main` = `46948211e3798db187108168afe75ca4256703b3`; PR #69 byl otevřený Draft na `77dc5fada3bc73cec4022e28c0739872d50e6e0f` |
-| Izolovaný syntetický projekt | **PASS** — CLI `2.118.0`, projekt `t31s02a-5008644`, výhradně syntetická data a vlastní Docker network; po běhu ověřeno odstranění vlastního kontejneru, volume i networku |
+| Izolovaný syntetický projekt | **PASS** — CLI `2.118.0`, projekt `t31s02a-0457123`, výhradně syntetická data a vlastní Docker network; po běhu ověřeno odstranění vlastního kontejneru, volume i networku |
 | Před/po matice a rozsah | **PASS** — všech 31 tabulek × 3 API role; anon/authenticated nemají T/R/T/MAINTAIN po změně; authenticated CRUD, anon veřejná čtení, service_role defaults, existující sekvence/RPC a mimoallowlistový canary zůstaly zachovány |
-| Default ACL a EXECUTE | **PASS** — globální i schema-specific grants pro `anon`/`authenticated` a PUBLIC EXECUTE ověřeny v `public`/`private`; 6 katalogových preflight dotazů projde; `get_public_matches` anon allowed/authenticated denied |
-| pgTAP / fail-closed varianty | **PASS** — 104/104 assertions napříč `000`, `010`, `080`; wrong owner, inheritance, alternate grantor a PUBLIC grant všechny selhaly v T031 guardu a rollback zachoval vstupní ACL |
+| Default ACL a EXECUTE | **PASS** — globální i schema-specific grants pro `anon`/`authenticated` a PUBLIC EXECUTE ověřeny v `public`/`private`; PUBLIC table/sequence a zděděné role defaults způsobí fail-closed; 6 katalogových preflight dotazů projde |
+| pgTAP / fail-closed varianty | **PASS** — 104/104 assertions napříč `000`, `010`, `080` ve fixture i CI-like čisté databázi; šest variant (jiný owner, table inheritance, alternate grantor, PUBLIC objekt, PUBLIC defaults a inherited defaults) vrátilo transakci a zachovalo ACL |
 | Lint / typecheck / unit / build | **PASS** — eslint, `tsc`, 420 unit/component testů (6 skipped) a produkční build s `SITE_URL` syntetického loopbacku; bez veřejné Supabase konfigurace |
 | Formátování | **PARTIAL** — změněné Markdown dokumenty PASS; PowerShell parser PASS; repo-wide `format:check` hlásí 236 souborů v již existujícím stromu a Prettier nepodporuje PowerShell/SQL |
-| CI / verify a nezávislé review finálního SHA | **čeká na push finálního SHA** — výsledek a přímé odkazy budou v PR #69; PR zůstává Draft |
+| CI / verify na `8b06a6a` | **FAIL, opraveno v pracovním kandidátu** — run `42889978004`: DB test spustil syntetický seed soubor z `supabase/tests` jako pgTAP a selhal na chybějícím `t031_sec02a_alt_owner`; fixture je přesunuta do `supabase/audit`, fixture-only assertions jsou podmíněné; nový přesný CI běh čeká na push |
+| Nezávislé review finálního SHA | **BLOCKED / čeká** — review aktuálního SHA našlo a autor opravil další P2/P3; opakované nezávislé review proběhne až po push opravy |
 | Produkční SQL / Supabase, Storage, Vercel / merge | **neprovedeno** — výslovně zakázáno rozsahem; produkce zůstává **BLOCKED** |

@@ -234,7 +234,8 @@ create function private.t031_sec_02a_default_function_probe()
 returns integer language sql as 'select 1';
 
 select ok(
-  (select count(*) = 0
+  not exists (select 1 from pg_roles where rolname = 't031_sec02a_alt_owner')
+  or ((select count(*) = 0
    from (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'),
      ('TRUNCATE'), ('REFERENCES'), ('TRIGGER'), ('MAINTAIN')) as p(privilege)
    where not has_table_privilege('service_role', 'public.t031_sec_02a_default_table_probe', p.privilege))
@@ -249,33 +250,34 @@ select ok(
    from (values ('USAGE'), ('SELECT'), ('UPDATE')) as p(privilege)
    where not has_sequence_privilege('service_role', 'private.t031_sec_02a_default_sequence_probe', p.privilege))
   and has_function_privilege('service_role', 'public.t031_sec_02a_default_function_probe()', 'EXECUTE')
-  and has_function_privilege('service_role', 'private.t031_sec_02a_default_function_probe()', 'EXECUTE'),
+  and has_function_privilege('service_role', 'private.t031_sec_02a_default_function_probe()', 'EXECUTE')),
   'postgres default grants for service_role remain effective in public and private'
 );
 
 select ok(
-  exists (
+  not exists (select 1 from pg_roles where rolname = 't031_sec02a_alt_owner')
+  or (exists (
     select 1 from pg_default_acl d
     cross join lateral aclexplode(d.defaclacl) a
-    where d.defaclrole = 't031_sec02a_alt_owner'::regrole
+    where d.defaclrole = to_regrole('t031_sec02a_alt_owner')
       and d.defaclobjtype = 'r'
       and a.grantee in ('anon'::regrole, 'authenticated'::regrole, 'service_role'::regrole)
   )
   and exists (
     select 1 from pg_default_acl d
     cross join lateral aclexplode(d.defaclacl) a
-    where d.defaclrole = 't031_sec02a_alt_owner'::regrole
+    where d.defaclrole = to_regrole('t031_sec02a_alt_owner')
       and d.defaclobjtype = 'S'
       and a.grantee in ('anon'::regrole, 'authenticated'::regrole, 'service_role'::regrole)
   )
   and exists (
     select 1 from pg_default_acl d
     cross join lateral aclexplode(d.defaclacl) a
-    where d.defaclrole = 't031_sec02a_alt_owner'::regrole
+    where d.defaclrole = to_regrole('t031_sec02a_alt_owner')
       and d.defaclobjtype = 'f'
       and (a.grantee in ('anon'::regrole, 'authenticated'::regrole, 'service_role'::regrole)
         or (a.grantee = 0 and a.privilege_type = 'EXECUTE'))
-  ),
+  )),
   'default ACL alternativního vlastníka včetně PUBLIC zůstává beze změny'
 );
 
@@ -390,10 +392,10 @@ select is(
 select is(
   (select count(*)::integer from pg_class c join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relname = 't031_sec_02a_out_of_scope_probe'
-     and c.relowner = 't031_sec02a_alt_owner'::regrole
+     and c.relowner = to_regrole('t031_sec02a_alt_owner')
      and has_table_privilege('authenticated', c.oid, 'TRUNCATE')
      and has_table_privilege('anon', c.oid, 'MAINTAIN')),
-  1,
+  (select count(*)::integer from pg_roles where rolname = 't031_sec02a_alt_owner'),
   'mimo allowlist zůstává alternate-owner extension probe beze změny'
 );
 

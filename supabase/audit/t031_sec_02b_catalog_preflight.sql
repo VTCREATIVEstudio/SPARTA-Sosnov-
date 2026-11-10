@@ -31,7 +31,7 @@ select
   has_table_privilege(r.role_oid, c.oid, p.privilege) as effective,
   coalesce(string_agg(distinct case when a.grantee = 0 then 'PUBLIC'
       else a.grantee::regrole::text end, ', ' order by case when a.grantee = 0 then 'PUBLIC'
-      else a.grantee::regrole::text end), '') as direct_grantees,
+      else a.grantee::regrole::text end), '') as effective_acl_grantees,
   coalesce(string_agg(distinct a.grantor::regrole::text, ', ' order by a.grantor::regrole::text), '') as direct_grantors
 from app_tables t
 join pg_namespace n on n.nspname = 'public'
@@ -40,7 +40,8 @@ cross join api_roles r
 cross join privileges p
 left join lateral aclexplode(c.relacl) a
   on a.privilege_type = p.privilege
- and a.grantee in (0, r.role_oid)
+ and case when a.grantee = 0 then true
+   else pg_has_role(r.role_oid, a.grantee, 'USAGE') end
 group by t.table_name, c.relowner, r.role_name, r.role_oid, c.oid, p.privilege
 order by object_name, r.role_name, p.privilege;
 
