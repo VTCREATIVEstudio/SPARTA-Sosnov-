@@ -1,5 +1,81 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
+## T031 recovery execution — GitHub Actions (9. 11. 2026)
+
+M0–M3 a jediný schválený syntetický restore M4 jsou PASS pro přesný
+[`d783bf7b0e98a504b0b18d81b07f460864c4654d`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/commit/d783bf7b0e98a504b0b18d81b07f460864c4654d)
+v Draft PR #64. [M4 běh 42705680867](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42705680867)
+skončil SUCCESS při prvním pokusu: PostgreSQL parita včetně RLS a migrační
+historie, Auth lookup/login/sign-out, Storage bajty a metadata, anonymní
+odmítnutí, manifest před/po obnově a cleanup syntetických Docker prostředků
+byly ověřeny. Spouštěcí label byl po běhu odebrán. Závěrečný M5 review nenašel
+nutnost kódové změny; výsledek a evidence jsou v
+`docs/T031_RECOVERY_GITHUB_ACTIONS.md`. Dokumentační uzavření bylo následně
+pushnuto samostatným commitem `ba586ed71ec50bdef6a05ae18a2e932de73262e1`;
+neobsahuje změny kódu a nenahrazuje M4 test na SHA `d783bf7b0e98a504b0b18d81b07f460864c4654d`.
+CI / verify na dokumentačním SHA [prošlo](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42799032336),
+stejně jako [omezená sonda](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42799032674);
+plný restore job byl přeskočen a neopakoval se.
+
+Ověření pokrývá jen izolovaný syntetický GitHub CI běh. Produkční obnovitelnost,
+export, migrace, merge a deployment nebyly součástí schválení. PR #64 zůstává
+Draft. Původní Docker kontejnery/volumes a VeraCrypt trezor zůstaly nedotčené;
+externí offline kopie zůstává PENDING. T029 zůstává BLOCKED / NOT VERIFIED.
+
+### Historická diagnostika před syntetickým restore M4
+
+Následující transportní běhy a stavové poznámky popisují předchozí diagnostiku
+před dokončením M4. Jejich tehdejší blokace byla v tomto úkolu překonána
+syntetickým během 42705680867; současný stav je uveden výše.
+
+Samostatný PR-only syntetický PostgreSQL/Auth/Storage backup/restore workflow
+je implementován v `codex/t031-recovery-github-actions` a zůstává omezen na
+syntetická data. Poslední plný recovery run
+[`42669111871`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42669111871)
+na HEAD `df6e149a7a18e517759424bd14f91792592a7325` obnovil PostgreSQL,
+snapshot a schema fingerprint, poté selhal na Auth admin lookupu
+(`TypeError fetch failed`, `EPIPE`, `errno=-32`, `syscall=write`). Storage fáze
+se nespustila.
+
+Omezený Auth transportní A/B run
+[`42677320031`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42677320031)
+na kódu `63b18ca96795fb9b0e6adc61e44e634d063c5066` prokázal, že po restartu
+přímý Auth `/health` vrátil HTTP 200, zatímco host loopback timeoutoval
+(`ETIMEDOUT`) a interní Kong odmítl spojení (`ECONNREFUSED`); další vzorek
+vrátil HTTP 200 na všech třech cestách. Syntetický admin lookup i heslové
+přihlášení následně vrátily HTTP 200, sign-out HTTP 204. Výsledek podporuje
+hypotézu přechodné nepřipravenosti Kong/host cesty; nepotvrzuje však interní
+příčinu původního `EPIPE`. Oprava používá čerstvá HTTP spojení, omezené
+čtecí vzorkování a jednorázové Auth API ověření bez explicitního retry.
+Cílené transportní/SDK regresní testy prošly 20/20.
+
+Auth-only běh [`42679132716`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42679132716)
+po restartu ukázal, že interní Kong i přímý Auth vracely HTTP 200 a služby byly
+healthy, zatímco host loopback v posledním vzorku stále timeoutoval
+(`ETIMEDOUT`). Následná změna v PR #64 proto přidává do hlavního restore
+časově omezenou HTTP readiness kontrolu host/Kong endpointu bezprostředně před
+Auth lookupem a směruje skutečné Auth požadavky `supabase-js` přes fresh-socket
+transport; Storage zůstává na nativním fetchi. Cílená lokální sada po této
+změně prošla **23/23**. Kompletní restore po této změně neběžel; po pushi
+automaticky proběhl Auth-only run
+[`42684709252`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42684709252).
+CI regresní sada v něm prošla a plný restore job byl **SKIPPED**. Readiness sonda
+po restartu v 2,351 s zaznamenala host `ECONNRESET`, Kong `ECONNREFUSED` a
+přímý Auth HTTP 200; v 5,336 s host `ETIMEDOUT`, zatímco Kong/Auth vracely HTTP
+200; v 9,514 s host stále `ETIMEDOUT`, Kong/Auth HTTP 200 a oba kontejnery byly
+healthy. Host API nedosáhlo HTTP readiness v omezeném okně. Integrovaná gate
+proto správně zůstává fail-closed před Auth lookupem. Příčina níže v síťové
+vrstvě zatím není určena; kompletní restore ani DB/Auth/Storage parita se
+netestovaly.
+
+Plná obnova po této opravě neběžela. Storage bytes/metadata po obnově zůstávají
+**NOT TESTED**, proto T031 stále **PARTIAL / BLOCKED**. PR #64 zůstává Draft;
+plný workflow job byl při A/B běhu **SKIPPED**. Žádný produkční export,
+migrace, merge ani deployment; původní Docker kontejnery/volumes a VeraCrypt
+trezor zůstávají nedotčené. Externí offline kopie je **PENDING**. Rozsah a
+kritéria důkazu: `docs/T031_RECOVERY_GITHUB_ACTIONS.md`.
+T029 zůstává **BLOCKED / NOT VERIFIED**; externí offline kopie **PENDING**.
+
 ## Auditní stav — 8. 11. 2026
 
 `origin/main` byl ověřen na `ad11772e84afbdc6dd31c9445feb669757e0c313`.

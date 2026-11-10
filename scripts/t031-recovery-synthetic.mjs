@@ -1,0 +1,1164 @@
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve, sep } from "node:path";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import {
+  buildRestoreList,
+  buildAuthRestoreArgs,
+  buildAuthDumpArgs,
+  prepareRestoreTarget,
+  restoreInDependencyOrder,
+  missingLocalStatusFields,
+  formatLocalServiceSummary,
+  stoppedNonDatabaseContainers,
+  schemaObjectDifferences,
+  normalizeSchemaDump,
+  assertFullRecoveryApproval,
+  assertRecoveryClean,
+  isolatedRecoveryEnvironment,
+  parseRecoveryJson,
+  recoveryManifest,
+  recoveryServiceImages,
+  validateRecoveryContainer,
+  validateRecoveryKong,
+  verifyRecoveryManifest,
+} from "./t031-recovery-restore.mjs";
+import { BUCKET, OBJECT, runRecoveryApi, storagePolicySql } from "./t031-recovery-api.mjs";
+
+const RUNNER_TEMP = resolve(process.env.RUNNER_TEMP || tmpdir());
+const RUN_ID = process.env.GITHUB_RUN_ID;
+const RUN_ATTEMPT = process.env.GITHUB_RUN_ATTEMPT || "1";
+const SOURCE_ID = "t031-syn-src-" + RUN_ID + "-" + RUN_ATTEMPT;
+const RESTORE_ID = "t031-syn-restore-" + RUN_ID + "-" + RUN_ATTEMPT;
+const TEST_ROLE = "t031_restore_reader";
+const MIGRATION_VERSION = "20261109000000";
+const MIGRATION_NAME = "t031_synthetic_recovery_probe";
+const PROJECT_ROOT = process.cwd();
+const WORK_ROOT = resolve(RUNNER_TEMP, "t031-recovery-" + RUN_ID + "-" + RUN_ATTEMPT);
+const BACKUP_ROOT = join(WORK_ROOT, "backup");
+const DIAGNOSTIC_ROOT = join(WORK_ROOT, "diagnostics");
+const STORAGE_ROOT = join(BACKUP_ROOT, "storage");
+const MANIFEST_NAME = "SHA256SUMS";
+
+let activeStage = "preflight";
+let sourceProject;
+let restoreProject;
+let manifestDigest;
+let workspaceCreated = false;
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+function run(command, args, options = {}) {
+  const result = spawnSync(command, args, {
+    cwd: options.cwd || PROJECT_ROOT,
+    env: options.env || isolatedRecoveryEnvironment(process.env),
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+    windowsHide: true,
+    stdio: [options.input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+    input: options.input,
+    timeout: options.timeout ?? 300000,
+  });
+  const label = options.label || command;
+  if (result.error || result.status !== 0)
+    throw new Error(label + " failed; exit=" + String(result.status));
+  return result.stdout || "";
+}
+
+function docker(args, options = {}) {
+  return run("docker", args, { ...options, label: options.label || "Docker " + args[0] });
+}
+
+function dockerExec(container, args, options = {}) {
+  return docker(["exec", container, ...args], {
+    ...options,
+    label: options.label || "container command " + args[0],
+  });
+}
+
+function createLoopbackNetwork(project) {
+  docker(
+    [
+      "network",
+      "create",
+      "--driver",
+      "bridge",
+      "--opt",
+      "com.docker.network.bridge.host_binding_ipv4=127.0.0.1",
+      project.networkId,
+    ],
+    { label: "create loopback-bound Docker network for " + project.id },
+  );
+  project.networkCreated = true;
+  const inspected = parseRecoveryJson(
+    docker(["network", "inspect", project.networkId]),
+    "network inspection",
+  );
+  assert(inspected.length === 1, "Docker network inspection did not return one network");
+  assert(
+    inspected[0].Driver === "bridge" &&
+      inspected[0].Options?.["com.docker.network.bridge.host_binding_ipv4"] === "127.0.0.1",
+    "Docker network is not configured with an IPv4 loopback host binding",
+  );
+}
+
+function cli(project, args, label) {
+  return run("supabase", [...args, "--network-id", project.networkId], {
+    cwd: project.dir,
+    env: project.cliEnv,
+    label,
+  });
+}
+
+function syntheticMigrationSql() {
+  return [
+    "create table public.t031_recovery_probe (",
+    "  id uuid primary key default gen_random_uuid(),",
+    "  owner_id uuid not null references auth.users(id) on delete cascade,",
+    "  payload text not null",
+    ");",
+    "",
+    "alter table public.t031_recovery_probe enable row level security;",
+    "grant select on public.t031_recovery_probe to anon, authenticated;",
+    "",
+    "create policy t031_recovery_probe_owner_read",
+    "  on public.t031_recovery_probe",
+    "  for select",
+    "  to authenticated",
+    "  using ((select auth.uid()) = owner_id);",
+    "",
+    storagePolicySql(),
+    "",
+  ].join("\n");
+}
+
+function writeSyntheticMigration(project) {
+  const migrationPath = join(
+    project.dir,
+    "supabase",
+    "migrations",
+    MIGRATION_VERSION + "_" + MIGRATION_NAME + ".sql",
+  );
+  writeFileSync(migrationPath, syntheticMigrationSql(), "utf8");
+}
+
+function writeProject(projectId, includeSyntheticMigration = true) {
+  const dir = join(WORK_ROOT, projectId);
+  const supabaseDir = join(dir, "supabase");
+  const migrationsDir = join(supabaseDir, "migrations");
+  mkdirSync(migrationsDir, { recursive: true });
+
+  let config = readFileSync(join(PROJECT_ROOT, "supabase", "config.toml"), "utf8");
+  config = config.replace(/^project_id\s*=.*$/m, 'project_id = "' + projectId + '"');
+  const seedPattern = /(\[db\.seed\][\s\S]*?\nenabled\s*=\s*)true/;
+  assert(
+    seedPattern.test(config),
+    "repository local config did not contain the expected seed guard",
+  );
+  config = config.replace(seedPattern, "$1false");
+  assert(
+    !/https:\/\/[a-z0-9-]+\.supabase\.co/i.test(config),
+    "unexpected hosted Supabase URL in local config",
+  );
+
+  writeFileSync(join(supabaseDir, "config.toml"), config, "utf8");
+
+  const project = {
+    id: projectId,
+    dir,
+    cliEnv: isolatedRecoveryEnvironment(process.env),
+    networkId: projectId + "-net",
+    networkCreated: false,
+    startAttempted: false,
+    volumes: new Set(),
+  };
+  if (includeSyntheticMigration) writeSyntheticMigration(project);
+  return project;
+}
+
+function getStatus(project) {
+  const raw = cli(project, ["status", "-o", "json"], "Supabase status for " + project.id);
+  const status = parseRecoveryJson(raw, "local Supabase status");
+  const missingFields = missingLocalStatusFields(status);
+  let serviceSummary = "";
+  if (missingFields.length) {
+    serviceSummary = getLocalServiceSummary(project.id);
+  }
+  assert(
+    missingFields.length === 0,
+    "local Supabase status omitted required fields: " +
+      missingFields.join(", ") +
+      (serviceSummary ? "; container states: " + serviceSummary : ""),
+  );
+  const api = new URL(status.API_URL);
+  assert(
+    ["127.0.0.1", "::1", "localhost"].includes(api.hostname),
+    "local API endpoint is not loopback",
+  );
+  const database = new URL(status.DB_URL);
+  assert(
+    ["127.0.0.1", "::1", "localhost"].includes(database.hostname),
+    "local database endpoint is not loopback",
+  );
+  return {
+    serviceRoleKey: status.SERVICE_ROLE_KEY,
+    anonKey: status.ANON_KEY,
+  };
+}
+
+function getLocalServiceSummary(projectId) {
+  const services = projectContainers(projectId).map((name) => {
+    const container = inspectContainer(name);
+    const state = container.State || {};
+    return {
+      service: name.match(/supabase_([^_]+)_/)?.[1] || "other",
+      status: state.Status || "unknown",
+      health: state.Health?.Status,
+      exitCode: Number.isInteger(state.ExitCode) ? state.ExitCode : null,
+    };
+  });
+  return formatLocalServiceSummary(services);
+}
+
+function startStoppedServices(projectId) {
+  const database = databaseContainer(projectId);
+  const containers = projectContainers(projectId).map((name) => ({
+    name,
+    status: inspectContainer(name).State?.Status || "unknown",
+  }));
+  const stopped = stoppedNonDatabaseContainers(containers, database);
+  if (stopped.length) {
+    docker(["start", ...stopped], {
+      label: "restart stopped non-database services after PostgreSQL restore",
+    });
+  }
+  return stopped.length;
+}
+
+async function waitForLocalStatus(project, timeoutMs = 30000) {
+  const deadline = Date.now() + timeoutMs;
+  let lastStatusError;
+  while (Date.now() <= deadline) {
+    try {
+      return getStatus(project);
+    } catch (error) {
+      const message = String(error?.message || error);
+      if (!message.startsWith("local Supabase status omitted required fields:")) throw error;
+      lastStatusError = error;
+      if (Date.now() >= deadline) break;
+      await new Promise((resolveDelay) => setTimeout(resolveDelay, 1000));
+    }
+  }
+  throw lastStatusError || new Error("local Supabase status did not become ready");
+}
+
+function projectContainers(projectId) {
+  return docker(["ps", "-a", "--format", "{{.Names}}"])
+    .split(/\r?\n/)
+    .map((name) => name.trim())
+    .filter((name) => name.endsWith("_" + projectId) || name === "t031-api-" + projectId);
+}
+
+function databaseContainer(projectId) {
+  const name = projectContainers(projectId).find(
+    (container) => container.includes("supabase_db_") && container.endsWith(projectId),
+  );
+  assert(name, "PostgreSQL container missing for " + projectId);
+  return name;
+}
+
+function inspectContainer(name) {
+  const parsed = parseRecoveryJson(docker(["inspect", name]), "container inspection");
+  assert(parsed.length === 1, "container inspection did not return one container");
+  return parsed[0];
+}
+
+function collectTopology(project) {
+  const names = projectContainers(project.id);
+  assert(names.length > 0, "no Supabase containers found for " + project.id);
+  const volumes = new Set();
+  const services = new Map();
+  let bindingCount = 0;
+  for (const name of names) {
+    const container = inspectContainer(name);
+    bindingCount += validateRecoveryContainer(container, project.networkId).length;
+    services.set(name.match(/^supabase_([^_]+)_/)?.[1], container);
+    for (const mount of container.Mounts || []) {
+      if (mount.Type === "volume" && mount.Name) volumes.add(mount.Name);
+    }
+  }
+  validateRecoveryKong(services.get("kong") || {}, project.networkId);
+  const images = recoveryServiceImages(services);
+  const dbVolumes = services.get("db").Mounts.filter((mount) => mount.Type === "volume");
+  const storageVolumes = services.get("storage").Mounts.filter((mount) => mount.Type === "volume");
+  assert(dbVolumes.length && storageVolumes.length, "DB or Storage volume is missing");
+  assert(
+    !dbVolumes.some(({ Name }) => storageVolumes.some((mount) => mount.Name === Name)),
+    "DB and Storage volumes overlap",
+  );
+  for (const volume of volumes) project.volumes.add(volume);
+  console.log("[T031] topology PASS for " + project.id + "; loopback bindings=" + bindingCount);
+  console.log("[T031] service image IDs " + JSON.stringify(images));
+  return { containers: names, networks: [project.networkId], volumes: [...volumes], images };
+}
+
+function projectResources(project) {
+  const labeledVolumes = docker([
+    "volume",
+    "ls",
+    "--filter",
+    "label=com.supabase.cli.project=" + project.id,
+    "--format",
+    "{{.Name}}",
+  ])
+    .split(/\r?\n/)
+    .filter(Boolean);
+  const namedVolumes = docker(["volume", "ls", "--format", "{{.Name}}"])
+    .split(/\r?\n/)
+    .filter((name) => name.endsWith("_" + project.id) || project.volumes.has(name));
+  return {
+    directory: false,
+    containers: projectContainers(project.id),
+    network: docker(["network", "ls", "--format", "{{.Name}}"])
+      .split(/\r?\n/)
+      .includes(project.networkId),
+    volumes: [...new Set([...labeledVolumes, ...namedVolumes])],
+  };
+}
+
+function query(project, sql) {
+  return dockerExec(
+    databaseContainer(project.id),
+    ["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres", "-c", sql],
+    { label: "PostgreSQL query on " + project.id },
+  ).trim();
+}
+
+function stopNonDatabaseContainers(projectId) {
+  const dbName = databaseContainer(projectId);
+  const services = projectContainers(projectId).filter((name) => name !== dbName);
+  if (services.length)
+    docker(["stop", ...services], { label: "stop target services before database restore" });
+  return dbName;
+}
+
+function copyIntoContainer(container, localPath, remotePath, label) {
+  docker(["cp", localPath, container + ":" + remotePath], { label });
+}
+
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((key) => [key, canonical(value[key])]),
+    );
+  }
+  return value;
+}
+
+function hashFile(filePath) {
+  return createHash("sha256").update(readFileSync(filePath)).digest("hex");
+}
+
+function inspectRoleStatements(allRolesSql, sourceRole) {
+  const statements = allRolesSql.match(/[^;]*;/gs) || [];
+  const relevant = statements.filter((statement) => {
+    const normalized = statement.replaceAll('"', "");
+    return (
+      /\b(?:CREATE ROLE|ALTER ROLE|COMMENT ON ROLE)\s+t031_restore_reader\b/i.test(normalized) ||
+      /\b(?:GRANT|REVOKE)\b[\s\S]*\bt031_restore_reader\b[\s\S]*;/i.test(normalized)
+    );
+  });
+  const output = relevant.map((statement) => statement.trim()).join("\n") + "\n";
+  assert(
+    /\bCREATE ROLE\s+t031_restore_reader\b/i.test(output),
+    "synthetic role absent from role backup",
+  );
+  assert(
+    /\bALTER ROLE\s+t031_restore_reader\b/i.test(output),
+    "synthetic role attributes absent from role backup",
+  );
+  assert(
+    !/\bPASSWORD\b|\bIDENTIFIED BY\b/i.test(output),
+    "role backup unexpectedly contains password material",
+  );
+  assert(
+    /\bNOLOGIN\b/i.test(output) && sourceRole?.canLogin === false,
+    "synthetic role backup does not describe the expected NOLOGIN role",
+  );
+  assert(
+    sourceRole.superuser === false &&
+      sourceRole.createRole === false &&
+      sourceRole.createDb === false &&
+      sourceRole.replication === false &&
+      sourceRole.bypassRls === false &&
+      sourceRole.inherit === true &&
+      sourceRole.connectionLimit === -1 &&
+      sourceRole.config === null,
+    "synthetic source role attributes require unsupported restore privileges",
+  );
+  writeFileSync(join(BACKUP_ROOT, "roles.sql"), "CREATE ROLE " + TEST_ROLE + " NOLOGIN;\n", "utf8");
+}
+
+function storageMetadataSql() {
+  return [
+    "SELECT jsonb_build_object(",
+    " 'bucket', (SELECT jsonb_build_object('id',id,'name',name,'public',public,",
+    "   'file_size_limit',file_size_limit,'allowed_mime_types',allowed_mime_types)",
+    "   FROM storage.buckets WHERE id='" + BUCKET + "'),",
+    " 'object', (SELECT jsonb_build_object('bucket_id',o.bucket_id,'name',o.name,",
+    "   'metadata',o.metadata,'owner_id',to_jsonb(o)->'owner_id',",
+    "   'owner',to_jsonb(o)->'owner','user_metadata',to_jsonb(o)->'user_metadata')",
+    "   FROM storage.objects o WHERE o.bucket_id='" + BUCKET + "' AND o.name='" + OBJECT + "')",
+    ")::text;",
+  ].join("\n");
+}
+
+function stableBucket(record) {
+  return canonical({
+    id: record.bucket.id,
+    name: record.bucket.name,
+    public: record.bucket.public,
+    file_size_limit: record.bucket.file_size_limit,
+    allowed_mime_types: record.bucket.allowed_mime_types,
+  });
+}
+
+function stableObject(record) {
+  const metadata = record.object.metadata || {};
+  return canonical({
+    bucket_id: record.object.bucket_id,
+    name: record.object.name,
+    owner_id: record.object.owner_id ?? record.object.owner ?? null,
+    mimetype: metadata.mimetype || metadata.contentType || null,
+    size: metadata.size === undefined ? null : Number(metadata.size),
+    cacheControl: metadata.cacheControl || null,
+    user_metadata: record.object.user_metadata ?? null,
+  });
+}
+
+function eventTriggerSnapshot(project) {
+  return parseRecoveryJson(
+    query(
+      project,
+      [
+        "SELECT coalesce(jsonb_agg(jsonb_build_object(",
+        " 'name',e.evtname,'event',e.evtevent,'enabled',e.evtenabled,",
+        " 'owner',r.rolname,'function',e.evtfoid::regprocedure::text,'tags',e.evttags",
+        ") ORDER BY e.evtname),'[]'::jsonb)::text",
+        "FROM pg_event_trigger e JOIN pg_roles r ON r.oid=e.evtowner;",
+      ].join("\n"),
+    ),
+  );
+}
+
+function snapshotSql(project) {
+  const roleNames = [
+    "anon",
+    "authenticated",
+    "authenticator",
+    "postgres",
+    "service_role",
+    "supabase_admin",
+    TEST_ROLE,
+  ];
+  const roleList = roleNames.map((name) => "'" + name + "'").join(",");
+  const snapshot = {};
+  snapshot.roles = parseRecoveryJson(
+    query(
+      project,
+      [
+        "SELECT coalesce(jsonb_agg(jsonb_build_object(",
+        " 'name',rolname,'superuser',rolsuper,'inherit',rolinherit,'createRole',rolcreaterole,",
+        " 'createDb',rolcreatedb,'canLogin',rolcanlogin,'replication',rolreplication,",
+        " 'bypassRls',rolbypassrls,'connectionLimit',rolconnlimit,'config',rolconfig",
+        ") ORDER BY rolname),'[]'::jsonb)::text FROM pg_roles WHERE rolname IN (" + roleList + ");",
+      ].join("\n"),
+    ),
+  );
+  snapshot.grants = parseRecoveryJson(
+    query(
+      project,
+      [
+        "SELECT coalesce(jsonb_agg(to_jsonb(g) ORDER BY g.table_schema,g.table_name,g.grantee,g.privilege_type),'[]'::jsonb)::text",
+        "FROM information_schema.role_table_grants g WHERE g.table_schema IN ('public','storage')",
+        "AND g.grantee IN (" + roleList + ");",
+      ].join("\n"),
+    ),
+  );
+  snapshot.defaultAcls = parseRecoveryJson(
+    query(
+      project,
+      [
+        "SELECT coalesce(jsonb_agg(jsonb_build_object(",
+        " 'owner',owner_role.rolname,'schema',n.nspname,'objectType',d.defaclobjtype,",
+        " 'acl',d.defaclacl::text",
+        " ) ORDER BY owner_role.rolname,n.nspname,d.defaclobjtype),'[]'::jsonb)::text",
+        "FROM pg_default_acl d",
+        "JOIN pg_roles owner_role ON owner_role.oid=d.defaclrole",
+        "LEFT JOIN pg_namespace n ON n.oid=d.defaclnamespace;",
+      ].join("\n"),
+    ),
+  );
+  snapshot.policies = parseRecoveryJson(
+    query(
+      project,
+      [
+        "SELECT coalesce(jsonb_agg(to_jsonb(p) ORDER BY p.schemaname,p.tablename,p.policyname),'[]'::jsonb)::text",
+        "FROM pg_policies p WHERE p.schemaname IN ('public','storage');",
+      ].join("\n"),
+    ),
+  );
+  snapshot.eventTriggers = eventTriggerSnapshot(project);
+  snapshot.migrations = parseRecoveryJson(
+    query(
+      project,
+      [
+        "SELECT coalesce(jsonb_agg(to_jsonb(m) ORDER BY m.version),'[]'::jsonb)::text",
+        "FROM supabase_migrations.schema_migrations m;",
+      ].join("\n"),
+    ),
+  );
+  snapshot.authMigrations = parseRecoveryJson(
+    query(
+      project,
+      [
+        "SELECT coalesce(jsonb_agg(to_jsonb(m) ORDER BY m.version),'[]'::jsonb)::text",
+        "FROM auth.schema_migrations m;",
+      ].join("\n"),
+    ),
+  );
+  snapshot.probeRows = parseRecoveryJson(
+    query(
+      project,
+      "SELECT coalesce(jsonb_agg(to_jsonb(probe) ORDER BY probe.id), '[]'::jsonb)::text FROM public.t031_recovery_probe AS probe;",
+    ),
+    "synthetic PostgreSQL row inventory",
+  );
+  return canonical(snapshot);
+}
+
+function schemaDigest(project, localName) {
+  const dbName = databaseContainer(project.id);
+  const remote = "/tmp/" + localName;
+  dockerExec(
+    dbName,
+    ["pg_dump", "-U", "postgres", "-d", "postgres", "--schema-only", "--no-owner", "-f", remote],
+    { label: "schema-only parity capture on " + project.id },
+  );
+  const localPath = join(DIAGNOSTIC_ROOT, localName);
+  docker(["cp", dbName + ":" + remote, localPath], { label: "copy schema fingerprint" });
+  const normalized = normalizeSchemaDump(readFileSync(localPath, "utf8"));
+  writeFileSync(localPath, normalized, "utf8");
+  return createHash("sha256").update(normalized).digest("hex");
+}
+
+function exportSyntheticRole(project, sourceRoles) {
+  const roles = dockerExec(
+    databaseContainer(project.id),
+    ["pg_dumpall", "-U", "postgres", "--roles-only", "--no-role-passwords"],
+    { label: "password-free synthetic role export" },
+  );
+  inspectRoleStatements(
+    roles,
+    sourceRoles.find((role) => role.name === TEST_ROLE),
+  );
+}
+
+function writeRestoreList(restoreDb, sourceEventTriggers, targetEventTriggers) {
+  const list = dockerExec(restoreDb, ["pg_restore", "--list", "/tmp/database.dump"], {
+    label: "list synthetic PostgreSQL archive entries",
+  });
+  const restoreList = buildRestoreList(list, sourceEventTriggers, targetEventTriggers);
+  writeFileSync(join(BACKUP_ROOT, "restore.list"), restoreList.text, "utf8");
+  console.log(
+    "[T031] PostgreSQL TOC selected=" +
+      restoreList.selectedCount +
+      " target-managed event triggers retained=" +
+      restoreList.targetManagedTriggerCount +
+      " platform baseline entries skipped=" +
+      restoreList.platformBaselineCount,
+  );
+}
+
+const hashBackupFile = (name) => hashFile(join(BACKUP_ROOT, name));
+
+function verifyManifest() {
+  verifyRecoveryManifest(
+    readFileSync(join(BACKUP_ROOT, MANIFEST_NAME), "utf8"),
+    manifestDigest,
+    hashBackupFile,
+  );
+}
+
+function writeManifest() {
+  const contents = recoveryManifest(hashBackupFile);
+  manifestDigest = createHash("sha256").update(contents).digest("hex");
+  writeFileSync(join(BACKUP_ROOT, MANIFEST_NAME), contents, "utf8");
+  verifyManifest();
+}
+
+function runRlsProbe(project, userId) {
+  const queryRows =
+    "SELECT count(*) FROM public.t031_recovery_probe WHERE payload='synthetic-only';";
+  const nonOwner = randomUUID();
+  const setIdentity = (id) => [
+    "SET LOCAL request.jwt.claim.sub='" + id + "';",
+    "SET LOCAL request.jwt.claims='" + JSON.stringify({ sub: id, role: "authenticated" }) + "';",
+  ];
+  const sql = [
+    "BEGIN;",
+    "SET LOCAL request.jwt.claim.sub='';",
+    "SET LOCAL request.jwt.claims='{}';",
+    "SET LOCAL ROLE anon;",
+    queryRows,
+    "RESET ROLE;",
+    ...setIdentity(userId),
+    "SET LOCAL ROLE authenticated;",
+    queryRows,
+    "RESET ROLE;",
+    ...setIdentity(nonOwner),
+    "SET LOCAL ROLE authenticated;",
+    queryRows,
+    "ROLLBACK;",
+  ].join("\n");
+  const values = query(project, sql).split(/\s+/).filter(Boolean);
+  assert(
+    values.join(",") === "0,1,0",
+    "RLS row visibility mismatch for anonymous, owner, or non-owner",
+  );
+}
+
+function api(project, mode, input) {
+  return runRecoveryApi({
+    docker,
+    projectId: project.id,
+    networkId: project.networkId,
+    mode,
+    input,
+  });
+}
+
+function publishSummary(lines) {
+  const summary = process.env.GITHUB_STEP_SUMMARY;
+  if (summary) appendFileSync(summary, lines.join("\n") + "\n", "utf8");
+}
+
+async function main() {
+  assert(
+    process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_ENVIRONMENT === "github-hosted",
+    "recovery script must run on a GitHub Actions runner",
+  );
+  assert(
+    /^\d+$/.test(RUN_ID || "") && /^\d+$/.test(RUN_ATTEMPT),
+    "invalid GitHub Actions run identity",
+  );
+  assert(process.env.GITHUB_EVENT_NAME === "pull_request", "unexpected recovery workflow event");
+  const checkoutSha = run("git", ["rev-parse", "HEAD"]).trim();
+  const event = parseRecoveryJson(
+    readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"),
+    "workflow event",
+  );
+  assertFullRecoveryApproval(event, process.env.GITHUB_RUN_ATTEMPT, checkoutSha);
+  console.log("[T031] approved checkout SHA=" + checkoutSha);
+  assert(!existsSync(WORK_ROOT), "isolated runner work directory already exists");
+  assert(WORK_ROOT.startsWith(RUNNER_TEMP + sep), "temporary directory escaped RUNNER_TEMP");
+  mkdirSync(WORK_ROOT);
+  workspaceCreated = true;
+  mkdirSync(STORAGE_ROOT, { recursive: true });
+  mkdirSync(DIAGNOSTIC_ROOT, { recursive: true });
+
+  console.log("[T031] Supabase CLI " + run("supabase", ["--version"]).trim());
+  sourceProject = writeProject(SOURCE_ID);
+  restoreProject = writeProject(RESTORE_ID, false);
+  assertRecoveryClean(projectResources(sourceProject));
+  assertRecoveryClean(projectResources(restoreProject));
+  activeStage = "loopback-bound source and restore network creation";
+  createLoopbackNetwork(sourceProject);
+  createLoopbackNetwork(restoreProject);
+
+  activeStage = "source Supabase stack startup and migration initialization";
+  sourceProject.startAttempted = true;
+  cli(sourceProject, ["start"], "source Supabase startup");
+  activeStage = "source network and loopback verification";
+  collectTopology(sourceProject);
+
+  activeStage = "synthetic schema migration";
+  cli(sourceProject, ["db", "reset", "--local", "--yes"], "synthetic source migration reset");
+  assert(
+    query(sourceProject, "SELECT to_regclass('public.t031_recovery_probe') IS NOT NULL;") === "t",
+    "synthetic source migration did not create its probe table",
+  );
+
+  activeStage = "synthetic Auth and Storage source";
+  const email = "t031-" + RUN_ID + "-" + RUN_ATTEMPT + "@example.invalid";
+  const password = randomBytes(36).toString("base64url") + "aA7!";
+  const sourceTopology = collectTopology(sourceProject);
+  const { userId, bytes, sha256 } = api(sourceProject, "source", {
+    ...getStatus(sourceProject),
+    email,
+    password,
+  });
+  const fixturePath = join(STORAGE_ROOT, OBJECT);
+  writeFileSync(fixturePath, Buffer.from(bytes, "base64"));
+  assert(hashFile(fixturePath) === sha256, "source SDK bytes did not match the downloaded SHA-256");
+
+  assert(
+    Number(
+      query(sourceProject, "SELECT count(*) FROM auth.sessions WHERE user_id='" + userId + "';"),
+    ) === 0,
+    "synthetic Auth sessions remained after sign-out; export stopped",
+  );
+  assert(
+    Number(
+      query(
+        sourceProject,
+        "SELECT count(*) FROM auth.refresh_tokens WHERE user_id='" + userId + "';",
+      ),
+    ) === 0,
+    "synthetic Auth refresh tokens remained after sign-out; export stopped",
+  );
+
+  dockerExec(
+    databaseContainer(SOURCE_ID),
+    [
+      "psql",
+      "-X",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-U",
+      "postgres",
+      "-d",
+      "postgres",
+      "-c",
+      "CREATE ROLE " +
+        TEST_ROLE +
+        " NOLOGIN; GRANT SELECT ON public.t031_recovery_probe TO " +
+        TEST_ROLE +
+        ";",
+    ],
+    { label: "create non-login synthetic database role" },
+  );
+  dockerExec(
+    databaseContainer(SOURCE_ID),
+    [
+      "psql",
+      "-X",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-U",
+      "postgres",
+      "-d",
+      "postgres",
+      "-c",
+      "INSERT INTO public.t031_recovery_probe(owner_id,payload) VALUES ('" +
+        userId +
+        "'::uuid,'synthetic-only');",
+    ],
+    { label: "insert synthetic PostgreSQL row" },
+  );
+
+  const storageRecord = parseRecoveryJson(
+    query(sourceProject, storageMetadataSql()),
+    "source Storage inventory",
+  );
+  assert(storageRecord.bucket?.id === BUCKET, "Storage bucket metadata inventory is incomplete");
+  assert(storageRecord.object?.name === OBJECT, "Storage object metadata inventory is incomplete");
+  assert(
+    storageRecord.object?.user_metadata?.t031_fixture === "synthetic-only",
+    "Storage API user metadata was not persisted",
+  );
+  writeFileSync(
+    join(BACKUP_ROOT, "storage-metadata.json"),
+    JSON.stringify(canonical(storageRecord), null, 2) + "\n",
+    "utf8",
+  );
+
+  activeStage = "source PostgreSQL parity snapshot";
+  const migrationCheck = cli(
+    sourceProject,
+    ["migration", "list", "--local"],
+    "source migration history check",
+  );
+  assert(
+    migrationCheck.includes(MIGRATION_VERSION),
+    "source migration history omits the synthetic migration",
+  );
+  runRlsProbe(sourceProject, userId);
+  const sourceSnapshot = snapshotSql(sourceProject);
+  const sourceSchemaDigest = schemaDigest(sourceProject, "source-schema.sql");
+  activeStage = "backup of synthetic PostgreSQL role";
+  exportSyntheticRole(sourceProject, sourceSnapshot.roles);
+
+  activeStage = "synthetic backup creation";
+  const sourceDb = databaseContainer(SOURCE_ID);
+  dockerExec(
+    sourceDb,
+    [
+      "pg_dump",
+      "-U",
+      "postgres",
+      "-d",
+      "postgres",
+      "--format=custom",
+      "--compress=6",
+      "--exclude-table-data=auth.*",
+      "--exclude-table-data=storage.buckets",
+      "--exclude-table-data=storage.objects",
+      "-f",
+      "/tmp/database.dump",
+    ],
+    { label: "full synthetic PostgreSQL schema/data export" },
+  );
+  docker(["cp", sourceDb + ":/tmp/database.dump", join(BACKUP_ROOT, "database.dump")], {
+    label: "copy synthetic PostgreSQL backup",
+  });
+  dockerExec(sourceDb, buildAuthDumpArgs(), {
+    label: "synthetic Auth user data export excluding platform migration state",
+  });
+  docker(["cp", sourceDb + ":/tmp/auth.dump", join(BACKUP_ROOT, "auth.dump")], {
+    label: "copy synthetic Auth backup",
+  });
+
+  activeStage = "source shutdown and target isolation";
+  cli(sourceProject, ["stop"], "stop synthetic source stack");
+  const remainingVolumes = docker(["volume", "ls", "--format", "{{.Name}}"])
+    .split(/\r?\n/)
+    .map((name) => name.trim())
+    .filter((name) => sourceTopology.volumes.includes(name));
+  assert(
+    remainingVolumes.length === sourceTopology.volumes.length,
+    "source stack volumes did not remain present after stop",
+  );
+
+  activeStage = "isolated restore stack startup and topology verification";
+  restoreProject.startAttempted = true;
+  cli(restoreProject, ["start"], "isolated restore Supabase startup");
+  const restoreTopology = collectTopology(restoreProject);
+  assert(
+    JSON.stringify(sourceTopology.images) === JSON.stringify(restoreTopology.images),
+    "source and target service image identities differ",
+  );
+  const overlap = {
+    networks: sourceTopology.networks.filter((name) => restoreTopology.networks.includes(name)),
+    volumes: sourceTopology.volumes.filter((name) => restoreTopology.volumes.includes(name)),
+    containers: sourceTopology.containers.filter((name) =>
+      restoreTopology.containers.includes(name),
+    ),
+  };
+  assert(
+    !overlap.networks.length && !overlap.volumes.length && !overlap.containers.length,
+    "source and restore Docker identities, networks, or volumes overlap",
+  );
+  console.log("[T031] source and restore identities, networks, and volumes are disjoint");
+
+  activeStage = "clean restore target preflight";
+  assert(
+    query(restoreProject, "SELECT to_regclass('public.t031_recovery_probe') IS NULL;") === "t",
+    "restore target was not empty before restore",
+  );
+  assert(
+    query(restoreProject, "SELECT count(*) FROM auth.users;") === "0",
+    "restore target unexpectedly contains Auth users",
+  );
+  assert(
+    query(restoreProject, "SELECT count(*) FROM storage.buckets WHERE id='" + BUCKET + "';") ===
+      "0",
+    "restore target unexpectedly contains the synthetic Storage bucket",
+  );
+  assert(
+    query(
+      restoreProject,
+      "SELECT count(*) FROM storage.objects WHERE bucket_id='" + BUCKET + "';",
+    ) === "0",
+    "restore target unexpectedly contains synthetic Storage metadata",
+  );
+
+  activeStage = "clean target event-trigger inventory and PostgreSQL TOC selection";
+  const restoreDbContainer = databaseContainer(RESTORE_ID);
+  const targetEventTriggers = eventTriggerSnapshot(restoreProject);
+  copyIntoContainer(
+    restoreDbContainer,
+    join(BACKUP_ROOT, "database.dump"),
+    "/tmp/database.dump",
+    "copy PostgreSQL backup for archive inventory",
+  );
+  writeRestoreList(restoreDbContainer, sourceSnapshot.eventTriggers, targetEventTriggers);
+  writeManifest();
+  console.log("[T031] SHA-256 manifest created and verified; digest=" + manifestDigest);
+
+  activeStage = "prepare isolated restore target";
+  const restoreDb = prepareRestoreTarget({
+    writeMigration: () => writeSyntheticMigration(restoreProject),
+    resetDatabase: () =>
+      cli(
+        restoreProject,
+        ["db", "reset", "--local", "--yes"],
+        "prepare synthetic target baseline for clean restore",
+      ),
+    baselineExists: () =>
+      query(restoreProject, "SELECT to_regclass('public.t031_recovery_probe') IS NOT NULL;") ===
+      "t",
+    stopServices: () => stopNonDatabaseContainers(RESTORE_ID),
+    copyArchive: (databaseContainer) =>
+      copyIntoContainer(
+        databaseContainer,
+        join(BACKUP_ROOT, "database.dump"),
+        "/tmp/database.dump",
+        "copy PostgreSQL archive after target baseline reset",
+      ),
+  });
+  restoreInDependencyOrder({
+    restoreRoles: () => {
+      activeStage = "restore synthetic PostgreSQL role";
+      copyIntoContainer(
+        restoreDb,
+        join(BACKUP_ROOT, "roles.sql"),
+        "/tmp/roles.sql",
+        "copy role backup",
+      );
+      dockerExec(
+        restoreDb,
+        [
+          "psql",
+          "-X",
+          "-v",
+          "ON_ERROR_STOP=1",
+          "-U",
+          "postgres",
+          "-d",
+          "postgres",
+          "-f",
+          "/tmp/roles.sql",
+        ],
+        { label: "restore synthetic PostgreSQL role" },
+      );
+    },
+    restoreAuth: () => {
+      activeStage = "restore Auth";
+      copyIntoContainer(
+        restoreDb,
+        join(BACKUP_ROOT, "auth.dump"),
+        "/tmp/auth.dump",
+        "copy Auth backup to isolated target",
+      );
+      dockerExec(restoreDb, buildAuthRestoreArgs(), {
+        label: "restore synthetic Auth data before dependent app rows",
+      });
+    },
+    restorePostgres: () => {
+      activeStage = "restore PostgreSQL schema, grants, RLS, and data";
+      copyIntoContainer(
+        restoreDb,
+        join(BACKUP_ROOT, "restore.list"),
+        "/tmp/restore.list",
+        "copy PostgreSQL restore selection",
+      );
+      dockerExec(
+        restoreDb,
+        [
+          "pg_restore",
+          "--verbose",
+          "--clean",
+          "--if-exists",
+          "--use-list=/tmp/restore.list",
+          "--single-transaction",
+          "--exit-on-error",
+          "-U",
+          "postgres",
+          "-d",
+          "postgres",
+          "/tmp/database.dump",
+        ],
+        { label: "restore PostgreSQL schema, grants, RLS, and data" },
+      );
+    },
+  });
+
+  activeStage = "restart and verify restored services";
+  cli(restoreProject, ["start"], "restart restored Supabase services");
+  const restartedServices = startStoppedServices(RESTORE_ID);
+  console.log("[T031] explicitly restarted stopped non-database containers=" + restartedServices);
+  const restoreRuntime = await waitForLocalStatus(restoreProject);
+  activeStage = "verify restored PostgreSQL parity";
+  const afterRestart = collectTopology(restoreProject);
+  assert(
+    JSON.stringify(restoreTopology.images) === JSON.stringify(afterRestart.images),
+    "target service images changed after restart",
+  );
+  assert(
+    !sourceTopology.volumes.some((name) => afterRestart.volumes.includes(name)),
+    "restored stack shares a source volume",
+  );
+  assert(
+    !sourceTopology.networks.some((name) => afterRestart.networks.includes(name)),
+    "restored stack now shares a Docker network with source",
+  );
+  const targetMigrationCheck = cli(
+    restoreProject,
+    ["migration", "list", "--local"],
+    "restored migration history check",
+  );
+  assert(
+    targetMigrationCheck.includes(MIGRATION_VERSION),
+    "restore target does not list synthetic migration as applied",
+  );
+
+  const targetSnapshot = snapshotSql(restoreProject);
+  assert(
+    JSON.stringify(sourceSnapshot) === JSON.stringify(targetSnapshot),
+    "PostgreSQL role, table/default grant, RLS, event-trigger, Auth/app migration-history, or probe-row parity mismatch",
+  );
+  const targetSchemaDigest = schemaDigest(restoreProject, "restore-schema.sql");
+  const schemaDifferences = schemaObjectDifferences(
+    readFileSync(join(DIAGNOSTIC_ROOT, "source-schema.sql"), "utf8"),
+    readFileSync(join(DIAGNOSTIC_ROOT, "restore-schema.sql"), "utf8"),
+  );
+  assert(
+    sourceSchemaDigest === targetSchemaDigest,
+    "PostgreSQL schema fingerprint mismatch after restore; differing DDL objects: " +
+      (schemaDifferences.slice(0, 12).join("; ") || "unclassified SQL preamble") +
+      (schemaDifferences.length > 12 ? "; and " + (schemaDifferences.length - 12) + " more" : ""),
+  );
+
+  runRlsProbe(restoreProject, userId);
+  activeStage = "verify restored Auth and restore Storage through internal Kong";
+  const result = api(restoreProject, "restore", {
+    ...restoreRuntime,
+    email,
+    password,
+    userId,
+    storage: { ...storageRecord, bytes: readFileSync(fixturePath).toString("base64") },
+  });
+  console.log(
+    "[T031] internal Kong readiness samples=" +
+      result.ready.samples +
+      " elapsed=" +
+      result.ready.elapsedMs +
+      "ms",
+  );
+  console.log("[T031] Auth lookup, password login and sign-out PASS");
+  console.log(
+    "[T031] anonymous Storage download denied; HTTP=" +
+      result.denial.status +
+      " code=" +
+      result.denial.code,
+  );
+  const targetStorage = parseRecoveryJson(
+    query(restoreProject, storageMetadataSql()),
+    "target Storage inventory",
+  );
+  assert(
+    JSON.stringify(stableBucket(storageRecord)) === JSON.stringify(stableBucket(targetStorage)),
+    "Storage bucket metadata parity mismatch",
+  );
+  assert(
+    JSON.stringify(stableObject(storageRecord)) === JSON.stringify(stableObject(targetStorage)),
+    "Storage object metadata or owner parity mismatch",
+  );
+  assert(hashFile(fixturePath) === result.sha256, "Storage object SHA-256 changed after restore");
+  assert(
+    Number(
+      query(
+        restoreProject,
+        "SELECT count(*) FROM storage.objects WHERE bucket_id='" +
+          BUCKET +
+          "' AND name='" +
+          OBJECT +
+          "';",
+      ),
+    ) === 1,
+    "restored Storage API object inventory mismatch",
+  );
+
+  activeStage = "final manifest verification";
+  verifyManifest();
+  console.log(
+    "[T031] Auth, Storage API, PostgreSQL schema, roles, table/default grants, RLS, and migration history parity=PASS",
+  );
+  console.log(
+    "[T031] Storage bytes, bucket settings, owner, MIME, size, cache-control, and user metadata parity=PASS",
+  );
+  console.log("[T031] source project=" + SOURCE_ID + " restore project=" + RESTORE_ID);
+  console.log("[T031] backup artifacts were temporary; no artifact upload is configured");
+}
+
+function cleanup() {
+  const failures = [];
+  const step = (label, action) => {
+    try {
+      action();
+    } catch {
+      failures.push(label);
+    }
+  };
+  for (const project of [restoreProject, sourceProject]) {
+    if (!project?.networkCreated) continue;
+    if (project.startAttempted) {
+      step("SDK worker", () => {
+        const name = "t031-api-" + project.id;
+        if (projectContainers(project.id).includes(name)) docker(["rm", "-f", name]);
+      });
+      step("Supabase stop", () =>
+        cli(project, ["stop", "--no-backup", "--project-id", project.id], "cleanup isolated stack"),
+      );
+    }
+    step("project network", () => {
+      if (projectResources(project).network) docker(["network", "rm", project.networkId]);
+    });
+    step("Docker inventory", () => assertRecoveryClean(projectResources(project)));
+  }
+  if (workspaceCreated) {
+    step("work directory", () => {
+      assert(WORK_ROOT.startsWith(RUNNER_TEMP + sep), "cleanup path outside runner");
+      rmSync(WORK_ROOT, { recursive: true, force: true });
+      assert(!existsSync(WORK_ROOT), "work directory remains");
+    });
+  }
+  assert(failures.length === 0, "cleanup failed for " + failures.join(", "));
+}
+
+let failure;
+try {
+  await main();
+} catch (error) {
+  failure = activeStage + ": " + (error?.message || "unknown failure");
+}
+try {
+  cleanup();
+  if (workspaceCreated)
+    console.log("[T031] cleanup PASS: containers, networks, volumes and work directory absent");
+} catch (error) {
+  failure = [failure, error.message].filter(Boolean).join(" | ");
+}
+
+if (failure) {
+  console.error("[T031] BLOCKED at " + failure);
+  publishSummary(["## T031 synthetic backup/restore", "", "- Result: **BLOCKED** at " + failure]);
+  process.exitCode = 1;
+} else {
+  publishSummary([
+    "## T031 synthetic backup/restore",
+    "",
+    "- Result: **PASS** for the synthetic CI scope.",
+    "- Source and target Docker resources were disjoint. All published ports bound to loopback.",
+    "- PostgreSQL schema, roles, grants, RLS, policies, triggers, migration history and data matched.",
+    "- Restored Auth identity, password login and sign-out worked through internal Kong.",
+    "- Private Storage bytes and metadata matched. Anonymous download was denied.",
+    "- SHA-256 manifest verified before and after restore: " + manifestDigest + ".",
+    "- Cleanup verified for Docker resources and the temporary work directory.",
+    "- Scope: synthetic CI only. Production recovery is a separate gate.",
+  ]);
+}

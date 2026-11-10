@@ -184,6 +184,13 @@ Auth/Storage data a soubory zůstávají **NOT VERIFIED**; G-01/G-02 jsou
 **BLOCKED**, G-03 čeká na nezávislé review a přijetí vlastníkem. Přesné důkazy,
 omezení a bezpečné uzavírací brány: `docs/T031_RB_RV_02_PREFLIGHT.md`.
 
+**T031 syntetická recovery zkouška přes GitHub Actions — IMPLEMENTED / NOT
+TESTED:** Samostatný PR-only workflow vytváří syntetický PostgreSQL/Auth/
+Storage zdroj a izolovaný restore cíl. První přesný CI výsledek zatím není
+k dispozici. Jde o rozšíření provedení T031, nikoli nový diagnostický ticket;
+produkční T029 obnova zůstává **BLOCKED / NOT VERIFIED**. Evidence a rozsah:
+`docs/T031_RECOVERY_GITHUB_ACTIONS.md`.
+
 T030 dodává první technický krok kontrolovaného příjmu obsahu před CMS:
 validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíle.
 `npm run content:plan` vytváří soukromý report bez vzdáleného čtení nebo zápisu.

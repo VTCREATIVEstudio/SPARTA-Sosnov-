@@ -1,0 +1,123 @@
+name: T031 synthetic recovery
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
+    paths:
+      - ".github/workflows/t031-recovery-synthetic.yml"
+      - "scripts/t031-recovery-synthetic.mjs"
+      - "scripts/t031-auth-readiness.mjs"
+      - "scripts/t031-recovery-api.mjs"
+      - "scripts/t031-recovery-restore.mjs"
+      - "tests/unit/t031-recovery-restore.test.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - "supabase/config.toml"
+
+permissions:
+  contents: read
+
+jobs:
+  auth-readiness:
+    if: >-
+      ${{ github.repository == 'VTCREATIVEstudio/SPARTA-Sosnov-' &&
+      github.event.number == 64 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/t031-recovery-github-actions' &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.action != 'labeled' }}
+    name: Synthetic internal Kong Auth and Storage after service restart
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Use Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install repository dependencies
+        run: npx npm@11.17.0 ci
+
+      - name: Run T031 transport and SDK error regressions
+        run: npx vitest run tests/unit/t031-recovery-restore.test.mjs
+
+      - name: Install the CI Supabase CLI version
+        uses: supabase/setup-cli@46f7f98c7f948ad727d22c1e67fab04c223a0520 # v3.0.0
+        with:
+          version: 2.116.0
+
+      - name: Verify checkout and pull the pinned SDK client image
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          git rev-parse HEAD
+          image="$(node --input-type=module -e 'import { RECOVERY_CLIENT_IMAGE } from "./scripts/t031-recovery-api.mjs"; process.stdout.write(RECOVERY_CLIENT_IMAGE)')"
+          docker pull "$image"
+
+      - name: Probe synthetic Auth and Storage through internal Kong
+        run: node scripts/t031-auth-readiness.mjs
+
+  synthetic-recovery:
+    if: >-
+      ${{ github.repository == 'VTCREATIVEstudio/SPARTA-Sosnov-' &&
+      github.event.number == 64 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'codex/t031-recovery-github-actions' &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.action == 'labeled' &&
+      github.event.sender.login == 'VTCREATIVEstudio' &&
+      github.event.label.name == 't031-full-recovery' &&
+      github.run_attempt == '1' &&
+      github.event.label.description == github.event.pull_request.head.sha }}
+    name: Synthetic PostgreSQL, Auth, and Storage restore
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Use Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install repository dependencies
+        run: npx npm@11.17.0 ci
+
+      - name: Run T031 restore regressions before starting Supabase
+        run: npx vitest run tests/unit/t031-recovery-restore.test.mjs
+
+      - name: Install the CI Supabase CLI version
+        uses: supabase/setup-cli@46f7f98c7f948ad727d22c1e67fab04c223a0520 # v3.0.0
+        with:
+          version: 2.116.0
+
+      - name: Verify checkout and pull the pinned SDK client image
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          git rev-parse HEAD
+          image="$(node --input-type=module -e 'import { RECOVERY_CLIENT_IMAGE } from "./scripts/t031-recovery-api.mjs"; process.stdout.write(RECOVERY_CLIENT_IMAGE)')"
+          docker pull "$image"
+
+      - name: Run isolated synthetic recovery
+        run: node scripts/t031-recovery-synthetic.mjs
