@@ -7,7 +7,7 @@ import { Container, Section, Stack } from "@/components/ui/layout-primitives";
 import type { PublicArticleListItemDto } from "@/data-access/articles";
 import type { PublicEventListItemDto } from "@/data-access/events";
 import type { PublicMatchDto } from "@/data-access/matches";
-import type { HomepageData, HomepageSection } from "@/features/homepage/homepage-data";
+import type { HomepageData } from "@/features/homepage/homepage-data";
 import { getHomepagePartnerPresentations } from "@/features/homepage/partner-presentation";
 import { getPublicMediaUrl } from "@/features/media/public-media";
 
@@ -32,27 +32,7 @@ function SectionError({ title }: Readonly<{ title: string }>) {
   );
 }
 
-function MatchPanel({
-  emptyMessage,
-  emptyTitle,
-  label,
-  section,
-}: Readonly<{
-  emptyMessage: string;
-  emptyTitle: string;
-  label: string;
-  section: HomepageSection<PublicMatchDto | null>;
-}>) {
-  if (section.status === "error") {
-    return <SectionError title={`${label} se nepodařilo načíst`} />;
-  }
-
-  if (!section.data) {
-    return <EmptyState message={emptyMessage} title={emptyTitle} />;
-  }
-
-  const match = section.data;
-
+function MatchPanel({ label, match }: Readonly<{ label: string; match: PublicMatchDto }>) {
   return (
     <Link
       aria-label={`Detail zápasu ${match.homeTeam} – ${match.awayTeam}`}
@@ -78,23 +58,10 @@ function MatchPanel({
   );
 }
 
-function Articles({ section }: Readonly<{ section: HomepageData["articles"] }>) {
-  if (section.status === "error") {
-    return <SectionError title="Novinky se nepodařilo načíst" />;
-  }
-
-  if (section.data.length === 0) {
-    return (
-      <EmptyState
-        message="První ověřené klubové novinky zde zveřejníme po jejich publikaci."
-        title="Zatím bez novinek"
-      />
-    );
-  }
-
+function Articles({ items }: Readonly<{ items: readonly PublicArticleListItemDto[] }>) {
   return (
     <div className={styles.cardGrid}>
-      {section.data.map((article: PublicArticleListItemDto) => (
+      {items.map((article) => (
         <article className={styles.contentCard} key={article.slug}>
           {article.cover ? (
             <div className={styles.articleCover}>
@@ -127,23 +94,10 @@ function Articles({ section }: Readonly<{ section: HomepageData["articles"] }>) 
   );
 }
 
-function Events({ section }: Readonly<{ section: HomepageData["events"] }>) {
-  if (section.status === "error") {
-    return <SectionError title="Události se nepodařilo načíst" />;
-  }
-
-  if (section.data.length === 0) {
-    return (
-      <EmptyState
-        message="Další klubové události zveřejníme po potvrzení termínu."
-        title="Žádné nadcházející události"
-      />
-    );
-  }
-
+function Events({ items }: Readonly<{ items: readonly PublicEventListItemDto[] }>) {
   return (
     <div className={styles.cardGrid}>
-      {section.data.map((event: PublicEventListItemDto) => (
+      {items.map((event) => (
         <article className={styles.contentCard} key={event.id}>
           <p className={styles.cardMeta}>
             <time dateTime={event.startsAt}>{formatDateTime(event.startsAt)}</time>
@@ -209,6 +163,11 @@ function Partners({ section }: Readonly<{ section: HomepageData["partners"] }>) 
 }
 
 export function HomepageContent({ data }: Readonly<{ data: HomepageData }>) {
+  const nextMatch = data.nextMatch.status === "ready" ? data.nextMatch.data : null;
+  const latestResult = data.latestResult.status === "ready" ? data.latestResult.data : null;
+  const articles = data.articles.status === "ready" ? data.articles.data : [];
+  const events = data.events.status === "ready" ? data.events.data : [];
+
   return (
     <>
       <section aria-labelledby="homepage-title" className={styles.hero}>
@@ -227,62 +186,60 @@ export function HomepageContent({ data }: Readonly<{ data: HomepageData }>) {
           <p className={styles.heroLead}>
             Aktuální a ověřené informace fotbalového klubu TJ Sparta Sosnová.
           </p>
-          <ActionLink href="#aktualne">Aktuálně v klubu</ActionLink>
+          <ActionLink href="/klub">Poznat klub</ActionLink>
         </Container>
       </section>
 
-      <Section className={styles.section} id="aktualne" tabIndex={-1}>
-        <Container>
-          <Stack gap="8">
-            <div className={styles.sectionHeading}>
-              <p className={styles.eyebrow}>Na hřišti</p>
-              <h2>Aktuálně</h2>
-            </div>
-            <div className={styles.matchGrid}>
-              <MatchPanel
-                emptyMessage="Termín nejbližšího utkání zatím není zveřejněn."
-                emptyTitle="Další zápas zatím není potvrzen"
-                label="Nejbližší zápas"
-                section={data.nextMatch}
-              />
-              <MatchPanel
-                emptyMessage="Ověřený výsledek zatím není dostupný."
-                emptyTitle="Poslední výsledek není k dispozici"
-                label="Poslední výsledek"
-                section={data.latestResult}
-              />
-            </div>
-          </Stack>
-        </Container>
-      </Section>
+      {nextMatch || latestResult ? (
+        <Section className={styles.section} id="aktualne" tabIndex={-1}>
+          <Container>
+            <Stack gap="8">
+              <div className={styles.sectionHeading}>
+                <p className={styles.eyebrow}>Na hřišti</p>
+                <h2>Aktuálně</h2>
+              </div>
+              <div className={styles.matchGrid}>
+                {nextMatch ? <MatchPanel label="Nejbližší zápas" match={nextMatch} /> : null}
+                {latestResult ? (
+                  <MatchPanel label="Poslední výsledek" match={latestResult} />
+                ) : null}
+              </div>
+            </Stack>
+          </Container>
+        </Section>
+      ) : null}
 
-      <Section
-        className={`${styles.section} ${styles.alternateSection}`}
-        id="novinky"
-        tabIndex={-1}
-      >
-        <Container>
-          <Stack gap="8">
-            <div className={styles.sectionHeading}>
-              <p className={styles.eyebrow}>Z klubu</p>
-              <h2>Novinky</h2>
-            </div>
-            <Articles section={data.articles} />
-          </Stack>
-        </Container>
-      </Section>
+      {articles.length ? (
+        <Section
+          className={`${styles.section} ${styles.alternateSection}`}
+          id="novinky"
+          tabIndex={-1}
+        >
+          <Container>
+            <Stack gap="8">
+              <div className={styles.sectionHeading}>
+                <p className={styles.eyebrow}>Z klubu</p>
+                <h2>Novinky</h2>
+              </div>
+              <Articles items={articles} />
+            </Stack>
+          </Container>
+        </Section>
+      ) : null}
 
-      <Section className={styles.section}>
-        <Container>
-          <Stack gap="8">
-            <div className={styles.sectionHeading}>
-              <p className={styles.eyebrow}>Kalendář</p>
-              <h2>Klubové události</h2>
-            </div>
-            <Events section={data.events} />
-          </Stack>
-        </Container>
-      </Section>
+      {events.length ? (
+        <Section className={styles.section}>
+          <Container>
+            <Stack gap="8">
+              <div className={styles.sectionHeading}>
+                <p className={styles.eyebrow}>Kalendář</p>
+                <h2>Klubové události</h2>
+              </div>
+              <Events items={events} />
+            </Stack>
+          </Container>
+        </Section>
+      ) : null}
 
       <Section
         className={`${styles.section} ${styles.alternateSection}`}

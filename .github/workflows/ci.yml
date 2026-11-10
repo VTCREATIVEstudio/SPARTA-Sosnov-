@@ -87,6 +87,12 @@ jobs:
             exit 1
           fi
 
+          status="$(curl --silent --show-error --output /tmp/t029-foundation.html --write-out '%{http_code}' http://127.0.0.1:3100/foundation)"
+          test "$status" = "404"
+          if grep --fixed-strings --quiet "Veřejný UI základ SPARTA Sosnová" /tmp/t029-foundation.html; then
+            exit 1
+          fi
+
           grep --fixed-strings --quiet "Data webu jsou dočasně nedostupná" /tmp/t018-homepage.html
           if grep --extended-regexp --ignore-case --quiet 'NEXT_PUBLIC_SUPABASE|SUPABASE_SECRET_KEY|DATA_ACCESS_FAILED|service_role' /tmp/t018-homepage.html; then
             exit 1

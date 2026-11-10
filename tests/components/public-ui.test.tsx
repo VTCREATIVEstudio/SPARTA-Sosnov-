@@ -73,8 +73,7 @@ describe("public UI feedback", () => {
 
 describe("public navigation", () => {
   it.each([
-    ["/novinky/overeny-clanek", "Novinky"],
-    ["/galerie/overene-utkani", "Galerie"],
+    ["/hraci/overeny-hrac", "Hráči"],
     ["/zapasy/overene-utkani", "Zápasy"],
     ["/tymy/a-tym", "Týmy"],
   ])("marks exactly one section on a detail route: %s", (pathname, label) => {
@@ -85,8 +84,8 @@ describe("public navigation", () => {
     expect(screen.getAllByRole("link", { current: "page" })).toHaveLength(1);
   });
 
-  it.each(["/novinky-jine/detail", "/galerie-jine/detail"])(
-    "does not confuse a similar prefix with the section: %s",
+  it.each(["/novinky/overeny-clanek", "/galerie/overene-utkani", "/hraci-jine/detail"])(
+    "leaves deferred sections and similar prefixes without an active link: %s",
     (pathname) => {
       navigationState.pathname = pathname;
       render(<PublicNavigation items={PUBLIC_NAVIGATION} />);

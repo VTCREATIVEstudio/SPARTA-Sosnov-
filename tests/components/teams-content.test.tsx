@@ -69,6 +69,30 @@ describe("public teams content", () => {
     );
   });
 
+  it("withholds the legacy presidency role while keeping coaching staff", () => {
+    const legacyMember = {
+      ...teamDetailData.team.staff[0],
+      displayName: "Testovací člen vedení",
+      roleKey: "president",
+    };
+
+    render(
+      <TeamDetailContent
+        state={{
+          status: "ready",
+          data: {
+            ...teamDetailData,
+            team: { ...teamDetailData.team, staff: [legacyMember, ...teamDetailData.team.staff] },
+          },
+        }}
+      />,
+    );
+
+    expect(screen.queryByText(legacyMember.displayName)).not.toBeInTheDocument();
+    expect(screen.queryByText("Prezident")).not.toBeInTheDocument();
+    expect(screen.getByText("Hlavní trenér")).toBeInTheDocument();
+  });
+
   it("renders explicit empty and safe error states", () => {
     render(<TeamsContent state={{ status: "ready", data: [] }} />);
     expect(screen.getByText("Žádný tým není zveřejněn")).toBeInTheDocument();

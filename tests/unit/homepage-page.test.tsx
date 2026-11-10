@@ -69,7 +69,8 @@ describe("homepage environment větev", () => {
     render(await Homepage());
 
     expect(mocks.getHomepageData).toHaveBeenCalledOnce();
-    expect(screen.getByText("Další zápas zatím není potvrzen")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Poznat klub" })).toHaveAttribute("href", "/klub");
+    expect(screen.queryByText("Další zápas zatím není potvrzen")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("alert", { name: "Data webu jsou dočasně nedostupná" }),
     ).not.toBeInTheDocument();

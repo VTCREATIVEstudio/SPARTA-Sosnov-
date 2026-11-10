@@ -16,7 +16,8 @@ test("standings and statistics show only published authoritative data and canoni
     page
       .getByRole("navigation", { name: "Hlavní navigace" })
       .getByRole("link", { name: "Tabulka" }),
-  ).toHaveAttribute("aria-current", "page");
+  ).toHaveCount(0);
+  await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "noindex, follow");
 
   const statisticsResponse = await page.goto("/statistiky");
   expect(statisticsResponse?.status()).toBe(200);
@@ -35,7 +36,8 @@ test("standings and statistics show only published authoritative data and canoni
   await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "noindex, follow");
 
   const sitemap = await (await request.get("/sitemap.xml")).text();
-  expect(sitemap).not.toContain("<loc>http://127.0.0.1:3000/statistiky</loc>");
+  expect(sitemap).not.toContain("/tabulka");
+  expect(sitemap).not.toContain("/statistiky");
 });
 
 for (const width of [320, 390, 768, 1440]) {

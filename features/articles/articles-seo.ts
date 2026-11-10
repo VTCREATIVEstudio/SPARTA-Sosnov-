@@ -32,7 +32,7 @@ export function createNewsMetadata(state: PublicNewsState, siteUrl: URL): Metada
       type: "website",
       url: canonical,
     },
-    robots: { follow: true, index: state.status === "ready" && page === 1 },
+    robots: { follow: true, index: false },
     title: { absolute: newsTitle },
   };
 }
@@ -76,7 +76,7 @@ export function createArticleMetadata(state: PublicArticleState, siteUrl: URL): 
       type: "article",
       url: canonical,
     },
-    robots: { follow: true, index: true },
+    robots: { follow: true, index: false },
     title: { absolute: title },
   };
 }

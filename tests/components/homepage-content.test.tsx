@@ -97,18 +97,14 @@ function publicMatch(slug: string, status: "played" | "scheduled"): PublicMatchD
 }
 
 describe("veřejná homepage", () => {
-  it("zobrazí schválený hero a věcné české empty stavy", () => {
+  it("zobrazí schválený hero a vynechá prázdné obsahové bloky", () => {
     render(<HomepageContent data={baseData} />);
 
     expect(screen.getByRole("heading", { level: 1, name: "SPARTA Sosnová" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Aktuálně v klubu" })).toHaveAttribute(
-      "href",
-      "#aktualne",
-    );
-    expect(screen.getByText("Další zápas zatím není potvrzen")).toBeInTheDocument();
-    expect(screen.getByText("Poslední výsledek není k dispozici")).toBeInTheDocument();
-    expect(screen.getByText("Zatím bez novinek")).toBeInTheDocument();
-    expect(screen.getByText("Žádné nadcházející události")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Poznat klub" })).toHaveAttribute("href", "/klub");
+    expect(screen.queryByRole("heading", { name: "Aktuálně" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Novinky" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Klubové události" })).not.toBeInTheDocument();
   });
 
   it("zachová partnerské pořadí a pouze dva schválené externí odkazy", () => {
@@ -206,8 +202,8 @@ describe("veřejná homepage", () => {
 
     render(<HomepageContent data={data} />);
 
-    expect(screen.getByRole("alert", { name: "Novinky se nepodařilo načíst" })).toBeInTheDocument();
-    expect(screen.getByText("Žádné nadcházející události")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Novinky" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Novinky se nepodařilo načíst")).not.toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 2, name: "TJ Sparta Sosnová" }),
     ).toBeInTheDocument();

@@ -30,6 +30,9 @@ test("teams list and valid detail expose current verified data and canonical URL
   await expect(
     page.getByRole("region", { name: "Realizační tým" }).getByText("Daniel Kýček"),
   ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Realizační tým" }).getByText("Prezident", { exact: true }),
+  ).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Aktuální soupiska" })).toBeVisible();
   await expect(page.getByText("Michal Podroužek")).toBeVisible();
   await expect(page.getByText("Kapitán")).toBeVisible();

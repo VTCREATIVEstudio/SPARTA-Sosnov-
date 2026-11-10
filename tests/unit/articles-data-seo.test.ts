@@ -64,7 +64,7 @@ describe("T026 public news", () => {
     });
     expect(createArticleMetadata(ready, siteUrl)).toMatchObject({
       alternates: { canonical: "https://sparta.example/novinky/overena-zprava" },
-      robots: { index: true },
+      robots: { index: false },
     });
     expect(createArticleJsonLd(ready, siteUrl)).toMatchObject({
       "@type": "NewsArticle",
@@ -84,7 +84,7 @@ describe("T026 public news", () => {
     const data = { items: [item], page: 1, pageSize: NEWS_PAGE_SIZE, total: 13, totalPages: 2 };
     expect(createNewsMetadata({ status: "ready", data }, siteUrl)).toMatchObject({
       alternates: { canonical: "https://sparta.example/novinky" },
-      robots: { index: true },
+      robots: { index: false },
     });
     expect(
       createNewsMetadata({ status: "ready", data: { ...data, page: 2 } }, siteUrl),

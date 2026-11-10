@@ -21,7 +21,7 @@ export function createGalleriesMetadata(state: PublicGalleriesState, siteUrl: UR
       type: "website",
       url: canonical,
     },
-    robots: { follow: true, index: state.status === "ready" && page === 1 },
+    robots: { follow: true, index: false },
     title: { absolute: title },
   };
 }
@@ -61,7 +61,7 @@ export function createGalleryMetadata(state: PublicGalleryState, siteUrl: URL): 
       type: "website",
       url: canonical,
     },
-    robots: { follow: true, index: true },
+    robots: { follow: true, index: false },
     title: { absolute: `${gallery.title} | SPARTA Sosnová` },
   };
 }
