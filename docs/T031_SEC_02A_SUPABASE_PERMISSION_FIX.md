@@ -1,8 +1,7 @@
 # T031-SEC-02A — příprava opravy Supabase ACL
 
-**Stav:** `READY FOR OWNER REVIEW` po lokálním syntetickém ověření a úspěšném
-CI `42873769078` na přesném HEAD `a391e08bdbb0ad9b62fdd0465a1a8652a4fda901`.
-Produkční aplikace je samostatně
+**Stav:** validační balík se dokončuje na navazujícím HEAD PR #69; výsledný
+stav, CI a nezávislé review budou zapsány po ověření přesného SHA. Produkční aplikace je samostatně
 `BLOCKED` do splnění recovery a schvalovacích bran.
 **Základ:** `origin/main` `46948211e3798db187108168afe75ca4256703b3`.
 **Implementační větev:** `codex/t031-sec-02a`.
@@ -35,45 +34,57 @@ Supabase/Vercel nastavení, Storage policy ani Auth policy se nemění.
 
 ## Matice 31 tabulek před/po
 
+Nezávislé review T031-SEC-02B identifikovalo tři mezery: příliš široký cíl
+`ON ALL TABLES`, chybějící PostgreSQL 17 `MAINTAIN` a kontrolu jen role
+`authenticated`. Kandidát je řeší přes přesný allowlist 31 aplikačních
+tabulek, kontrolu efektivních oprávnění pro `anon` i `authenticated` a
+zařazení `MAINTAIN` do migrace, testů i katalogové matice. Migrace před
+jakoukoli změnou ověří vlastníka všech 31 tabulek a po REVOKE ověří výsledná
+efektivní práva; odlišný vlastník, PUBLIC/inherited grant nebo další grantor,
+který ponechá oprávnění, způsobí rollback celé migrace. Izolovaný harness
+navíc porovnává efektivní práva všech 31 tabulek pro tři API role a snapshot
+všech public relací, aby potvrdil, že mimoallowlistové objekty zůstaly beze
+změny.
+
 Tabulka uvádí kontrakt repozitáře a známý produkční preflight; sloupec
-`T/R/T před` odděluje skutečně doložené `TRUNCATE` od práv, jejichž efektivní
-počty preflight neuváděl. Po opravě se všechna tři práva efektivně ověřují jako
+`T/R/T/M před` odděluje skutečně doložené `TRUNCATE` od práv, jejichž efektivní
+počty preflight neuváděl. Po opravě se všechna čtyři práva efektivně ověřují jako
 odebraná. `service_role` je privilegovaná serverová identita a zůstává beze
 změny.
 
-| Tabulka | anon SELECT před/po | authenticated SELECT + DML před/po | T/R/T před → po | service_role |
+| Tabulka | anon SELECT před/po | authenticated SELECT + DML před/po | T/R/T/M před → po | service_role |
 |---|---|---|---|---|
-| `media_assets` | sloupce / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `seasons` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `teams` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `players` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `staff_members` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `competitions` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `opponents` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `venues` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `article_categories` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `partner_tiers` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `team_seasons` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `player_team_memberships` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `team_staff_memberships` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `competition_editions` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `competition_team_entries` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `matches` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `standing_entries` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `club_pages` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `articles` | sloupce / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `galleries` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `gallery_media` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `partners` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `events` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `site_settings` | sloupce / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `redirects` | tabulkový / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `profiles` | žádný / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `roles` | žádný / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `capabilities` | žádný / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `role_capabilities` | žádný / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `user_roles` | žádný / stejné | SELECT + CRUD / stejné | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
-| `audit_log` | žádný / stejné | SELECT + CRUD grant / stejné; RLS zakazuje přímý zápis | TRUNCATE doloženo; REFERENCES/TRIGGER UNKNOWN → žádné | beze změny |
+| `media_assets` | sloupce / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `seasons` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `teams` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `players` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `staff_members` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `competitions` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `opponents` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `venues` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `article_categories` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `partner_tiers` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `team_seasons` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `player_team_memberships` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `team_staff_memberships` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `competition_editions` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `competition_team_entries` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `matches` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `standing_entries` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `club_pages` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `articles` | sloupce / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `galleries` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `gallery_media` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `partners` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `events` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `site_settings` | sloupce / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `redirects` | tabulkový / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `profiles` | žádný / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `roles` | žádný / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `capabilities` | žádný / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `role_capabilities` | žádný / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `user_roles` | žádný / stejné | SELECT + CRUD / stejné | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
+| `audit_log` | žádný / stejné | SELECT + CRUD grant / stejné; RLS zakazuje přímý zápis | authenticated TRUNCATE doloženo; ostatní před práva UNKNOWN → žádná | beze změny |
 
 Pro každou tabulku znamená `CRUD` výhradně SQL grant. Nemění capability/RLS
 rozhodnutí o řádcích ani neopravňuje ke změně role nebo capability.
@@ -82,8 +93,8 @@ Historický hosted preflight výslovně doložil `authenticated TRUNCATE` 31/31,
 ale nezveřejnil přesný efektivní počet `REFERENCES`/`TRIGGER` pro produkční
 tabulky; proto je tam hodnota **UNKNOWN**. Nezávislý nový Supabase syntetický
 baseline vytvořený ze současných repo migrací ukázal před kandidátem všechny
-tři granty 31/31 a po migraci 0/31. Tato syntetická čísla nejsou tvrzením o
-aktuálním produkčním katalogu.
+čtyři granty 31/31 pro anon i authenticated a po migraci 0/31. Tato syntetická
+čísla nejsou tvrzením o aktuálním produkčním katalogu.
 
 ## Sekvence, funkce a RLS
 
@@ -93,9 +104,15 @@ aktuálním produkčním katalogu.
   `authenticated UPDATE` na této existující sekvenci zůstává záměrně mimo
   tento minimální rozsah a vyžaduje samostatnou revizi. Nové postgres-owned
   sekvence nemají implicitní práva pro žádnou API roli.
-- Nové `postgres` public tabulky, sekvence a funkce: bez implicitních grantů
-  pro `anon`, `authenticated` a `service_role`; budoucí migrace musí udělit
-  konkrétní oprávnění vedle vytvoření objektu.
+- Nové `postgres` tabulky, sekvence a funkce ve všech schématech: bez
+  implicitních grantů pro `anon` a `authenticated`. Globální defaults těchto
+  rolí se čistí pro všechny tři typy objektů; schema-specific defaults se
+  čistí ve všech existujících schématech, kde má `postgres` záznam v
+  `pg_default_acl`. Kandidát zachovává defaults `service_role` a test ověřuje
+  jejich efektivitu pro tabulky, sekvence i funkce v `public` i `private`.
+  Skutečný hosted `service_role` default ACL zůstává neznámý až do schváleného
+  read-only preflightu. Budoucí migrace musí udělit konkrétní oprávnění
+  `anon`/`authenticated` vedle vytvoření objektu.
 - Nové funkce vytvořené jako `postgres`: globálně bez implicitního `EXECUTE`
   pro `PUBLIC`. PostgreSQL neumí zrušit globální výchozí PUBLIC grant pouze
   změnou pro `public`; proto tato část ovlivní funkce `postgres` ve všech
@@ -129,13 +146,16 @@ aktuálním produkčním katalogu.
 
 ## Izolované ověření a opakovatelnost
 
-`scripts/t031-sec-02a-isolated-verify.ps1` sestaví pod `%TEMP%` jednorázový
+ `scripts/t031-sec-02a-isolated-verify.ps1` sestaví pod `%TEMP%` jednorázový
 Supabase projekt s jedinečným `project_id`, vlastní Docker network a novými
 Docker resources. Použije
 jen postgres container; migrační data seeduje jako jedinou syntetickou
 kategorii a vynechá klubový roster. Před kandidátem i po něm uloží CSV efektivní
-matice všech 31 tabulek, public sekvencí a allowlistu funkcí. Spustí schema,
-capability a SEC-02A pgTAP testy. Skript ověřuje volné testovací porty a používá
+matice všech 31 tabulek, sekvencí a allowlistu funkcí. Spustí schema,
+capability a SEC-02A pgTAP testy, read-only katalogový preflight
+`supabase/audit/t031_sec_02b_catalog_preflight.sql` a čtyři fail-closed
+varianty (jiný owner, inherited role, alternativní grantor a PUBLIC grant).
+Skript ověřuje volné testovací porty a používá
 výhradně `--local`/`--workdir`, bez `.env`, `supabase link`, produkčního
 připojovacího řetězce nebo secrets. Vlastní network izoluje lokální kontejnery
 od ostatních Docker projektů; produkční endpoint ani credential testu
@@ -147,8 +167,10 @@ PostgREST public kontrakty, všechny existující capability testy, produkční
 build a MVP B veřejné E2E trasy. To doplňuje syntetický ACL-focused lokální
 běh; CI nikdy nepoužívá Supabase/Vercel produkční secrets.
 
-Výsledek přesného běhu je v této sekci doplněn před vytvořením Draft PR.
-Syntetická lokální kontrola neprokazuje hostovanou roli/inheritance paritu.
+Syntetická lokální kontrola neprokazuje hostovanou roli/inheritance paritu;
+aktuální kontrolní SHA/run jsou uvedeny v PR #69. Read-only katalogový
+preflight pro owner review je použitelný proti schválenému snapshotu; v tomto
+úkolu se nespouští proti produkci.
 
 ## Rizika a otevřené podmínky
 
@@ -158,12 +180,16 @@ Syntetická lokální kontrola neprokazuje hostovanou roli/inheritance paritu.
    migrací úplná. DBA musí ověřit owner/grantor a Supabase role graph na
    schváleném read-only snapshotu; `service_role` může efektivní oprávnění
    dědit z platformní role.
-2. **Globální výchozí EXECUTE.** Změna pro `postgres` zasáhne nové funkce ve
-   všech schématech. Každá budoucí DB migrace i systémový updater musí udělit
-   nutný EXECUTE explicitně. Výchozí chování budoucí platformní migrace musí
-   před nasazením posoudit DBA.
-3. **Granty pro nově vytvořené objekty.** Nová public tabulka/sekvence/funkce
-   nebude dostupná Data API rolím, dokud její migrace výslovně neudělí práva.
+2. **Defaults platí pouze pro objekty vytvořené `postgres`.** Globální
+   výchozí ACL pro `postgres` se mění ve všech schématech a současné
+   schema-specific záznamy `postgres` v `pg_default_acl` se čistí také.
+   Změna `PUBLIC EXECUTE` zasáhne nové funkce ve všech schématech. Každá
+   budoucí DB migrace i systémový updater musí nutné grants udělit explicitně.
+   Defaults jiných creator rolí, včetně platformně spravovaného
+   `supabase_admin`, zůstávají beze změny.
+3. **Granty pro nově vytvořené objekty.** Nová tabulka/sekvence/funkce
+   vytvořená jako `postgres` nebude dostupná `anon` ani `authenticated`, dokud
+   její migrace výslovně neudělí práva; defaults `service_role` se zachovávají.
    Je to záměrný opt-in model a může odhalit opomenutý GRANT až při CI.
 4. **Historický preflight není aktuální produkční stav.** V režimu tohoto
    úkolu se produkce nekontaktuje; katalogové závěry jsou datované 8. 11. 2026.
@@ -177,8 +203,9 @@ Syntetická lokální kontrola neprokazuje hostovanou roli/inheritance paritu.
    izolovaná obnova DB/Auth/Storage; uložit manifest/hash a akceptovaný report.
 3. DBA ověří aktuální identitu projektu/verze, migraci, vlastníka objektů,
    `pg_auth_members`, `pg_default_acl`, efektivní `has_table_privilege`/
-   `has_sequence_privilege`/`has_function_privilege` a záznamy migration owner.
-   Zvlášť rozhodne, zda `postgres` nebo `supabase_admin` vytváří app objekty.
+    `has_sequence_privilege`/`has_function_privilege` a záznamy migration owner
+    pomocí read-only dotazů v `supabase/audit/t031_sec_02b_catalog_preflight.sql`.
+    Zvlášť rozhodne, zda `postgres` nebo `supabase_admin` vytváří app objekty.
 4. Zachytit read-only představový snapshot direct i effective ACL všech
    31 tabulek, sekvencí, API funkcí a default ACL pro dotčené ownery; připravit
    přesný rollback SQL z tohoto snapshotu. Bez úplného snapshotu neaplikovat.
@@ -199,10 +226,11 @@ V T031-SEC-02A se tento postup nespouští.
 1. Použít jen rollback SQL předem vygenerované z kroku 4 výše a schválené
    vlastníkem/DBA. Nevracet celý soubor historických grantů ani nespouštět
    `GRANT ALL` bez porovnání s výchozím snapshotem.
-2. Vrátit přímá `TRUNCATE, REFERENCES, TRIGGER` oprávnění na existujících
+2. Vrátit přímá `TRUNCATE, REFERENCES, TRIGGER, MAINTAIN` oprávnění na existujících
    tabulkách pouze konkrétním rolím/grantorům, které je měly před migrací.
-3. Vrátit default ACL pro `postgres` v `public` a globální `PUBLIC EXECUTE`
-   podle zachyceného stavu, ne odhadnutými plošnými granty.
+3. Vrátit global i schema-specific default ACL pro `postgres` v každém
+   dotčeném schématu a globální/schémové `PUBLIC EXECUTE` podle zachyceného
+   stavu, ne odhadnutými plošnými granty.
 4. Znovu ověřit matici práv, RPC, RLS/capability testy a nové objekty. Pokud
    přesné ACL obnovit nelze, rollback neprovádět naslepo; eskalovat DBA.
 
@@ -217,15 +245,22 @@ V T031-SEC-02A se tento postup nespouští.
 - [PostgreSQL 17: ALTER DEFAULT PRIVILEGES](https://www.postgresql.org/docs/17/sql-alterdefaultprivileges.html)
   stanovuje owner-specific tvorbu default ACL a to, že schema-level revoke
   nemůže odstranit globální grant.
+- [PostgreSQL 17: REVOKE](https://www.postgresql.org/docs/17/sql-revoke.html)
+  popisuje přímé grantory, členství rolí a efektivní oprávnění.
+- [Supabase KB: nelze měnit default privileges `supabase_admin`](https://supabase.com/kb/troubleshooting/cant-change-the-default-privileges-of-supabase_admin-in-the-public-schema-448af9)
+  potvrzuje, že tuto platformní ACL spravuje Supabase a projektová migrace ji
+  nemá upravovat.
 
 ## Kontroly
 
 | Kontrola | Výsledek |
 |---|---|
-| Přesný základ a nová větev | ověřeno: `46948211e3798db187108168afe75ca4256703b3` |
-| Izolovaný syntetický projekt | **PASS** — CLI `2.118.0`, Docker `29.9.2`, projekt `t31s02a-0854503`, vlastní Docker network, synthetic-only fixture; po běhu ověřeno zastavení/odstranění vlastního kontejneru, volume a networku |
-| Před/po matice tabulek | **PASS** — 31 tabulek × 3 role; před authenticated T/R/T 31/31, po 0/31; výpis kontroluje, že ostatní efektivní ACL tabulek zůstaly identické |
-| Sekvence a execute | **PASS** — existující sekvence a 9 aplikačních funkcí stejné před/po; veřejný RPC anon allowed/authenticated denied; nové table/sequence/function ACL bez implicitního přístupu API rolí |
-| pgTAP T031-SEC-02A | **PASS** — 94/94 v 3 syntetických souborech (`000`, `010`, `080`), včetně capability/RLS testů |
-| Veřejný MVP B E2E / úplné databázové CI | **PASS** — GitHub Actions `42873769078`, přesný HEAD `a391e08bdbb0ad9b62fdd0465a1a8652a4fda901`; verify 10m35s, včetně PostgREST, DB/RLS a veřejných MVP B Playwright tras |
-| Produkční zápis / Vercel / merge | **neprovedeno a zakázáno rozsahem** |
+| Výchozí `main` / PR baseline | **PASS** — `origin/main` = `46948211e3798db187108168afe75ca4256703b3`; PR #69 byl otevřený Draft na `77dc5fada3bc73cec4022e28c0739872d50e6e0f` |
+| Izolovaný syntetický projekt | **PASS** — CLI `2.118.0`, projekt `t31s02a-5008644`, výhradně syntetická data a vlastní Docker network; po běhu ověřeno odstranění vlastního kontejneru, volume i networku |
+| Před/po matice a rozsah | **PASS** — všech 31 tabulek × 3 API role; anon/authenticated nemají T/R/T/MAINTAIN po změně; authenticated CRUD, anon veřejná čtení, service_role defaults, existující sekvence/RPC a mimoallowlistový canary zůstaly zachovány |
+| Default ACL a EXECUTE | **PASS** — globální i schema-specific grants pro `anon`/`authenticated` a PUBLIC EXECUTE ověřeny v `public`/`private`; 6 katalogových preflight dotazů projde; `get_public_matches` anon allowed/authenticated denied |
+| pgTAP / fail-closed varianty | **PASS** — 104/104 assertions napříč `000`, `010`, `080`; wrong owner, inheritance, alternate grantor a PUBLIC grant všechny selhaly v T031 guardu a rollback zachoval vstupní ACL |
+| Lint / typecheck / unit / build | **PASS** — eslint, `tsc`, 420 unit/component testů (6 skipped) a produkční build s `SITE_URL` syntetického loopbacku; bez veřejné Supabase konfigurace |
+| Formátování | **PARTIAL** — změněné Markdown dokumenty PASS; PowerShell parser PASS; repo-wide `format:check` hlásí 236 souborů v již existujícím stromu a Prettier nepodporuje PowerShell/SQL |
+| CI / verify a nezávislé review finálního SHA | **čeká na push finálního SHA** — výsledek a přímé odkazy budou v PR #69; PR zůstává Draft |
+| Produkční SQL / Supabase, Storage, Vercel / merge | **neprovedeno** — výslovně zakázáno rozsahem; produkce zůstává **BLOCKED** |

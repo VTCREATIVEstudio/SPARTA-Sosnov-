@@ -14,7 +14,7 @@ with app_tables(table_name) as (
 ), table_privileges(privilege) as (
   values
     ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'),
-    ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')
+  ('TRUNCATE'), ('REFERENCES'), ('TRIGGER'), ('MAINTAIN')
 )
 select
   'table' as object_type,

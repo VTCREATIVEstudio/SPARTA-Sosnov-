@@ -197,21 +197,21 @@ Auth/Storage data a soubory zůstávají **NOT VERIFIED**; G-01/G-02 jsou
 **BLOCKED**, G-03 čeká na nezávislé review a přijetí vlastníkem. Přesné důkazy,
 omezení a bezpečné uzavírací brány: `docs/T031_RB_RV_02_PREFLIGHT.md`.
 
-**T031-SEC-02A — příprava ACL opravy:** kandidátní migrace odvolává pouze
-`TRUNCATE`, `REFERENCES`, `TRIGGER` pro `authenticated` nad stávajícími
-aplikačními tabulkami; CRUD, anon veřejné čtení, RPC, RLS/capability policies,
-Auth a Storage zachovává. Default ACL upravuje pouze pro nové objekty tvořené
-`postgres`; `supabase_admin` zůstává platformně spravovaný a beze změny.
-Izolované syntetické ověření matice 31 tabulek, sekvencí, funkčního allowlistu,
-capability toků, RLS a default ACL je podmínkou stavu
-**READY FOR OWNER REVIEW**. Produkční aplikace zůstává **BLOCKED** do nové
-chráněné zálohy, úspěšné úplné izolované obnovy, read-only kontroly aktuálního
-role/ACL katalogu, nezávislého review a samostatného souhlasu vlastníka.
-Nasazení ani rollback se v tomto ticketu nespouští. Detail, důkazy, přesný
-postup a rizika: `docs/T031_SEC_02A_SUPABASE_PERMISSION_FIX.md`. Draft PR #69
-je **READY FOR OWNER REVIEW**; CI / verify `42873769078` prošlo na přesném
-HEAD `a391e08bdbb0ad9b62fdd0465a1a8652a4fda901`. Produkční změna nadále
-vyžaduje samostatné splnění všech uvedených recovery a souhlasových bran.
+**T031-SEC-02A — příprava ACL opravy:** kandidátní migrace odvolává
+`TRUNCATE`, `REFERENCES`, `TRIGGER` a PG17 `MAINTAIN` pro `anon` i
+`authenticated` přesně na 31 aplikačních tabulkách; CRUD, veřejné anonymní
+čtení, RPC, RLS/capability policies, Auth a Storage zachovává. Default ACL
+upravuje pro objekty tvořené `postgres`: globální defaults i existující
+schema-specific ACL pro `anon`/`authenticated` ve všech schématech; defaults
+`service_role` i `supabase_admin` zůstávají beze změny. T031-SEC-02B nezávisle našel příliš široký
+REVOKE cíl, chybějící MAINTAIN a neúplnou matici rolí; kandidát doplňuje přesný
+allowlist, owner/effective-privilege guardy a adversarial testy pro jiného
+ownera, inheritance, grantor a PUBLIC. Izolovaná validace, CI a nové nezávislé
+review se vztahují k přesnému výslednému SHA v Draft PR #69. Produkční aplikace
+zůstává **BLOCKED** do nové chráněné zálohy, úspěšné úplné izolované obnovy,
+aktuální read-only kontroly katalogu, samostatného souhlasu vlastníka a
+schváleného rollbacku. Nasazení ani rollback se v tomto ticketu nespouští.
+Detail, důkazy a postup: `docs/T031_SEC_02A_SUPABASE_PERMISSION_FIX.md`.
 
 **T031 syntetická recovery zkouška — M4 VERIFIED PASS.** Plný
 [syntetický DB/Auth/Storage restore 42705680867](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42705680867)
