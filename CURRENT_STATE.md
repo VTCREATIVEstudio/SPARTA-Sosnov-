@@ -10,8 +10,12 @@ historie, Auth lookup/login/sign-out, Storage bajty a metadata, anonymní
 odmítnutí, manifest před/po obnově a cleanup syntetických Docker prostředků
 byly ověřeny. Spouštěcí label byl po běhu odebrán. Závěrečný M5 review nenašel
 nutnost kódové změny; výsledek a evidence jsou v
-`docs/T031_RECOVERY_GITHUB_ACTIONS.md`. Tato M5 dokumentační změna zůstává
-lokální; vzdálený HEAD nebyl změněn.
+`docs/T031_RECOVERY_GITHUB_ACTIONS.md`. Dokumentační uzavření bylo následně
+pushnuto samostatným commitem `ba586ed71ec50bdef6a05ae18a2e932de73262e1`;
+neobsahuje změny kódu a nenahrazuje M4 test na SHA `d783bf7b0e98a504b0b18d81b07f460864c4654d`.
+CI / verify na dokumentačním SHA [prošlo](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42799032336),
+stejně jako [omezená sonda](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42799032674);
+plný restore job byl přeskočen a neopakoval se.
 
 Ověření pokrývá jen izolovaný syntetický GitHub CI běh. Produkční obnovitelnost,
 export, migrace, merge a deployment nebyly součástí schválení. PR #64 zůstává

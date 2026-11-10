@@ -59,10 +59,14 @@
 - **M5 PASS — review a předání.** Závěrečný read-only review porovnal PR diff,
   trigger bránu, checkout pin a důkazy běhu s testovaným SHA. Nenašel důvod
   měnit kód. Výsledky M4 a stav předání jsou zaznamenány také v `CURRENT_STATE.md`.
-  Tato dokumentační aktualizace zůstává pouze v lokálním worktree; vzdálený PR
-  HEAD zůstává `d783bf7b0e98a504b0b18d81b07f460864c4654d`. M4/M5 nepovolily merge,
-  produkční přístup, export, migraci ani deployment. Produkční obnovitelnost
-  zůstává samostatnou branou.
+  Dokumentační uzavření bylo pushnuto samostatně jako commit
+  `ba586ed71ec50bdef6a05ae18a2e932de73262e1`; jeho [CI / verify](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42799032336)
+  i [omezená sonda](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42799032674)
+  skončily PASS a plný restore job byl SKIPPED. Tento dokumentační SHA není
+  plně obnoveným kandidátem: M4 VERIFIED PASS zůstává svázáno výhradně s
+  implementačním SHA `d783bf7b0e98a504b0b18d81b07f460864c4654d`; po M4 se plný
+  restore neopakoval. M4/M5 nepovolily merge, produkční přístup, export,
+  migraci ani deployment. Produkční obnovitelnost zůstává samostatnou branou.
 
 ## Historie před variantou B
 
