@@ -4,16 +4,18 @@
 
 **Audit review:** READY FOR OWNER REVIEW.
 
-**Code:** `ad11772e84afbdc6dd31c9445feb669757e0c313`; CI `40125401186` SUCCESS on exact SHA.
+**Code baseline verified 10 Nov 2026** — `e1886d44536fc2b614edfdf4f177161bc32d9df6`.
+Post-merge [CI / verify 42807953398](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42807953398)
+passed. Production and alias evidence is recorded in [CURRENT_STATE.md](../../CURRENT_STATE.md).
 **Scope:** homepage, rosters, partners, contact, verified matches/results and official table. News/gallery may use truthful empty states after owner reviews the exact UI. CMS and deferred features are outside this MVP.
 
 | Gate | State | Required evidence before GO |
 | --- | --- | --- |
 | Code/CI | PASS for audited SHA | CI / verify on final candidate SHA; artifact bound to approved SHA |
-| Source/deployment alignment | NOT VERIFIED | Refresh provider deployment/alias; exact deployment matches approved main SHA/artifact |
+| Source/deployment alignment | BLOCKED | Refresh provider deployment/alias; exact deployment matches approved main SHA/artifact |
 | Content | BLOCKED | Club accepts exact batch, sources, IDs and rights; no invented scores or standings |
 | Matches/official table | BLOCKED | Accepted records and separate versioned `standing_entries` contract |
-| Recovery | BLOCKED | Protected DB/Auth export and separate Storage files; isolated parity and behavioral evidence |
+| Recovery | BLOCKED | M4 verified isolated synthetic recovery. For release, obtain a protected DB/Auth export and separate Storage files, then demonstrate isolated restore parity and behavior |
 | Database security | BLOCKED | Least privilege incl. TRUNCATE/default ACL; RPC review; isolated negative tests; separate approval for production changes |
 | Hosting/domain | BLOCKED | Fresh provider/project/env-presence check without values, DNS/TLS and domain→deployment mapping; resolve #58 |
 | Anonymous public access | BLOCKED | Explicit owner decision and unauthenticated route smoke; Preview remains protected/noindex |

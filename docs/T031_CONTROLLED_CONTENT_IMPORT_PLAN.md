@@ -1,7 +1,13 @@
 # T031 — plán kontrolovaného importu klubového obsahu
 
-**Stav:** návrh k review; žádný exporter, executor ani upload není implementován.
-**Baseline:** `origin/main` `ae263d9` (T030-REWORK, PR #36), ověřeno 10. 10. 2026.
+**Stav plánu:** návrh kontrolovaného importu. [T031-01](T031_01_EXPORT_CONTRACTS.md)
+a [T031-02](T031_02_READ_ONLY_EXPORTER.md) jsou dokončené v rozsahu offline
+kontraktů a read-only exportéru. Zápisový executor a upload zůstávají plánovanými
+kroky. Původní baseline návrhu byla `ae263d9` (T030-REWORK, PR #36, 10. 10. 2026).
+
+Pro T031-03 platí [evidence rozhodnutí a zdrojů sezony 2026/2027](T031_OWNER_DECISIONS_2026-2027.md).
+Obsahuje již sdělená rozhodnutí vlastníka a otevřené technické důkazy pro
+přijetí konkrétní dávky.
 **Účel:** jednorázové naplnění veřejného MVP schválenými podklady před spuštěním.
 T029 zůstává **BLOCKED**. Schválení tohoto dokumentu ani zelené CI neopravňuje
 k připojení do DB, uploadu, produkčnímu importu, deploymentu nebo merge.

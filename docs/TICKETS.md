@@ -53,6 +53,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T030 | F4 / obsah | Offline validace a plán kontrolovaného importu včetně REWORK | DONE |
 | T031-01 | F4 / obsah | Offline exportní kontrakty | DONE |
 | T031-02 | F4 / obsah | Read-only exporter v2 | DONE |
+| T031-DOC-01 | T031 / dokumentace | Synchronizace stavu a evidence vlastníka pro sezonu 2026/2027 | REVIEW |
 | T031-RB-01 | T031 / záloha | Příprava vzdálené zálohy Supabase Free | BLOCKED |
 | T031-RV-01 | T031 / obnova | Ověření integrity lokální obnovy a P2 z PR #46 | BLOCKED |
 | T031-RB/RV-02 | T031 / záloha a obnova | Bezpečný read-only preflight vzdálené obnovy | BLOCKED |
@@ -61,7 +62,14 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T033-UI-01 | F4 / a11y | Aktivní sekce navigace na detailech novinek a galerií | DONE |
 | T034 | F4 / homepage | Hero carousel a úvod homepage | REVIEW — draft PR #59 |
 
-**Auditní přehled 8. 11. 2026:** `main` je `ad11772e84afbdc6dd31c9445feb669757e0c313`;
+**Ověřeno 10. 11. 2026:** [PR #64](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/64)
+je **MERGED** na `e1886d44536fc2b614edfdf4f177161bc32d9df6`. Post-merge
+[CI / verify 42807953398](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42807953398)
+je **PASS**. Vercel Production READY je na `c6e691e`, deployment `e1886d4` je
+**CANCELED**. T029 je **BLOCKED**. `T031-GATE-01` je pouze pracovní auditní
+checkpoint mimo registr formálních ticketů. [Aktuální stav](../CURRENT_STATE.md).
+
+**Historický auditní přehled 8. 11. 2026:** tehdejší `main` byl `ad11772e84afbdc6dd31c9445feb669757e0c313`;
 CI `40125401186` je SUCCESS na přesném SHA. T029 zůstává BLOCKED. PR #56/#57
 uzavřely T033 změny; T034 není v main a čeká jako draft PR #59 na samostatné
 vizuální přijetí. Issue #58 je otevřená. T031-03 až T031-10 nejsou evidovány
@@ -184,12 +192,19 @@ Auth/Storage data a soubory zůstávají **NOT VERIFIED**; G-01/G-02 jsou
 **BLOCKED**, G-03 čeká na nezávislé review a přijetí vlastníkem. Přesné důkazy,
 omezení a bezpečné uzavírací brány: `docs/T031_RB_RV_02_PREFLIGHT.md`.
 
-**T031 syntetická recovery zkouška přes GitHub Actions — IMPLEMENTED / NOT
-TESTED:** Samostatný PR-only workflow vytváří syntetický PostgreSQL/Auth/
-Storage zdroj a izolovaný restore cíl. První přesný CI výsledek zatím není
-k dispozici. Jde o rozšíření provedení T031, nikoli nový diagnostický ticket;
-produkční T029 obnova zůstává **BLOCKED / NOT VERIFIED**. Evidence a rozsah:
-`docs/T031_RECOVERY_GITHUB_ACTIONS.md`.
+**T031 syntetická recovery zkouška — M4 VERIFIED PASS.** Plný
+[syntetický DB/Auth/Storage restore 42705680867](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42705680867)
+prošel na `d783bf7b0e98a504b0b18d81b07f460864c4654d`. PR #64 je **MERGED**
+jako `e1886d4`. Rozsah a historické diagnostické běhy uvádí
+[evidence syntetické obnovy](T031_RECOVERY_GITHUB_ACTIONS.md).
+Produkční obnova zůstává **BLOCKED / NOT VERIFIED**.
+
+**T031-DOC-01 — REVIEW.** Cílem je sjednotit projektový stav a evidenci vlastníka
+pro T031-03. Rozsah tvoří výhradně dokumentace. Akceptace vyžaduje přesný stav
+PR/CI/Production, oddělený syntetický rozsah M4, kontrolu SHA-256 dostupných
+podkladů a otevřené mezery v evidenci. Kontroly zahrnují dokumentační diff,
+odkazy, kontrolu secrets a CI / verify. STOP po Draft PR pro owner review.
+[Evidenční záznam sezony 2026/2027](T031_OWNER_DECISIONS_2026-2027.md).
 
 T030 dodává první technický krok kontrolovaného příjmu obsahu před CMS:
 validaci dávky, vazeb a evidence a porovnání se snímkem neprodukčního cíle.
