@@ -1,7 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
-      "codex/t031-recovery-github-actions": false
+      "codex/t031-recovery-github-actions": false,
+      "codex/t031-03-season-contract": false
     }
   }
 }

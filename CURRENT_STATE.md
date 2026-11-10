@@ -2,12 +2,12 @@
 
 ## Ověřený stav — 10. 11. 2026
 
-- **GitHub:** [PR #64](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/64)
-  je **MERGED**. Squash SHA `e1886d44536fc2b614edfdf4f177161bc32d9df6`
-  je výchozí `origin/main` pro T031-DOC-01. Post-merge
-  [CI / verify 42807953398](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42807953398)
+- **GitHub:** [PR #65](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/65)
+  je **MERGED**. Squash SHA `4cab8eb9bb7f60f195e37962e77f7efd0eda5aa0`
+  je výchozí `origin/main` pro T031-03. Post-merge
+  [CI / verify 42814969586](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42814969586)
   na tomto SHA prošlo.
-- **Vercel Production:** poslední READY deployment je na `c6e691e` a
+- **Vercel Production (evidence z T031-DOC-01):** poslední READY deployment je na `c6e691e` a
   ukazuje na něj alias větve `main`. Deployment `e1886d4` je **CANCELED**
   (Ignored Build Step). Projektový alias `sparta-sosnova.vercel.app` míří na
   starší `ad11772`. Nasazení a aliasy se ověřují odděleně.
@@ -31,9 +31,10 @@
   a schválení konkrétní dávky, Preview a vydání. `T031-GATE-01` označuje pouze
   pracovní auditní checkpoint. Formální stav práce vede
   [registr ticketů](docs/TICKETS.md) a [completion roadmap](docs/audit-2026/COMPLETION_ROADMAP.md).
-- **T031-03 — příprava podkladů.** Rozhodnutí vlastníka, hashově ověřené
-  vstupy a zbývající důkazy jsou v
-  [sezonní evidenci 2026/2027](docs/T031_OWNER_DECISIONS_2026-2027.md).
+- **T031-03 — REVIEW / data BLOCKED.** Samostatný kontrakt tabulky v1 a
+  offline report pro 26 zápasů, 14 řádků a tři partnery čekají na review.
+  Zůstávají otevřené primární důkazy FAČR, pásmo snapshotu, cílové vazby
+  a schválení dávky. [Ticket a evidence](docs/T031_03_SEASON_CONTRACT.md).
 
 ### Historická diagnostika před syntetickým restore M4
 

@@ -167,12 +167,13 @@ const approval = z.strictObject({
   approval_ref: slugSchema,
   approved_at: time,
 });
-const officialUrl = z
+export const officialUrl = z
   .url()
   .max(2048)
   .refine((value) => {
-    const url = new URL(value);
+    const url = URL.parse(value);
     return (
+      url !== null &&
       url.protocol === "https:" &&
       ["www.fotbal.cz", "fotbal.cz"].includes(url.hostname) &&
       !url.username &&
