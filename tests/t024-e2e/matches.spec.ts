@@ -194,9 +194,10 @@ test("primary navigation and archive pagination are keyboard accessible", async 
   await page.keyboard.press("Enter");
   const navigation = page.getByRole("navigation", { name: "Hlavní navigace" });
   await expect(navigation.getByRole("link", { name: "Domů" })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
+  for (const name of ["Klub", "Týmy", "Hráči", "Zápasy"]) {
+    await page.keyboard.press("Tab");
+    await expect(navigation.getByRole("link", { name, exact: true })).toBeFocused();
+  }
   const matchesLink = navigation.getByRole("link", { name: "Zápasy" });
   await expect(matchesLink).toBeFocused();
   await expect(matchesLink).toHaveCSS("outline-style", "solid");
