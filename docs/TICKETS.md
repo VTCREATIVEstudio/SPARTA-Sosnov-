@@ -208,7 +208,10 @@ capability toků, RLS a default ACL je podmínkou stavu
 chráněné zálohy, úspěšné úplné izolované obnovy, read-only kontroly aktuálního
 role/ACL katalogu, nezávislého review a samostatného souhlasu vlastníka.
 Nasazení ani rollback se v tomto ticketu nespouští. Detail, důkazy, přesný
-postup a rizika: `docs/T031_SEC_02A_SUPABASE_PERMISSION_FIX.md`.
+postup a rizika: `docs/T031_SEC_02A_SUPABASE_PERMISSION_FIX.md`. Draft PR #69
+je **READY FOR OWNER REVIEW**; CI / verify `42873769078` prošlo na přesném
+HEAD `a391e08bdbb0ad9b62fdd0465a1a8652a4fda901`. Produkční změna nadále
+vyžaduje samostatné splnění všech uvedených recovery a souhlasových bran.
 
 **T031 syntetická recovery zkouška — M4 VERIFIED PASS.** Plný
 [syntetický DB/Auth/Storage restore 42705680867](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42705680867)

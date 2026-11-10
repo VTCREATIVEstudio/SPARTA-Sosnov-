@@ -1,7 +1,8 @@
 # T031-SEC-02A — příprava opravy Supabase ACL
 
-**Stav:** `READY FOR OWNER REVIEW` po lokálním syntetickém ověření; finální
-Draft PR CI se doplní po vytvoření PR. Produkční aplikace je samostatně
+**Stav:** `READY FOR OWNER REVIEW` po lokálním syntetickém ověření a úspěšném
+CI `42873769078` na přesném HEAD `a391e08bdbb0ad9b62fdd0465a1a8652a4fda901`.
+Produkční aplikace je samostatně
 `BLOCKED` do splnění recovery a schvalovacích bran.
 **Základ:** `origin/main` `46948211e3798db187108168afe75ca4256703b3`.
 **Implementační větev:** `codex/t031-sec-02a`.
@@ -226,5 +227,5 @@ V T031-SEC-02A se tento postup nespouští.
 | Před/po matice tabulek | **PASS** — 31 tabulek × 3 role; před authenticated T/R/T 31/31, po 0/31; výpis kontroluje, že ostatní efektivní ACL tabulek zůstaly identické |
 | Sekvence a execute | **PASS** — existující sekvence a 9 aplikačních funkcí stejné před/po; veřejný RPC anon allowed/authenticated denied; nové table/sequence/function ACL bez implicitního přístupu API rolí |
 | pgTAP T031-SEC-02A | **PASS** — 94/94 v 3 syntetických souborech (`000`, `010`, `080`), včetně capability/RLS testů |
-| Veřejný MVP B E2E / úplné databázové CI | čeká na přesné Draft PR CI; lokální ACL stack spouští jen PostgreSQL a public stránky v něm neběžely |
+| Veřejný MVP B E2E / úplné databázové CI | **PASS** — GitHub Actions `42873769078`, přesný HEAD `a391e08bdbb0ad9b62fdd0465a1a8652a4fda901`; verify 10m35s, včetně PostgREST, DB/RLS a veřejných MVP B Playwright tras |
 | Produkční zápis / Vercel / merge | **neprovedeno a zakázáno rozsahem** |
