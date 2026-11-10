@@ -48,6 +48,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T027 | F4-I | Veřejné galerie | DONE |
 | T028 | F4-J | Veřejní partneři | DONE |
 | T029 | F4-QG | Final Quality Gate veřejného MVP | BLOCKED |
+| T029-SCOPE-REVIEW | F4 / produkt + release | Schválená varianta B a úprava release kritérií | REVIEW |
 | T029-ENV-05 | F4 / konfigurace | Oprava Vercel aliasu a oddělení Preview originu/indexace | DONE |
 | T029-QA-02 | F4 / QA | Next.js 16 scroll kompatibilita a aktualizace provozní evidence | DONE |
 | T030 | F4 / obsah | Offline validace a plán kontrolovaného importu včetně REWORK | DONE |
@@ -62,6 +63,8 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T033-ENV-01 | Security / konfigurace | Public/elevated key guard a bezpečné originy před bundlováním | DONE |
 | T033-UI-01 | F4 / a11y | Aktivní sekce navigace na detailech novinek a galerií | DONE |
 | T034 | F4 / homepage | Hero carousel a úvod homepage | REVIEW — draft PR #59 |
+
+**T029-SCOPE-REVIEW — REVIEW (10. 11. 2026).** Vlastník výslovně schválil variantu B: postupný klubový web s potvrzenými kontakty, soupiskou, partnery, kontrolovaným dílčím zápasovým obsahem a pravdivými prázdnými/odloženými sportovními sekcemi. Přesný scope, acceptance a STOP jsou v [rozhodnutí varianty B](T029_SCOPE_REVIEW_VARIANT_B.md). Akceptace dokumentačního ticketu: návaznost na merge #66, konzistentní release readiness/roadmapa/intake, výslovně zachované bezpečnostní a recovery brány, relevantní dokumentační kontroly a CI na přesném PR SHA. Žádné schválení importu, deploye ani veřejného otevření. Následné implementační tickety T029-B-01/B-02/B-03 se založí samostatně při zahájení.
 
 **Ověřeno 10. 11. 2026:** [PR #65](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/65)
 je **MERGED** na `4cab8eb9bb7f60f195e37962e77f7efd0eda5aa0`. Post-merge

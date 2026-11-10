@@ -1,5 +1,7 @@
 # SPARTA SOSNOVÁ
 
+> **Rozsah první veřejné verze — schválené MVP B (10. 11. 2026):** postupné spuštění se základním klubovým obsahem; neověřené výsledky a tabulka se nezveřejní. [Rozhodnutí vlastníka a release brány](docs/T029_SCOPE_REVIEW_VARIANT_B.md). T029 nadále **BLOCKED / NO-GO**. Nejde o souhlas s deployem, importem ani veřejným otevřením.
+
 > **Release stav ověřený 10. 11. 2026 — T029 BLOCKED.** PR #64 je sloučeno
 > jako `e1886d4`, CI na merge SHA prošlo. Poslední READY Production deployment
 > je na `c6e691e`. Deployment `e1886d4` je CANCELED.

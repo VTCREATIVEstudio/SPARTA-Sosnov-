@@ -1,5 +1,7 @@
 # T031-03 — ověření sezony 2026/2027 a kontrakt tabulky
 
+> **Rozsah prvního vydání upraven 10. 11. 2026.** Podle [rozhodnutí vlastníka pro MVP B](T029_SCOPE_REVIEW_VARIANT_B.md) není doplnění plného historického zdrojového balíčku (všech 26 FAČR ID, tabulky 9. 11. a všech účastníků) bezpodmínečným blockerem *nesouvisejících* veřejných sekcí. Tento **kontrakt a jeho úplná dávka se nemění**: data BLOCKED, `can_apply: false`. Publikace případných jednotlivých zápasů musí mít svůj schválený bezpečný proces a důkazy; změna scope není automatická výjimka.
+
 **Stav implementace — REVIEW. Datová brána — BLOCKED.**
 Výchozí `main` `4cab8eb9bb7f60f195e37962e77f7efd0eda5aa0` po
 [PR #65](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/65).

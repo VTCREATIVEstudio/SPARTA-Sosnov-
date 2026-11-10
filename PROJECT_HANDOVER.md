@@ -1,5 +1,7 @@
 # SPARTA SOSNOVÁ — PŘEDÁNÍ PROJEKTU
 
+> **Rozhodnutí vlastníka 10. 11. 2026:** první veřejná vlna je [MVP B](docs/T029_SCOPE_REVIEW_VARIANT_B.md), nikoliv povinná kompletní tabulka a všech 26 detailů FAČR. Samostatná bezpečnostní/recovery/Preview/release schválení zůstávají potřebná. Níže uvedený handover odráží historickou plnou variantu; při rozporu o rozsahu první vlny platí novější schválený B scope. T029 zůstává BLOCKED.
+
 > **Předání k 10. 11. 2026.** PR #64 je MERGED jako `e1886d4`. T029 zůstává
 > BLOCKED. GitHub CI, Vercel Production a rozsah syntetické obnovy M4 jsou v
 > [aktuálním stavu](CURRENT_STATE.md). Pro T031-03 použijte

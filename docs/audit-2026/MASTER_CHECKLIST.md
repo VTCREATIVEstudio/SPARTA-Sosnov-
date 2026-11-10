@@ -1,5 +1,7 @@
 # SPARTA Sosnová — Master checklist 2026
 
+> **Scope override 10. 11. 2026:** vlastník schválil [MVP B — postupné veřejné vydání](../T029_SCOPE_REVIEW_VARIANT_B.md). Původní checklist níže je historický audit úplného sportovního MVP. Jeho tvrzení „26 zápasů a oficiální tabulka blokují celý launch“ již **neplatí** pro nesouvisející schválené veřejné sekce B. Pro zveřejněné zápasy platí individuální ověření a bezpečný importní kontrakt; spornou tabulku nezobrazovat. DB security, přiměřený recovery gate, doména/alias, QA a owner GO zůstávají BLOCKED. Podrobné nové GO/NO-GO je v [release readiness](RELEASE_READINESS.md).
+
 **Baseline:** `main` `ad11772e84afbdc6dd31c9445feb669757e0c313`; GitHub checked 8. 11. 2026.
 **State labels:** PASS, PARTIAL, BLOCKED, NOT VERIFIED. P0 is a release stop, P1 public MVP, P2 follow-up, P3 deferrable. Supabase/Vercel observations are from 2. 11. 2026 unless stated.
 

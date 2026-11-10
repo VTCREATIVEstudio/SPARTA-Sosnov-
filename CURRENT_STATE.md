@@ -1,5 +1,11 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
+## Produktový scope B — rozhodnutí vlastníka 10. 11. 2026
+
+Vlastník výslovně schválil **postupné veřejné MVP (varianta B)** a změnu release kritérií. [Rozhodnutí, obsah první vlny a povinné brány](docs/T029_SCOPE_REVIEW_VARIANT_B.md). Dokumentační promítnutí je v ticketu T029-SCOPE-REVIEW **REVIEW**, dosud není release GO. Úplný sportovní import T031-03 zůstává **data BLOCKED / can_apply: false**; T029 **BLOCKED** kvůli bezpečnosti, obnově, provozu, Preview a obsahu skutečně vybrané první vlny. Historická tabulka 9. 11. a všechny FAČR detaily nejsou samy o sobě blokací částí webu, které je nezobrazují.
+
+**Výchozí main:** `dfb1fde1ee56443d614127712ff05544c24285de` ([PR #66](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/66) MERGED). Post-merge CI podle [běhu 42829514020](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42829514020) PASS. Vercel nové Production nasazení pro merge #66 eviduje jako CANCELED; dřívější READY na `c6e691e`. Níže uvedený snapshot zachovává historické datum.
+
 ## Ověřený stav — 10. 11. 2026
 
 - **GitHub:** [PR #65](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/65)
