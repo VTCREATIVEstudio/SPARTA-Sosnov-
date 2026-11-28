@@ -150,12 +150,12 @@ jobs:
             printf 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=%s\n' "$publishable_key"
           } >> "$GITHUB_ENV"
 
-      - name: T029 capture 11-migration baseline and 12-migration candidate
+      - name: T029 capture 12-migration baseline and 13-migration candidate
         shell: bash
         run: |
           set -euo pipefail
-          migration="supabase/migrations/20261009210000_f4_restrict_anon_public_columns.sql"
-          backup="$RUNNER_TEMP/f4-01-unapplied.sql"
+          migration="supabase/migrations/20261128085859_t031_sec_04_consolidated_database_security.sql"
+          backup="$RUNNER_TEMP/t031-sec-04-unapplied.sql"
           output="$RUNNER_TEMP/t029-schema-snapshots"
           mkdir -p "$output"
           test -f "$migration"
@@ -167,26 +167,26 @@ jobs:
           trap restore_migration EXIT
 
           baseline_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
-          test "$baseline_count" = "11"
+          test "$baseline_count" = "12"
           npm run db:reset -- --yes
-          supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/baseline-11.raw.json"
-          node scripts/t029-extract-schema-snapshot.mjs "$output/baseline-11.raw.json" "$output/baseline-11.json"
+          supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/baseline-12.raw.json"
+          node scripts/t029-extract-schema-snapshot.mjs "$output/baseline-12.raw.json" "$output/baseline-12.json"
 
           mv "$backup" "$migration"
           trap - EXIT
           candidate_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
-          test "$candidate_count" = "12"
+          test "$candidate_count" = "13"
           npm run db:reset -- --yes
-          supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/candidate-12.raw.json"
-          node scripts/t029-extract-schema-snapshot.mjs "$output/candidate-12.raw.json" "$output/candidate-12.json"
+          supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/candidate-13.raw.json"
+          node scripts/t029-extract-schema-snapshot.mjs "$output/candidate-13.raw.json" "$output/candidate-13.json"
 
       - name: Upload T029 local schema snapshots
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: t029-schema-snapshots-${{ github.sha }}
           path: |
-            ${{ runner.temp }}/t029-schema-snapshots/baseline-11.json
-            ${{ runner.temp }}/t029-schema-snapshots/candidate-12.json
+            ${{ runner.temp }}/t029-schema-snapshots/baseline-12.json
+            ${{ runner.temp }}/t029-schema-snapshots/candidate-13.json
           retention-days: 1
 
       - name: Storage public and private access smoke
