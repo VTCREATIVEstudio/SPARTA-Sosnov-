@@ -1,5 +1,27 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
+## Ověřený stav — T031-SEC-04, 28. 11. 2026
+
+- [Draft PR #70](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/70)
+  přidává jedinou konsolidovanou databázovou ACL migraci z aktuálního `main`
+  (`46948211e3798db187108168afe75ca4256703b3`). Implementační commit
+  `e636a66c8edbbdb5f6ec62f2adb5b66768c26da3` zachovává bezpečnostní kontrakty
+  T031-SEC-04. PR zůstává **Draft / REVIEW**; merge není schválen.
+- Exact-head CI běh
+  [46153157292](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46153157292)
+  na uvedeném SHA **PASS**, včetně produkčních buildů, databázových testů,
+  12→13 migračního snapshotu a Playwright E2E (49 testů). Po následujícím
+  dokumentačním commitu je nutné znovu ověřit CI na novém přesném HEAD.
+- Izolované syntetické ověření: **99/99 pgTAP PASS**, fail-closed a rollback
+  scénáře prošly; globální service-role přímé default ACL zůstalo byte-identické.
+  Lokální lint, typecheck, unit testy, DB lint/advisors a secret scan prošly.
+- Lokální build/E2E byly omezeny Codex bezpečnostní bránou kvůli hlášené
+  moderate advisory v Next.js `16.4.2`; GitHub CI build a E2E na témže SHA
+  prošly. Závislosti nebyly automaticky aktualizovány.
+- Produkční Supabase migrace, merge a deployment se neprovedly a zůstávají
+  mimo rozsah. Produkční obnova je nadále **BLOCKED / NOT VERIFIED**.
+  Podrobné ACL dopady a acceptance evidence: [T031-SEC-04](docs/T031_SEC_04_CONSOLIDATED_DATABASE_SECURITY.md).
+
 ## Produktový scope B — rozhodnutí vlastníka 10. 11. 2026
 
 Vlastník výslovně schválil **postupné veřejné MVP (varianta B)** a změnu release kritérií. [Rozhodnutí, obsah první vlny a povinné brány](docs/T029_SCOPE_REVIEW_VARIANT_B.md). Dokumentační promítnutí je v ticketu T029-SCOPE-REVIEW **REVIEW**, dosud není release GO. Úplný sportovní import T031-03 zůstává **data BLOCKED / can_apply: false**; T029 **BLOCKED** kvůli bezpečnosti, obnově, provozu, Preview a obsahu skutečně vybrané první vlny. Historická tabulka 9. 11. a všechny FAČR detaily nejsou samy o sobě blokací částí webu, které je nezobrazují.
