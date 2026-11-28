@@ -1,6 +1,6 @@
 # T031-DEP-01 — Next.js security advisory remediation
 
-**Stav:** PARTIAL — lokální kontroly včetně 49 E2E scénářů prošly; před předáním zbývá Draft PR a ověření CI na jeho finálním HEAD.
+**Stav:** READY FOR OWNER MERGE REVIEW — Draft PR #71 je otevřen; CI `verify` prošlo na implementačním commitu `86f36b44ec9fc4524ce0ef55abdd040ba523deb8`. Po této zprávě následuje dokumentační commit a jeho vlastní CI ověření.
 **Datum:** 28. 11. 2026
 **Základ:** `origin/main` `46948211e3798db187108168afe75ca4256703b3` (#68)
 **Izolovaná větev:** `codex/t031-dep-01-nextjs-security`
@@ -116,8 +116,21 @@ The dependency lockfile was cleanly installed with `npx npm@11.17.0 ci`.
 | Production build | PASS with Next.js `16.4.6`, `SITE_URL=http://127.0.0.1:3000` and empty public Supabase config. The baseline `SecurityFatalError` is gone; route generation completed. |
 | E2E | Bez `SITE_URL` a testovacích Supabase proměnných nešlo aplikaci spustit; po jejich doplnění, ale stále bez DB, původní běh skončil 30 passed / 19 failed kvůli chybějícím testovacím datům. Příčina nebyla regresí Next.js. Následně byly migrace a schválená syntetická `supabase/seed.sql` spuštěny v izolovaném projektu Supabase na portech 64320–64329; s `SITE_URL=http://127.0.0.1:3000`, URL a publishable klíčem této instance prošlo všech 49 scénářů (36,2 s). Produkční ani původní checkoutová Supabase instance nebyly použity. |
 | Secret scan | PASS (`npm run security:secrets`). |
-| Database tests | Not run: no database/migration change; local Supabase startup or remote Supabase access is outside the authorized scope. |
+| Database tests | GitHub CI PASS: database and RLS tests, DB lint/advisors, T029 snapshots and Storage/PostgREST contract checks. Local E2E fixture used only synthetic migration/seed data. |
 | `git diff --check` | PASS. |
+
+### GitHub CI
+
+Draft PR [#71](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/71)
+proti `main`; CI run
+[46161530297](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46161530297)
+prošel jako `verify: PASS` za 8m44s na implementačním HEAD
+`86f36b44ec9fc4524ce0ef55abdd040ba523deb8`. Formátování, lint, typecheck,
+unit/component testy, produkční dependency audit, secret scan, build, Supabase
+synthetic DB/RLS kontroly a standardní i ticketové E2E kroky skončily PASS.
+Vercel status byl `pass` s poznámkou `Canceled by Ignored Build Step`; Preview
+build se tedy neprovedl. Produkční deployment neproběhl. Dokumentační commit
+po tomto CI běhu vyvolá nové ověření přesného finálního HEAD.
 
 ## Zbývající vývojové advisory
 
@@ -153,10 +166,10 @@ Aktualizovaná větev se stejnou fixture dokončila 49/49. Protože aplikace a E
 kód jsou stejné, baseline selhání je zaznamenáno jako dosud nevysvětlený
 nestabilní/behaviorální rozdíl, nikoli jako regrese zavedená aktualizací.
 
-Lokální testy aplikace a bezpečnostní kontroly jsou splněny. V této fázi se
-vytvoří commit a Draft PR; GitHub CI se musí ověřit na přesném finálním HEAD.
-`npm audit fix --force` nebyl použit. Nevznikla žádná migrace, změna Vercel
-konfigurace ani produkční deployment.
+Lokální testy aplikace a bezpečnostní kontroly jsou splněny. Commit a Draft PR
+jsou vytvořené; po reportovacím commitu je nutné potvrdit CI na přesném finálním
+HEAD. `npm audit fix --force` nebyl použit. Nevznikla žádná migrace, změna
+Vercel konfigurace ani produkční deployment.
 
 ## Changed files
 
@@ -175,11 +188,11 @@ konfigurace ani produkční deployment.
 - The remaining development-only `minimatch` advisory should be handled as a
   separate scoped dependency task; detailed risk and bounded remediation are
   recorded above. It does not affect the production dependency audit.
-- Once the full audit and E2E gates are resolved, review this narrow Next.js
-  security change before PR #70 because the baseline build stopped on Next's
-  security fatal. PR #70 modifies the CI workflow and database ACL migrations
-  but not the same package files; it remains untouched. If #70 merges first,
-  rebase this branch on the new `main` and rerun all checks without editing #70.
+- Review this narrow Next.js security change before PR #70 because the baseline
+  build stopped on Next's security fatal. PR #70 modifies the CI workflow and
+  database ACL migrations but not the same package files; it remains untouched.
+  If #70 merges first, rebase this branch on the new `main` and rerun all checks
+  without editing #70.
 
 ## Sources
 
