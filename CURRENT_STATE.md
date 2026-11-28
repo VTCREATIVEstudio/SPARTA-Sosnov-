@@ -7,11 +7,13 @@
   (`46948211e3798db187108168afe75ca4256703b3`). Implementační commit
   `e636a66c8edbbdb5f6ec62f2adb5b66768c26da3` zachovává bezpečnostní kontrakty
   T031-SEC-04. PR zůstává **Draft / REVIEW**; merge není schválen.
-- Exact-head CI běh
+- Exact-head CI běhy
   [46153157292](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46153157292)
-  na uvedeném SHA **PASS**, včetně produkčních buildů, databázových testů,
-  12→13 migračního snapshotu a Playwright E2E (49 testů). Po následujícím
-  dokumentačním commitu je nutné znovu ověřit CI na novém přesném HEAD.
+  pro implementační SHA a
+  [46154192356](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46154192356)
+  po první dokumentační aktualizaci **PASS**, včetně produkčních buildů,
+  databázových testů, 12→13 migračního snapshotu a Playwright E2E (49 testů).
+  Přesný výsledek pro aktuální HEAD je veden v kontrolách [Draft PR #70](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/70).
 - Izolované syntetické ověření: **99/99 pgTAP PASS**, fail-closed a rollback
   scénáře prošly; globální service-role přímé default ACL zůstalo byte-identické.
   Lokální lint, typecheck, unit testy, DB lint/advisors a secret scan prošly.
