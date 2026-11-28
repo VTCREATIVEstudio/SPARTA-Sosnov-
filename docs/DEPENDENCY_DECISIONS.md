@@ -160,3 +160,25 @@ instalovaného balíčku.
 **Důvod:** Kompatibilita s `typescript-eslint` / `eslint-config-next` a odstranění současných F1 Quality Gate blockerů.
 
 **Implementace:** Implementováno v T003 včetně odstranění nepotřebného `baseUrl` a TypeScript 6 kompatibility `sanitizeContext`.
+
+## T031-DEP-01 — Next.js security advisory remediation — 28. 11. 2026
+
+Na `origin/main` `46948211e3798db187108168afe75ca4256703b3` byly přímé
+závislosti `next` a `eslint-config-next` ve verzi `16.4.2`. Oficiální Next.js
+security release a GitHub Advisory Database uvádějí první opravenou verzi
+`16.4.5` pro sedm listopadových advisories. Pro projekt se volí `16.4.6`,
+nejnovější ověřená stabilní verze řady `16.4`, kterou aktuální `npm audit`
+doporučuje jako bezpečný fix; toto vydání navíc obsahuje zpětně převzaté opravy
+chyb. Oba balíčky zůstávají sjednocené na přesné verzi `16.4.6`.
+
+React/React DOM (`19.2.8`), ESLint (`9.39.5`), TypeScript (`6.0.3`) a Node.js
+runtime se nemění. Next.js `16.4.6` deklaruje Node.js `>=20.9.0` a React / React
+DOM `^19.0.0`; CI i lokální prostředí používají Node.js 24. Podrobné advisory,
+dopad na aplikaci, baseline a validační výsledky jsou v
+[`docs/T031_DEP_01_NEXTJS_SECURITY.md`](T031_DEP_01_NEXTJS_SECURITY.md).
+
+Nejde o major upgrade, novou dependency, override, aplikační refactoring ani
+Supabase změnu. `npm audit fix --force` nebyl použit. Plný audit po změně
+zachovává samostatný, již existující moderate nález v transitive ESLint /
+TypeScript-ESLint vývojovém řetězci; produkční audit je bez nálezů. Jeho další
+aktualizace není součástí tohoto ticketu.
