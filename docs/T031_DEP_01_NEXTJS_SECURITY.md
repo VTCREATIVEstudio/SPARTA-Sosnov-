@@ -186,8 +186,12 @@ Vercel konfigurace ani produkční deployment.
   backend were not verified, so the SVG advisory's practical exposure remains
   conditional until content/backend evidence is available.
 - The remaining development-only `minimatch` advisory should be handled as a
-  separate scoped dependency task; detailed risk and bounded remediation are
-  recorded above. It does not affect the production dependency audit.
+  scoped T031-GATE-02 follow-up. A lockfile-only compatible update to
+  `typescript-eslint@8.74.0` / `minimatch@11.0.9` was added. Full and production
+  audits, lint, typecheck, 420 unit tests, Prettier and secret scan pass locally.
+  CI for the new exact HEAD must still verify the build and E2E; local Docker
+  was unavailable. No direct/runtime dependency, application code, database
+  migration or Vercel configuration changed.
 - Review this narrow Next.js security change before PR #70 because the baseline
   build stopped on Next's security fatal. PR #70 modifies the CI workflow and
   database ACL migrations but not the same package files; it remains untouched.
