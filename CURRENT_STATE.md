@@ -14,12 +14,22 @@
 - Recovery scratch zůstává na šifrovaném svazku v zastaveném kontejneru bez
   sítě. Automatizace a retence nejsou aktivní, off-site kopie chybí. Podrobné
   původní záznamy jsou zatím v rozpracovaném worktree T031-RB-10.
+- Dodatečná agregovaná kontrola izolované obnovy: archiv uvádí 147 položek
+  `POLICY`, obnovený katalog obsahuje 147 policies. Archiv uvádí 39 běžných a
+  7 event triggerů; obnovený katalog obsahuje 39 neinterních a 7 event triggerů.
+  Počty neprokazují shodu definic.
+  Archiv obsahuje 236 položek ACL, které při obnově nebyly aplikovány. Kontejner
+  byl po kontrole opět zastaven a zůstal bez sítě.
 - Vercel metadata zaznamenávají aktualizaci čtyř produkčních PostgreSQL
   proměnných po resetu; účinnost u existujících deploymentů a externích
   konzumentů tím není prokázána. Náhledy PR #70 a #71 byly zrušeny.
 - Před produkční ACL migrací zůstává nutný aktuální snapshot práv, ověřená
   obnova odpovídajícího rozsahu, konkrétní rollback a samostatný souhlas
   vlastníka. Před merge ověřit přesný HEAD, CI, Preview a dopad na deployment.
+  Historicky se migrace po merge do `main` automaticky nasadila; vypnutí této
+  volby vlastník potvrdil 10. 10. 2026, její současný stav není nezávisle
+  ověřen. Poslední pokusy Vercel o production buildy `main` byly zrušeny;
+  chování případného příštího merge z toho nelze bezpečně odvodit.
 
 ### Podklad pro MASTER 02
 
