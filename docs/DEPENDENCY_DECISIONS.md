@@ -182,3 +182,15 @@ Supabase změnu. `npm audit fix --force` nebyl použit. Plný audit po změně
 zachovává samostatný, již existující moderate nález v transitive ESLint /
 TypeScript-ESLint vývojovém řetězci; produkční audit je bez nálezů. Jeho další
 aktualizace není součástí tohoto ticketu.
+
+### T031-GATE-02 follow-up — vývojový minimatch advisory — 30. 11. 2026
+
+Rozsah T031-GATE-02 zahrnuje také zbývající development-only GHSA-g3hv-75wg-m249.
+Použitý kompatibilní `npm audit fix` mění pouze `package-lock.json`: transitivní
+`typescript-eslint` se aktualizuje na `8.74.0` a `minimatch` na `11.0.9`.
+Nevzniká nová přímá ani produkční dependency, major override ani změna
+`package.json`. `npm ci` nad upraveným lockfile, plný i produkční audit hlásí
+0 advisories. ESLint, TypeScript, 420 unit testů a Prettier prošly lokálně;
+produkční build a E2E čekají na CI nového přesného PR HEAD, protože lokální
+Docker/Supabase služba není dostupná. Tato revize nahrazuje dřívější odklad
+minimatch opravy v rámci T031-DEP-01; merge nadále vyžaduje owner review.
