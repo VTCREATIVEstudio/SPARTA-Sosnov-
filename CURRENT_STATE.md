@@ -23,6 +23,11 @@
   tato kontrola nedokazuje.
   Archiv obsahuje 236 položek ACL, které při obnově nebyly aplikovány. Kontejner
   byl po kontrole opět zastaven a zůstal bez sítě.
+- Předběžná kontrola rolového dumpu: 16 příkazů `CREATE ROLE`, z nichž 14 jmen
+  již v sandboxovém clusteru existuje a dvě chybí; dump obsahuje i privilegované
+  atributy a neobsahuje hesla. Slepý replay proto není kompatibilitou ověřen a
+  nebyl proveden. Je nutné samostatně porovnat atributy, členství, grantory,
+  oprávnění a způsob bezpečného nastavení nových autentizačních údajů v cíli.
 - Ruční úklid po samostatném souhlasu vlastníka: ověřit, že P: je správný
   VeraCrypt svazek a Docker kontejner `t031-rb10-m5-20261130` je zastavený,
   má síť `none`, read-only mount `/backup` a datový mount pouze na
@@ -34,6 +39,14 @@
 - Vercel metadata zaznamenávají aktualizaci čtyř produkčních PostgreSQL
   proměnných po resetu; účinnost u existujících deploymentů a externích
   konzumentů tím není prokázána. Náhledy PR #70 a #71 byly zrušeny.
+- Supabase je `ACTIVE_HEALTHY`, produkční historie obsahuje 12 migrací a
+  kandidátní ACL migrace zatím není nasazena. Security Advisor 30. 11. hlásí
+  veřejné `SECURITY DEFINER` RPC `get_public_matches` a vypnutou ochranu proti
+  uniklým heslům. RPC záměrně čte veřejné zápasy, omezuje výstup a má prázdný
+  `search_path`, ale nezávislé bezpečnostní přijetí kontraktu G-03 zůstává
+  otevřené. Ochrana uniklých hesel je podle
+  [Supabase](https://supabase.com/docs/guides/auth/password-security) dostupná
+  od Pro; změna produkční konfigurace ani placený tarif nejsou schváleny.
 - Před produkční ACL migrací zůstává nutný aktuální snapshot práv, ověřená
   obnova odpovídajícího rozsahu, konkrétní rollback a samostatný souhlas
   vlastníka. Před merge ověřit přesný HEAD, CI, Preview a dopad na deployment.
