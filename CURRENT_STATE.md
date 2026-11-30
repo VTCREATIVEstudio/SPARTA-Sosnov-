@@ -17,7 +17,10 @@
 - Dodatečná agregovaná kontrola izolované obnovy: archiv uvádí 147 položek
   `POLICY`, obnovený katalog obsahuje 147 policies. Archiv uvádí 39 běžných a
   7 event triggerů; obnovený katalog obsahuje 39 neinterních a 7 event triggerů.
-  Počty neprokazují shodu definic.
+  Identita všech 193 objektů se shoduje s TOC archivu. Výpisy `CREATE POLICY`,
+  `CREATE TRIGGER` a `CREATE EVENT TRIGGER` z archivu a obnoveného schématu se
+  po normalizaci bílých znaků shodují v počtu i textu; funkční chování a ACL
+  tato kontrola nedokazuje.
   Archiv obsahuje 236 položek ACL, které při obnově nebyly aplikovány. Kontejner
   byl po kontrole opět zastaven a zůstal bez sítě.
 - Vercel metadata zaznamenávají aktualizaci čtyř produkčních PostgreSQL
