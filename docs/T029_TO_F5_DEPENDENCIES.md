@@ -1,5 +1,40 @@
 # T029 → veřejné MVP → F5: závislosti a schvalovací brány
 
+## MASTER 02 — navazující realizační plán (30. 11. 2026)
+
+Tento oddíl doplňuje historický plán níže. Je plánem nad aktuálním kandidátem
+MASTER 01, nikoli schválením nových funkcí, veřejného spuštění nebo produkčních
+zápisů. Podrobné existující kontrakty a rozhodnutí zůstávají ve F5 roadmapě,
+technické architektuře a specifikaci CMS; rozpory musí rozhodnout vlastník.
+
+1. **Základ a data:** po schválené integraci ověřit integrovaný SHA, recovery,
+   práva a Preview. Zachovat jeden PostgreSQL model a existující public DTO,
+   RLS, Storage kontrakty a offline intake. Akceptace: opakovatelný syntetický
+   tok a žádné neautorizované čtení či zápis.
+2. **Veřejný web a klubová data:** dokončit schválené stránky klubu, kontaktu,
+   týmů, hráčů, zápasů, tabulky, novinek, galerií a partnerů nad ověřenými
+   zdroji. Nedoložené výsledky a statistiky zůstanou v pravdivém prázdném stavu.
+   Akceptace: správné zdroje, SEO, funkční navigace a 320/390/768/1440 px.
+3. **Auth a CMS:** po schválení F5 navázat serverovými session, capability
+   kontrolou a auditovatelnými mutacemi; postupně dokončit doménové editory,
+   workflow koncept/publikace a administration. Akceptace: negativní role/RLS,
+   refresh/logout/revokace, konflikty editace a auditní stopa.
+4. **Média a formuláře:** ověřit oddělení originálů a veřejných variant,
+   skutečný typ a velikost souboru, práva, alt text, upload a obnovu. Kontaktní
+   formulář řešit samostatným rozhodnutím o doručování, osobních údajích,
+   ochraně proti zneužití a nákladech. Akceptace: neprodukční end-to-end tok,
+   zamítnuté nebezpečné soubory a nepřístupné privátní originály.
+5. **UX a prémiový vzhled:** vycházet ze schválené identity a reálných médií;
+   navrhnout veřejné i administrační stavy bez falešných dat. Akceptace:
+   desktop/mobil, klávesnice, focus, kontrast, reduced motion a kontrola
+   vlastníkem na přesném chráněném Preview.
+
+Klub dodá a schválí aktuální identity, kontakty, soupisku, sportovní zdroje,
+partnery a loga, texty a fotografie včetně oprávnění a pravidel pro mládež;
+zároveň určí schvalovatele obsahu a provozní odpovědnost. Automatizace záloh,
+monitoring, retence, off-site kopie a bezpečné credentials zůstávají samostatné
+provozní brány před finálním spuštěním. Chybějící údaje nesmějí být domýšleny.
+
 **Stav:** PLANNING ONLY, 10. 10. 2026. **T029: BLOCKED. F5: DEFERRED po veřejném MVP.**
 **Repo baseline:** `ae263d958aef36aa7878253adb9b9d833fff65ff`, merge T030-REWORK PR #36.
 

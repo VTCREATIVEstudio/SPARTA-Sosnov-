@@ -1,5 +1,56 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
+## MASTER 01 — závěrečná integrační brána, 30. 11. 2026
+
+- PR #72 pokračuje nad `main` `46948211e3798db187108168afe75ca4256703b3`;
+  tento stav nepovoluje merge, produkční migraci ani deployment.
+- Vercel má projektový Ignored Build Step `exit 0`, který ruší automatické
+  buildy. Jednorázový Preview deployment `dpl_DDX1fM1742uNBi43fTMkTENfTq5c`
+  pro commit `77c025b9635c2c72360c54a820defeacb04b1ec2` je READY; zachovává
+  Vercel Authentication. Projektový příkaz se nezměnil. Preview prostředí
+  podle metadat nemá žádné `NEXT_PUBLIC_SUPABASE_*` ani `POSTGRES_*` proměnné;
+  desktop ukázal očekávaný stav nedostupných dat a fungující navigaci do klubu.
+  Kompletní datový, mobilní a finální exact-HEAD smoke zůstává neověřen.
+- V unit fázi bylo šest PostgREST testů přeskočeno bez konfigurace; samostatný
+  krok téhož CI `46510092719` je po startu syntetického Supabase spustil: 6/6
+  PASS. Tento výsledek neprokazuje obnovu produkční autentizace.
+- Role v dumpu versus obnovený sandbox: 16/14 `CREATE ROLE` a 32/28 `ALTER ROLE`
+  řádků; 5 zdrojových `ALTER ROLE` řádků se přesně neshoduje. Z 23 zdrojových
+  řádků členství `GRANT` se 5 neshoduje. Schema dump obsahuje 480 `GRANT`, 67
+  `REVOKE` a 76 `ALTER DEFAULT PRIVILEGES` příkazů, z nichž 468, 67 a 76 nemá
+  přesnou textovou shodu v dumpu obnoveného cíle. Jde o porovnání textů, nikoli
+  úplnou matici efektivních práv; `--no-owner --no-acl` rozdíly očekává.
+  Žádná privilegovaná role ani ACL se nepřehrály. Sandbox zůstal bez sítě a
+  byl zastaven.
+- Dříve provedený [syntetický restore 42705680867](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42705680867)
+  na `d783bf7b0e98a504b0b18d81b07f460864c4654d` prošel Auth přihlášením,
+  odmítnutím anonymního přístupu a obnovou Storage objektu. Je to syntetický
+  důkaz, nikoli Auth/Storage obnova produkčního archivu ani test finálního HEAD.
+- G-03: SECURITY DEFINER je použit kvůli historickým veřejným zápasům, které
+  odkazují na již archivované entity nepřístupné anonymnímu invokeru. Funkce má
+  prázdný search path, statický SQL, `m.is_public`, explicitní návratová pole
+  a omezenou velikost stránky. Výstupní `total` a materializovaný výběr mohou
+  i při limitu stránky zpracovat mnoho řádků; ochrana proti zátěži vyžaduje
+  provozní posouzení. Negativní pgTAP případy jsou rozšířeny; nezávislé
+  bezpečnostní a produktové přijetí kontraktu zůstává otevřené.
+- Supabase Free nemá vestavěnou kontrolu uniklých hesel. Před ostrým Auth je
+  nutné schválit a ověřit konfiguraci registrace a resetu, silná unikátní hesla
+  ve správci, MFA pro správce, limity přihlášení a monitoring. Tyto vrstvy
+  nesimulují kontrolu uniklého hesla a vyžadují provozní přijetí zbytkového
+  rizika. Žádné produkční nastavení nebylo změněno.
+- GitHub Actions je zapnuté; REST čtení účinné branch protection/rulesets pro
+  soukromý repozitář vrátilo 403 s požadavkem na tarif. Vynucení a povinné
+  kontroly proto nelze prohlásit za ověřené. Vercel auto build blokuje `exit 0`;
+  stav Supabase přepínače Deploy to production před merge zůstává UNKNOWN.
+- Pořadí integrace: ověřit přesný HEAD/main a aktuální zálohu; read-only
+  snapshot grantů, grantorů, ownerů, default/effective ACL; vytvořit a v izolaci
+  ověřit přesný rollback ze snapshotu; ověřit přepínače a funkční Preview;
+  poté teprve požádat o samostatná schválení merge, migrace a deploymentu.
+  Po schválených krocích ověřit CI, alias/SHA, veřejné i admin smoke, RLS a
+  oprávnění; selhání znamená zastavení a provedení předem ověřeného rollbacku.
+  Automatizace záloh, monitoring, retence, off-site a credential store zůstávají
+  připravené provozní brány, bez aktivace.
+
 ## MASTER 01 / T035 — integrační kandidát, 30. 11. 2026
 
 - Základ `main` je `46948211e3798db187108168afe75ca4256703b3`. Izolovaná větev
