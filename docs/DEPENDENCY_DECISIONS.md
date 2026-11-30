@@ -192,5 +192,8 @@ Nevzniká nová přímá ani produkční dependency, major override ani změna
 `package.json`. `npm ci` nad upraveným lockfile, plný i produkční audit hlásí
 0 advisories. ESLint, TypeScript, 420 unit testů a Prettier prošly lokálně;
 produkční build a E2E čekají na CI nového přesného PR HEAD, protože lokální
-Docker/Supabase služba není dostupná. Tato revize nahrazuje dřívější odklad
-minimatch opravy v rámci T031-DEP-01; merge nadále vyžaduje owner review.
+Docker/Supabase služba není dostupná. První linuxový CI pokus odhalil, že
+Windows regenerace odstranila dva volitelné `@emnapi` záznamy potřebné pro
+Linux `npm ci`; oba záznamy jsou zachovány z původního validního lockfile a
+nový přesný CI běh je nutný. Tato revize nahrazuje dřívější odklad minimatch
+opravy v rámci T031-DEP-01; merge nadále vyžaduje owner review.

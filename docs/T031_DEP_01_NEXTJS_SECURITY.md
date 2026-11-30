@@ -174,8 +174,8 @@ Vercel konfigurace ani produkční deployment.
 ## Changed files
 
 - `package.json` — exact versions of `next` and `eslint-config-next` only.
-- `package-lock.json` — matching Next.js packages and platform SWC packages;
-  no unrelated package version bump is retained.
+- `package-lock.json` — matching Next.js, ESLint/TypeScript-ESLint and
+  `minimatch` updates, retaining optional platform packages for Linux and Windows.
 - `docs/DEPENDENCY_DECISIONS.md` — decision log.
 - `docs/T031_DEP_01_NEXTJS_SECURITY.md` — advisory and validation report.
 
@@ -185,13 +185,15 @@ Vercel konfigurace ani produkční deployment.
   path. An attacker-controlled SVG in that path and its production image
   backend were not verified, so the SVG advisory's practical exposure remains
   conditional until content/backend evidence is available.
-- The remaining development-only `minimatch` advisory should be handled as a
+- The remaining development-only `minimatch` advisory is addressed by the
   scoped T031-GATE-02 follow-up. A lockfile-only compatible update to
   `typescript-eslint@8.74.0` / `minimatch@11.0.9` was added. Full and production
   audits, lint, typecheck, 420 unit tests, Prettier and secret scan pass locally.
-  CI for the new exact HEAD must still verify the build and E2E; local Docker
-  was unavailable. No direct/runtime dependency, application code, database
-  migration or Vercel configuration changed.
+  The first CI install found two optional `@emnapi` lock records missing after
+  Windows regeneration; those Linux-required records were restored and `npm ci`
+  passes locally. CI for the corrected exact HEAD must still verify the build
+  and E2E; local Docker was unavailable. No direct/runtime dependency,
+  application code, database migration or Vercel configuration changed.
 - Review this narrow Next.js security change before PR #70 because the baseline
   build stopped on Next's security fatal. PR #70 modifies the CI workflow and
   database ACL migrations but not the same package files; it remains untouched.
