@@ -1,5 +1,36 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
+## MASTER 01 / T035 — integrační kandidát, 30. 11. 2026
+
+- Základ `main` je `46948211e3798db187108168afe75ca4256703b3`. Izolovaná větev
+  `codex/t035-technical-integration` zahrnuje kandidáty PR #71 (Next.js a
+  závislosti) a #70 (jedna ACL migrace). Jde o kandidáta; v `main` tyto opravy
+  zatím nejsou. Merge ani produkční migrace nejsou schváleny.
+- T031-RB-10: databázový archiv byl obnoven izolovaně s `--no-owner --no-acl`;
+  úplná ekvivalence rolí/ACL ani přihlašování obnoveného Auth nejsou ověřeny.
+  Dne 30. 11. byly znovu porovnány SHA-256 osmi společných souborů obou
+  připojených šifrovaných kopií: shoda. Storage v okamžiku zálohy obsahoval
+  nula objektů; obnova souborových dat Storage tím není prokázána.
+- Recovery scratch zůstává na šifrovaném svazku v zastaveném kontejneru bez
+  sítě. Automatizace a retence nejsou aktivní, off-site kopie chybí. Podrobné
+  původní záznamy jsou zatím v rozpracovaném worktree T031-RB-10.
+- Vercel metadata zaznamenávají aktualizaci čtyř produkčních PostgreSQL
+  proměnných po resetu; účinnost u existujících deploymentů a externích
+  konzumentů tím není prokázána. Náhledy PR #70 a #71 byly zrušeny.
+- Před produkční ACL migrací zůstává nutný aktuální snapshot práv, ověřená
+  obnova odpovídajícího rozsahu, konkrétní rollback a samostatný souhlas
+  vlastníka. Před merge ověřit přesný HEAD, CI, Preview a dopad na deployment.
+
+### Podklad pro MASTER 02
+
+Veřejné routy zahrnují klub, kontakt, týmy, hráče, zápasy, tabulku, statistiky,
+novinky, galerii a partnery. Zobrazení skutečných dat závisí na schváleném
+obsahu a dostupném datovém zdroji. CMS, administrace, upload, formulář a
+analytika zůstávají nedokončené či odložené. Prioritou jsou bezpečná integrace,
+ověřené recovery a Preview, následně schválený obsah a zdroje, administrace
+a teprve poté rozsáhlý redesign. Fotografie a loga vyžadují doložená práva;
+neověřené sportovní výsledky ani tabulky se nesmějí vydávat za skutečnost.
+
 ## Ověřený stav — T031-SEC-04, 28. 11. 2026
 
 - [Draft PR #70](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/70)
