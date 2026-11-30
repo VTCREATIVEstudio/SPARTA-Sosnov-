@@ -157,6 +157,9 @@ export function ArticleContent({ state }: { state: PublicArticleState }) {
   if (state.status !== "ready") {
     return (
       <NewsFrame title="Článek">
+        <header className={styles.heading}>
+          <h1>Článek</h1>
+        </header>
         <ErrorState title="Článek je dočasně nedostupný" message="Zkuste stránku načíst později." />
       </NewsFrame>
     );

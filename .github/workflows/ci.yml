@@ -302,4 +302,21 @@ jobs:
         run: npx playwright test --config playwright.t028.config.ts
 
       - name: T029 Preview origin and indexing E2E
+        id: t029_preview_e2e
         run: npm run test:e2e:preview
+
+      - name: Upload Preview failure diagnostics
+        if: ${{ failure() && steps.t029_preview_e2e.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: t029-preview-failure-${{ github.sha }}-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 1
+
+      - name: Upload Preview visual smoke screenshots
+        if: ${{ always() && steps.t029_preview_e2e.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: t029-preview-visual-${{ github.sha }}-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 1

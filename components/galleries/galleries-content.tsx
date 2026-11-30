@@ -133,6 +133,9 @@ export function GalleryContent({ state }: { state: PublicGalleryState }) {
   if (state.status !== "ready") {
     return (
       <GalleryFrame title="Galerie">
+        <header className={styles.heading}>
+          <h1>Galerie</h1>
+        </header>
         <ErrorState
           title="Galerie je dočasně nedostupná"
           message="Zkuste stránku načíst později."

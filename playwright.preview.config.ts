@@ -4,7 +4,11 @@ export default defineConfig({
   testDir: "./tests/t029-env-e2e",
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL: "http://127.0.0.1:3215", trace: "on-first-retry" },
+  use: {
+    baseURL: "http://127.0.0.1:3215",
+    screenshot: "only-on-failure",
+    trace: "on-first-retry",
+  },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: "npm run build && npm run start -- --hostname 127.0.0.1 --port 3215",
