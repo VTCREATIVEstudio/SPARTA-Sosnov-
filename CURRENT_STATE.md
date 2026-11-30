@@ -23,6 +23,14 @@
   tato kontrola nedokazuje.
   Archiv obsahuje 236 položek ACL, které při obnově nebyly aplikovány. Kontejner
   byl po kontrole opět zastaven a zůstal bez sítě.
+- Ruční úklid po samostatném souhlasu vlastníka: ověřit, že P: je správný
+  VeraCrypt svazek a Docker kontejner `t031-rb10-m5-20261130` je zastavený,
+  má síť `none`, read-only mount `/backup` a datový mount pouze na
+  `P:\T031-RB10-M3-20261130T200215-39ecb1df\M5-isolated-restore\pgdata`.
+  Poté může vlastník odstranit výhradně uvedený zastavený kontejner a tuto
+  složku `pgdata`; nesmí mazat nadřazený run adresář, žádné soubory zálohy,
+  kopii na Q: ani jiné kontejnery či volumes. Zkontrolovat také obsah koše na
+  šifrovaném svazku podle vlastní politiky. Úklid dosud proveden nebyl.
 - Vercel metadata zaznamenávají aktualizaci čtyř produkčních PostgreSQL
   proměnných po resetu; účinnost u existujících deploymentů a externích
   konzumentů tím není prokázána. Náhledy PR #70 a #71 byly zrušeny.
