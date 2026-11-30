@@ -1,83 +1,72 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
-## MASTER 01 — závěrečná integrační brána, 30. 11. 2026
+## MASTER 01 — závěrečná integrační brána, 1. 12. 2026
 
-- PR #72 je otevřený integrační kandidát nad `main`
-  `46948211e3798db187108168afe75ca4256703b3`. Větev
-  `codex/t035-technical-integration` zahrnuje kandidáty PR #71 (Next.js a
-  závislosti) a #70 (konsolidovaná ACL migrace). Merge, produkční migrace ani
-  deployment nejsou schváleny.
-- Jediným opakovatelným izolovaným Supabase prostředím, které je nyní doložené,
-  je čistý lokální Supabase start v GitHub Actions nad verzovanými migracemi a
-  syntetickým seedem. V cloudovém projektu je pouze větev `main`; samostatný
-  neprodukční Supabase projekt/větev neexistuje. Vercel Preview má jen
-  `SITE_URL`, žádné `NEXT_PUBLIC_SUPABASE_*` ani `POSTGRES_*`; je proto bezpečně
-  odpojené od produkční DB a zobrazuje fallbacky.
-- Vercel SSO ochrana je zapnutá pro všechna nasazení. Přesný předchozí Preview
-  na `b829059c85d5fbe36be60859808cd423d375fde8` je READY, ale po nynějších
-  změnách se musí nasadit nový přesný SHA. Projektový Ignored Build Step byl
-  dříve ověřen jako `exit 0` (automatický build se přeskočí); vytvoření Preview
-  používalo pouze jednorázový override, nikoli změnu trvalého nastavení.
-- Lokální Playwright Preview suite nad kódem této větve: **7/7 PASS**; všech
-  16 hlavních veřejných tras prošlo ve 320/390/768/1440 px, admin vrátil 404
-  a Preview blokuje indexaci. Osm screenshotů homepage a zápasů se ukládá do
-  krátkodobého CI artefaktu. Detail a přesný opakovatelný postup: [T035
-  staging/release runbook](docs/T035_FINAL_INTEGRATION_RUNBOOK.md).
-- Obnovení skutečného produkčního DB archivu zůstává **NOT VERIFIED**.
-  Porovnání zdrojového read-only snapshotu s izolovaným `rb10_restore` ukazuje
-  vlastníka všech 31 tabulek odlišného, 766 explicitních tabulkových ACL položek
-  proti nule, 31 sloupcových ACL položek proti nule, 9 sekvenčních ACL položek
-  proti nule, 29 ACL položek funkcí proti nule a 300 default ACL položek proti
-  nule. Efektivní matice má 744 řádků a mezi cílem a zdrojem se neshoduje.
-  Sandbox obnovil dump s `--no-owner --no-acl`; žádné produkční role/granty se
-  nepřehrály. Zjištěné role a členství se nevyrovnávají slepým replayem.
-- Read-only rollback snapshot má nyní opakovatelný dotaz
-  `supabase/audit/t035_sec_04_rollback_snapshot.sql`. Produkce: 16 rolí, 25
-  členství, 31 tabulek, 31 sloupcových ACL, 1 aplikační sekvence, 9 funkcí a
-  300 výchozích ACL položek. Obnovený cíl má 14 rolí; chybí
-  `cli_login_postgres` a `supabase_realtime_admin`; přesná vlastnická/ACL
-  baseline zatím není kompatibilní. Funkční RLS, syntetické přihlášení proti
-  tomuto skutečnému archivu a migrace/rollback ověřeny nebyly. M5 je zastavený,
-  bez sítě, s read-only `/backup`; obě šifrované kopie zůstaly nedotčené.
-- Předchozí syntetický restore
+- PR #72 je otevřený draft nad `main` `46948211e3798db187108168afe75ca4256703b3`.
+  Větev `codex/t035-technical-integration` integruje kandidáty PR #71 (Next.js a
+  závislosti) a #70 (ACL migrace). PR #70 a #71 zůstávají otevřené drafty s
+  překryvem souborů; rozhodnutí o jejich uzavření nebo označení za nahrazené
+  náleží vlastníkovi. Merge, produkční migrace ani deployment nejsou schváleny.
+- Opakovatelný bezplatný Supabase staging je čistý lokální stack v GitHub
+  Actions nad verzovanými migracemi a syntetickým seedem. Izolovaný M6 scratch
+  na P: navíc ověřil ACL migraci a rollback nad kopií skutečného DB archivu;
+  není to cloudový staging ani kompletní Auth/Storage recovery. Cloudový účet
+  má pouze produkční větev `main`. Vercel Preview má `SITE_URL`, ale žádné
+  `NEXT_PUBLIC_SUPABASE_*` ani `POSTGRES_*`, takže zůstává od DB odpojené.
+- Vercel SSO ochrana platí pro všechna nasazení. V aktuálním UI je Ignore Build
+  Step nastaven na `exit 0` / „Don’t build anything“, takže běžné Git buildy
+  přeskakuje. Projektové nastavení jsem neměnil; předchozí chráněné Preview
+  vzniklo jednorázovým override. Aktuální Preview na SHA `13a5773` je READY;
+  po závěrečné dokumentační aktualizaci je nutné ověřit nové přesné SHA.
+- CI `46527213477` na SHA `13a57734ed573044281ebe99f790f8158a28819b` prošlo:
+  `CI / verify`, 49 E2E, 7/7 Preview smoke a 6/6 PostgREST public/embed
+  kontraktů. Jeho screenshoty a schema snapshoty byly staženy mimo repozitář do
+  `C:\Users\vacla\.codex\worktrees\t035-technical-integration\artifacts\ci-run-46527213477`.
+  Přesný run pro finální dokumentační SHA se ověří po pushi.
+- Recovery výsledek je **SCOPE-LIMITED PASS**; úplný produkční recovery zůstává
+  neověřený. M5 zůstává nedotčenou obnovou `--no-owner --no-acl`. Z její zastavené
+  PGDATA kopie vznikl M6 na P: (`71 759 287` bajtů, 1 777 souborů), bez sítě a
+  portů, s archivem pouze read-only. V M6 se obnovila aplikační baseline pro
+  31 tabulek, 31 sloupcových ACL, 1 sekvenci, 9 funkcí a šest `postgres`
+  default ACL záznamů; databáze a `public`/`private` schema vlastníci i ACL se
+  srovnaly se zdrojem. Kandidátní migrace prošla a 22/22 pgTAP kontrol prošlo. Snapshotový
+  rollback vrátil normalizované vlastníky, grantory, práva a default ACL přesně
+  na produkční baseline; textové pořadí raw ACL se může lišit. M6 ponechal
+  platformní role/memberships/default ACL bez replaye: 14 rolí/21 členství
+  proti produkčním 16/25. Detail: [T035 runbook](docs/T035_FINAL_INTEGRATION_RUNBOOK.md).
+- Auth služba ani syntetické přihlášení proti obnovenému archivu se netestovaly.
+  Produkční Storage obsahuje 0 objektů; backup manifest také 0, proto je byte
+  round-trip **N/A**. Syntetický CI restore
   [42705680867](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42705680867)
-  na `d783bf7b0e98a504b0b18d81b07f460864c4654d` PASS zahrnoval syntetické DB,
-  Auth i Storage. Není to obnova Auth/Storage skutečného produkčního archivu.
-  Ten měl v okamžiku zálohy nula Storage objektů.
-- G-03: `get_public_matches` je SECURITY DEFINER kvůli zachování veřejných
-  historických zápasů se skrytými/archivovanými vazbami. Má prázdný
-  `search_path`, statické SQL, filtr `m.is_public`, explicitní projekci a
-  omezené stránkování. Kandidátní migrace omezuje EXECUTE na `anon` a
-  `service_role`, nikoli `PUBLIC`/`authenticated`; negativní pgTAP scénáře jsou
-  v kandidátu. Materializace a `total` mohou stále zpracovat mnoho řádků;
-  provozní přijetí zátěže a nezávislé review vlastníkem zůstávají otevřené.
-- Supabase Free nemá kontrolu uniklých hesel; podle dokumentace ji Supabase
-  nabízí od Pro. Tarif nebyl měněn. Správce hesel, unikátní silná hesla, MFA,
-  limity přihlášení a monitoring jsou jen kompenzační opatření, nikoli náhrada
-  kontroly úniku. Zbytkové riziko musí být přijato před aktivací Auth.
-- GitHub Actions je zapnuté. Současné API čtení vynucení branch protection a
-  rulesets soukromého repozitáře vrací 403; povinné kontroly proto zůstávají
-  UNKNOWN do kontroly vlastníkem v GitHub Settings. Supabase má jen produkční
-  projekt; aktuální `Deploy to production`/automatické migrace nejsou přímo
-  ověřené. Vercel připojení SSO a oddělení Preview env jsou ověřené; aktuální
-  Ignored Build Step se před merge musí znovu potvrdit v UI.
+  ověřil oddělená syntetická DB/Auth/Storage data, nikoli obnovu produkčních
+  Auth/Storage dat.
+- Ověřený účetní token `SPARTA-T031-DB-TEST` zůstává v aktuálním UI nepřítomný;
+  historické odvolání je potvrzené. Rozsah použití před odvoláním je UNKNOWN:
+  dostupné logy jej nedokládají a Supabase Free neposkytuje Platform Audit
+  Logs. Nezávislý G-03 review, provozní přijetí zátěže a kontrola uniklých hesel
+  zůstávají otevřené; Free tarif se neměnil.
+- GitHub API vrací 403 pro privátní branch protection/rulesets, takže vynucení
+  `CI / verify` zůstává UNKNOWN. Supabase má jen produkční projekt; aktuální
+  obraz Integrations neukázal GitHub migration trigger a `Deploy to production`
+  zůstává UNKNOWN. Produkční migrace končí `20261009210000`; T031 kandidát se
+  nenasadil. Vlastník má ověřit tyto přepínače i Vercel build/production
+  nastavení.
 - Produkční pořadí zůstává: přesný `main`/PR SHA a CI; fresh backup; read-only
-  baseline; reprodukovatelná kompatibilní obnova; migrace **a** rollback test na
-  stejné baseline; owner kontrola deploy přepínačů; nový chráněný Preview; až
-  pak samostatné souhlasy merge, migrace a produkčního nasazení. Nyní chybí
-  kompatibilní recovery/rollback důkaz, proto **READY FOR OWNER MERGE REVIEW**
-  ani **READY FOR FEATURE DEVELOPMENT** neplatí.
+  baseline; schválené recovery; oddělené owner rozhodnutí o G-03, merge,
+  migraci a deploymentu. T035 uzavírá technickou ACL rehearsal, nikoli tyto
+  owner gates; `READY FOR OWNER MERGE REVIEW` ani `READY FOR FEATURE DEVELOPMENT`
+  zatím neplatí.
 
-## MASTER 01 / T035 — integrační kandidát, 30. 11. 2026
+## MASTER 01 / T035 — integrační kandidát, 1. 12. 2026
 
 - T035 přidává veřejné routové/responzivní Preview smoke testy a ukládání
   vizuálních screenshotů jako artefaktů s jednodenní retencí. Opravil také
   chybějící H1 v chybových stavech článku a galerie.
 - Produkční baseline je načtená pouze SELECTy; detailní ACL snapshot není
-  součástí commitu. SQL dotaz lze bezpečně znovu spustit do schváleného cíle;
-  nemá se používat pro přenos privilegovaných rolí. Migrace/rollback se proti
-  obnovenému archivu neprovedly, protože výchozí restore nemá původní vlastníky
-  ani ACL. T035 runbook stanovuje další přesné kroky a limity.
+  součástí commitu. SQL dotaz lze znovu spustit pro audity; nepoužívat jej pro
+  slepý replay platformních rolí. M6 scratch rehearsal nyní prošla migrací i
+  snapshotovým rollbackem pro aplikační ACL; úplná DB/Auth/Storage parity
+  zůstává neprokázaná. T035 runbook stanovuje přesný scope a limity.
 - Dne 30. 11. byly znovu porovnány SHA-256 osmi společných souborů obou
   připojených šifrovaných kopií: shoda. Storage v okamžiku zálohy obsahoval
   nula objektů; obnova souborových dat Storage tím není prokázána.

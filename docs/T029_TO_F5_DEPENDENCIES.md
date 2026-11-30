@@ -1,20 +1,22 @@
 # T029 → veřejné MVP → F5: závislosti a schvalovací brány
 
-## MASTER 02 — navazující realizační plán (30. 11. 2026)
+## MASTER 02 — navazující realizační plán (1. 12. 2026)
 
 Tento oddíl doplňuje historický plán níže. Je plánem nad aktuálním kandidátem
 MASTER 01, nikoli schválením nových funkcí, veřejného spuštění nebo produkčních
 zápisů. Podrobné existující kontrakty a rozhodnutí zůstávají ve F5 roadmapě,
 technické architektuře a specifikaci CMS; rozpory musí rozhodnout vlastník.
 
-**Aktualizace 30. 11. 2026:** jediný ověřený opakovatelný DB staging je čistý
-Supabase v GitHub Actions se syntetickým seedem. V cloudovém Supabase účtu je
-jen produkční větev `main`; Vercel Preview nemá Supabase/Postgres proměnné a
-zobrazuje fallbacky. To je bezpečné pro UI smoke a CI databázové testy, ale
-neprokazuje data-backed/auth Preview. Skutečná obnova DB/ACL zůstává
-`NOT VERIFIED`; snapshot nyní zaznamenává rozdíly rolí, ownerů, ACL a default
-ACL, viz [T035 runbook](T035_FINAL_INTEGRATION_RUNBOOK.md). T035 ani zelené CI
-samotné neotvírají F5 implementaci.
+**Aktualizace 1. 12. 2026:** opakovatelný bezplatný DB staging je čistý
+Supabase v GitHub Actions se syntetickým seedem. M6 na P: doplnil scoped
+rehearsal skutečného DB archivu: kandidátní ACL migrace prošla, 22/22 pgTAP
+kontrol prošlo a snapshot-derived rollback vrátil normalizované aplikační
+ACL/default ACL na produkční baseline. To neověřuje GoTrue přihlášení ani
+Storage bajty; produkce má 0 Storage objektů. Cloudový Supabase účet má jen
+produkční větev `main`; Vercel Preview nemá Supabase/Postgres proměnné a
+zobrazuje fallbacky. Skutečný Auth/Storage recovery a owner/infra brány zůstávají
+otevřené. T035 ani zelené CI samotné neotvírají F5 implementaci; přesný rozsah
+je v [T035 runbooku](T035_FINAL_INTEGRATION_RUNBOOK.md).
 
 1. **Základ a data:** po schválené integraci ověřit integrovaný SHA, recovery,
    práva a Preview. Zachovat jeden PostgreSQL model a existující public DTO,
@@ -52,7 +54,7 @@ switches, G-03 a zbytkové Auth riziko. Jejich stav je průběžně zaznamenán 
 [`CURRENT_STATE.md`](../CURRENT_STATE.md); přesné testovací/release hranice jsou
 v [T035 runbooku](T035_FINAL_INTEGRATION_RUNBOOK.md).
 
-**Stav:** PLANNING ONLY, aktualizováno 30. 11. 2026. **T029: BLOCKED. F5:
+**Stav:** PLANNING ONLY, aktualizováno 1. 12. 2026. **T029: BLOCKED. F5:
 DEFERRED po veřejném MVP.** Tento plán nepovoluje import, cloudové staging
 prostředí, produkční změnu ani implementaci F5.
 
