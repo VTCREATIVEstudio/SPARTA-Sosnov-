@@ -56,6 +56,15 @@ nepřihlášený HEAD se přesměroval HTTP 302 na `vercel.com/sso-api`. SSO byp
 trvalá změna nastavení nebyly použity. Každý novější PR head musí mít svůj
 exact-head CI a Preview průchod.
 
+Implementační revizi `5928479f911fabcfa095ff38e8b27cc61bc7df8d` ověřil
+[exact-head CI `46569333847`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46569333847):
+**PASS** pro všechny kroky `CI / verify`, včetně format/lint/typecheck,
+unit/component, dependency/secret kontroly, buildů, DB/RLS, Storage, všech E2E
+a všech šesti syntetických veřejných kontraktů. Oddělená
+[Auth/Storage readiness `46569333702`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46569333702)
+také **PASS**. Plná syntetická PostgreSQL/Auth/Storage restore job byla
+**SKIPPED**; label gate vyžaduje zásah vlastníka.
+
 Šest přeskočených testů z výpisu `420 passed, 6 skipped` tvoří všech šest testů
 v `tests/integration/supabase-public-contracts.test.ts`; celá sada je pod
 `describe.skipIf(!hasRemoteEnvironment)`. V CI běží unit/component krok před
@@ -70,15 +79,17 @@ startem lokálního Supabase, takže je tento guard očekávaný. Jednotlivé ko
 | Detail a sitemap | Neexistující články/galerie vracejí NOT_FOUND a sitemap paging vrací pole. | Částečně pokryto routovým E2E, skutečný PostgREST obsah chybí. |
 | Skrytá pole | Přímé PostgREST čtení tří interních sloupců selže SQLSTATE `42501`. | CI má oddělené syntetické grant/RLS kontrakty 6/6; nejde o stejný dotaz proti produkčním datům. |
 
-Šest přeskočení tedy samo o sobě neukazuje regresi. Pro úplné vykonání je nově
-připraven syntetický seed
-[`supabase/tests/fixtures/t035_public_contracts_seed.sql`](../supabase/tests/fixtures/t035_public_contracts_seed.sql).
-Obsahuje jen fiktivní hráče, tým, soutěž, zápas, tabulku, 13 článků, 13 galerií,
-událost, partnera a nastavení klubu. CI jej použije pouze přes `supabase db
-query --local` v čerstvém runneru a před spuštěním testu předá slug syntetického
-hráče. Implementace je připravená; všech šest testů bude **VERIFIED** teprve po
-exact-head CI, které doloží, že se testy skutečně spustily místo přeskočení.
-Produkční obsahové dotazy a identita klubu se tímto netestují.
+Šest přeskočení v unit/component výpisu zůstává očekávaným guardem bez vzdáleného
+datasetu. Oddělený závěrečný CI krok však tuto sadu na exact-head skutečně spustil:
+**6/6 PASS**. Syntetický seed
+[`supabase/fixtures/t035_public_contracts_seed.sql`](../supabase/fixtures/t035_public_contracts_seed.sql)
+obsahuje fiktivní hráče, tým, soutěž, zápas, tabulku, 13 článků, 13 galerií,
+událost, partnera a nastavení. Načítá se až po všech Playwright E2E, aby
+`TRUNCATE` fixture nenahradilo základní `supabase/seed.sql`, které používá běžný
+webový smoke. Vícepříkazový SQL soubor se aplikuje fail-fast přes `psql` přímo
+v jediném označeném lokálním DB kontejneru; nic se neposílá do cloudu.
+Syntetická data ověřují integrační kontrakty, nikoli produkční obsah nebo
+identitu klubu.
 
 ### Dynamické porty a lokální izolace
 
@@ -195,8 +206,21 @@ Stávající `T031 synthetic recovery` workflow nyní povoluje T035 větev
 `codex/t035-technical-integration`. Běžný PR event může spustit syntetickou
 Auth readiness; plný Auth/Storage restore zůstává chráněn owner-only labelem
 `t031-full-recovery`, jehož popis musí přesně odpovídat aktuálnímu PR #72 HEAD.
-Na tomto HEADu zatím nový běh **neproběhl**. Požadavek na skutečný syntetický
-login po kombinaci restore + kandidátní migrace + rollback proto zůstává
+Na implementačním HEAD `5928479f911fabcfa095ff38e8b27cc61bc7df8d` proběhla
+automatická readiness
+[`46569333702`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46569333702)
+s výsledkem **PASS**: po restartu izolovaných služeb prošel admin lookup,
+password login i sign-out syntetické identity. Soukromý Storage objekt prošel
+uploadem a owner downloadem se stejnou SHA-256
+`6b53dee431d1788cf69b2a19ed0e37e7a40dc8dfc541c09bee9649204229f68a`; anonymní
+download byl zamítnut (HTTP 400, kód 404) a úklid containerů, sítě, volumes i
+pracovního adresáře prošel.
+
+Plný PostgreSQL/Auth/Storage restore job v tomto běhu zůstal **SKIPPED**. Je
+chráněn owner-only labelem `t031-full-recovery`, jehož popis musí přesně
+odpovídat aktuálnímu PR #72 HEAD. Oddělené DB/RLS testy CI a M6 aplikační
+migrace/rollback prošly, ale syntetické přihlášení a autorizace po obnovení
+archivu a po každé z ACL migrace/rollbacku ve stejném stacku zůstávají
 **NOT VERIFIED**.
 
 PAT `SPARTA-T031-DB-TEST` je v Supabase účtu nepřítomný; odvolání je potvrzené.
@@ -227,13 +251,14 @@ zůstaly beze změny.
    SQL soubory ponechat na P: pro případnou kontrolu. Nic automaticky nemazat.
 2. Před další recovery operací obnovit read-only produkční snapshot, zkontrolovat
    identitu zdrojové kopie a v novém scratchi opakovat isolated M6 postup.
-3. Na přesném PR #72 HEAD projít automatickou Auth readiness; plný syntetický
+3. Automatická Auth readiness na implementačním SHA
+   `5928479f911fabcfa095ff38e8b27cc61bc7df8d` **PASS**. Plný syntetický
    DB/Auth/Storage restore spustí pouze vlastník labelem `t031-full-recovery`,
-   jehož popis přesně odpovídá aktuálnímu HEAD SHA. Ověřit Auth login a Storage
+   jehož popis přesně odpovídá aktuálnímu PR #72 HEAD. Ověřit Auth login a Storage
    byte/permissions report; nikdy nepředávat produkční credentials.
 4. Kandidátní ACL migrace a snapshot rollback zůstávají samostatným M6 DB-only
-   důkazem; Auth login po obou operacích ještě chybí. Neprohlašovat kombinovaný
-   test za PASS bez nového izolovaného důkazu.
+   důkazem; Auth login/RLS po obnově i po obou operacích ještě chybí.
+   Neprohlašovat kombinovaný test za PASS bez nového izolovaného důkazu.
 5. Produkční migraci, merge a deployment držet odděleně; každá operace čeká na
    vlastní výslovný souhlas a splnění owner/infra bran.
 
@@ -278,12 +303,33 @@ zůstaly beze změny.
 
 ## 4. Release status a pořadí
 
+### Konsolidace PR #70 / #71 / #72
+
+- PR #70 (`ea37737bc2937d006ba2e3446670de0079d18487`) mění 12 cest; všech
+  12 je přítomno v ověřeném PR #72 HEAD `5928479f911fabcfa095ff38e8b27cc61bc7df8d`.
+  Deset blobů je totožných. `.github/workflows/ci.yml` a `CURRENT_STATE.md`
+  obsahují novější integraci T035; žádná změněná cesta z #70 nechybí.
+- PR #71 (`95849136db7559f712b37723f84a6e1608cb791f`) mění čtyři cesty
+  (`package.json`, `package-lock.json` a dvě dependency dokumentace); všechny
+  čtyři blob obsahem přesně odpovídají ověřenému PR #72 HEAD.
+- PR #72 doplňuje samostatné T035 integrační/recovery práce. Grafy commitů PRů
+  jsou rozvětvené, takže jde o prokázanou náhradu obsahu/cest, nikoli o
+  ancestry-based supersede. V době kontroly jsou #70, #71 i #72 OPEN/DRAFT.
+  #70/#71 zůstávají otevřené; uzavřít je může až vlastník po nezávislém G-03
+  review a ověření, že #72 zachovává požadovaný obsah. Žádný PR nebyl uzavřen.
+- Oprava Next.js z #71 zůstává v #72: `next` i `eslint-config-next` jsou
+  `16.4.6` v `package.json`/lockfile; přesný CI dependency audit prošel.
+  Next.js vendor označil [`16.4.5` jako první opravené vydání listopadových
+  advisories](https://nextjs.org/blog/november-2026-security-release);
+  `16.4.6` je vyšší patch ve stejné řadě. V PR #72 nebyl zjištěn
+  návrat na původní zasaženou `16.4.2`.
+
 | Položka | Stav 1. 12. 2026 | Kdo/kde ověří |
 | --- | --- | --- |
 | Vzdálený `main` | `46948211e3798db187108168afe75ca4256703b3`; před tvorbou finálního kandidáta vždy obnovit. | Operátor před merge |
 | GitHub | Repo je private. Čtení branch protection i rulesets API vrátilo 403 s požadavkem na GitHub Pro nebo public repo; tarifní pole repo API je null. Efektivní enforcement a required checks nelze přes současné oprávnění ověřit. | Vlastník: [Branches](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/settings/branches), [Rulesets](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/settings/rules). Při zachování Free/private držet ruční owner gate. |
 | Vercel Preview protection | `SSO` enabled pro všechna nasazení; žádný bypass použit. | [Deployment Protection](https://vercel.com/vaclav2/sparta-sosnova/settings/deployment-protection) |
-| Vercel | Tým `vaclav2` má Hobby plan; projekt `sparta-sosnova` je Git-linked na tento repo a SSO protection `all` je zapnutá. API nevrátilo production branch ani Ignore Build Step. Poslední přímé UI ověření 30. 11. ukazovalo `Don’t build anything` / `exit 0`; produkční branch a další deployment mechanismy jsou **UNKNOWN**. | Vlastník: **Project → Settings → Environments → Production → Branch Tracking** má být `main`; **Project → Settings → Build and Deployment → Ignored Build Step** potvrdit `Don’t build anything` / `exit 0`. |
+| Vercel | Tým `vaclav2` má Hobby plan; projekt `sparta-sosnova` je Git-linked na tento repo a SSO protection `all` je zapnutá. API nevrátilo production branch ani Ignore Build Step. Poslední přímé UI ověření 30. 11. ukazovalo `Don’t build anything` / `exit 0`; aktuální PR Vercel check byl „Canceled by Ignored Build Step“, nikoli nasazení. Produkční branch a kompletní mechanismy deploymentu jsou **UNKNOWN**. Tento Ignore Build Step ruší běžný Git build; sám o sobě nevylučuje ruční Redeploy, CLI ani Deploy Hooks. | Vlastník: **Project → Settings → Environments → Production → Branch Tracking** má být `main`; **Settings → Build and Deployment → Ignored Build Step** potvrdit `Don’t build anything` / `exit 0`; **Settings → Git → Deploy Hooks** zkontrolovat aktivní hooks bez sdílení URL/tajemství. Viz [Vercel project settings](https://vercel.com/docs/project-configuration/project-settings), [Git settings](https://vercel.com/docs/project-configuration/git-settings). |
 | Supabase GitHub integration | Projekt `gugowshjjaooxfpagmje` je `ACTIVE_HEALTHY`, ale nastavení integrace a `Deploy to production` Supabase MCP nezpřístupňuje. Poslední dashboard průchod neprokázal zapnutý GitHub migration trigger; přepínač a merge trigger jsou **UNKNOWN**. Produkční historie končí `20261009210000`; T031 kandidát se nenasadil. | Vlastník: **Project Settings → Integrations → GitHub Integration**; potvrdit repo/branch a `Deploy to production` = OFF. |
 | GitHub Actions | V repozitáři jsou jen `.github/workflows/ci.yml` a `.github/workflows/t031-recovery-synthetic.yml`. Oba mají `contents: read`; nebyl nalezen Vercel deploy, `supabase db push`, remote migration up ani cloud production environment. CI používá lokální Supabase a syntetická data. | Žádná akce nyní nedostává oprávnění pro produkční zápis ani deployment. |
 | Kandidátní ACL migrace | Do produkce nenasazena. M6 isolated migration + snapshot-derived rollback prošly pro scoped aplikační baseline; chybí owner approval a plná platformní role/default-ACL parity. Migrace mění future defaults `postgres` globálně pro funkce a v `public`/`private`. | Owner review + fresh rollback baseline před jakýmkoli produkčním krokem |
@@ -313,17 +359,19 @@ zůstaly beze změny.
 
 Bez tajných údajů a screenshotů s credentials:
 
-1. **Recovery:** po dokončení exact-head `CI / verify` otevřít PR #72 a owner
-   účtem `VTCREATIVEstudio` nastavit label `t031-full-recovery` tak, aby popis
-   labelu přesně odpovídal aktuálnímu HEAD SHA, a přidat jej k PR. Zkontrolovat
-   jen syntetické Auth/RLS/Storage výstupy; tento label nespouští produkční práci.
-   Auth po ACL migraci a snapshot rollbacku stále vyžaduje samostatný důkaz.
+1. **Recovery:** v otevřeném PR #72 owner účtem `VTCREATIVEstudio` nastavit label
+   `t031-full-recovery` tak, aby popis labelu přesně odpovídal aktuálnímu HEAD
+   SHA, a přidat jej k PR. Po dokončení full jobu zkontrolovat syntetické
+   Auth/RLS/Storage výstupy; tento label nespouští produkční práci. Samostatně
+   zůstává nutný Auth/RLS důkaz po ACL migraci i po snapshot rollbacku.
 2. **Provozní přepínače:** v GitHub **Settings → Branches / Rules** ověřit
    `main` a required `CI / verify`. Private + Free API vynucení neumožňuje;
    pokud zůstává Free/private, zachovat ruční owner gate a CI kontrolu.
    Ve Vercel **Project → Settings → Environments → Production → Branch Tracking**
    ověřit `main`, **Settings → Build and Deployment → Ignored Build Step**
-   `Don’t build anything` / `exit 0`, a ponechat SSO `all`. V Supabase
+   `Don’t build anything` / `exit 0`, **Settings → Git → Deploy Hooks** a
+   nepoužívané deployment mechanismy; ponechat SSO `all`. Ignore Build Step
+   neblokuje ruční Redeploy s odškrtnutým skipem ani externí CLI/hook. V Supabase
    **Project Settings → Integrations → GitHub Integration** potvrdit správné
    repo/branch a `Deploy to production` = OFF.
 3. **Auth a incident:** na Free zapnout TOTP MFA individuálně pro Supabase,
@@ -346,12 +394,20 @@ Bez tajných údajů a screenshotů s credentials:
    #72 a rozhodne odděleně o merge, produkční migraci a deploymentu. Do té
    doby nic z uvedeného neprovádět.
 
-**Výsledek:** lokální lint/typecheck/unit a 24/24 T024–T028 E2E PASS; plný npm
-audit hlásí 0 zranitelností, včetně Next.js `16.4.6`. Nové six-contract seed a
-CI běh jsou na tomto zápisu **PENDING**. M6 ACL migrace/rollback má
-scope-limited PASS; lokální Auth/Storage stack zůstal bezpečnostně blokovaný
-Kong all-interface bindingem. T035 je **PARTIAL / BLOCKED**, dokud exact-head CI,
-syntetický Auth/Storage owner-gated recovery, login po ACL migraci/rollbacku,
-BitLocker status P:, incidentní review a nezávislé G-03 review nedodají potřebné
-důkazy/rozhodnutí. PR #70/#71 jsou kandidáty na náhradu, ale zůstávají OPEN/DRAFT.
+**Výsledek:** exact-head CI `46569333847` na implementačním SHA
+`5928479f911fabcfa095ff38e8b27cc61bc7df8d` je **PASS** pro celý workflow;
+syntetické public contracts **6/6 PASS**. Auth/Storage readiness `46569333702`
+je **PASS** pro restartovou syntetickou identitu, private-object upload/download
+byte integritu,
+anonymní deny a cleanup. Celý Auth/Storage restore job je **SKIPPED** do
+owner-only label gate; po obnově i po ACL migraci/rollbacku chybí RLS/login
+evidence v jednom stacku. Plný npm audit má 0 zranitelností, Next.js i
+`eslint-config-next` jsou `16.4.6`. M6 ACL migrace/rollback zůstává scope-limited
+PASS; místní recovery pokus zůstal bezpečně zastaven na Kong all-interface
+bindingu. EADDRINUSE původně způsobil napevno nastavený port T026; T024–T028
+nyní používají OS-assigned porty a celý exact-head CI prošel. Příčina konkrétního
+kolizního listeneru zůstává UNKNOWN. T035 je **PARTIAL / BLOCKED** do owner
+synthetic restore, Auth/RLS po ACL migraci/rollbacku, BitLocker ověření P:,
+rozsahového incidentního šetření a nezávislého G-03 review. PR #70/#71 jsou
+obsahově nahrazené v #72, ale zůstávají OPEN/DRAFT až do owner rozhodnutí.
 `READY FOR OWNER MERGE REVIEW` ani `READY FOR FEATURE DEVELOPMENT` neplatí.
