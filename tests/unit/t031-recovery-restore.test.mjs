@@ -11,8 +11,10 @@ import {
   buildRestoreList,
   buildAuthRestoreArgs,
   buildAuthDumpArgs,
+  buildDefaultAclRestoreSql,
   prepareRestoreTarget,
   restoreInDependencyOrder,
+  restoreWithTemporaryDefaultAcl,
   missingLocalStatusFields,
   formatLocalServiceSummary,
   formatApiTransportFailure,
@@ -317,6 +319,129 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
     });
 
     expect(calls).toEqual(["roles", "auth-users", "app-schema-data-and-foreign-keys"]);
+  });
+
+  it("restores target defaults after the archive step, including when restore fails", () => {
+    const calls = [];
+    expect(
+      restoreWithTemporaryDefaultAcl({
+        prepare: () => calls.push("suppress-target-defaults"),
+        restore: () => {
+          calls.push("restore-archive");
+          return "restored";
+        },
+        restoreDefaults: () => calls.push("restore-source-defaults"),
+      }),
+    ).toBe("restored");
+    expect(calls).toEqual([
+      "suppress-target-defaults",
+      "restore-archive",
+      "restore-source-defaults",
+    ]);
+
+    const failedCalls = [];
+    expect(() =>
+      restoreWithTemporaryDefaultAcl({
+        prepare: () => failedCalls.push("suppress-target-defaults"),
+        restore: () => {
+          failedCalls.push("restore-archive");
+          throw new Error("synthetic restore failure");
+        },
+        restoreDefaults: () => failedCalls.push("restore-source-defaults"),
+      }),
+    ).toThrow("synthetic restore failure");
+    expect(failedCalls).toEqual([
+      "suppress-target-defaults",
+      "restore-archive",
+      "restore-source-defaults",
+    ]);
+
+    const failedPrepareCalls = [];
+    expect(() =>
+      restoreWithTemporaryDefaultAcl({
+        prepare: () => {
+          failedPrepareCalls.push("partially-suppress-target-defaults");
+          throw new Error("synthetic prepare failure");
+        },
+        restore: () => failedPrepareCalls.push("restore-archive"),
+        restoreDefaults: () => failedPrepareCalls.push("restore-source-defaults"),
+      }),
+    ).toThrow("synthetic prepare failure");
+    expect(failedPrepareCalls).toEqual([
+      "partially-suppress-target-defaults",
+      "restore-source-defaults",
+    ]);
+  });
+
+  it("replays only snapshotted client default ACLs in global and public scopes", () => {
+    const sql = buildDefaultAclRestoreSql([
+      {
+        creator: "postgres",
+        schema: "<global>",
+        object_type: "r",
+        entries: [
+          { grantee: "anon", grantor: "postgres", privilege: "MAINTAIN", grantable: false },
+        ],
+      },
+      {
+        creator: "postgres",
+        schema: "<global>",
+        object_type: "S",
+        entries: [
+          { grantee: "anon", grantor: "postgres", privilege: "USAGE", grantable: true },
+          { grantee: "anon", grantor: "postgres", privilege: "SELECT", grantable: true },
+          { grantee: "authenticated", grantor: "postgres", privilege: "UPDATE", grantable: false },
+        ],
+      },
+      {
+        creator: "postgres",
+        schema: "public",
+        object_type: "f",
+        entries: [
+          { grantee: "authenticated", grantor: "postgres", privilege: "EXECUTE", grantable: false },
+        ],
+      },
+      {
+        creator: "supabase_auth_admin",
+        schema: "public",
+        object_type: "r",
+        entries: [
+          {
+            grantee: "anon",
+            grantor: "supabase_auth_admin",
+            privilege: "SELECT",
+            grantable: false,
+          },
+        ],
+      },
+      {
+        creator: "postgres",
+        schema: "private",
+        object_type: "r",
+        entries: [{ grantee: "anon", grantor: "postgres", privilege: "SELECT", grantable: false }],
+      },
+    ]);
+
+    expect(sql.split("\n")).toEqual([
+      "ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT MAINTAIN ON TABLES TO anon;",
+      "ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT SELECT, USAGE ON SEQUENCES TO anon WITH GRANT OPTION;",
+      "ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT UPDATE ON SEQUENCES TO authenticated;",
+      "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO authenticated;",
+    ]);
+    expect(sql).not.toContain("supabase_auth_admin");
+    expect(sql).not.toContain("private");
+    expect(() =>
+      buildDefaultAclRestoreSql([
+        {
+          creator: "postgres",
+          schema: "public",
+          object_type: "f",
+          entries: [
+            { grantee: "anon", grantor: "other_role", privilege: "EXECUTE", grantable: false },
+          ],
+        },
+      ]),
+    ).toThrow("unsupported source default ACL identity");
   });
 
   it("restores Auth data without disabling triggers owned by the Supabase Auth role", () => {

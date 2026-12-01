@@ -329,6 +329,81 @@ export function restoreInDependencyOrder({ restoreRoles, restoreAuth, restorePos
   restorePostgres();
 }
 
+export function restoreWithTemporaryDefaultAcl({ prepare, restore, restoreDefaults }) {
+  try {
+    prepare();
+    return restore();
+  } finally {
+    restoreDefaults();
+  }
+}
+
+export function buildDefaultAclRestoreSql(defaultAcls) {
+  const objectTypes = {
+    r: {
+      sql: "TABLES",
+      privileges: new Set([
+        "DELETE",
+        "INSERT",
+        "MAINTAIN",
+        "REFERENCES",
+        "SELECT",
+        "TRIGGER",
+        "TRUNCATE",
+        "UPDATE",
+      ]),
+    },
+    S: { sql: "SEQUENCES", privileges: new Set(["SELECT", "USAGE", "UPDATE"]) },
+    f: { sql: "FUNCTIONS", privileges: new Set(["EXECUTE"]) },
+  };
+  const commands = [];
+
+  for (const acl of defaultAcls) {
+    if (
+      acl.creator !== "postgres" ||
+      !["<global>", "public"].includes(acl.schema) ||
+      !Object.hasOwn(objectTypes, acl.object_type)
+    )
+      continue;
+
+    const objectType = objectTypes[acl.object_type];
+    const schemaClause = acl.schema === "public" ? "IN SCHEMA public " : "";
+    for (const grantee of ["anon", "authenticated"]) {
+      const byGrantable = new Map([
+        [false, new Set()],
+        [true, new Set()],
+      ]);
+      for (const entry of acl.entries || []) {
+        if (entry.grantee !== grantee) continue;
+        if (entry.grantor !== "postgres" || !objectType.privileges.has(entry.privilege))
+          throw new Error(
+            "unsupported source default ACL identity: " +
+              JSON.stringify({
+                creator: acl.creator,
+                schema: acl.schema,
+                objectType: acl.object_type,
+                grantee: entry.grantee,
+                grantor: entry.grantor,
+                privilege: entry.privilege,
+              }),
+          );
+        byGrantable.get(Boolean(entry.grantable)).add(entry.privilege);
+      }
+
+      for (const [grantable, privileges] of byGrantable) {
+        if (privileges.size === 0) continue;
+        const privilegeList = [...privileges].sort().join(", ");
+        const grantOption = grantable ? " WITH GRANT OPTION" : "";
+        commands.push(
+          `ALTER DEFAULT PRIVILEGES FOR ROLE postgres ${schemaClause}GRANT ${privilegeList} ON ${objectType.sql} TO ${grantee}${grantOption};`,
+        );
+      }
+    }
+  }
+
+  return [...new Set(commands)].sort().join("\n");
+}
+
 export function buildAuthRestoreArgs() {
   return [
     "pg_restore",

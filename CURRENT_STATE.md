@@ -1,5 +1,52 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
+## T035 — lokální full synthetic recovery PASS (1. 12. 2026)
+
+- T035 kódový kandidát v worktree větve `codex/t035-technical-integration`
+  navazuje na předchozí PR #72 HEAD `806aa2299daf7057d722a89fbaebe6537166f940`.
+  Kód ještě vyžaduje exact-head CI po publikování kandidátního commitu.
+- Docker Desktop `desktop-linux`, Engine `29.9.2`. Při izolovaném běhu
+  `t035-local-1796131340921-1` byly přímo z Docker `NetworkSettings.Ports`
+  ověřeny oba stacky: PostgreSQL `5432/tcp` pouze na
+  `127.0.0.1:56767` a `[::1]:56767`; Kong `8000/tcp` pouze na
+  `127.0.0.1:56766` a `[::1]:56766`. Storage, REST a Auth neměly host port.
+  Source a restore sítě byly disjunktní; ostatní existující kontejnery se
+  neinspektovaly ani neměnily.
+- Prokázaná příčina ACL restore driftu: `pg_restore` vytvořil objekty pod
+  zdrojovými default privileges, ale pozitivní ACL z archivu neodstranily
+  zděděné granty navíc. V izolovaném targetu se objevil `anon` na
+  `audit_log_id_seq`, `authenticated` na `get_public_matches` a
+  `anon`/`authenticated` na SECURITY DEFINER trigger funkci
+  `set_match_name_snapshots`. Oprava při obnově dočasně potlačuje jen
+  `anon`/`authenticated` default ACL role `postgres` v global/public scope pro
+  tables/sequences/functions a přesně obnoví jejich hodnoty z read-only source
+  snapshotu. Snapshot ověřuje grantory, grant options i efektivní ACL.
+- `pg_dump --schema-only --no-privileges` nyní tvoří DDL fingerprint; ACL mají
+  samostatnou strukturovanou parity kontrolu. Diagnostický běh našel 35
+  serialization-only `raw_acl` rozdílů, ale 0 rozdílů dekódovaných ACL entries.
+- Kompletní lokální synthetic recovery `1796133255857-1` s připnutým Supabase
+  CLI `2.116.0` skončil PASS: PostgreSQL parity, candidate ACL migrace,
+  Auth login/sign-out, owner/non-owner RLS, privátní Storage bytes/metadata a
+  anonymní deny, snapshot rollback a opakované Auth/RLS/Storage kontroly.
+  Cleanup ověřil odstranění pouze testovacích kontejnerů, sítí, volumes a temp
+  workspace. Produkce ani zálohy nebyly dotčeny.
+- G-03 benchmark PostgreSQL `17.6.1.166`, 10k/100k/300k rows, 11 parity
+  kombinací: PASS. Pro 300k rows / hluboký offset kleslo `EXPLAIN ANALYZE`
+  z `1187.04 ms / 98,500,608 B` temp I/O na
+  `215.92 ms / 9,224,192 B`; souběh 4 dotazů z `8936.63 ms` na
+  `742.60 ms` wall time. Data byla v tmpfs, `network=none`, bez host portů;
+  produkční latence tím ověřena nebyla.
+- Lokální kontroly nad kandidátem: `npm test` **426 PASS / 6 SKIPPED**,
+  recovery unit 37/37, lint/typecheck/syntax/Prettier/secret scan **PASS**.
+  Předchozí vzdálený HEAD `806aa229...` měl CI `46630921340` PASS a
+  Auth/Storage post-restart `46630921324` PASS; owner-gated full recovery byl
+  SKIPPED. Žádný label ani owner gate nebyl změněn. Po kandidátním commitu
+  vyžádat pouze standardní exact-head CI; full recovery zůstává oddělené
+  owner-only povolení.
+- T035 technický synthetic cíl je lokálně **PASS**; PR/produkční release zůstává
+  **PARTIAL** do exact-head CI, nezávislého review a samostatných owner/provozních
+  bran. Merge, produkční zápis, migrace ani deployment nebyly provedeny.
+
 ## T035 — diagnostický kandidát grant parity (1. 12. 2026)
 
 - Na PR #72 HEAD `85fb4cc8179cda1ad6e96ee8034a93746ea9c640` prošlo přesné

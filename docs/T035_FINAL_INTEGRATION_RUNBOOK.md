@@ -1,6 +1,6 @@
 # MASTER 01 / T035 — staging, recovery a integrační runbook
 
-**Aktualizováno:** 1. 12. 2026 — diagnostika grant parity T035; obnova zůstává blokovaná
+**Aktualizováno:** 1. 12. 2026 — lokální synthetic recovery PASS; PR a owner-only brány zůstávají otevřené
 **Repo:** `VTCREATIVEstudio/SPARTA-Sosnov-`
 **PR:** [#72](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/72), draft
 **Větev:** `codex/t035-technical-integration`
@@ -14,7 +14,78 @@ produkční zápis, vytvoření cloudového projektu, placený tarif ani odstran
 záloh či scratch dat. Produkční SQL kontrola používá pouze `SELECT`; hodnoty
 proměnných, klíče, hesla, sessions a aplikační řádky se neexportují.
 
-## T035 — diagnostika grant parity (1. 12. 2026)
+## T035 — lokální ACL restore a ověřené Docker loopback bindings (1. 12. 2026)
+
+Připnutý Supabase CLI `2.116.0` a Docker Engine `29.9.2` spustily na Windows
+plný syntetický source/restore scénář. V runu `1796131340921-1` byly z Docker
+inspect přímo načteny skutečné bindings obou stacků: DB `5432/tcp` pouze na
+`127.0.0.1:56767` a `[::1]:56767`, Kong `8000/tcp` pouze na
+`127.0.0.1:56766` a `[::1]:56766`; Storage/REST/Auth neměly host port. Runner
+navíc odmítá cokoli mimo `127.0.0.1`/`::1`. Oba testovací stacky používaly
+oddělené sítě/volumes. K úpravě globálního nastavení Docker Desktop nedošlo a
+existující `t035-rb11-m6-20261201` zůstal mimo rozsah.
+
+### Potvrzená ACL příčina a oprava
+
+Původní target `pg_restore` vytvářel objekty podle zdrojových default
+privileges, ale pozitivní ACL příkazy z archivu neodstranily všechna práva
+zděděná při vytvoření. V izolovaném restore se prokázaly tyto navíc udělené
+identity:
+
+- `anon` na `public.audit_log_id_seq`;
+- `authenticated` na `public.get_public_matches(...)`;
+- `anon` a `authenticated` na `public.set_match_name_snapshots()`.
+
+První funkce je veřejný RPC s úmyslným anon allowlistem; druhá je
+`SECURITY DEFINER` trigger funkce, jejíž anon/auth execute migrace výslovně
+odebírá. Obnovený katalog proto před opravou nedodržoval zdrojový privilege
+kontrakt. Ve všech třech případech šlo o skutečný ACL drift; praktická
+zneužitelnost zvýšeného oprávnění trigger funkce nebyla izolovaným testem
+prokázána.
+
+Při archivním restore nyní runner dočasně odebere default ACL `anon` a
+`authenticated` vytvořené rolí `postgres` globálně i v `public` pro TABLES,
+SEQUENCES a FUNCTIONS. Po `pg_restore` výchozí oprávnění přesně sestaví ze
+source katalogového snapshotu; test ověřuje i grantory a grant options. Tento
+krok je omezen na jednorázovou syntetickou target databázi, včetně čerstvého
+snapshotového rollbacku. `MAINTAIN` je zahrnuto pro PostgreSQL 17.
+
+DDL fingerprint je oddělený od katalogové ACL parity: `pg_dump` zde používá
+`--no-privileges`, zatímco tabulkové/sloupcové/sekvenční/funkční/default ACL
+entries se porovnávají strukturálně. Diagnostika před opravou našla 35
+rozdílů samotného `raw_acl` serializovaného textu a 0 rozdílů dekódovaných
+grant identities; pořadí textového ACL proto již nevytváří falešný DDL drift.
+
+### Výsledek syntetického cyklu
+
+Plný lokální recovery run `1796133255857-1` skončil **PASS** včetně PostgreSQL
+parity, migrací T031-SEC-04 a T035, přesného Auth loginu/sign-outu, owner i
+non-owner RLS, privátního Storage bytes/metadata/owner/anonymous denial,
+snapshotového rollbacku a stejné Auth/RLS/Storage kontroly po rollbacku.
+Manifest se ověřil; cleanup odstranil testovací kontejnery, sítě, volumes a
+pracovní adresář. Produkce ani existující zálohy nebyly použity.
+
+G-03 benchmark PostgreSQL `17.6.1.166` ověřil 10k/100k/300k syntetických
+řádků a 11 kombinací filtrů/řazení/stránek s přesnou response parity. Při
+300k řádcích a offsetu 200k klesl hluboký plán z `1187.04 ms` a
+`98,500,608 B` temp I/O na `215.92 ms` a `9,224,192 B`; čtyři souběžné
+požadavky klesly z `8936.63 ms` na `742.60 ms`. Podmínky: 2 CPU, 2 GiB,
+`work_mem=4MB`, `network=none`, žádné host porty a data pouze v tmpfs.
+Jde výlučně o syntetický strojový výsledek, nikoli produkční SLA.
+
+Lokální kontroly kandidáta: `npm test` **426 PASS / 6 SKIPPED**,
+recovery unit **37/37 PASS**, lint/typecheck/syntax/Prettier/secret scan
+**PASS**. Předchozí vzdálený PR HEAD `806aa2299daf7057d722a89fbaebe6537166f940`
+prošel CI runem `46630921340` a Auth/Storage post-restart smokem `46630921324`;
+owner-gated full recovery byl **SKIPPED**. Tyto výsledky nejsou CI na novém
+kandidátním commitu. `t031-full-recovery` label nebyl změněn; další owner-only
+běh může povolit jen vlastník při přesné description shodné s novým PR head.
+
+Produkční zápis, migrace, deployment, merge ani změna cloudové konfigurace
+nebyly provedeny. Kandidát zůstává pod nezávislým review a oddělenými
+owner/provozními branami.
+
+## Historická diagnostika grant parity (1. 12. 2026)
 
 Přesné `CI / verify` pro HEAD `85fb4cc8179cda1ad6e96ee8034a93746ea9c640`
 prošlo v runu [46604524517](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46604524517).

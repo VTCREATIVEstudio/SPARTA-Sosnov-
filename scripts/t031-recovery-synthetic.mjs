@@ -31,6 +31,8 @@ import {
   canonicalRecoverySnapshot,
   recoverySnapshotDifferencePaths,
   recoveryGrantDifferenceSummary,
+  buildDefaultAclRestoreSql,
+  restoreWithTemporaryDefaultAcl,
   recoveryManifest,
   recoveryServiceImages,
   validateRecoveryContainer,
@@ -237,6 +239,8 @@ function syntheticMigrationSql() {
     ");",
     "",
     "alter table public.t031_recovery_probe enable row level security;",
+    "-- Keep the synthetic probe at its declared least-privilege contract.",
+    "revoke all privileges on table public.t031_recovery_probe from anon, authenticated;",
     "grant select on public.t031_recovery_probe to anon, authenticated;",
     "",
     "create policy t031_recovery_probe_owner_read",
@@ -756,6 +760,62 @@ function normalizedRollbackSnapshot(snapshot) {
   return snapshot;
 }
 
+function rollbackAclDifferenceSummary(source, target, maxObjects = 20) {
+  const sections = [
+    ["tables", "object"],
+    ["column_acls", "object"],
+    ["owned_sequences", "object"],
+    ["functions", "signature"],
+    ["default_acls", null],
+  ];
+  const differences = [];
+
+  for (const [section, keyField] of sections) {
+    const keyOf = (entry) =>
+      keyField ? entry[keyField] : [entry.creator, entry.schema, entry.object_type].join("/");
+    const sourceByKey = new Map((source[section] || []).map((entry) => [keyOf(entry), entry]));
+    const targetByKey = new Map((target[section] || []).map((entry) => [keyOf(entry), entry]));
+    const keys = [...new Set([...sourceByKey.keys(), ...targetByKey.keys()])].sort();
+
+    for (const key of keys) {
+      const sourceEntry = sourceByKey.get(key);
+      const targetEntry = targetByKey.get(key);
+      const sourceGrants = sourceEntry?.entries || [];
+      const targetGrants = targetEntry?.entries || [];
+      const entriesEqual = JSON.stringify(sourceGrants) === JSON.stringify(targetGrants);
+      const rawAclEqual = sourceEntry?.raw_acl === targetEntry?.raw_acl;
+      if (entriesEqual && rawAclEqual) continue;
+
+      differences.push({
+        section,
+        key,
+        sourcePresent: Boolean(sourceEntry),
+        targetPresent: Boolean(targetEntry),
+        entriesEqual,
+        rawAclEqual,
+        ...(entriesEqual
+          ? {}
+          : {
+              sourceEntries: sourceGrants,
+              targetEntries: targetGrants,
+            }),
+      });
+    }
+  }
+
+  differences.sort((left, right) => Number(left.entriesEqual) - Number(right.entriesEqual));
+  const semanticDifferences = differences.filter(
+    (difference) =>
+      !difference.entriesEqual || !difference.sourcePresent || !difference.targetPresent,
+  );
+  return {
+    count: differences.length,
+    semanticCount: semanticDifferences.length,
+    rawTextOnlyCount: differences.length - semanticDifferences.length,
+    objects: semanticDifferences.slice(0, maxObjects),
+  };
+}
+
 function roleNames(project) {
   return new Set(
     parseRecoveryJson(
@@ -877,9 +937,21 @@ function syntheticDataSnapshot(project) {
 function schemaDigest(project, localName) {
   const dbName = databaseContainer(project.id);
   const remote = "/tmp/" + localName;
+  // ACLs are compared from structured catalog snapshots before this DDL-only fingerprint.
   dockerExec(
     dbName,
-    ["pg_dump", "-U", "postgres", "-d", "postgres", "--schema-only", "--no-owner", "-f", remote],
+    [
+      "pg_dump",
+      "-U",
+      "postgres",
+      "-d",
+      "postgres",
+      "--schema-only",
+      "--no-owner",
+      "--no-privileges",
+      "-f",
+      remote,
+    ],
     { label: "schema-only parity capture on " + project.id },
   );
   const localPath = join(DIAGNOSTIC_ROOT, localName);
@@ -917,7 +989,43 @@ function writeRestoreList(restoreDb, sourceEventTriggers, targetEventTriggers) {
   );
 }
 
-function restoreSnapshotInto(restoreDb) {
+function restoreSnapshotInto(restoreDb, sourceRollbackSnapshot) {
+  // The archive emits positive ACL grants but no revokes against custom defaults.
+  // Suppress client defaults while pg_restore creates objects, then restore their exact baseline.
+  const suppressClientDefaults = () =>
+    dockerExec(
+      restoreDb,
+      [
+        "psql",
+        "-X",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-U",
+        "postgres",
+        "-d",
+        "postgres",
+        "-c",
+        [
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE ALL ON TABLES FROM anon, authenticated;",
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE ALL ON SEQUENCES FROM anon, authenticated;",
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE ALL ON FUNCTIONS FROM anon, authenticated;",
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;",
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;",
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated;",
+        ].join("\n"),
+      ],
+      { label: "suppress inherited client defaults during archive restore" },
+    );
+  const restoreSourceDefaults = () => {
+    const sql = buildDefaultAclRestoreSql(sourceRollbackSnapshot.default_acls);
+    if (!sql) return;
+    dockerExec(
+      restoreDb,
+      ["psql", "-X", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres", "-c", sql],
+      { label: "restore source client defaults after archive restore" },
+    );
+  };
+
   restoreInDependencyOrder({
     restoreRoles: () => {
       activeStage = "restore synthetic PostgreSQL role from baseline snapshot";
@@ -964,24 +1072,29 @@ function restoreSnapshotInto(restoreDb) {
         "/tmp/restore.list",
         "copy PostgreSQL restore selection",
       );
-      dockerExec(
-        restoreDb,
-        [
-          "pg_restore",
-          "--verbose",
-          "--clean",
-          "--if-exists",
-          "--use-list=/tmp/restore.list",
-          "--single-transaction",
-          "--exit-on-error",
-          "-U",
-          "postgres",
-          "-d",
-          "postgres",
-          "/tmp/database.dump",
-        ],
-        { label: "restore PostgreSQL schema, grants, RLS, and data from snapshot" },
-      );
+      restoreWithTemporaryDefaultAcl({
+        prepare: suppressClientDefaults,
+        restore: () =>
+          dockerExec(
+            restoreDb,
+            [
+              "pg_restore",
+              "--verbose",
+              "--clean",
+              "--if-exists",
+              "--use-list=/tmp/restore.list",
+              "--single-transaction",
+              "--exit-on-error",
+              "-U",
+              "postgres",
+              "-d",
+              "postgres",
+              "/tmp/database.dump",
+            ],
+            { label: "restore PostgreSQL schema, grants, RLS, and data from snapshot" },
+          ),
+        restoreDefaults: restoreSourceDefaults,
+      });
     },
   });
 }
@@ -1224,6 +1337,21 @@ async function main() {
   runRlsProbe(sourceProject, userId);
   const sourceSnapshot = snapshotSql(sourceProject);
   const sourceRollbackSnapshot = rollbackSnapshot(sourceProject);
+  assert(
+    sourceSnapshot.defaultAcls.some(
+      (entry) =>
+        entry.owner === "postgres" &&
+        entry.schema === "public" &&
+        entry.objectType === "r" &&
+        entry.acl?.includes("anon=arwdDxtm/postgres") &&
+        entry.acl.includes("authenticated=arwdDxtm/postgres"),
+    ),
+    "synthetic baseline no longer exercises postgres public client table defaults",
+  );
+  assert(
+    sourceRollbackSnapshot.tables.every((table) => table.owner === "postgres"),
+    "synthetic application table ACL normalization expects postgres ownership",
+  );
   const sourceRoleNames = roleNames(sourceProject);
   const sourceCatalog = catalogInventory(sourceProject);
   const sourceSyntheticData = syntheticDataSnapshot(sourceProject);
@@ -1350,7 +1478,7 @@ async function main() {
         "copy PostgreSQL archive after target baseline reset",
       ),
   });
-  restoreSnapshotInto(restoreDb);
+  restoreSnapshotInto(restoreDb, sourceRollbackSnapshot);
 
   activeStage = "restart and verify restored services";
   cli(restoreProject, ["start"], "restart restored Supabase services");
@@ -1387,6 +1515,26 @@ async function main() {
     JSON.stringify(canonicalRecoverySnapshot(sourceSnapshot)) ===
       JSON.stringify(canonicalRecoverySnapshot(targetSnapshot)),
     "PostgreSQL role, table/default grant, RLS, event-trigger, Auth/app migration-history, or probe-row parity mismatch",
+  );
+  const restoredRollbackSnapshot = rollbackSnapshot(restoreProject);
+  const earlyAclDifferences = recoverySnapshotDifferencePaths(
+    sourceRollbackSnapshot,
+    restoredRollbackSnapshot,
+    16,
+  );
+  if (earlyAclDifferences.count > 0) {
+    const aclSummary = rollbackAclDifferenceSummary(
+      sourceRollbackSnapshot,
+      restoredRollbackSnapshot,
+    );
+    console.error(
+      `[T035] ACL catalog differences=${earlyAclDifferences.count}; decoded entry differences=${aclSummary.semanticCount}; raw ACL serialization-only=${aclSummary.rawTextOnlyCount}; semantic details=${JSON.stringify(aclSummary.objects)}`,
+    );
+  }
+  assert(
+    JSON.stringify(normalizedRollbackSnapshot(sourceRollbackSnapshot)) ===
+      JSON.stringify(normalizedRollbackSnapshot(restoredRollbackSnapshot)),
+    "restored normalized owners, ACL entries, memberships, default ACL, or grantors differ from the fresh baseline",
   );
   const targetSchemaDigest = schemaDigest(restoreProject, "restore-schema.sql");
   const schemaDifferences = schemaObjectDifferences(
@@ -1451,18 +1599,12 @@ async function main() {
   );
 
   activeStage = "fresh rollback baseline and restored data verification";
-  const restoredRollbackSnapshot = rollbackSnapshot(restoreProject);
   const restoredRoleNames = roleNames(restoreProject);
   assert(
     JSON.stringify([...sourceRoleNames].sort()) === JSON.stringify([...restoredRoleNames].sort()),
     "restored role catalog differs from the fresh synthetic baseline",
   );
   assertSnapshotGrantors(restoredRollbackSnapshot, restoredRoleNames);
-  assert(
-    JSON.stringify(normalizedRollbackSnapshot(sourceRollbackSnapshot)) ===
-      JSON.stringify(normalizedRollbackSnapshot(restoredRollbackSnapshot)),
-    "restored normalized owners, ACL entries, memberships, default ACL, or grantors differ from the fresh baseline",
-  );
   const restoredCatalog = catalogInventory(restoreProject);
   assert(
     JSON.stringify(sourceCatalog) === JSON.stringify(restoredCatalog),
@@ -1567,7 +1709,7 @@ async function main() {
   const rollbackTargetTriggers = eventTriggerSnapshot(restoreProject);
   writeRestoreList(rollbackDb, sourceSnapshot.eventTriggers, rollbackTargetTriggers);
   verifyManifest();
-  restoreSnapshotInto(rollbackDb);
+  restoreSnapshotInto(rollbackDb, sourceRollbackSnapshot);
   cli(restoreProject, ["start"], "restart Supabase services after snapshot rollback");
   startStoppedServices(RESTORE_ID);
   const rollbackRuntime = await waitForLocalStatus(restoreProject);
