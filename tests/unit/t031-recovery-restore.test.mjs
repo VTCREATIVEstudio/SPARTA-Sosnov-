@@ -769,6 +769,13 @@ describe("T031 full recovery approval", () => {
     ).toThrow();
   });
 
+  it("allows the owner-gated recovery for the exact T035 PR #72 head", () => {
+    const event = validEvent();
+    event.number = 72;
+    event.pull_request.head.ref = "codex/t035-technical-integration";
+    expect(() => assertFullRecoveryApproval(event, "1", sha)).not.toThrow();
+  });
+
   it("rejects unapproved labels, unexpected actors and fork heads", () => {
     const event = validEvent();
     expect(() =>

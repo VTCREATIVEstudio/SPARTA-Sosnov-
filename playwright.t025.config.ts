@@ -12,17 +12,12 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: "node tests/e2e/fixtures/t025-public-api.mjs",
-      url: "http://127.0.0.1:54331/health",
-      reuseExistingServer: false,
-    },
-    {
-      command: "node scripts/start-t025-dev.mjs",
+      command: "node scripts/start-e2e-dev.mjs",
       url: "http://127.0.0.1:3000/foundation",
       reuseExistingServer: false,
       env: {
-        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_t025_local_fixture",
-        NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54331",
+        T035_E2E_FIXTURE_SCRIPT: "tests/e2e/fixtures/t025-public-api.mjs",
+        T035_E2E_PUBLISHABLE_KEY: "sb_publishable_t025_local_fixture",
         SITE_URL: "http://127.0.0.1:3000",
       },
     },

@@ -25,10 +25,11 @@ jobs:
   auth-readiness:
     if: >-
       ${{ github.repository == 'VTCREATIVEstudio/SPARTA-Sosnov-' &&
-      github.event.number == 64 &&
+      (github.event.number == 64 || github.event.number == 72) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.base.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/t031-recovery-github-actions' &&
+      ((github.event.number == 64 && github.event.pull_request.head.ref == 'codex/t031-recovery-github-actions') ||
+      (github.event.number == 72 && github.event.pull_request.head.ref == 'codex/t035-technical-integration')) &&
       github.event.pull_request.base.ref == 'main' &&
       github.event.action != 'labeled' }}
     name: Synthetic internal Kong Auth and Storage after service restart
@@ -73,10 +74,11 @@ jobs:
   synthetic-recovery:
     if: >-
       ${{ github.repository == 'VTCREATIVEstudio/SPARTA-Sosnov-' &&
-      github.event.number == 64 &&
+      (github.event.number == 64 || github.event.number == 72) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.base.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/t031-recovery-github-actions' &&
+      ((github.event.number == 64 && github.event.pull_request.head.ref == 'codex/t031-recovery-github-actions') ||
+      (github.event.number == 72 && github.event.pull_request.head.ref == 'codex/t035-technical-integration')) &&
       github.event.pull_request.base.ref == 'main' &&
       github.event.action == 'labeled' &&
       github.event.sender.login == 'VTCREATIVEstudio' &&

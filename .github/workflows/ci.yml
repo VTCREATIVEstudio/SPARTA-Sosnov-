@@ -242,9 +242,6 @@ jobs:
             exit 1
           fi
 
-      - name: PostgREST anon grants and public embed contracts
-        run: npx vitest run tests/integration/supabase-public-contracts.test.ts
-
       - name: Production build
         run: npm run build
 
@@ -267,6 +264,14 @@ jobs:
 
       - name: T029 read-only catalog snapshot query
         run: supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > /tmp/t029-schema-snapshot.json
+
+      - name: Load T035 synthetic public contract dataset
+        run: supabase db query --local --file supabase/tests/fixtures/t035_public_contracts_seed.sql --output-format json > /tmp/t035-public-contract-seed.json
+
+      - name: PostgREST anon grants and public embed contracts
+        env:
+          T035_PUBLIC_PLAYER_SLUG: t035-synthetic-player
+        run: npx vitest run tests/integration/supabase-public-contracts.test.ts
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium

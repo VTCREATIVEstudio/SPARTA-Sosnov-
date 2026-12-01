@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createServer } from "node:net";
 import { spawnSync } from "node:child_process";
 import {
   buildRestoreList,
@@ -33,16 +34,26 @@ import {
 } from "./t031-recovery-restore.mjs";
 import { BUCKET, OBJECT, runRecoveryApi, storagePolicySql } from "./t031-recovery-api.mjs";
 
-const RUNNER_TEMP = resolve(process.env.RUNNER_TEMP || tmpdir());
-const RUN_ID = process.env.GITHUB_RUN_ID;
+const LOCAL_SYNTHETIC = process.env.T035_LOCAL_SYNTHETIC === "true";
+const RUNNER_TEMP = resolve(
+  LOCAL_SYNTHETIC
+    ? process.env.T035_LOCAL_RUNNER_TEMP || tmpdir()
+    : process.env.RUNNER_TEMP || tmpdir(),
+);
+const RUN_ID = process.env.GITHUB_RUN_ID || (LOCAL_SYNTHETIC ? String(Date.now()) : undefined);
 const RUN_ATTEMPT = process.env.GITHUB_RUN_ATTEMPT || "1";
-const SOURCE_ID = "t031-syn-src-" + RUN_ID + "-" + RUN_ATTEMPT;
-const RESTORE_ID = "t031-syn-restore-" + RUN_ID + "-" + RUN_ATTEMPT;
+const SOURCE_ID =
+  (LOCAL_SYNTHETIC ? "t035-local-src-" : "t031-syn-src-") + RUN_ID + "-" + RUN_ATTEMPT;
+const RESTORE_ID =
+  (LOCAL_SYNTHETIC ? "t035-local-restore-" : "t031-syn-restore-") + RUN_ID + "-" + RUN_ATTEMPT;
 const TEST_ROLE = "t031_restore_reader";
 const MIGRATION_VERSION = "20261109000000";
 const MIGRATION_NAME = "t031_synthetic_recovery_probe";
 const PROJECT_ROOT = process.cwd();
-const WORK_ROOT = resolve(RUNNER_TEMP, "t031-recovery-" + RUN_ID + "-" + RUN_ATTEMPT);
+const WORK_ROOT = resolve(
+  RUNNER_TEMP,
+  (LOCAL_SYNTHETIC ? "t035-local-recovery-" : "t031-recovery-") + RUN_ID + "-" + RUN_ATTEMPT,
+);
 const BACKUP_ROOT = join(WORK_ROOT, "backup");
 const DIAGNOSTIC_ROOT = join(WORK_ROOT, "diagnostics");
 const STORAGE_ROOT = join(BACKUP_ROOT, "storage");
@@ -53,6 +64,65 @@ let sourceProject;
 let restoreProject;
 let manifestDigest;
 let workspaceCreated = false;
+let localPortBase;
+
+function recoveryEnvironment(env) {
+  const isolated = isolatedRecoveryEnvironment(env);
+  if (!LOCAL_SYNTHETIC) return isolated;
+  for (const name of [
+    "USERPROFILE",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "SystemRoot",
+    "WINDIR",
+    "COMSPEC",
+    "PATHEXT",
+    "TEMP",
+    "TMP",
+  ]) {
+    if (env[name] !== undefined) isolated[name] = env[name];
+  }
+  return isolated;
+}
+
+function setTomlValue(config, section, key, value) {
+  const lines = config.split(/\r?\n/u);
+  let inSection = false;
+  let changed = false;
+  const heading = `[${section}]`;
+  const matcher = new RegExp(`^(\\s*${key}\\s*=\\s*).*$`, "u");
+  const next = lines.map((line) => {
+    if (/^\s*\[[^\]]+\]\s*$/u.test(line)) inSection = line.trim() === heading;
+    if (inSection && matcher.test(line)) {
+      changed = true;
+      return line.replace(matcher, `$1${value}`);
+    }
+    return line;
+  });
+  assert(changed, `local config is missing ${heading}.${key}`);
+  return next.join("\n");
+}
+
+function canBindLoopback(port) {
+  return new Promise((resolvePort) => {
+    const server = createServer();
+    server.once("error", () => resolvePort(false));
+    server.listen({ host: "127.0.0.1", port, exclusive: true }, () => {
+      server.close(() => resolvePort(true));
+    });
+  });
+}
+
+async function chooseLocalPortBase() {
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    const randomValue = randomBytes(2).readUInt16BE(0);
+    const base = 50000 + (randomValue % 10000);
+    const ports = [base, base + 1, base + 2, base + 3];
+    const availability = await Promise.all(ports.map(canBindLoopback));
+    if (availability.every(Boolean)) return base;
+  }
+  throw new Error("could not find an unused local Supabase port block");
+}
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -61,7 +131,7 @@ function assert(condition, message) {
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, {
     cwd: options.cwd || PROJECT_ROOT,
-    env: options.env || isolatedRecoveryEnvironment(process.env),
+    env: options.env || recoveryEnvironment(process.env),
     encoding: "utf8",
     maxBuffer: 16 * 1024 * 1024,
     windowsHide: true,
@@ -166,6 +236,12 @@ function writeProject(projectId, includeSyntheticMigration = true) {
     "repository local config did not contain the expected seed guard",
   );
   config = config.replace(seedPattern, "$1false");
+  if (LOCAL_SYNTHETIC) {
+    config = setTomlValue(config, "api", "port", localPortBase);
+    config = setTomlValue(config, "db", "port", localPortBase + 1);
+    config = setTomlValue(config, "db", "shadow_port", localPortBase + 2);
+    config = setTomlValue(config, "studio", "port", localPortBase + 3);
+  }
   assert(
     !/https:\/\/[a-z0-9-]+\.supabase\.co/i.test(config),
     "unexpected hosted Supabase URL in local config",
@@ -176,7 +252,7 @@ function writeProject(projectId, includeSyntheticMigration = true) {
   const project = {
     id: projectId,
     dir,
-    cliEnv: isolatedRecoveryEnvironment(process.env),
+    cliEnv: recoveryEnvironment(process.env),
     networkId: projectId + "-net",
     networkCreated: false,
     startAttempted: false,
@@ -652,27 +728,44 @@ function api(project, mode, input) {
 }
 
 function publishSummary(lines) {
+  if (LOCAL_SYNTHETIC) return;
   const summary = process.env.GITHUB_STEP_SUMMARY;
   if (summary) appendFileSync(summary, lines.join("\n") + "\n", "utf8");
 }
 
 async function main() {
-  assert(
-    process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_ENVIRONMENT === "github-hosted",
-    "recovery script must run on a GitHub Actions runner",
-  );
-  assert(
-    /^\d+$/.test(RUN_ID || "") && /^\d+$/.test(RUN_ATTEMPT),
-    "invalid GitHub Actions run identity",
-  );
-  assert(process.env.GITHUB_EVENT_NAME === "pull_request", "unexpected recovery workflow event");
-  const checkoutSha = run("git", ["rev-parse", "HEAD"]).trim();
-  const event = parseRecoveryJson(
-    readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"),
-    "workflow event",
-  );
-  assertFullRecoveryApproval(event, process.env.GITHUB_RUN_ATTEMPT, checkoutSha);
-  console.log("[T031] approved checkout SHA=" + checkoutSha);
+  if (LOCAL_SYNTHETIC) {
+    assert(
+      process.env.GITHUB_ACTIONS !== "true",
+      "local synthetic mode cannot run inside GitHub Actions",
+    );
+    assert(!process.env.GITHUB_EVENT_PATH, "local synthetic mode cannot consume a GitHub event");
+    assert(
+      /^\d+$/.test(RUN_ID || "") && /^\d+$/.test(RUN_ATTEMPT),
+      "invalid local synthetic run identity",
+    );
+    localPortBase = await chooseLocalPortBase();
+    console.log(
+      `[T035] local synthetic recovery uses loopback port block ${localPortBase}-${localPortBase + 3}`,
+    );
+  } else {
+    assert(
+      process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_ENVIRONMENT === "github-hosted",
+      "recovery script must run on a GitHub Actions runner",
+    );
+    assert(
+      /^\d+$/.test(RUN_ID || "") && /^\d+$/.test(RUN_ATTEMPT),
+      "invalid GitHub Actions run identity",
+    );
+    assert(process.env.GITHUB_EVENT_NAME === "pull_request", "unexpected recovery workflow event");
+    const checkoutSha = run("git", ["rev-parse", "HEAD"]).trim();
+    const event = parseRecoveryJson(
+      readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"),
+      "workflow event",
+    );
+    assertFullRecoveryApproval(event, process.env.GITHUB_RUN_ATTEMPT, checkoutSha);
+    console.log("[T031] approved checkout SHA=" + checkoutSha);
+  }
   assert(!existsSync(WORK_ROOT), "isolated runner work directory already exists");
   assert(WORK_ROOT.startsWith(RUNNER_TEMP + sep), "temporary directory escaped RUNNER_TEMP");
   mkdirSync(WORK_ROOT);
@@ -691,7 +784,14 @@ async function main() {
 
   activeStage = "source Supabase stack startup and migration initialization";
   sourceProject.startAttempted = true;
-  cli(sourceProject, ["start"], "source Supabase startup");
+  const startArgs = LOCAL_SYNTHETIC
+    ? [
+        "start",
+        "--exclude",
+        "studio,mailpit,realtime,edge-runtime,logflare,vector,postgres-meta,supavisor",
+      ]
+    : ["start"];
+  cli(sourceProject, startArgs, "source Supabase startup");
   activeStage = "source network and loopback verification";
   collectTopology(sourceProject);
 
@@ -845,7 +945,7 @@ async function main() {
 
   activeStage = "isolated restore stack startup and topology verification";
   restoreProject.startAttempted = true;
-  cli(restoreProject, ["start"], "isolated restore Supabase startup");
+  cli(restoreProject, startArgs, "isolated restore Supabase startup");
   const restoreTopology = collectTopology(restoreProject);
   assert(
     JSON.stringify(sourceTopology.images) === JSON.stringify(restoreTopology.images),

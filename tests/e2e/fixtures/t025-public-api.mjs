@@ -117,7 +117,7 @@ function sendJson(response, status, body, headers = {}) {
 }
 
 const server = createServer((request, response) => {
-  const url = new URL(request.url || "/", "http://127.0.0.1:54331");
+  const url = new URL(request.url || "/", "http://127.0.0.1");
   if (url.pathname === "/health") {
     response.writeHead(204);
     response.end();
@@ -165,7 +165,13 @@ const server = createServer((request, response) => {
   sendJson(response, 200, page, { "content-range": range });
 });
 
-server.listen(54331, "127.0.0.1");
+const port = Number(process.env.T035_FIXTURE_PORT ?? 0);
+if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("invalid fixture port");
+server.listen(port, "127.0.0.1", () => {
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("fixture listener did not bind TCP");
+  console.log(`T035_FIXTURE_READY=${address.port}`);
+});
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, () => server.close(() => process.exit(0)));
 }

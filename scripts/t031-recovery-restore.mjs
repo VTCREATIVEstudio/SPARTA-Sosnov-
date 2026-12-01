@@ -657,8 +657,13 @@ export function validateRecoveryContainer(container, networkId) {
           hostPort: entry.HostPort,
         })),
   );
-  if (bindings.some(({ hostIp }) => !["127.0.0.1", "::1"].includes(hostIp)))
-    throw new Error("published service port is not loopback-only");
+  if (bindings.some(({ hostIp }) => !["127.0.0.1", "::1"].includes(hostIp))) {
+    const unsafeBindings = bindings
+      .filter(({ hostIp }) => !["127.0.0.1", "::1"].includes(hostIp))
+      .map(({ port, hostIp }) => `${port}@${hostIp}`)
+      .join(", ");
+    throw new Error("published service port is not loopback-only: " + unsafeBindings);
+  }
   return bindings;
 }
 
@@ -690,15 +695,20 @@ export function assertFullRecoveryApproval(event, attempt, checkoutSha) {
   const repository = "VTCREATIVEstudio/SPARTA-Sosnov-";
   const pr = event?.pull_request;
   const sha = pr?.head?.sha;
+  const allowedTargets = new Map([
+    [64, "codex/t031-recovery-github-actions"],
+    [72, "codex/t035-technical-integration"],
+  ]);
+  const expectedHeadRef = allowedTargets.get(event?.number);
   if (
     attempt !== "1" ||
     event?.action !== "labeled" ||
-    event?.number !== 64 ||
+    !expectedHeadRef ||
     event.repository?.full_name !== repository ||
     event.sender?.login !== "VTCREATIVEstudio" ||
     pr?.head?.repo?.full_name !== repository ||
     pr?.base?.repo?.full_name !== repository ||
-    pr.head.ref !== "codex/t031-recovery-github-actions" ||
+    pr.head.ref !== expectedHeadRef ||
     pr.base.ref !== "main" ||
     event.label?.name !== "t031-full-recovery" ||
     !/^[a-f0-9]{40}$/.test(sha ?? "") ||
@@ -706,6 +716,6 @@ export function assertFullRecoveryApproval(event, attempt, checkoutSha) {
     checkoutSha !== sha
   )
     throw new Error(
-      "full recovery requires a first-attempt owner label matching the checked-out PR #64 SHA",
+      "full recovery requires a first-attempt owner label matching the checked-out PR #64 or #72 SHA",
     );
 }

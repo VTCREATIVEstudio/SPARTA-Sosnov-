@@ -72,7 +72,9 @@ export function internalKongFetch(fetchImplementation) {
 
 export function runRecoveryApi({ docker, projectId, networkId, mode, input }) {
   if (
-    !/^t031-(?:auth-ready|syn-src|syn-restore)-\d+-\d+$/.test(projectId) ||
+    !/^(?:t031-(?:auth-ready|syn-src|syn-restore)|t035-local-(?:src|restore))-\d+-\d+$/.test(
+      projectId,
+    ) ||
     networkId !== projectId + "-net"
   )
     throw new Error("SDK client requires its generated project network");
