@@ -9,6 +9,29 @@ const SQL_FILE = join(WORK_ROOT, randomUUID() + ".sql");
 const PROJECT_ROOT = resolve(import.meta.dirname, "..");
 let probeCreated = false;
 
+function safeSqlDiagnostic(error) {
+  const stderr = Buffer.isBuffer(error?.stderr)
+    ? error.stderr.toString("utf8")
+    : typeof error?.stderr === "string"
+      ? error.stderr
+      : "";
+  const lines = stderr
+    .split(/\r?\n/)
+    .filter((line) => /error|failed|invalid|unknown|sqlstate|usage:/i.test(line))
+    .map((line) =>
+      line
+        .replace(/\b(?:postgres(?:ql)?:\/\/)[^\s]+/gi, "[connection redacted]")
+        .replace(/\b(?:sb_publishable_|sb_secret_)[A-Za-z0-9_-]+/g, "[key redacted]")
+        .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, "[JWT redacted]")
+        .replace(/(password\s*[=:]\s*)[^\s,;]+/gi, "$1[redacted]"),
+    )
+    .slice(-3)
+    .join(" ")
+    .slice(0, 400);
+  const exitCode = Number.isInteger(error?.status) ? `exit ${error.status}` : "unknown exit";
+  return lines ? `${exitCode}: ${lines}` : exitCode;
+}
+
 function runSupabaseQuery(sqlText) {
   writeFileSync(SQL_FILE, sqlText, { encoding: "utf8", flag: "w" });
   try {
@@ -18,8 +41,10 @@ function runSupabaseQuery(sqlText) {
       timeout: 30000,
       windowsHide: true,
     });
-  } catch {
-    throw new Error("local synthetic Supabase SQL setup/cleanup failed");
+  } catch (error) {
+    throw new Error(
+      "local synthetic Supabase SQL setup/cleanup failed (" + safeSqlDiagnostic(error) + ")",
+    );
   }
 }
 
