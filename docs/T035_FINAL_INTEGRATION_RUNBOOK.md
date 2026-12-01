@@ -274,14 +274,17 @@ zůstaly beze změny.
    SQL soubory ponechat na P: pro případnou kontrolu. Nic automaticky nemazat.
 2. Před další recovery operací obnovit read-only produkční snapshot, zkontrolovat
    identitu zdrojové kopie a v novém scratchi opakovat isolated M6 postup.
-3. Automatická Auth readiness na implementačním SHA
-   `5928479f911fabcfa095ff38e8b27cc61bc7df8d` **PASS**. Plný syntetický
-   DB/Auth/Storage restore spustí pouze vlastník labelem `t031-full-recovery`,
-   jehož popis přesně odpovídá aktuálnímu PR #72 HEAD. Ověřit Auth login a Storage
-   byte/permissions report; nikdy nepředávat produkční credentials.
+3. Auth/Storage post-restart readiness na kódovém SHA
+   `8d0116e7ef74b04b5e5e75d3c6658a1785d26eb4` v běhu `46586336973` **PASS**.
+   Plný syntetický DB/Auth/Storage restore zůstal **SKIPPED** bez owner-only
+   label. Spustí jej pouze vlastník labelem `t031-full-recovery`, jehož popis
+   přesně odpovídá aktuálnímu PR #72 HEAD. Ověřit Auth login, RLS a Storage
+   byte/permissions report po restore, migraci i rollbacku; nikdy nepředávat
+   produkční credentials.
 4. Kandidátní ACL migrace a snapshot rollback zůstávají samostatným M6 DB-only
-   důkazem; Auth login/RLS po obnově i po obou operacích ještě chybí.
-   Neprohlašovat kombinovaný test za PASS bez nového izolovaného důkazu.
+   důkazem; kombinovaný syntetický recovery běh Auth login/RLS po obnově,
+   migraci i rollbacku dosud neprokázal. Neprohlašovat jej za PASS bez nového
+   owner-gated izolovaného důkazu.
 5. Produkční migraci, merge a deployment držet odděleně; každá operace čeká na
    vlastní výslovný souhlas a splnění owner/infra bran.
 
@@ -311,10 +314,10 @@ zůstaly beze změny.
   prochází celým filtrem; změna na přibližný total nebo jiný veřejný kontrakt
   nebyla provedena.
 - Funkce nastavuje `statement_timeout=2s`; produkční read-only role `anon` má
-  obecné 3s timeout nastavení. Kandidátní smoke test v CI přímo volá anonymous
-  PostgREST RPC přes POST i GET a ověřuje vypršení testovací funkce s SQLSTATE
-  `57014`; konkrétní kandidátní PostgREST smoke pro tento finální SHA čeká na
-  exact-head běh. Timeout omezuje práci jednoho volání, nikoli počet opakovaných
+  obecné 3s timeout nastavení. Exact-head `CI / verify` `46586337253` na
+  kódovém SHA `8d0116e7ef74b04b5e5e75d3c6658a1785d26eb4` **PASS**. Přímý smoke
+  volal anonymous PostgREST RPC přes POST i GET a ověřil vypršení testovací
+  funkce se SQLSTATE `57014`. Timeout omezuje práci jednoho volání, nikoli počet opakovaných
   přímých anonymních volání. Limiter Next.js se na přímé RPC nevztahuje; nebyl
   nalezen ověřený per-IP limiter pro GET/HEAD. Veřejný objem stále vyžaduje
   owner review/přijetí tohoto zbytkového rizika nebo schválenou architekturu,
@@ -349,6 +352,28 @@ zůstaly beze změny.
   Požadavek na per-IP zaštítění, revokaci anon RPC nebo změnu přesného totalu
   mění veřejný kontrakt/architekturu a je předložen k owner rozhodnutí.
 
+### Předání pro cílené nezávislé G-03 review
+
+- Review baseline: `85e99739d2ff46aa005fabb2dfaf10cb5df9b9ca`; tento review
+  posuzoval předchozí SQL RPC a jeho P1/P2 nálezy zůstaly aktuální na počátečním
+  kódovém HEAD. Cílené opakované review musí posoudit aktuální full HEAD PR #72,
+  včetně případných následných dokumentačních commitů.
+- Remediated SQL candidate: kódový SHA
+  `8d0116e7ef74b04b5e5e75d3c6658a1785d26eb4`. Review scope: efektivní práva a
+  hranice `SECURITY DEFINER`; zachování `is_public`, přesného totalu, filtrů,
+  řazení, stránkování a veřejného payloadu; plán indexů/úzké stránky; přiložené
+  before/after `EXPLAIN ANALYZE`, temp I/O a souběh; 2s timeout a omezení
+  opakovaných přímých anon požadavků.
+- P2 regression matrix a přesný PostgREST GET/POST+timeout smoke jsou PASS v
+  exact-head CI `46586337253`. Syntetické výsledky nejsou produkční latence ani
+  limit objemu. Zbytkový risk přímého opakovaného volání a veřejné nadbytečné
+  UUID/`club_side` musí nezávislý reviewer výslovně vyhodnotit; jejich odstranění
+  by změnilo RPC payload nebo architekturu a zatím nebylo provedeno.
+- Review také musí zvážit creator-wide globální default ACL SEC-04; scratch-schema
+  effective-privilege test je PASS, ale budoucí helper objects vytvořené rolí
+  `postgres` vyžadují explicitní opt-in grant. CI PASS sám o sobě není review
+  approval, owner risk acceptance ani povolení k merge/produkční změně.
+
 ### Globální default ACL a budoucí objekty
 
 - Čerstvý produkční read-only katalog ukázal vytvářející roli `postgres` pro
@@ -363,23 +388,24 @@ zůstaly beze změny.
   `anon`/`authenticated`/`PUBLIC` a zkouší explicitní opt-in grant.
 - Toto je creator-wide dopad, nikoli jen 31 aplikačních tabulek. Vlastník musí
   potvrdit, že budoucí `postgres`-created helper objects dostanou potřebné
-  oprávnění explicitně. Test je přidán; jeho exact-head CI běh čeká na nový PR
-  commit.
+  oprávnění explicitně. Test i exact-head CI `46586337253` jsou PASS; toto
+  creator-wide rozhodnutí zůstává owner review bodem.
 
 ## 4. Release status a pořadí
 
 ### Konsolidace PR #70 / #71 / #72
 
 - PR #70 (`ea37737bc2937d006ba2e3446670de0079d18487`) mění 12 cest; všech
-  12 je přítomno v ověřeném PR #72 HEAD `5928479f911fabcfa095ff38e8b27cc61bc7df8d`.
+  12 je přítomno v ověřeném PR #72 kódovém SHA
+  `8d0116e7ef74b04b5e5e75d3c6658a1785d26eb4`.
   Deset blobů je totožných. `.github/workflows/ci.yml` a `CURRENT_STATE.md`
   obsahují novější integraci T035; žádná změněná cesta z #70 nechybí.
 - PR #71 (`95849136db7559f712b37723f84a6e1608cb791f`) mění čtyři cesty
   (`package.json`, `package-lock.json` a dvě dependency dokumentace); všechny
-  čtyři blob obsahem přesně odpovídají ověřenému PR #72 HEAD.
+  čtyři blob obsahem přesně odpovídají ověřenému PR #72 kódovému SHA výše.
 - PR #72 doplňuje samostatné T035 integrační/recovery práce. Grafy commitů PRů
   jsou rozvětvené, takže jde o prokázanou náhradu obsahu/cest, nikoli o
-  ancestry-based supersede. V době kontroly jsou #70, #71 i #72 OPEN/DRAFT.
+  ancestry-based supersede. K 1. 12. jsou #70, #71 i #72 OPEN/DRAFT.
   #70/#71 zůstávají otevřené; uzavřít je může až vlastník po nezávislém G-03
   review a ověření, že #72 zachovává požadovaný obsah. Žádný PR nebyl uzavřen.
 - Oprava Next.js z #71 zůstává v #72: `next` i `eslint-config-next` jsou
@@ -392,7 +418,7 @@ zůstaly beze změny.
 | Položka | Stav 1. 12. 2026 | Kdo/kde ověří |
 | --- | --- | --- |
 | Vzdálený `main` | `46948211e3798db187108168afe75ca4256703b3`; před tvorbou finálního kandidáta vždy obnovit. | Operátor před merge |
-| GitHub | Repo je private. Čtení branch protection i rulesets API vrátilo 403 s požadavkem na GitHub Pro nebo public repo; tarifní pole repo API je null. Efektivní enforcement a required checks nelze přes současné oprávnění ověřit. | Vlastník: [Branches](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/settings/branches), [Rulesets](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/settings/rules). Při zachování Free/private držet ruční owner gate. |
+| GitHub | Repo je private. Čtení branch protection i rulesets API vrátilo 403 s požadavkem na GitHub Pro nebo public repo; tarifní pole repo API je null. Efektivní enforcement a required checks nelze přes současné oprávnění ověřit. | Vlastník: organizace **VTCREATIVEstudio → Settings → Billing & licensing → Plans and usage** (ověřit Free); repo [Settings → Branches](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/settings/branches) a [Settings → Rules](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/settings/rules). Pokud Free/private neumožňuje vynucení, ponechat ruční owner gate. |
 | Vercel Preview protection | `SSO` enabled pro všechna nasazení; žádný bypass použit. | [Deployment Protection](https://vercel.com/vaclav2/sparta-sosnova/settings/deployment-protection) |
 | Vercel | Tým `vaclav2` má Hobby plan; projekt `sparta-sosnova` je Git-linked na tento repo a SSO protection `all` je zapnutá. API nevrátilo production branch ani Ignore Build Step. Poslední přímé UI ověření 30. 11. ukazovalo `Don’t build anything` / `exit 0`; aktuální PR Vercel check byl „Canceled by Ignored Build Step“, nikoli nasazení. Produkční branch a kompletní mechanismy deploymentu jsou **UNKNOWN**. Tento Ignore Build Step ruší běžný Git build; sám o sobě nevylučuje ruční Redeploy, CLI ani Deploy Hooks. | Vlastník: **Project → Settings → Environments → Production → Branch Tracking** má být `main`; **Settings → Build and Deployment → Ignored Build Step** potvrdit `Don’t build anything` / `exit 0`; **Settings → Git → Deploy Hooks** zkontrolovat aktivní hooks bez sdílení URL/tajemství. Viz [Vercel project settings](https://vercel.com/docs/project-configuration/project-settings), [Git settings](https://vercel.com/docs/project-configuration/git-settings). |
 | Supabase GitHub integration | Projekt `gugowshjjaooxfpagmje` je `ACTIVE_HEALTHY`, ale nastavení integrace a `Deploy to production` Supabase MCP nezpřístupňuje. Poslední dashboard průchod neprokázal zapnutý GitHub migration trigger; přepínač a merge trigger jsou **UNKNOWN**. Produkční historie končí `20261009210000`; T031 kandidát se nenasadil. | Vlastník: **Project Settings → Integrations → GitHub Integration**; potvrdit repo/branch a `Deploy to production` = OFF. |
@@ -424,12 +450,23 @@ zůstaly beze změny.
 
 Bez tajných údajů a screenshotů s credentials:
 
-1. **Recovery:** v otevřeném PR #72 owner účtem `VTCREATIVEstudio` nastavit label
-   `t031-full-recovery` tak, aby popis labelu přesně odpovídal aktuálnímu HEAD
-   SHA, a přidat jej k PR. Po dokončení full jobu zkontrolovat syntetické
-   Auth/RLS/Storage výstupy; tento label nespouští produkční práci. Samostatně
-   zůstává nutný Auth/RLS důkaz po ACL migraci i po snapshot rollbacku.
-2. **Provozní přepínače:** v GitHub **Settings → Branches / Rules** ověřit
+1. **Syntetický recovery:** v otevřeném PR #72 nastavit `t031-full-recovery`
+   tak, aby popis labelu přesně odpovídal aktuálnímu plnému HEAD SHA, a přidat
+   jej k PR. Ověřit Auth login, owner/non-owner RLS, Storage byte integrity a
+   oprávnění po restore, kandidátní migraci i snapshotovém rollbacku. Label
+   nespouští produkční práci. Nezaměňovat syntetickou obnovu s obnovou skutečného
+   archivu ani plnou platformní paritou.
+2. **Vercel Preview přesný HEAD:** po přihlášení vlastníka v projektu
+   **Deployments → deployment pro aktuální PR #72 SHA → ⋯ → Redeploy** vypnout
+   pouze volbu **Use project's Ignore Build Step** a potvrdit, že cíl je Preview.
+   Ověřit `READY` a shodu deployment SHA; ponechat project-wide Ignore Build Step
+   i SSO `all` beze změny. Nejde-li canceled deployment redeployovat, vlastník
+   vybere aktuální PR SHA pro Preview bez úpravy projektového nastavení. Oficiální
+   [Vercel runbook](https://vercel.com/docs/project-configuration/project-settings)
+   potvrzuje per-redeployment checkbox. Deploy API s `projectSettings` jsem
+   nepoužil, protože API dokumentace uvádí uložení nastavení pro další deploymenty;
+   to by překročilo zákaz trvalé cloudové změny ([API](https://vercel.com/docs/rest-api/deployments/create-a-new-deployment)).
+3. **Provozní přepínače:** v GitHub **Settings → Branches / Rules** ověřit
    `main` a required `CI / verify`. Private + Free API vynucení neumožňuje;
    pokud zůstává Free/private, zachovat ruční owner gate a CI kontrolu.
    Ve Vercel **Project → Settings → Environments → Production → Branch Tracking**
@@ -439,7 +476,7 @@ Bez tajných údajů a screenshotů s credentials:
    neblokuje ruční Redeploy s odškrtnutým skipem ani externí CLI/hook. V Supabase
    **Project Settings → Integrations → GitHub Integration** potvrdit správné
    repo/branch a `Deploy to production` = OFF.
-3. **Auth a incident:** na Free zapnout TOTP MFA individuálně pro Supabase,
+4. **Auth a incident:** na Free zapnout TOTP MFA individuálně pro Supabase,
    GitHub a Vercel privilegované účty; v aplikaci vyžadovat AAL2 serverově,
    pokud/ až budou privilegované identity zavedeny. Používat náhodná unikátní
    hesla délky alespoň 16 znaků v password manageru. Supabase leaked-password
@@ -452,7 +489,7 @@ Bez tajných údajů a screenshotů s credentials:
    je management API credential; provést rozsahové incidentní šetření z
    dostupných logů a další credential rotovat jen pokud jeho vazbu na PAT nebo
    skutečné použití nelze bezpečně vyloučit. Blanket rotace se nedoporučuje.
-4. **Disk a review:** vlastník s potřebným oprávněním ověří šifrování P: ve
+5. **Disk a review:** vlastník s potřebným oprávněním ověří šifrování P: ve
    Windows BitLocker settings; nic z M5, M6 ani backupů na D:/E: nemazat.
    Samostatné nezávislé vlákno musí dokončit G-03 review. Poté vlastník
    rozhodne o uzavření PR #70/#71 jako nahrazených až po review exact-head
@@ -465,21 +502,22 @@ syntetické public contracts byly **6/6 PASS** a Auth/Storage readiness
 `46569333702` prošla. Full recovery job byl **SKIPPED** owner-only label gate.
 Tento historický PASS není důkaz pro následující commit.
 
-**Aktuální remediation kandidát:** T035 benchmark nad 10k/100k/300k syntetickými
-řádky, 2s timeout konfigurace, response parity, hluboký offset `EXPLAIN
-(ANALYZE, BUFFERS)` a čtyři souběžné klienty skončil lokálně **PASS**. Cílené
-T031 unit testy jsou **33/33 PASS**; formátování JS/JSON/YAML/Markdown a
-`git diff --check` prošly. Exact-head `CI / verify`, direct PostgREST timeout
-smoke a odpovídající Vercel Preview se ověřují až po publikování finálního
-commitu. Gated full restore kód je připraven, ale jeho výsledek je stále
-**NOT VERIFIED** do owner-only label běhu. Skutečná obnova DB/Auth/Storage
+**Aktuální remediation kandidát:** kódový SHA
+`8d0116e7ef74b04b5e5e75d3c6658a1785d26eb4` má exact-head `CI / verify`
+`46586337253` **PASS**, včetně direct anonymous PostgREST timeout smoke, P2
+regresní/performance matice, DB/RLS, Storage a E2E. Přímý Auth/Storage
+post-restart smoke `46586336973` je **PASS**. Vercel pro tento přesný SHA
+`dpl_AVV3tU8YdMdMY3NqmzPvp6g32Xfr` je `CANCELED` kvůli Ignored Build Step;
+není to Preview důkaz. Supabase Preview je SKIPPED. Full recovery job je
+**SKIPPED** bez owner-only label; kód je připraven, jeho restore/migration/rollback
+Auth+RLS+Storage výsledek je **NOT VERIFIED**. Skutečná obnova DB/Auth/Storage
 archivu zůstává odlišným, neprokázaným rozsahem.
 
 EADDRINUSE původně vyvolal napevno nastavený port T026; T024–T028 nyní používají
 OS-assigned porty. Identita konkrétního kolizního listeneru zůstává UNKNOWN.
 Lokální Kong bind kontrola bezpečně zastavila recovery před daty. M6 ACL
 migrace/rollback je scope-limited PASS; jeho platformní parita a P: encryption
-zůstávají omezené/UNKNOWN. T035 je **PARTIAL / BLOCKED** do exact-head CI a
-Preview, owner full synthetic restore, nezávislého G-03 review, provozních
+zůstávají omezené/UNKNOWN. T035 je **PARTIAL / BLOCKED** do exact-SHA Vercel
+Preview, owner full synthetic restore, opakovaného nezávislého G-03 review, provozních
 nastavení a incidentních kroků. PR #70/#71 zůstávají OPEN/DRAFT. `READY FOR
 OWNER MERGE REVIEW` ani `READY FOR FEATURE DEVELOPMENT` neplatí.

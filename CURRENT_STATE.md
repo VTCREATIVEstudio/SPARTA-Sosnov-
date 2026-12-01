@@ -4,6 +4,8 @@
 
 - PR #72 pokračuje z worktree `codex/t035-technical-integration`; výchozí
   kontrolní HEAD tohoto průchodu byl `6bd43092f31769b84666e09f20d58ef6b42cf11b`.
+  Kandidátní kódový SHA po opravě SQL smoke je
+  `8d0116e7ef74b04b5e5e75d3c6658a1785d26eb4`.
   PR #70/#71 zůstávají OPEN/DRAFT a nic nebylo uzavřeno. Merge, produkční
   migrace/zápis i produkční deployment nejsou schváleny.
 - Nezávislé G-03 review posuzovalo `85e99739d2ff46aa005fabb2dfaf10cb5df9b9ca`.
@@ -38,17 +40,20 @@
 - Syntetický recovery workflow nyní obsahuje fáze kandidátních migrací přes
   Supabase CLI, login + Storage deny/owner ověření a snapshotový návrat na
   čerstvou baseline s kontrolou rolí, katalogu, grantorů a digestů syntetických
-  dat. Kód této fáze ještě čeká na exact-head CI a owner-only full-recovery job;
-  její PASS zatím nehlásíme. Lokální Windows pokus zůstal bezpečně zastaven před
-  testovacími daty, protože Kong bind kontrola našla `0.0.0.0`/`::`. M5/M6,
-  produkční archive ani D:/E: zálohy se neměnily; M6 šifrování P: zůstává
+  dat. Přesný `CI / verify` běh `46586337253` na kódovém SHA výše skončil PASS;
+  Auth/Storage post-restart smoke `46586336973` také PASS. Full recovery job
+  zůstal SKIPPED bez owner-only label, proto kombinovaný restore/migrace/rollback
+  Auth+RLS+Storage stále není ověřen. Lokální Windows pokus zůstal bezpečně
+  zastaven před testovacími daty, protože Kong bind kontrola našla `0.0.0.0`/`::`.
+  M5/M6, produkční archive ani D:/E: zálohy se neměnily; M6 šifrování P: zůstává
   **UNKNOWN**.
 - Produkční inventář Storage má historicky 0 objektů; syntetický Storage
   round-trip je oddělený důkaz, nikoli skutečná obnova archivu. PAT byl odvolán,
-  ale jeho historické použití je **UNKNOWN**. Přesné PR #72 CI/Preview pro nový
-  commit, owner-only recovery běh, nezávislé G-03 review, provozní nastavení a
-  incidentní rozsah zůstávají otevřené. T035 je **PARTIAL / BLOCKED**; `READY
-  FOR OWNER MERGE REVIEW` neplatí.
+  ale jeho historické použití je **UNKNOWN**. Přesný `CI / verify` a Auth/Storage
+  post-restart smoke jsou PASS na kódovém SHA výše. Vercel pro stejný SHA skončil
+  `CANCELED by Ignored Build Step`; platný Preview neexistuje. Owner-only full
+  recovery, nezávislé G-03 review, provozní nastavení a incidentní rozsah zůstávají
+  otevřené. T035 je **PARTIAL / BLOCKED**; `READY FOR OWNER MERGE REVIEW` neplatí.
 
 ## Předchozí stav integrační brány (před G-03 remediation)
 
