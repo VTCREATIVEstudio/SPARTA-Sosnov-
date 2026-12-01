@@ -29,6 +29,8 @@ import {
   assertFullRecoveryApproval,
   assertRecoveryClean,
   recoverySnapshotDifferencePaths,
+  canonicalRecoverySnapshot,
+  recoveryGrantDifferenceSummary,
   isolatedRecoveryEnvironment,
   recoveryManifest,
   validateRecoveryContainer,
@@ -106,6 +108,81 @@ const toc = [
 ].join("\n");
 
 describe("T031 recovery snapshot diagnostics", () => {
+  it("compares grant rows as an unordered multiset without weakening row parity", () => {
+    const anonSelect = {
+      table_catalog: "postgres",
+      table_schema: "public",
+      table_name: "t031_recovery_probe",
+      grantee: "anon",
+      grantor: "postgres",
+      privilege_type: "SELECT",
+      is_grantable: "NO",
+      with_hierarchy: "YES",
+    };
+    const readerSelect = {
+      ...anonSelect,
+      grantee: "t031_restore_reader",
+      with_hierarchy: "YES",
+    };
+
+    expect(canonicalRecoverySnapshot({ grants: [anonSelect, readerSelect] })).toEqual(
+      canonicalRecoverySnapshot({ grants: [readerSelect, anonSelect] }),
+    );
+    expect(canonicalRecoverySnapshot({ grants: [anonSelect, anonSelect] })).not.toEqual(
+      canonicalRecoverySnapshot({ grants: [anonSelect] }),
+    );
+    expect(
+      recoveryGrantDifferenceSummary([anonSelect, anonSelect], [anonSelect]).sourceOnlyCount,
+    ).toBe(1);
+
+    const differences = recoveryGrantDifferenceSummary(
+      [{ ...anonSelect, password: "synthetic-source-secret" }, readerSelect],
+      [
+        { ...anonSelect, grantor: "target-role", password: "synthetic-target-secret" },
+        readerSelect,
+      ],
+      1,
+    );
+
+    expect(differences).toEqual({
+      sourceCount: 2,
+      targetCount: 2,
+      sourceOnlyCount: 1,
+      targetOnlyCount: 1,
+      sourceOnlyExamples: [
+        {
+          grant: {
+            table_catalog: "postgres",
+            table_schema: "public",
+            table_name: "t031_recovery_probe",
+            grantee: "anon",
+            grantor: "postgres",
+            privilege_type: "SELECT",
+            is_grantable: "NO",
+            with_hierarchy: "YES",
+          },
+          count: 1,
+        },
+      ],
+      targetOnlyExamples: [
+        {
+          grant: {
+            table_catalog: "postgres",
+            table_schema: "public",
+            table_name: "t031_recovery_probe",
+            grantee: "anon",
+            grantor: "target-role",
+            privilege_type: "SELECT",
+            is_grantable: "NO",
+            with_hierarchy: "YES",
+          },
+          count: 1,
+        },
+      ],
+    });
+    expect(JSON.stringify(differences)).not.toContain("synthetic-");
+  });
+
   it("reports exact mismatch paths without printing snapshot values", () => {
     const differences = recoverySnapshotDifferencePaths(
       {

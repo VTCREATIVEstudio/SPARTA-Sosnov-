@@ -33,6 +33,90 @@ function canonical(value) {
   return value;
 }
 
+const SAFE_GRANT_DIAGNOSTIC_FIELDS = Object.freeze([
+  "table_catalog",
+  "table_schema",
+  "table_name",
+  "grantee",
+  "grantor",
+  "privilege_type",
+  "is_grantable",
+  "with_hierarchy",
+]);
+
+export function canonicalRecoverySnapshot(snapshot) {
+  const result = canonical(snapshot);
+  if (result && Array.isArray(result.grants)) {
+    result.grants.sort((left, right) => {
+      const leftKey = JSON.stringify(left);
+      const rightKey = JSON.stringify(right);
+      return leftKey < rightKey ? -1 : leftKey > rightKey ? 1 : 0;
+    });
+  }
+  return result;
+}
+
+function grantDiagnosticDescriptor(row) {
+  if (!row || typeof row !== "object" || Array.isArray(row)) return {};
+  return Object.fromEntries(
+    SAFE_GRANT_DIAGNOSTIC_FIELDS.filter((field) => Object.hasOwn(row, field)).map((field) => [
+      field,
+      row[field],
+    ]),
+  );
+}
+
+function countGrantRows(rows) {
+  const counts = new Map();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const key = JSON.stringify(canonical(row));
+    const current = counts.get(key);
+    if (current) current.count += 1;
+    else counts.set(key, { row, count: 1 });
+  }
+  return counts;
+}
+
+export function recoveryGrantDifferenceSummary(sourceGrants, targetGrants, maxExamples = 8) {
+  const source = Array.isArray(sourceGrants) ? sourceGrants : [];
+  const target = Array.isArray(targetGrants) ? targetGrants : [];
+  const sourceRows = countGrantRows(source);
+  const targetRows = countGrantRows(target);
+  let sourceOnlyCount = 0;
+  let targetOnlyCount = 0;
+  const sourceOnlyExamples = [];
+  const targetOnlyExamples = [];
+
+  for (const key of [...new Set([...sourceRows.keys(), ...targetRows.keys()])].sort()) {
+    const sourceEntry = sourceRows.get(key);
+    const targetEntry = targetRows.get(key);
+    const sourceCount = sourceEntry?.count || 0;
+    const targetCount = targetEntry?.count || 0;
+    if (sourceCount > targetCount) {
+      const count = sourceCount - targetCount;
+      sourceOnlyCount += count;
+      if (sourceOnlyExamples.length < maxExamples) {
+        sourceOnlyExamples.push({ grant: grantDiagnosticDescriptor(sourceEntry.row), count });
+      }
+    } else if (targetCount > sourceCount) {
+      const count = targetCount - sourceCount;
+      targetOnlyCount += count;
+      if (targetOnlyExamples.length < maxExamples) {
+        targetOnlyExamples.push({ grant: grantDiagnosticDescriptor(targetEntry.row), count });
+      }
+    }
+  }
+
+  return {
+    sourceCount: source.length,
+    targetCount: target.length,
+    sourceOnlyCount,
+    targetOnlyCount,
+    sourceOnlyExamples,
+    targetOnlyExamples,
+  };
+}
+
 export function recoverySnapshotDifferencePaths(source, target, maxPaths = 12) {
   const paths = [];
   let count = 0;

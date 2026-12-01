@@ -28,7 +28,9 @@ import {
   assertRecoveryClean,
   isolatedRecoveryEnvironment,
   parseRecoveryJson,
+  canonicalRecoverySnapshot,
   recoverySnapshotDifferencePaths,
+  recoveryGrantDifferenceSummary,
   recoveryManifest,
   recoveryServiceImages,
   validateRecoveryContainer,
@@ -529,7 +531,9 @@ function canonical(value) {
 }
 
 function logSnapshotDifferences(stage, source, target) {
-  const differences = recoverySnapshotDifferencePaths(source, target);
+  const canonicalSource = canonicalRecoverySnapshot(source);
+  const canonicalTarget = canonicalRecoverySnapshot(target);
+  const differences = recoverySnapshotDifferencePaths(canonicalSource, canonicalTarget);
   if (differences.count === 0) return;
   console.error(
     `[T031] ${stage} differences=${differences.count}; paths=${differences.paths.join(", ")}` +
@@ -537,6 +541,17 @@ function logSnapshotDifferences(stage, source, target) {
         ? `, and ${differences.count - differences.paths.length} more`
         : ""),
   );
+  const grantDifferences = recoveryGrantDifferenceSummary(source?.grants, target?.grants);
+  if (grantDifferences.sourceOnlyCount || grantDifferences.targetOnlyCount) {
+    console.error(
+      `[T031] ${stage} grant-set source=${grantDifferences.sourceCount}; target=${grantDifferences.targetCount}; ` +
+        `source-only=${grantDifferences.sourceOnlyCount}; target-only=${grantDifferences.targetOnlyCount}; ` +
+        `safe-identities=${JSON.stringify({
+          sourceOnly: grantDifferences.sourceOnlyExamples,
+          targetOnly: grantDifferences.targetOnlyExamples,
+        })}`,
+    );
+  }
 }
 
 function hashFile(filePath) {
@@ -1369,7 +1384,8 @@ async function main() {
   const targetSnapshot = snapshotSql(restoreProject);
   logSnapshotDifferences("restored PostgreSQL parity", sourceSnapshot, targetSnapshot);
   assert(
-    JSON.stringify(sourceSnapshot) === JSON.stringify(targetSnapshot),
+    JSON.stringify(canonicalRecoverySnapshot(sourceSnapshot)) ===
+      JSON.stringify(canonicalRecoverySnapshot(targetSnapshot)),
     "PostgreSQL role, table/default grant, RLS, event-trigger, Auth/app migration-history, or probe-row parity mismatch",
   );
   const targetSchemaDigest = schemaDigest(restoreProject, "restore-schema.sql");
@@ -1560,7 +1576,8 @@ async function main() {
   const rolledBackSnapshot = snapshotSql(restoreProject);
   logSnapshotDifferences("snapshot rollback parity", sourceSnapshot, rolledBackSnapshot);
   assert(
-    JSON.stringify(sourceSnapshot) === JSON.stringify(rolledBackSnapshot),
+    JSON.stringify(canonicalRecoverySnapshot(sourceSnapshot)) ===
+      JSON.stringify(canonicalRecoverySnapshot(rolledBackSnapshot)),
     "snapshot rollback did not restore the exact fresh baseline role, grant, RLS, migration, and probe state",
   );
   assert(
