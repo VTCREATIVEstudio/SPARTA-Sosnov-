@@ -266,7 +266,7 @@ jobs:
         run: supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > /tmp/t029-schema-snapshot.json
 
       - name: Load T035 synthetic public contract dataset
-        run: supabase db query --local --file supabase/tests/fixtures/t035_public_contracts_seed.sql --output-format json > /tmp/t035-public-contract-seed.json
+        run: supabase db query --local --file supabase/fixtures/t035_public_contracts_seed.sql --output-format json > /tmp/t035-public-contract-seed.json
 
       - name: PostgREST anon grants and public embed contracts
         env:
