@@ -13,18 +13,26 @@
   granty pouze podle části sloupců; kandidát řadí celý JSONB grant záznam
   deterministicky a při případném dalším nesouladu vypíše nejvýše 12 cest
   k rozdílu, bez hodnot. Porovnání všech polí parity zůstává beze změny.
-- Cílená jednotková kontrola recovery helperů: **34/34 PASS**; syntaktická
-  kontrola obou recovery skriptů: **PASS**. Změny kandidáta ještě vyžadují
-  přesný `CI / verify` a nový owner-gated full recovery pro finální SHA.
-- Vercel Preview pro předchozí SHA `b235edbac68289d9615c4da68eef14a6ea5ba43f`
-  je read-only ověřen jako `READY` (`dpl_72GJohoi7W8LUi6XwQJySDjvgCzm`), ref
-  `codex/t035-technical-integration`; toto není Preview důkaz pro následující
-  změny. Build log obsahuje varování o Node engine range, npm `cache-dir`,
-  deprecated ESLint 9.39.5 a npm warning o `unrs-resolver` postinstallu.
-  Build doběhl; závislosti ani cloudové nastavení nebyly měněny.
-- T035 zůstává **PARTIAL / BLOCKED** do ověření kandidáta na přesném SHA,
-  owner full recovery, nezávislého G-03 review a zbývajících provozních bran.
-  Merge, produkční zápis, migrace ani deployment nejsou schváleny.
+- Recovery helper unit test: **34/34 PASS**; Prettier, ESLint a syntax check
+  změněných skriptů prošly. Code commit `e171d482be764d11ce54497c216b245f38c2bc5d`
+  má přesné `CI / verify` run [46601985747](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46601985747)
+  **PASS** a Auth/Storage post-restart smoke
+  [46601986075](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46601986075)
+  **PASS**. Full recovery job v PR běhu byl **SKIPPED**, protože owner-only label
+  stále nesl předchozí SHA `b235edbac68289d9615c4da68eef14a6ea5ba43f`.
+- Jednorázový Vercel Preview pro code SHA `e171d482be764d11ce54497c216b245f38c2bc5d`
+  je `READY` (`dpl_GjSbq11VndomDzmT4uFwgVWP3tFU`) s potvrzeným branch ref a SHA.
+  Git trigger bez override byl Ignore Build Stepem zrušen; následný Preview
+  použil pouze deployment-level `commandForIgnoringBuildStep=exit 1`, bez změny
+  projektového nastavení a bez production targetu. Build warningy se týkají
+  otevřeného Node engine range, npm `cache-dir`, deprecated ESLint 9.39.5 a
+  nepovoleného `unrs-resolver` postinstallu. Build je READY; závislosti nebyly
+  měněny.
+- Dokumentační změna tohoto commitu nemění recovery kód, ale posouvá PR SHA;
+  owner full recovery musí používat plný SHA aktuálního PR HEAD.
+  T035 zůstává **PARTIAL / BLOCKED** do tohoto běhu, nezávislého G-03 review a
+  zbývajících provozních bran. Merge, produkční zápis, migrace ani deployment
+  nejsou schváleny.
 
 ## T035 G-03 review findings před full recovery #67 — 1. 12. 2026
 

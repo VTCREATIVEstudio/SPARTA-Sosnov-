@@ -561,14 +561,30 @@ nedotčeny. Run #67 samotný byl izolovaný syntetický recovery běh.
 
 ### Kandidát a další brána
 
-Jednotkové testy `tests/unit/t031-recovery-restore.test.mjs` ověřují přesné
-cesty diagnostiky a nezveřejnění hodnot snapshotu. Na kandidátu prošlo 34/34
-testů v tomto souboru a `node --check` obou recovery skriptů. Přesný `CI / verify`
-pro finální commit a plný recovery zatím zůstávají povinné; úspěšné unit/CI
-kontroly nejsou recovery PASS.
+Unit test `tests/unit/t031-recovery-restore.test.mjs` prošel **34/34**; Prettier,
+ESLint a `node --check` změněných skriptů také prošly. Code commit
+`e171d482be764d11ce54497c216b245f38c2bc5d` prošel přesným
+[`CI / verify` runem 46601985747](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46601985747)
+a syntetickým Auth/Storage post-restart smokem
+[46601986075](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46601986075).
+Full recovery job **zůstal SKIPPED**: PR workflow událost nebyla novým owner
+`labeled` povolením pro aktuální SHA. CI PASS a post-restart PASS nenahrazují
+DB/Auth/Storage restore + migration + rollback PASS.
 
-Vlastník musí po zveřejnění finálního SHA nastavit popis owner-only labelu
-`t031-full-recovery` na tento přesný 40znakový SHA a přidat label k PR #72.
-Tím se povolí jedno ověřovací spuštění na přesném checkoutu. Nepoužívat starý
-label popis `b235edbac68289d9615c4da68eef14a6ea5ba43f`. Žádný merge, produkční
-zápis, migrace ani deployment tím nejsou schváleny.
+Vercel Preview pro code SHA `e171d482be764d11ce54497c216b245f38c2bc5d` je
+`READY` jako `dpl_GjSbq11VndomDzmT4uFwgVWP3tFU`. Git-triggered Preview byl
+Ignore Build Stepem zrušen; následný deployment použil jednorázový
+`commandForIgnoringBuildStep=exit 1`, `target` zůstal nevyplněn (Preview) a
+projektové nastavení se neměnilo. Log potvrzuje SHA a branch. Build warningy
+jsou: široký Node engine range dovolující budoucí major upgrade, npm `cache-dir`
+env config, deprecated ESLint 9.39.5 a npm `allowScripts` upozornění pro
+`unrs-resolver` postinstall. Build přesto skončil `READY`; nejde o recovery
+důkaz ani důvod k nesouvisejícímu dependency upgrade.
+
+Aktuální PR label `t031-full-recovery` má stále description
+`b235edbac68289d9615c4da68eef14a6ea5ba43f`, které už neodpovídá headu. Po
+závěrečném dokumentačním commitu musí vlastník nastavit jeho description na
+přesný aktuální 40znakový PR head SHA a přidat label. Toto povolí pouze jeden
+owner-gated běh na přesném checkoutu. Merge, produkční zápis, migrace ani
+deployment tím nejsou schváleny. T035 zůstává **PARTIAL / BLOCKED**, dokud tento
+full recovery a ostatní povinné nezávislé/provozní brány neskončí PASS.
