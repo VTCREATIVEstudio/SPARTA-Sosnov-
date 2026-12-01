@@ -37,7 +37,8 @@ function runSupabaseQuery(sqlText) {
   try {
     execFileSync("supabase", ["db", "query", "--local", "--file", SQL_FILE], {
       cwd: PROJECT_ROOT,
-      stdio: ["ignore", "ignore", "ignore"],
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 1024 * 1024,
       timeout: 30000,
       windowsHide: true,
     });
