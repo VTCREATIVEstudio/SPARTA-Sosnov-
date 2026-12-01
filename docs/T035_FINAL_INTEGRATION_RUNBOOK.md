@@ -46,12 +46,35 @@ tyto scénáře. Ruční kontrola screenshotů 320/390/768/1440 px neukázala
 horizontální přetékání ani chybné ořezy. Není to úplný WCAG audit, datová QA,
 autentizační test ani živá kontrola nové chráněné Vercel URL.
 
-Exact-head CI run `46527213477` na SHA
-`13a57734ed573044281ebe99f790f8158a28819b` skončil **PASS**; zahrnul 49 E2E,
-7/7 Preview smoke a samostatný PostgREST public/embed krok 6/6. Jeho vizuální
-screenshoty a schema snapshoty byly staženy do složky mimo repozitář
-`C:\Users\vacla\.codex\worktrees\t035-technical-integration\artifacts\ci-run-46527213477`.
-Konečný běh po dokumentační aktualizaci se ověří na novém přesném SHA.
+Předchozí dokumentační revizi `1e5a4afb9fe4034570ca4cfb129565943ffe6324`
+ověřil exact-head CI run `46540830259`: **PASS** pro celý workflow, včetně
+databázových/RLS testů, Storage a PostgREST smoke, buildů a E2E. Schema snapshoty
+a osm vizuálních screenshotů byly staženy mimo repo do
+`C:\Users\vacla\.codex\worktrees\t035-technical-integration\artifacts\ci-run-46540830259`.
+Preview pro tento SHA dosáhlo READY přes jednorázový per-deployment build override;
+nepřihlášený HEAD se přesměroval HTTP 302 na `vercel.com/sso-api`. SSO bypass ani
+trvalá změna nastavení nebyly použity. Každý novější PR head musí mít svůj
+exact-head CI a Preview průchod.
+
+Šest přeskočených testů z výpisu `420 passed, 6 skipped` tvoří všech šest testů
+v `tests/integration/supabase-public-contracts.test.ts`; celá sada je pod
+`describe.skipIf(!hasRemoteEnvironment)`. V CI běží unit/component krok před
+startem lokálního Supabase, takže je tento guard očekávaný. Jednotlivé kontrakty:
+
+| Test | Ověřuje | Význam / pokrytí |
+| --- | --- | --- |
+| Hráči | Konkrétní publikovaný hráč, členství, sanitizaci interních polí a odmítnutí neplatného slugu. | Vyžaduje skutečný publikovaný obsah; synthetic DB testy neověřují klubovou identitu. |
+| Tým | Veřejný tým/sezonu, limity soupisky a staffu, kapitána a vynechání interního pole. | Vyžaduje odpovídající datové vazby. |
+| Sportovní výpisy | Neprázdné soutěže, veřejné zápasy, stránkování a tabulku. | Částečně nahrazuje CI databázový/PostgREST a E2E smoke s fixture daty; skutečná produkční sada se netestovala. |
+| Veřejný obsah | Limity článků/galerií/událostí, existující partner a oficiální název klubu. | Data-dependent; E2E ověřuje fallbacky, nikoli produkční řádky. |
+| Detail a sitemap | Neexistující články/galerie vracejí NOT_FOUND a sitemap paging vrací pole. | Částečně pokryto routovým E2E, skutečný PostgREST obsah chybí. |
+| Skrytá pole | Přímé PostgREST čtení tří interních sloupců selže SQLSTATE `42501`. | CI má oddělené syntetické grant/RLS kontrakty 6/6; nejde o stejný dotaz proti produkčním datům. |
+
+Šest přeskočení tedy samo o sobě neukazuje regresi. Veřejné databázové granty,
+RLS a embed kontrakty mají syntetické CI pokrytí, ale skutečné obsahové dotazy a
+konkrétní publikované řádky zůstávají **NOT VERIFIED**. Produkci se kvůli tomu
+nepoužívá jako testovací cíl; k provedení této data-backed sady je třeba oddělený
+neprodukční dataset.
 
 ## 2. Skutečná produkční obnova a snapshot
 
@@ -103,13 +126,22 @@ odstranila.
 
 Po úspěšné migraci se aplikoval samostatný rollback odvozený z raw snapshotu,
 uložený na P: jako
-`P:\T035-RB11-M6-20261201\rollback_from_source_snapshot.sql`. Po rollbacku
+`P:\T035-RB11-M6-20261201\rollback_from_source_snapshot.sql`. Také baseline
+skript zůstává na témže P: v `restore_baseline.sql`. SHA-256 baseline je
+`2E1FEB4B38D21ED09ABFBF8D7BC373E5CD7910F4F81F3761357FBB6FCC1255A4` a rollbacku
+`285C3776F9FBDA88698535D6B96E5C138275DFAD39A1146A8C84488B0B85F1D6`.
+Po rollbacku
 se normalizované grantor/grantee/privilege/grant-option položky a owner shodují
 pro 31 tabulek, 31 sloupcových ACL, sekvenci, 9 funkcí a všech 6 `postgres`
 default ACL řádků. Shodují se také SECURITY DEFINER a funkční settings. Pořadí
 raw ACL textu se může mezi instancemi lišit; srovnání porovnává normalizované
 ACL položky. Role/membership metadata a neaplikované platformní default ACL
 zůstávají scope-limited a v tabulce výše jsou výslovně odlišeny.
+
+Po dokončení byl kontejner `t035-rb11-m6-20261201` korektně zastaven (`exited`),
+bez sítě a s PGDATA zachovanou na P:. Finální adresář PGDATA má 1 779 souborů a
+73 068 361 bajtů; počáteční velikost M6 výše označuje přesnou klonovanou
+baseline před migrací. M5 i vstupní archiv zůstaly nedotčené.
 
 Produkční role `supabase_admin` má proti sandboxu také odlišné role settings.
 Žádné platformní atributy rolí ani chybějící memberships nebyly přehrány.
@@ -157,6 +189,23 @@ zůstaly beze změny.
   zpracovat všechny odpovídající veřejné zápasy při malé stránce. SQL limit
   omezuje odpověď, ne veškerou práci. Před veřejným loadem je třeba review
   indexů, limitů veřejných požadavků a pozorovatelnosti.
+- Statický indexový profil v migračním řetězci zahrnuje
+  `matches_team_kickoff_idx(team_season_id, kickoff_at desc)`,
+  `matches_status_kickoff_idx(status, kickoff_at)`,
+  `matches_competition_kickoff_idx(competition_edition_id, kickoff_at)` a
+  `matches_opponent_idx(opponent_id)`. Funkce zároveň filtruje `is_public`,
+  volitelnými parametry používá OR predikáty, řadí přes CASE pro dva směry a
+  dovolí offset až 1 000 000. Jeden index proto nemusí obsloužit všechny
+  kombinace filtrů i pořadí; přesný count navíc musí dokončit celý filtr a
+  `MATERIALIZED` drží opakovaně použité výsledky mimo stránku.
+- Nebyl proveden `EXPLAIN ANALYZE`, test souběžné zátěže ani měření nad
+  produkčními řádky; jejich obsah se pro tuto analýzu nečetl. Syntetické testy
+  potvrzují semantiku a oprávnění, nikoli latenci ani produkční kardinalitu.
+  Nezávislé review má dodat plány `EXPLAIN (ANALYZE, BUFFERS)` na syntetickém
+  datasetu více velikostí pro běžné kombinace filtrů/sortů, posoudit náklad
+  přesného totalu a offsetu, dočasné spillování, souběh/P95 a limity veřejných
+  požadavků. Indexy ani změnu total kontraktu nepřidávat bez těchto plánů a
+  přijetí produktu/vlastníka.
 - Technické posouzení je v repozitáři a kandidát má adversariální testy; jiné
   nezávislé review a produktové přijetí přesného kontraktu ještě doloženo není.
 

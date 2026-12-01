@@ -13,20 +13,26 @@
   není to cloudový staging ani kompletní Auth/Storage recovery. Cloudový účet
   má pouze produkční větev `main`. Vercel Preview má `SITE_URL`, ale žádné
   `NEXT_PUBLIC_SUPABASE_*` ani `POSTGRES_*`, takže zůstává od DB odpojené.
-- Vercel SSO ochrana platí pro všechna nasazení. V aktuálním UI je Ignore Build
-  Step nastaven na `exit 0` / „Don’t build anything“, takže běžné Git buildy
-  přeskakuje. Projektové nastavení jsem neměnil; předchozí chráněné Preview
-  vzniklo jednorázovým override. Aktuální Preview na SHA `13a5773` je READY;
-  po závěrečné dokumentační aktualizaci je nutné ověřit nové přesné SHA.
-- CI `46527213477` na SHA `13a57734ed573044281ebe99f790f8158a28819b` prošlo:
-  `CI / verify`, 49 E2E, 7/7 Preview smoke a 6/6 PostgREST public/embed
-  kontraktů. Jeho screenshoty a schema snapshoty byly staženy mimo repozitář do
-  `C:\Users\vacla\.codex\worktrees\t035-technical-integration\artifacts\ci-run-46527213477`.
-  Přesný run pro finální dokumentační SHA se ověří po pushi.
+- Vercel SSO ochrana platí pro všechna nasazení. Aktuální Ignore Build Step
+  zůstává `exit 0` / „Don’t build anything“; běžné Git buildy přeskakuje.
+  Projektové nastavení se nezměnilo. Pro předchozí dokumentační SHA
+  `1e5a4afb9fe4034570ca4cfb129565943ffe6324` vzniklo přesné Preview
+  jednorázovým per-deployment override a dosáhlo READY. Nepřihlášený HEAD
+  skončil HTTP 302 na `vercel.com/sso-api`; bypass nebyl použit. Při dalším
+  posunu PR head ověřit příslušné nové SHA.
+- CI `46540830259` na předchozím dokumentačním SHA
+  `1e5a4afb9fe4034570ca4cfb129565943ffe6324` skončilo **PASS**. Prošlo
+  formátování, lint, typecheck, unit/component, dependency a secret kontroly,
+  databázové/RLS testy, Storage/PostgREST smoke, buildy a všechna E2E včetně
+  T029 Preview smoke. Screenshoty a schema snapshoty jsou uloženy mimo repo v
+  `C:\Users\vacla\.codex\worktrees\t035-technical-integration\artifacts\ci-run-46540830259`.
+  Každý další posun PR head vyžaduje nové ověření přesného SHA.
 - Recovery výsledek je **SCOPE-LIMITED PASS**; úplný produkční recovery zůstává
   neověřený. M5 zůstává nedotčenou obnovou `--no-owner --no-acl`. Z její zastavené
   PGDATA kopie vznikl M6 na P: (`71 759 287` bajtů, 1 777 souborů), bez sítě a
-  portů, s archivem pouze read-only. V M6 se obnovila aplikační baseline pro
+  portů, s archivem pouze read-only. Po migraci a rollbacku je M6 kontejner
+  zastaven; jeho zachovaná PGDATA má 1 779 souborů / 73 068 361 bajtů. M6
+  obsahuje aplikační baseline pro
   31 tabulek, 31 sloupcových ACL, 1 sekvenci, 9 funkcí a šest `postgres`
   default ACL záznamů; databáze a `public`/`private` schema vlastníci i ACL se
   srovnaly se zdrojem. Kandidátní migrace prošla a 22/22 pgTAP kontrol prošlo. Snapshotový
@@ -45,6 +51,10 @@
   dostupné logy jej nedokládají a Supabase Free neposkytuje Platform Audit
   Logs. Nezávislý G-03 review, provozní přijetí zátěže a kontrola uniklých hesel
   zůstávají otevřené; Free tarif se neměnil.
+- Šest přeskočených testů patří pouze do vzdálené veřejné datové sady; popis
+  očekávání a náhradního syntetického pokrytí je v T035 runbooku. Nejsou
+  důkazem chyby v aplikaci, ale skutečné produkční obsahové dotazy se kvůli
+  chybějícímu oddělenému datasetu netestovaly.
 - GitHub API vrací 403 pro privátní branch protection/rulesets, takže vynucení
   `CI / verify` zůstává UNKNOWN. Supabase má jen produkční projekt; aktuální
   obraz Integrations neukázal GitHub migration trigger a `Deploy to production`
