@@ -21,14 +21,20 @@
   seznamu sloupců `role_table_grants`. Duplicitní granty zůstávají součástí přesné
   parity. Příčina obnovovacího rozdílu zatím není určena; čeká se na detailní
   diagnostiku v dalším owner-gated běhu.
+- PR HEAD `06fddb956166a8dceeef6af2d8d02f12d1504ce3` prošel přesným
+  [`CI / verify` runem 46626053668](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46626053668)
+  a Auth/Storage post-restart smokem
+  [46626053636](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46626053636).
+  Full recovery job zůstal **SKIPPED**, protože label stále cílí na předchozí
+  SHA `85fb4cc8179cda1ad6e96ee8034a93746ea9c640`.
 - Kontroly kódového commitu: `npm test` **424 PASS / 6 SKIPPED**; recovery unit
   **35/35 PASS**; lint, typecheck, syntax a Prettier pro tři změněné soubory
   **PASS**. `npx prettier --check . --end-of-line auto` prošel. Standardní
   lokální `npm run format:check` hlásí CRLF u checkoutovaných souborů kvůli
   `core.autocrlf=true`; nastavení ani soubory mimo scope se neupravovaly.
-- Další brána: přesný `CI / verify` pro finální PR HEAD, potom jeden
-  owner-gated full recovery s popisem labelu `t031-full-recovery` nastaveným na
-  celý tento SHA. T035 zůstává **PARTIAL / BLOCKED** do prokázaného restore,
+- Další brána: přesný `CI / verify` po této dokumentační aktualizaci, potom
+  jeden owner-gated full recovery s popisem labelu `t031-full-recovery`
+  nastaveným na celý finální PR HEAD SHA. T035 zůstává **PARTIAL / BLOCKED** do prokázaného restore,
   migrace, rollbacku, Auth/RLS/Storage kontrol a zbývajících release bran.
 
 ## T035 recovery failure remediation — 1. 12. 2026

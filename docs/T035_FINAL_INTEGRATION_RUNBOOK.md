@@ -39,6 +39,15 @@ nezobrazení vložené syntetické hodnoty mimo allowlist. Kódový commit proš
 `npm test` (424 PASS, 6 SKIPPED), recovery unit testem 35/35, lintem,
 typecheckem, syntax kontrolou a Prettier kontrolou změněných souborů.
 
+Verze obsahující tento kód na tehdejším PR HEAD
+`06fddb956166a8dceeef6af2d8d02f12d1504ce3` prošla přesným
+[`CI / verify` runem 46626053668](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46626053668)
+a Auth/Storage post-restart smokem
+[46626053636](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46626053636).
+Full recovery job byl **SKIPPED**, protože owner-only label description mířil
+na starší SHA `85fb4cc8179cda1ad6e96ee8034a93746ea9c640`. Label nebyl změněn;
+tyto PASS výsledky neřeší PostgreSQL parity.
+
 Lokální syntetický pokus s CLI `2.118.0` byl bezpečně ukončen před vložením
 testovacích dat: kontrola našla host port Kongu `8000/tcp` publikovaný na
 `0.0.0.0` a `::`. Cleanup prošel a jiné Docker prostředky zůstaly nedotčené.
