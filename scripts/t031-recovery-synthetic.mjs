@@ -28,6 +28,7 @@ import {
   assertRecoveryClean,
   isolatedRecoveryEnvironment,
   parseRecoveryJson,
+  recoverySnapshotDifferencePaths,
   recoveryManifest,
   recoveryServiceImages,
   validateRecoveryContainer,
@@ -527,6 +528,17 @@ function canonical(value) {
   return value;
 }
 
+function logSnapshotDifferences(stage, source, target) {
+  const differences = recoverySnapshotDifferencePaths(source, target);
+  if (differences.count === 0) return;
+  console.error(
+    `[T031] ${stage} differences=${differences.count}; paths=${differences.paths.join(", ")}` +
+      (differences.count > differences.paths.length
+        ? `, and ${differences.count - differences.paths.length} more`
+        : ""),
+  );
+}
+
 function hashFile(filePath) {
   return createHash("sha256").update(readFileSync(filePath)).digest("hex");
 }
@@ -651,7 +663,7 @@ function snapshotSql(project) {
     query(
       project,
       [
-        "SELECT coalesce(jsonb_agg(to_jsonb(g) ORDER BY g.table_schema,g.table_name,g.grantee,g.privilege_type),'[]'::jsonb)::text",
+        "SELECT coalesce(jsonb_agg(to_jsonb(g) ORDER BY to_jsonb(g)::text COLLATE \"C\"),'[]'::jsonb)::text",
         "FROM information_schema.role_table_grants g WHERE g.table_schema IN ('public','storage')",
         "AND g.grantee IN (" + roleList + ");",
       ].join("\n"),
@@ -1355,6 +1367,7 @@ async function main() {
   );
 
   const targetSnapshot = snapshotSql(restoreProject);
+  logSnapshotDifferences("restored PostgreSQL parity", sourceSnapshot, targetSnapshot);
   assert(
     JSON.stringify(sourceSnapshot) === JSON.stringify(targetSnapshot),
     "PostgreSQL role, table/default grant, RLS, event-trigger, Auth/app migration-history, or probe-row parity mismatch",
@@ -1545,6 +1558,7 @@ async function main() {
 
   activeStage = "verify synthetic snapshot rollback integrity and access";
   const rolledBackSnapshot = snapshotSql(restoreProject);
+  logSnapshotDifferences("snapshot rollback parity", sourceSnapshot, rolledBackSnapshot);
   assert(
     JSON.stringify(sourceSnapshot) === JSON.stringify(rolledBackSnapshot),
     "snapshot rollback did not restore the exact fresh baseline role, grant, RLS, migration, and probe state",

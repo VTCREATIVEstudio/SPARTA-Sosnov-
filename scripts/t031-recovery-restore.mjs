@@ -33,6 +33,47 @@ function canonical(value) {
   return value;
 }
 
+export function recoverySnapshotDifferencePaths(source, target, maxPaths = 12) {
+  const paths = [];
+  let count = 0;
+  const add = (path) => {
+    count += 1;
+    if (paths.length < maxPaths) paths.push(path);
+  };
+
+  const visit = (left, right, path) => {
+    if (Object.is(left, right)) return;
+    if (Array.isArray(left) || Array.isArray(right)) {
+      if (!Array.isArray(left) || !Array.isArray(right)) {
+        add(path + ":type");
+        return;
+      }
+      if (left.length !== right.length) add(path + ".length");
+      for (let index = 0; index < Math.min(left.length, right.length); index += 1) {
+        visit(left[index], right[index], path + "[" + index + "]");
+      }
+      return;
+    }
+    if (left !== null && right !== null && typeof left === "object" && typeof right === "object") {
+      const keys = [...new Set([...Object.keys(left), ...Object.keys(right)])].sort();
+      for (const key of keys) {
+        const leftHasKey = Object.hasOwn(left, key);
+        const rightHasKey = Object.hasOwn(right, key);
+        if (!leftHasKey || !rightHasKey) {
+          add(path + "." + key + (leftHasKey ? ":target-missing" : ":source-missing"));
+        } else {
+          visit(left[key], right[key], path + "." + key);
+        }
+      }
+      return;
+    }
+    add(path);
+  };
+
+  visit(source, target, "$snapshot");
+  return { count, paths };
+}
+
 function parseTocEntry(line) {
   if (!line.trim() || line.startsWith(";")) return null;
   const match = line.match(/^\s*\d+;\s+\d+\s+\d+\s+(.+)$/);

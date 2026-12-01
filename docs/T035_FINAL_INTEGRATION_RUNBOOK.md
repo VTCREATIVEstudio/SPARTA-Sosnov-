@@ -521,3 +521,54 @@ zůstávají omezené/UNKNOWN. T035 je **PARTIAL / BLOCKED** do exact-SHA Vercel
 Preview, owner full synthetic restore, opakovaného nezávislého G-03 review, provozních
 nastavení a incidentních kroků. PR #70/#71 zůstávají OPEN/DRAFT. `READY FOR
 OWNER MERGE REVIEW` ani `READY FOR FEATURE DEVELOPMENT` neplatí.
+
+## T035 — remediation recovery parity failure #67 (1. 12. 2026)
+
+### Důkaz z běhu
+
+Kompletní Actions log [runu #67 / 46597162422](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46597162422)
+má 494 řádků. Job `Synthetic PostgreSQL, Auth, and Storage restore` checkoutoval
+přesný SHA `b235edbac68289d9615c4da68eef14a6ea5ba43f`. Loopback topology source
+i restore stacku prošla; služby měly shodné image digests, sítě a volumes byly
+disjunktní, PostgreSQL archive manifest ověřen a po restartu bylo znovu
+spočítáno pět loopback port bindingů. Selhání nastalo až ve fázi
+`verify restored PostgreSQL parity`. Cleanup ověřil nepřítomnost kontejnerů,
+sítí, volumes i pracovního adresáře.
+
+Výstup #67 uvádí pouze souhrnnou chybu zahrnující role, table/default grants,
+RLS, event triggers, Auth/app migration history a probe rows. Snapshoty se po
+selhání smažou; původní běh nemá artefakt s konkrétním rozdílem a jeho pole tedy
+nelze zpětně určit. Jde o omezení dostupných důkazů, ne o prokázanou odchylku
+žádné z uvedených kategorií.
+
+### Cílená oprava a diagnostika
+
+Snapshot `information_schema.role_table_grants` dříve řadil agregaci jen podle
+schématu, tabulky, příjemce a typu oprávnění. Granty, které se v těchto čtyřech
+sloupcích shodují a liší se grantorem či atributem, tak neměly úplný
+deterministický klíč řazení. Kandidát řadí celý `jsonb` záznam s `COLLATE "C"`;
+žádné granty ani pole parity se nevynechávají a equality gate zůstává přísný.
+Před touto gate navíc vypíše nejvýše 12 přesných JSON cest k rozdílu, případný
+počet dalších cest a žádné hodnoty snapshotu. Pokud gate znovu selže, log určí
+konkrétní část/field bez zveřejnění dat.
+
+Tato příčina odpovídá nedostatečnému řazení v kódu, ale run #67 neposkytuje
+dostupný důkaz, že právě takový grant-order rozdíl způsobil jeho selhání.
+Potvrzení nebo vyvrácení vyžaduje nové owner-gated recovery na finálním SHA.
+Lokální plný Supabase stack se zde znovu nespouštěl: dřívější lokální pokus
+bezpečně zastavil wildcard Kong bind a existující projektové kontejnery zůstaly
+nedotčeny. Run #67 samotný byl izolovaný syntetický recovery běh.
+
+### Kandidát a další brána
+
+Jednotkové testy `tests/unit/t031-recovery-restore.test.mjs` ověřují přesné
+cesty diagnostiky a nezveřejnění hodnot snapshotu. Na kandidátu prošlo 34/34
+testů v tomto souboru a `node --check` obou recovery skriptů. Přesný `CI / verify`
+pro finální commit a plný recovery zatím zůstávají povinné; úspěšné unit/CI
+kontroly nejsou recovery PASS.
+
+Vlastník musí po zveřejnění finálního SHA nastavit popis owner-only labelu
+`t031-full-recovery` na tento přesný 40znakový SHA a přidat label k PR #72.
+Tím se povolí jedno ověřovací spuštění na přesném checkoutu. Nepoužívat starý
+label popis `b235edbac68289d9615c4da68eef14a6ea5ba43f`. Žádný merge, produkční
+zápis, migrace ani deployment tím nejsou schváleny.

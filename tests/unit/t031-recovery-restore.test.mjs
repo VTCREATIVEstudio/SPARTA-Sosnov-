@@ -28,6 +28,7 @@ import {
   normalizeSchemaDump,
   assertFullRecoveryApproval,
   assertRecoveryClean,
+  recoverySnapshotDifferencePaths,
   isolatedRecoveryEnvironment,
   recoveryManifest,
   validateRecoveryContainer,
@@ -103,6 +104,26 @@ const toc = [
   "20; 0 0 EVENT TRIGGER - t031_source_only_trigger postgres",
   "21; 826 16454 DEFAULT ACL DEFAULT PRIVILEGES FOR SEQUENCES public supabase_admin",
 ].join("\n");
+
+describe("T031 recovery snapshot diagnostics", () => {
+  it("reports exact mismatch paths without printing snapshot values", () => {
+    const differences = recoverySnapshotDifferencePaths(
+      {
+        grants: [{ grantee: "anon", grantor: "source-role", password: "synthetic-source-secret" }],
+      },
+      {
+        grants: [{ grantee: "anon", grantor: "target-role", password: "synthetic-target-secret" }],
+      },
+      1,
+    );
+
+    expect(differences).toEqual({
+      count: 2,
+      paths: ["$snapshot.grants[0].grantor"],
+    });
+    expect(JSON.stringify(differences)).not.toContain("synthetic-");
+  });
+});
 
 describe("T031 synthetic PostgreSQL restore preparation", () => {
   it("restores application RLS and migration history while retaining ownership-restricted Storage baseline", () => {

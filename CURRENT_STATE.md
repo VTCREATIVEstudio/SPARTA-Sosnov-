@@ -1,6 +1,32 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
-## T035 review remediation — latest status, 1. 12. 2026
+## T035 recovery failure remediation — 1. 12. 2026
+
+- PR #72 pokračuje na `codex/t035-technical-integration`. Úplný log runu
+  [46597162422](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46597162422)
+  byl načten (494 řádků). Owner-gated běh na `b235edbac68289d9615c4da68eef14a6ea5ba43f`
+  selhal po 6 min 18 s ve `Run isolated synthetic recovery`, při ověření
+  obnovené PostgreSQL parity. Topologie, oddělení sítí/volumes a manifest prošly;
+  cleanup skončil PASS. Log obsahuje jen souhrnnou parity chybu, ne její pole.
+- Transientní syntetický stack a snapshots byly po chybě odstraněny. Přesný
+  historický rozdíl proto z runu #67 nelze zpětně určit. Kód snapshotu řadil
+  granty pouze podle části sloupců; kandidát řadí celý JSONB grant záznam
+  deterministicky a při případném dalším nesouladu vypíše nejvýše 12 cest
+  k rozdílu, bez hodnot. Porovnání všech polí parity zůstává beze změny.
+- Cílená jednotková kontrola recovery helperů: **34/34 PASS**; syntaktická
+  kontrola obou recovery skriptů: **PASS**. Změny kandidáta ještě vyžadují
+  přesný `CI / verify` a nový owner-gated full recovery pro finální SHA.
+- Vercel Preview pro předchozí SHA `b235edbac68289d9615c4da68eef14a6ea5ba43f`
+  je read-only ověřen jako `READY` (`dpl_72GJohoi7W8LUi6XwQJySDjvgCzm`), ref
+  `codex/t035-technical-integration`; toto není Preview důkaz pro následující
+  změny. Build log obsahuje varování o Node engine range, npm `cache-dir`,
+  deprecated ESLint 9.39.5 a npm warning o `unrs-resolver` postinstallu.
+  Build doběhl; závislosti ani cloudové nastavení nebyly měněny.
+- T035 zůstává **PARTIAL / BLOCKED** do ověření kandidáta na přesném SHA,
+  owner full recovery, nezávislého G-03 review a zbývajících provozních bran.
+  Merge, produkční zápis, migrace ani deployment nejsou schváleny.
+
+## T035 G-03 review findings před full recovery #67 — 1. 12. 2026
 
 - PR #72 pokračuje z worktree `codex/t035-technical-integration`; výchozí
   kontrolní HEAD tohoto průchodu byl `6bd43092f31769b84666e09f20d58ef6b42cf11b`.
