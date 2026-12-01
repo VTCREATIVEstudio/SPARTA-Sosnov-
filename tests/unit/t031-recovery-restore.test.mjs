@@ -688,6 +688,35 @@ describe("T031 integrated recovery boundaries", () => {
     expect(docker).toHaveBeenCalledTimes(1);
   });
 
+  it("routes synthetic Storage cleanup only through the isolated recovery client", () => {
+    const userId = "00000000-0000-0000-0000-000000000001";
+    const projectId = "t031-syn-restore-42-1";
+    const input = {
+      anonKey: "synthetic-anon",
+      email: "t031-42-1@example.invalid",
+      password: "synthetic-password",
+      serviceRoleKey: "synthetic-admin",
+      userId,
+    };
+    const docker = vi.fn(() => JSON.stringify({ ok: true }));
+
+    expect(
+      runRecoveryApi({
+        docker,
+        projectId,
+        networkId: projectId + "-net",
+        mode: "purge-storage",
+        input,
+      }),
+    ).toEqual({ ok: true });
+    const [args, settings] = docker.mock.calls[0];
+    expect(args[args.indexOf("--network") + 1]).toBe(projectId + "-net");
+    expect(args).toContain("--read-only");
+    expect(args).not.toContain("--env");
+    expect(args.join(" ")).not.toContain(input.serviceRoleKey);
+    expect(JSON.parse(settings.input)).toEqual(input);
+  });
+
   it("rejects foreign networks and wildcard ports before any API work", () => {
     const network = "t031-net";
     const container = (networks, hostIp) => ({

@@ -1,6 +1,56 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
-## MASTER 01 — závěrečná integrační brána, 1. 12. 2026
+## T035 review remediation — latest status, 1. 12. 2026
+
+- PR #72 pokračuje z worktree `codex/t035-technical-integration`; výchozí
+  kontrolní HEAD tohoto průchodu byl `6bd43092f31769b84666e09f20d58ef6b42cf11b`.
+  PR #70/#71 zůstávají OPEN/DRAFT a nic nebylo uzavřeno. Merge, produkční
+  migrace/zápis i produkční deployment nejsou schváleny.
+- Nezávislé G-03 review posuzovalo `85e99739d2ff46aa005fabb2dfaf10cb5df9b9ca`.
+  Ve srovnání s výchozím HEAD nebyla v SQL RPC změna; P1/P2 nálezy zůstaly
+  aktuální. Kandidát nyní používá úzkou `NOT MATERIALIZED` množinu shod, stránku
+  ID před prezentačními JOINy, dva částečné indexy a 2s function-level timeout.
+  Přesný total, anonymní kontrakt, filtr `is_public`, řazení a limity 1–100 /
+  offset 0–1 000 000 zůstávají zachovány.
+- Syntetický PostgreSQL 17.6 benchmark prošel ve stejných podmínkách (2 CPU,
+  2 GiB, `work_mem=4MB`, bez sítě/portů, data pouze v tmpfs) pro 10k/100k/300k
+  řádků a 11 kombinací filtrů/řazení/stránek. Výstupy měly přesnou paritu.
+  Při offsetu 200k na 300k řádcích kleslo `EXPLAIN ANALYZE` z 1 117.95 ms a
+  98 500 608 B temp I/O na 183.32 ms a 9 224 192 B. Čtyři souběžné hluboké
+  požadavky klesly z 8 401.88 ms na 720.67 ms wall time. Produkční latence ani
+  objem opakovaných anonymních požadavků tím změřený/omezený není; Next.js limit
+  nepokrývá přímé PostgREST RPC. Změnu přesného totalu nebo veřejného kontraktu
+  jsme neprovedli.
+- Skuteční aplikační konzumenti jsou `getPublicMatches()` a
+  `getPublicMatchBySlug()` v `data-access/matches.ts`. Serverový mapper potřebuje
+  `club_side` pro výpočet home/away. Veřejný presentation DTO odstraňuje raw
+  UUID a `club_side`; UI pracuje se slugy. Přímé anon RPC stále vydává vybrané
+  UUID a `club_side`. UUID nejsou autentizační schopnosti ani tajné údaje, ale
+  jsou nadbytečnou informací pro současné UI. Změna přímého RPC payloadu čeká na
+  rozhodnutí vlastníka.
+- Candidate SEC-04 mění `postgres` creator defaults globálně pro budoucí
+  objekty ve všech schématech; produkční vytvářející role jsou `postgres`,
+  `supabase_auth_admin` a `supabase_storage_admin`. Změna je potřebná, protože
+  schémové REVOKE nedokáže zrušit globální default ACL. Nový test vytváří tabulku,
+  sekvenci a funkci mimo aplikační schémata, ověřuje efektivní deny pro
+  `anon`/`authenticated`/`PUBLIC` a výslovný grant. Rozsah všech budoucích
+  objektů vytvořených rolí `postgres` zůstává bodem owner review.
+- Syntetický recovery workflow nyní obsahuje fáze kandidátních migrací přes
+  Supabase CLI, login + Storage deny/owner ověření a snapshotový návrat na
+  čerstvou baseline s kontrolou rolí, katalogu, grantorů a digestů syntetických
+  dat. Kód této fáze ještě čeká na exact-head CI a owner-only full-recovery job;
+  její PASS zatím nehlásíme. Lokální Windows pokus zůstal bezpečně zastaven před
+  testovacími daty, protože Kong bind kontrola našla `0.0.0.0`/`::`. M5/M6,
+  produkční archive ani D:/E: zálohy se neměnily; M6 šifrování P: zůstává
+  **UNKNOWN**.
+- Produkční inventář Storage má historicky 0 objektů; syntetický Storage
+  round-trip je oddělený důkaz, nikoli skutečná obnova archivu. PAT byl odvolán,
+  ale jeho historické použití je **UNKNOWN**. Přesné PR #72 CI/Preview pro nový
+  commit, owner-only recovery běh, nezávislé G-03 review, provozní nastavení a
+  incidentní rozsah zůstávají otevřené. T035 je **PARTIAL / BLOCKED**; `READY
+  FOR OWNER MERGE REVIEW` neplatí.
+
+## Předchozí stav integrační brány (před G-03 remediation)
 
 - PR #72 je otevřený draft nad `main` `46948211e3798db187108168afe75ca4256703b3`.
   Větev `codex/t035-technical-integration` integruje kandidáty PR #71 (Next.js a

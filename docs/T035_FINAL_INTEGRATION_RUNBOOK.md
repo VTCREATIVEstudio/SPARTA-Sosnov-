@@ -223,6 +223,29 @@ migrace/rollback prošly, ale syntetické přihlášení a autorizace po obnoven
 archivu a po každé z ACL migrace/rollbacku ve stejném stacku zůstávají
 **NOT VERIFIED**.
 
+T035 remediation rozšířila stávající gated restore job (nevzniká nový workflow
+ani PR): v témže obnoveném syntetickém cíli použije `supabase migration up
+--local` pro SEC-04 a T035 RPC migrace; zkontroluje migration history,
+effective anon/authenticated/service-role RPC práva, 2s timeout, dvě přesně
+očekávané nové indexace, grantory, login, owner/non-owner RLS a Authenticated
+Storage download oproti anon deny. Digest a počty všech 26 aplikačních fixture
+tabulek potvrzují integritu syntetických řádků. Před rollbackem ověří hash
+manifestu a smaže pouze výslovný syntetický Storage bucket přes service-role
+API. Pak odstraní candidate migrace pouze z dočasného projektu, vrátí databázi
+na čerstvou předmigrační baseline resetem a znovu obnoví právě zachycený
+syntetický archive; role, schema, normalized ACL/grantory, migration history,
+RLS, integrita dat, Auth login a Storage bytes/owner/deny se ověří znovu.
+Rollback používá výhradně čerstvou syntetickou snapshot baseline tohoto běhu,
+nikoli starý M6 rollback SQL. Změny v recovery kódu jsou zatím **CODE ONLY**:
+plný gated job ještě neběžel a žádná kombinovaná PASS se nepředstírá.
+
+Windows local rehearsal zůstává bezpečně blokována dříve, než skript vytvoří
+syntetická data: kontrola Kong bindů zaznamenala `0.0.0.0` a `::`, takže běh
+skončil bez obcházení guardu. Bezpečné znovuspuštění předpokládá loopback
+Docker síť podle [Supabase local development](https://supabase.com/docs/guides/local-development);
+CI full restore dál zůstává owner-only. Existující lokální Supabase stack se
+kvůli tomuto testu neresetoval.
+
 PAT `SPARTA-T031-DB-TEST` je v Supabase účtu nepřítomný; odvolání je potvrzené.
 Jeho typ/scope i historické použití zůstávají **UNKNOWN**: dostupné projektové
 unified logs tento rozsah nedokládají a Supabase Free neposkytuje Platform
@@ -264,42 +287,84 @@ zůstaly beze změny.
 
 ## 3. G-03 — `public.get_public_matches`
 
-- Funkce zachovává veřejné zápasy s odkazy na historické/archivované entity,
-  které by anonymní invoker kvůli RLS nemohl všechny přečíst. Je umístěna v
-  `public`, běží jako `SECURITY DEFINER` pod vlastníkem `postgres`, používá
-  `SET search_path = ''` a kvalifikuje tabulky schématy.
-- SQL je statické; není zde `EXECUTE` ani konkatenace vstupů do SQL. Filtr
-  vyžaduje `m.is_public`. Výběr je explicitní a udržuje historické snapshoty
-  jmen; příznak veřejné vazby týmu se odvodí z aktivního team-season/season.
-- `p_status`/UUID/čas jsou typované vstupy; `p_sort_direction` ovlivňuje jen
-  pevné CASE větve, nikoli SQL text. Velikost stránky se omezí na 1–100,
-  offset na 0–1 000 000. Produkční read-only snapshot ukazuje explicitní
-  EXECUTE grant pouze `anon` a `service_role`; není tam grant `PUBLIC` ani
-  `authenticated`. Kandidátní migrace tento kontrakt i negative pgTAP případy
-  zachovává.
-- Riziko zátěže zůstává: `matched AS MATERIALIZED` a přesný `count(*)` mohou
-  zpracovat všechny odpovídající veřejné zápasy při malé stránce. SQL limit
-  omezuje odpověď, ne veškerou práci. Před veřejným loadem je třeba review
-  indexů, limitů veřejných požadavků a pozorovatelnosti.
-- Statický indexový profil v migračním řetězci zahrnuje
-  `matches_team_kickoff_idx(team_season_id, kickoff_at desc)`,
-  `matches_status_kickoff_idx(status, kickoff_at)`,
-  `matches_competition_kickoff_idx(competition_edition_id, kickoff_at)` a
-  `matches_opponent_idx(opponent_id)`. Funkce zároveň filtruje `is_public`,
-  volitelnými parametry používá OR predikáty, řadí přes CASE pro dva směry a
-  dovolí offset až 1 000 000. Jeden index proto nemusí obsloužit všechny
-  kombinace filtrů i pořadí; přesný count navíc musí dokončit celý filtr a
-  `MATERIALIZED` drží opakovaně použité výsledky mimo stránku.
-- Nebyl proveden `EXPLAIN ANALYZE`, test souběžné zátěže ani měření nad
-  produkčními řádky; jejich obsah se pro tuto analýzu nečetl. Syntetické testy
-  potvrzují semantiku a oprávnění, nikoli latenci ani produkční kardinalitu.
-  Nezávislé review má dodat plány `EXPLAIN (ANALYZE, BUFFERS)` na syntetickém
-  datasetu více velikostí pro běžné kombinace filtrů/sortů, posoudit náklad
-  přesného totalu a offsetu, dočasné spillování, souběh/P95 a limity veřejných
-  požadavků. Indexy ani změnu total kontraktu nepřidávat bez těchto plánů a
-  přijetí produktu/vlastníka.
-- Technické posouzení je v repozitáři a kandidát má adversariální testy; jiné
-  nezávislé review a produktové přijetí přesného kontraktu ještě doloženo není.
+- Nezávislé G-03 review posuzovalo `85e99739d2ff46aa005fabb2dfaf10cb5df9b9ca`.
+  Ve srovnání s výchozím PR #72 HEAD `6bd43092f31769b84666e09f20d58ef6b42cf11b`
+  nebyla v SQL RPC změna; výkonnostní P1/P2 tedy byly stále aktuální.
+- Funkce zachovává veřejné zápasy s historickými vazbami, které anonymní
+  invoker kvůli RLS nemusí přímo přečíst. Zůstává `SECURITY DEFINER`, vlastník
+  `postgres`, prázdný `search_path`, plně kvalifikované tabulky a filtr
+  `m.is_public`. Výběr zůstává explicitní, včetně historických snapshotů jmen.
+  Typované filtry a statické větve řazení nevytvářejí dynamické SQL.
+- Konzumenti zdroje jsou pouze `getPublicMatches()` a `getPublicMatchBySlug()`
+  v `data-access/matches.ts`; testy pokrývají obě cesty. Serverový mapper
+  potřebuje `club_side` k výpočtu home/away. Veřejný presentation DTO raw UUID a
+  `club_side` odstraňuje a UI používá slugy. Přímé anon RPC stále vydává vybraná
+  UUID a `club_side`; UUID nejsou tajemství ani autorizační schopnost, ale pro
+  nynější UI jsou nadbytečnou informací. Odstranění z přímého RPC by změnilo
+  veřejný payload a čeká na rozhodnutí vlastníka.
+- Kandidátní RPC zachovává `items`, přesný `total`, řazení i filtry. Stránka
+  nejprve vybírá nejvýše 100 ID z úzké matching množiny a až pak provede
+  prezentační JOINy. Matching CTE se nematerializuje širokým řádkem. Přidává
+  částečné indexy `matches_public_kickoff_asc_id_idx(kickoff_at ASC,id ASC)` a
+  `matches_public_kickoff_desc_id_idx(kickoff_at DESC,id ASC)` pod `is_public`.
+  Hranice zůstávají page size 1–100 a offset 0–1 000 000. Přesný total stále
+  prochází celým filtrem; změna na přibližný total nebo jiný veřejný kontrakt
+  nebyla provedena.
+- Funkce nastavuje `statement_timeout=2s`; produkční read-only role `anon` má
+  obecné 3s timeout nastavení. Kandidátní smoke test v CI přímo volá anonymous
+  PostgREST RPC přes POST i GET a ověřuje vypršení testovací funkce s SQLSTATE
+  `57014`; konkrétní kandidátní PostgREST smoke pro tento finální SHA čeká na
+  exact-head běh. Timeout omezuje práci jednoho volání, nikoli počet opakovaných
+  přímých anonymních volání. Limiter Next.js se na přímé RPC nevztahuje; nebyl
+  nalezen ověřený per-IP limiter pro GET/HEAD. Veřejný objem stále vyžaduje
+  owner review/přijetí tohoto zbytkového rizika nebo schválenou architekturu,
+  která vynutí limiter. Supabase dokumentuje function-level timeout v
+  [Postgres timeouts](https://supabase.com/docs/guides/database/postgres/timeouts)
+  a odděluje API-side IP limity pro write verbs v
+  [Securing your API](https://supabase.com/docs/guides/api/securing-your-api).
+- Benchmark proti původní RPC použil přesně stejný pinned PostgreSQL
+  `17.6.1.166`, 2 CPU, 2 GiB limit, `work_mem=4MB`, Docker `network=none`, žádné
+  publikované porty a tmpfs-only data. Ověřil 10k/100k/300k syntetických řádků
+  (90 % veřejných), přesnou paritu v 11 případech: oba směry řazení, shodné
+  časy, status/date, tým, soutěž, slug, page size 100, offset 200k i neplatné
+  řazení. Každý plán se pětkrát opakoval s `EXPLAIN (ANALYZE, BUFFERS)`.
+
+| 300k řádků, 270k veřejných | Původní RPC | Kandidát | Rozdíl |
+| --- | ---: | ---: | ---: |
+| offset 200k: execution | 1,117.95 ms | 183.32 ms | −83.6 % |
+| offset 200k: diskové temp I/O | 98,500,608 B | 9,224,192 B | −90.6 % |
+| 4 souběžné deep-page volání: wall time | 8,401.88 ms | 720.67 ms | −91.4 % |
+| 4 souběžné klientské latence | 8,163–8,390 ms | 631–711 ms | nižší v každém vzorku |
+
+  Výsledek platí pro tuto syntetickou kardinalitu a izolované podmínky, ne pro
+  produkční objem/latenci. Pět opakování není statistický P95. Benchmark skript
+  `npm run test:t035:matches` lze opakovat; přesný PostgREST/RLS/SQL timeout
+  smoke patří do CI, aby se neměnila existující lokální Supabase data.
+- RLS/ACL regresní test zůstává 40 pgTAP assertions v
+  `supabase/tests/database/040_public_matches.test.sql`; doplňuje assertion
+  přesného function-level timeoutu. Direct anonymous smoke zachovává existence
+  `items`, číselný přesný `total` a maximum 100 položek pro POST/GET.
+- P1: práce na jeden call je měřitelně podstatně omezena a má 2s DB timeout,
+  ale neexistuje systémový důkaz omezení opakovaného přímého request volume.
+  Požadavek na per-IP zaštítění, revokaci anon RPC nebo změnu přesného totalu
+  mění veřejný kontrakt/architekturu a je předložen k owner rozhodnutí.
+
+### Globální default ACL a budoucí objekty
+
+- Čerstvý produkční read-only katalog ukázal vytvářející roli `postgres` pro
+  aplikační objekty; Supabase Auth a Storage používají vlastní
+  `supabase_auth_admin` a `supabase_storage_admin`. Candidate SEC-04 mění pouze
+  defaults `postgres`; platform-owned role defaults nejsou replayovány.
+- Omezení musí zahrnout global default ACL, protože schema-level `REVOKE` není
+  schopno zrušit práva zděděná z globálních defaults. To záměrně mění budoucí
+  objekty `postgres` napříč schématy; pomocné schéma by bez explicitního grantu
+  zůstalo zavřené pro API role. Nový test vytváří budoucí table, sequence a
+  function mimo aplikační schémata, ověřuje efektivní deny pro
+  `anon`/`authenticated`/`PUBLIC` a zkouší explicitní opt-in grant.
+- Toto je creator-wide dopad, nikoli jen 31 aplikačních tabulek. Vlastník musí
+  potvrdit, že budoucí `postgres`-created helper objects dostanou potřebné
+  oprávnění explicitně. Test je přidán; jeho exact-head CI běh čeká na nový PR
+  commit.
 
 ## 4. Release status a pořadí
 
@@ -394,20 +459,27 @@ Bez tajných údajů a screenshotů s credentials:
    #72 a rozhodne odděleně o merge, produkční migraci a deploymentu. Do té
    doby nic z uvedeného neprovádět.
 
-**Výsledek:** exact-head CI `46569333847` na implementačním SHA
-`5928479f911fabcfa095ff38e8b27cc61bc7df8d` je **PASS** pro celý workflow;
-syntetické public contracts **6/6 PASS**. Auth/Storage readiness `46569333702`
-je **PASS** pro restartovou syntetickou identitu, private-object upload/download
-byte integritu,
-anonymní deny a cleanup. Celý Auth/Storage restore job je **SKIPPED** do
-owner-only label gate; po obnově i po ACL migraci/rollbacku chybí RLS/login
-evidence v jednom stacku. Plný npm audit má 0 zranitelností, Next.js i
-`eslint-config-next` jsou `16.4.6`. M6 ACL migrace/rollback zůstává scope-limited
-PASS; místní recovery pokus zůstal bezpečně zastaven na Kong all-interface
-bindingu. EADDRINUSE původně způsobil napevno nastavený port T026; T024–T028
-nyní používají OS-assigned porty a celý exact-head CI prošel. Příčina konkrétního
-kolizního listeneru zůstává UNKNOWN. T035 je **PARTIAL / BLOCKED** do owner
-synthetic restore, Auth/RLS po ACL migraci/rollbacku, BitLocker ověření P:,
-rozsahového incidentního šetření a nezávislého G-03 review. PR #70/#71 jsou
-obsahově nahrazené v #72, ale zůstávají OPEN/DRAFT až do owner rozhodnutí.
-`READY FOR OWNER MERGE REVIEW` ani `READY FOR FEATURE DEVELOPMENT` neplatí.
+**Předchozí integrační běh:** exact-head CI `46569333847` na
+`5928479f911fabcfa095ff38e8b27cc61bc7df8d` byl **PASS** pro tehdejší workflow;
+syntetické public contracts byly **6/6 PASS** a Auth/Storage readiness
+`46569333702` prošla. Full recovery job byl **SKIPPED** owner-only label gate.
+Tento historický PASS není důkaz pro následující commit.
+
+**Aktuální remediation kandidát:** T035 benchmark nad 10k/100k/300k syntetickými
+řádky, 2s timeout konfigurace, response parity, hluboký offset `EXPLAIN
+(ANALYZE, BUFFERS)` a čtyři souběžné klienty skončil lokálně **PASS**. Cílené
+T031 unit testy jsou **33/33 PASS**; formátování JS/JSON/YAML/Markdown a
+`git diff --check` prošly. Exact-head `CI / verify`, direct PostgREST timeout
+smoke a odpovídající Vercel Preview se ověřují až po publikování finálního
+commitu. Gated full restore kód je připraven, ale jeho výsledek je stále
+**NOT VERIFIED** do owner-only label běhu. Skutečná obnova DB/Auth/Storage
+archivu zůstává odlišným, neprokázaným rozsahem.
+
+EADDRINUSE původně vyvolal napevno nastavený port T026; T024–T028 nyní používají
+OS-assigned porty. Identita konkrétního kolizního listeneru zůstává UNKNOWN.
+Lokální Kong bind kontrola bezpečně zastavila recovery před daty. M6 ACL
+migrace/rollback je scope-limited PASS; jeho platformní parita a P: encryption
+zůstávají omezené/UNKNOWN. T035 je **PARTIAL / BLOCKED** do exact-head CI a
+Preview, owner full synthetic restore, nezávislého G-03 review, provozních
+nastavení a incidentních kroků. PR #70/#71 zůstávají OPEN/DRAFT. `READY FOR
+OWNER MERGE REVIEW` ani `READY FOR FEATURE DEVELOPMENT` neplatí.

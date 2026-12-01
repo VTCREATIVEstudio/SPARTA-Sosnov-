@@ -124,12 +124,15 @@ async function runWorker(mode, input) {
   let lastTransportError;
   try {
     if (
-      !["seed", "probe", "source", "restore"].includes(mode) ||
+      !["seed", "probe", "source", "restore", "auth-probe", "verify", "purge-storage"].includes(
+        mode,
+      ) ||
       !/^t031-[a-z0-9-]+@example\.invalid$/.test(input.email) ||
       typeof input.password !== "string" ||
       !input.anonKey ||
       !input.serviceRoleKey ||
-      (["probe", "restore"].includes(mode) && !UUID.test(input.userId ?? ""))
+      (["probe", "restore", "auth-probe", "verify", "purge-storage"].includes(mode) &&
+        !UUID.test(input.userId ?? ""))
     )
       throw new Error("invalid synthetic client input");
 
@@ -221,6 +224,51 @@ async function runWorker(mode, input) {
       user.auth.signInWithPassword({ email: input.email, password: input.password }),
     );
     if (login?.user?.id !== userId || !login.session) throw new Error("session mismatch");
+
+    if (mode === "auth-probe") {
+      await call("sign-out", () => user.auth.signOut({ scope: "global" }));
+      return { ok: true, ready, userId };
+    }
+
+    if (mode === "verify") {
+      stage = "storage-verify";
+      const fixture = Buffer.from(input.storage?.bytes || "", "base64");
+      if (
+        !fixture.length ||
+        fixture.toString("base64") !== input.storage?.bytes ||
+        input.storage?.bucket?.id !== BUCKET ||
+        input.storage.bucket.public !== false ||
+        input.storage?.object?.name !== OBJECT ||
+        input.storage.object.bucket_id !== BUCKET ||
+        input.storage.object.user_metadata?.t031_fixture !== "synthetic-only"
+      )
+        throw new Error("invalid synthetic storage verification inventory");
+      const blob = await call("owner-download", () => user.storage.from(BUCKET).download(OBJECT));
+      const downloaded = Buffer.from(await blob.arrayBuffer());
+      if (!downloaded.equals(fixture)) throw new Error("restored Storage bytes changed");
+      const sha256 = createHash("sha256").update(downloaded).digest("hex");
+      let denial;
+      stage = "anonymous-download";
+      const anonymous = await client(input.anonKey).storage.from(BUCKET).download(OBJECT);
+      if (!isStorageDenial(anonymous.error))
+        throw anonymous.error || new Error("object was readable anonymously");
+      denial = {
+        status: anonymous.error.status,
+        code:
+          anonymous.error.status === 400
+            ? String(anonymous.error.statusCode)
+            : String(anonymous.error.status),
+      };
+      await call("sign-out", () => user.auth.signOut({ scope: "global" }));
+      return { ok: true, ready, sha256, denial };
+    }
+
+    if (mode === "purge-storage") {
+      await call("empty-synthetic-bucket", () => admin.storage.emptyBucket(BUCKET));
+      await call("delete-synthetic-bucket", () => admin.storage.deleteBucket(BUCKET));
+      await call("sign-out", () => user.auth.signOut({ scope: "global" }));
+      return { ok: true, ready };
+    }
 
     stage = "storage-fixture";
     const bucket = {

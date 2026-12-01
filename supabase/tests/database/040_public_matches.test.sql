@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(39);
+select plan(40);
 
 select is(
   (select pg_get_userbyid(proowner)::text from pg_proc where oid = 'public.get_public_matches(text, public.match_status, uuid, uuid, timestamptz, timestamptz, text, integer, integer)'::regprocedure),
@@ -200,6 +200,12 @@ select ok(
     'execute'
   ),
   'read model není implicitně dostupný authenticated roli ani přes PUBLIC grant'
+);
+select ok(
+  (select coalesce(p.proconfig @> array['statement_timeout=2s'], false)
+   from pg_proc p
+   where p.oid = 'public.get_public_matches(text, public.match_status, uuid, uuid, timestamptz, timestamptz, text, integer, integer)'::regprocedure),
+  'anonymní RPC má přísný function-level statement timeout'
 );
 select is(
   (public.get_public_matches('t024-historicky-deaktivovany')->>'total')::integer,

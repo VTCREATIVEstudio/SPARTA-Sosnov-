@@ -267,6 +267,39 @@ select ok(not has_function_privilege('anon','private.t031_sec_04_default_functio
   and not has_function_privilege('authenticated','private.t031_sec_04_default_function_probe()','EXECUTE'),
   'new private functions keep anon/auth defaults revoked');
 
+-- ALTER DEFAULT PRIVILEGES is creator-wide when no schema is specified. This
+-- scratch namespace proves the same opt-in default applies outside app schemas.
+create schema t035_default_acl_probe;
+create table t035_default_acl_probe.future_table(id bigint generated always as identity primary key);
+create sequence t035_default_acl_probe.future_sequence;
+create function t035_default_acl_probe.future_function() returns integer language sql as 'select 1';
+
+select is((select pg_get_userbyid(c.relowner) from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='t035_default_acl_probe' and c.relname='future_table'), 'postgres'::name,
+  'future object in another schema uses the actual postgres migration creator');
+select ok(not has_table_privilege('anon','t035_default_acl_probe.future_table','SELECT')
+  and not has_table_privilege('authenticated','t035_default_acl_probe.future_table','SELECT')
+  and not exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    cross join lateral aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) a
+    where n.nspname='t035_default_acl_probe' and c.relname='future_table' and a.grantee=0),
+  'global table defaults deny effective anon/auth/PUBLIC reads outside app schemas');
+select ok(not has_sequence_privilege('anon','t035_default_acl_probe.future_sequence','USAGE')
+  and not has_sequence_privilege('authenticated','t035_default_acl_probe.future_sequence','USAGE')
+  and not exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    cross join lateral aclexplode(coalesce(c.relacl,acldefault('S',c.relowner))) a
+    where n.nspname='t035_default_acl_probe' and c.relname='future_sequence' and a.grantee=0),
+  'global sequence defaults deny effective anon/auth/PUBLIC use outside app schemas');
+select ok(not has_function_privilege('anon','t035_default_acl_probe.future_function()','EXECUTE')
+  and not has_function_privilege('authenticated','t035_default_acl_probe.future_function()','EXECUTE')
+  and not exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+    where n.nspname='t035_default_acl_probe' and p.proname='future_function' and a.grantee=0),
+  'global function defaults deny effective anon/auth/PUBLIC execution outside app schemas');
+grant select on t035_default_acl_probe.future_table to authenticated;
+select ok(has_table_privilege('authenticated','t035_default_acl_probe.future_table','SELECT'),
+  'explicit grants still enable the intended access outside app schemas');
+drop schema t035_default_acl_probe cascade;
+
 select is((select count(*)::integer from pg_class c join pg_namespace n on n.oid=c.relnamespace
   where n.nspname='public' and c.relname=any(array[
     'media_assets','seasons','teams','players','staff_members','competitions','opponents','venues',
