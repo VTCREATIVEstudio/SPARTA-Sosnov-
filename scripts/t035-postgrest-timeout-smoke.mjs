@@ -125,17 +125,17 @@ try {
 
   runSupabaseQuery(
     [
-      "begin;",
       "create or replace function public.t035_function_timeout_probe()",
       "returns void language sql stable set search_path = '' set statement_timeout = '50ms'",
-      "as $$ select pg_catalog.pg_sleep(0.5); $$;",
-      "revoke all on function public.t035_function_timeout_probe() from public, authenticated;",
-      "grant execute on function public.t035_function_timeout_probe() to anon;",
-      "notify pgrst, 'reload schema';",
-      "commit;",
+      "as $$ select pg_catalog.pg_sleep(0.5); $$",
     ].join("\n"),
   );
   probeCreated = true;
+  runSupabaseQuery(
+    "revoke all on function public.t035_function_timeout_probe() from public, authenticated",
+  );
+  runSupabaseQuery("grant execute on function public.t035_function_timeout_probe() to anon");
+  runSupabaseQuery("notify pgrst, 'reload schema'");
 
   await new Promise((resolvePromise) => setTimeout(resolvePromise, 500));
   await postgrestProbe(local.API_URL, local.ANON_KEY);
@@ -150,14 +150,8 @@ try {
 } finally {
   if (probeCreated) {
     try {
-      runSupabaseQuery(
-        [
-          "begin;",
-          "drop function if exists public.t035_function_timeout_probe();",
-          "notify pgrst, 'reload schema';",
-          "commit;",
-        ].join("\n"),
-      );
+      runSupabaseQuery("drop function if exists public.t035_function_timeout_probe()");
+      runSupabaseQuery("notify pgrst, 'reload schema'");
     } catch (error) {
       console.error("T035 PostgREST probe cleanup failed: " + (error?.message || "unknown error"));
       process.exitCode = 1;
