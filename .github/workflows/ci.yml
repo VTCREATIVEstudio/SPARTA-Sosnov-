@@ -266,7 +266,19 @@ jobs:
         run: supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > /tmp/t029-schema-snapshot.json
 
       - name: Load T035 synthetic public contract dataset
-        run: supabase db query --local --file supabase/fixtures/t035_public_contracts_seed.sql --output-format json
+        run: |
+          set -euo pipefail
+          db_container="$(docker ps --filter label=com.supabase.cli.project=sparta-sosnova --format '{{.Names}}' | grep -E '^supabase_db_.*sparta-sosnova$' || true)"
+          if [[ -z "$db_container" || "$db_container" == *$'\n'* ]]; then
+            echo "::error::Expected exactly one local Supabase PostgreSQL container for sparta-sosnova."
+            exit 1
+          fi
+          docker exec --interactive "$db_container" psql \
+            -X \
+            --set ON_ERROR_STOP=1 \
+            --username postgres \
+            --dbname postgres \
+            < supabase/fixtures/t035_public_contracts_seed.sql
 
       - name: PostgREST anon grants and public embed contracts
         env:
