@@ -1,5 +1,36 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
+## T035 — diagnostický kandidát grant parity (1. 12. 2026)
+
+- Na PR #72 HEAD `85fb4cc8179cda1ad6e96ee8034a93746ea9c640` prošlo přesné
+  `CI / verify` run `46604524517`. Owner-gated full recovery run `46610083877`
+  selhal při obnovené PostgreSQL parity: 2 777 cest rozdílu pod
+  `$snapshot.grants.*`. Zdrojový a restore stack prošly topologií, shodou image
+  ID, oddělením sítí/volumes, kontrolou manifestu i cleanupem. Následný
+  Auth/Storage post-restart job byl přeskočen. Produkce ani zálohy nebyly
+  dotčeny.
+- Workflow použil připnutý Supabase CLI `2.116.0`. Lokální Windows pokus s CLI
+  `2.118.0` skončil před testovacími daty: Kong vystavil port 8000 na
+  `0.0.0.0` a `::`; cleanup prošel a jiné projektové kontejnery zůstaly
+  nedotčeny. Supabase dokumentuje omezení loopback bindu v Docker Desktop a
+  nastavení „Localhost by default“. Globální nastavení Docker Desktop se
+  neměnilo.
+- Kódový commit `7887b4b148dfca191e2db51f1aa6df442d849433` přidává porovnání
+  grantů jako množiny s přesnými počty výskytů úplných řádků a při odchylce
+  bezpečný souhrn: počty navíc/chybějících řádků a nejvýše 8 identit z úplného
+  seznamu sloupců `role_table_grants`. Duplicitní granty zůstávají součástí přesné
+  parity. Příčina obnovovacího rozdílu zatím není určena; čeká se na detailní
+  diagnostiku v dalším owner-gated běhu.
+- Kontroly kódového commitu: `npm test` **424 PASS / 6 SKIPPED**; recovery unit
+  **35/35 PASS**; lint, typecheck, syntax a Prettier pro tři změněné soubory
+  **PASS**. `npx prettier --check . --end-of-line auto` prošel. Standardní
+  lokální `npm run format:check` hlásí CRLF u checkoutovaných souborů kvůli
+  `core.autocrlf=true`; nastavení ani soubory mimo scope se neupravovaly.
+- Další brána: přesný `CI / verify` pro finální PR HEAD, potom jeden
+  owner-gated full recovery s popisem labelu `t031-full-recovery` nastaveným na
+  celý tento SHA. T035 zůstává **PARTIAL / BLOCKED** do prokázaného restore,
+  migrace, rollbacku, Auth/RLS/Storage kontrol a zbývajících release bran.
+
 ## T035 recovery failure remediation — 1. 12. 2026
 
 - PR #72 pokračuje na `codex/t035-technical-integration`. Úplný log runu

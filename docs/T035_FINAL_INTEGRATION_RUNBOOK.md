@@ -1,6 +1,6 @@
 # MASTER 01 / T035 — staging, recovery a integrační runbook
 
-**Aktualizováno:** 1. 12. 2026 — T035 final blocker resolution
+**Aktualizováno:** 1. 12. 2026 — diagnostika grant parity T035; obnova zůstává blokovaná
 **Repo:** `VTCREATIVEstudio/SPARTA-Sosnov-`
 **PR:** [#72](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/72), draft
 **Větev:** `codex/t035-technical-integration`
@@ -13,6 +13,47 @@ PR #72 zůstává návrhem. Neautorizuje merge, produkční migraci, deployment,
 produkční zápis, vytvoření cloudového projektu, placený tarif ani odstranění
 záloh či scratch dat. Produkční SQL kontrola používá pouze `SELECT`; hodnoty
 proměnných, klíče, hesla, sessions a aplikační řádky se neexportují.
+
+## T035 — diagnostika grant parity (1. 12. 2026)
+
+Přesné `CI / verify` pro HEAD `85fb4cc8179cda1ad6e96ee8034a93746ea9c640`
+prošlo v runu [46604524517](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46604524517).
+Owner-gated full recovery
+[46610083877](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46610083877)
+checkoutoval tento SHA a selhal ve fázi `verify restored PostgreSQL parity`.
+Runner ohlásil 2 777 cest rozdílu pod `$snapshot.grants.*`. Zdrojová i cílová
+topologie, shodné image ID, oddělené sítě/volumes, manifest a cleanup prošly;
+následná Auth/Storage post-restart kontrola byla přeskočena po neúspěšné
+recovery. Log neobsahuje skutečné rozdílné granty, proto jejich přesná příčina
+zůstává **UNKNOWN**.
+
+Kódový commit
+`7887b4b148dfca191e2db51f1aa6df442d849433` doplňuje porovnání grantů jako
+množiny s přesnými počty výskytů úplných řádků. Rozdíl pouze v pořadí je
+normalizován; žádné granty, sloupce ani duplicity se z kontroly rovnosti
+nevynechávají. Při nesouladu se vypíší počty zdroj/cíl, rozdíly a nejvýše
+8 bezpečných identit ze všech sloupců `information_schema.role_table_grants`;
+žádné jiné vlastnosti snapshotových řádků se do diagnostiky nekopírují.
+Unit test ověřuje nezávislost na pořadí, zachování duplicit, rozdíl grantora a
+nezobrazení vložené syntetické hodnoty mimo allowlist. Kódový commit prošel
+`npm test` (424 PASS, 6 SKIPPED), recovery unit testem 35/35, lintem,
+typecheckem, syntax kontrolou a Prettier kontrolou změněných souborů.
+
+Lokální syntetický pokus s CLI `2.118.0` byl bezpečně ukončen před vložením
+testovacích dat: kontrola našla host port Kongu `8000/tcp` publikovaný na
+`0.0.0.0` a `::`. Cleanup prošel a jiné Docker prostředky zůstaly nedotčené.
+Workflow používá Supabase CLI `2.116.0`; jeho Ubuntu runner ověřil pět
+loopback bindingů. [Supabase issue #51027](https://github.com/supabase/supabase/issues/51027)
+popisuje omezení loopback bindu v Docker Desktop a nastavení „Localhost by
+default“, které je nutné ověřit na daném hostu. Globální nastavení Desktopu se
+neměnilo a opakovaný lokální start se neprovádí, dokud host binding bezpečně
+neprojde preflightem.
+
+Další recovery může určit konkrétní odchylku pouze novým během na finálním
+kandidátním SHA. Před spuštěním musí mít label `t031-full-recovery` na PR #72
+description přesně odpovídající plnému aktuálnímu HEAD SHA a vlastník jej musí
+nově přidat. Brána se neobchází. Merge, produkční zápis, migrace ani
+deployment tím nejsou schváleny.
 
 ## 1. Opakovatelné neprodukční prostředí
 
