@@ -27,15 +27,21 @@
   [46626053636](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46626053636).
   Full recovery job zůstal **SKIPPED**, protože label stále cílí na předchozí
   SHA `85fb4cc8179cda1ad6e96ee8034a93746ea9c640`.
+- Dokumentační HEAD `a28197589f5c113f5421574804ac21cf49a358bd` prošel přesným
+  [`CI / verify` runem 46628497016](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46628497016)
+  za 12m49s a Auth/Storage smoke
+  [46628497031](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46628497031)
+  skončil PASS. Full recovery zůstal **SKIPPED**: `t031-full-recovery` label
+  stále obsahoval SHA `85fb4cc8179cda1ad6e96ee8034a93746ea9c640`.
 - Kontroly kódového commitu: `npm test` **424 PASS / 6 SKIPPED**; recovery unit
   **35/35 PASS**; lint, typecheck, syntax a Prettier pro tři změněné soubory
   **PASS**. `npx prettier --check . --end-of-line auto` prošel. Standardní
   lokální `npm run format:check` hlásí CRLF u checkoutovaných souborů kvůli
   `core.autocrlf=true`; nastavení ani soubory mimo scope se neupravovaly.
-- Další brána: přesný `CI / verify` po této dokumentační aktualizaci, potom
-  jeden owner-gated full recovery s popisem labelu `t031-full-recovery`
-  nastaveným na celý finální PR HEAD SHA. T035 zůstává **PARTIAL / BLOCKED** do prokázaného restore,
-  migrace, rollbacku, Auth/RLS/Storage kontrol a zbývajících release bran.
+- Další brána: vlastník nastaví popis `t031-full-recovery` na celý finální PR
+  HEAD SHA a přidá label pro jeden syntetický recovery běh. Do vyřešení všech
+  navazujících recovery odchylek T035 zůstává **PARTIAL / BLOCKED**; potom
+  následují Auth/RLS/Storage kontroly a zbývající release brány.
 
 ## T035 recovery failure remediation — 1. 12. 2026
 

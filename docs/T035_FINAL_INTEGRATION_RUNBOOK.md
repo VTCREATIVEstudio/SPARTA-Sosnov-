@@ -48,6 +48,14 @@ Full recovery job byl **SKIPPED**, protože owner-only label description mířil
 na starší SHA `85fb4cc8179cda1ad6e96ee8034a93746ea9c640`. Label nebyl změněn;
 tyto PASS výsledky neřeší PostgreSQL parity.
 
+Následující dokumentační HEAD
+`a28197589f5c113f5421574804ac21cf49a358bd` prošel přesným
+[`CI / verify` runem 46628497016](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46628497016)
+za 12m49s a Auth/Storage post-restart smokem
+[46628497031](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46628497031).
+Full recovery job byl **SKIPPED** se stejnou zastaralou label description;
+žádný owner-only gate se neupravoval.
+
 Lokální syntetický pokus s CLI `2.118.0` byl bezpečně ukončen před vložením
 testovacích dat: kontrola našla host port Kongu `8000/tcp` publikovaný na
 `0.0.0.0` a `::`. Cleanup prošel a jiné Docker prostředky zůstaly nedotčené.
