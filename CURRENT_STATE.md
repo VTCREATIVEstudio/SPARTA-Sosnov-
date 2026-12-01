@@ -1,10 +1,10 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
-## T035 — lokální full synthetic recovery PASS (1. 12. 2026)
+## T035 — synthetic recovery a exact-head CI PASS (1. 12. 2026)
 
-- T035 kódový kandidát v worktree větve `codex/t035-technical-integration`
-  navazuje na předchozí PR #72 HEAD `806aa2299daf7057d722a89fbaebe6537166f940`.
-  Kód ještě vyžaduje exact-head CI po publikování kandidátního commitu.
+- Kandidát `cc178373d82b8ba321d48455fdec58fdbd7dfd18` je publikován v existující
+  PR #72 větvi `codex/t035-technical-integration`, nad base
+  `46948211e3798db187108168afe75ca4256703b3`.
 - Docker Desktop `desktop-linux`, Engine `29.9.2`. Při izolovaném běhu
   `t035-local-1796131340921-1` byly přímo z Docker `NetworkSettings.Ports`
   ověřeny oba stacky: PostgreSQL `5432/tcp` pouze na
@@ -38,14 +38,18 @@
   produkční latence tím ověřena nebyla.
 - Lokální kontroly nad kandidátem: `npm test` **426 PASS / 6 SKIPPED**,
   recovery unit 37/37, lint/typecheck/syntax/Prettier/secret scan **PASS**.
-  Předchozí vzdálený HEAD `806aa229...` měl CI `46630921340` PASS a
-  Auth/Storage post-restart `46630921324` PASS; owner-gated full recovery byl
-  SKIPPED. Žádný label ani owner gate nebyl změněn. Po kandidátním commitu
-  vyžádat pouze standardní exact-head CI; full recovery zůstává oddělené
-  owner-only povolení.
-- T035 technický synthetic cíl je lokálně **PASS**; PR/produkční release zůstává
-  **PARTIAL** do exact-head CI, nezávislého review a samostatných owner/provozních
-  bran. Merge, produkční zápis, migrace ani deployment nebyly provedeny.
+  Exact-head CI [`46667611056`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46667611056)
+  na `cc178...` **PASS**, včetně T035 PostgREST timeout a benchmark matice.
+  Auth/Storage post-restart [`46667611109`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46667611109)
+  **PASS**. PostgreSQL/Auth/Storage full restore job zůstal **SKIPPED** podle
+  owner-only brány; žádný label ani gate nebyl změněn.
+- Nezávislé G-03 review: **PARTIAL**. Potvrzenou chybu ACL nebo únik dat jsem
+  nenašel. Zůstává podmíněné P2 riziko opakované anonymní zátěže přes přesný
+  count bez ověřeného rate limitu a P3 riziko blokace zápisů při buildu indexů;
+  produkční rate limit, velikost tabulky a dopad na zápisy jsou **UNKNOWN**.
+- T035 technický syntetický cíl je **PASS** a kandidát je připraven pro owner-gated
+  recovery. Produkční/merge release zůstává **PARTIAL** do této brány a lidského
+  schválení. Merge, produkční zápis, migrace ani deployment nebyly provedeny.
 
 ## T035 — diagnostický kandidát grant parity (1. 12. 2026)
 

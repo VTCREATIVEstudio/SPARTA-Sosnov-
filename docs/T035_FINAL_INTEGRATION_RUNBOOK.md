@@ -1,6 +1,6 @@
 # MASTER 01 / T035 — staging, recovery a integrační runbook
 
-**Aktualizováno:** 1. 12. 2026 — lokální synthetic recovery PASS; PR a owner-only brány zůstávají otevřené
+**Aktualizováno:** 1. 12. 2026 — lokální synthetic recovery a exact-head CI PASS; owner-only full recovery zůstává otevřená
 **Repo:** `VTCREATIVEstudio/SPARTA-Sosnov-`
 **PR:** [#72](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/72), draft
 **Větev:** `codex/t035-technical-integration`
@@ -75,11 +75,25 @@ Jde výlučně o syntetický strojový výsledek, nikoli produkční SLA.
 
 Lokální kontroly kandidáta: `npm test` **426 PASS / 6 SKIPPED**,
 recovery unit **37/37 PASS**, lint/typecheck/syntax/Prettier/secret scan
-**PASS**. Předchozí vzdálený PR HEAD `806aa2299daf7057d722a89fbaebe6537166f940`
-prošel CI runem `46630921340` a Auth/Storage post-restart smokem `46630921324`;
-owner-gated full recovery byl **SKIPPED**. Tyto výsledky nejsou CI na novém
-kandidátním commitu. `t031-full-recovery` label nebyl změněn; další owner-only
-běh může povolit jen vlastník při přesné description shodné s novým PR head.
+**PASS**. Kandidátní commit `cc178373d82b8ba321d48455fdec58fdbd7dfd18`
+prošel exact-head CI runem
+[`46667611056`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46667611056)
+a Auth/Storage post-restart smokem
+[`46667611109`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46667611109).
+Full PostgreSQL/Auth/Storage restore zůstal **SKIPPED** podle owner-only
+label gate. `t031-full-recovery` label ani jeho description nebyly změněny;
+další owner-only běh může povolit jen vlastník pro přesný PR head.
+
+### Nezávislé G-03 review
+
+Review posoudilo PR #72 head `806aa2299daf7057d722a89fbaebe6537166f940`.
+Commit `cc178...` mění pouze recovery skripty/testy a stavové dokumenty; SQL
+G-03 část je beze změny. Výsledek proto platí i pro aktuální head `cc178...`:
+review je **PARTIAL**, bez potvrzené ACL chyby nebo úniku neveřejných dat.
+Zůstává podmíněné P2 riziko opakované anonymní náročné zátěže, protože
+produkční rate limit nebyl ověřen, a P3 provozní riziko blokace zápisů během
+transakčního buildu indexů; cílová velikost tabulky a provozní dopad jsou
+**UNKNOWN**. Syntetická výkonová matice na 300k řádcích i exact-head CI prošly.
 
 Produkční zápis, migrace, deployment, merge ani změna cloudové konfigurace
 nebyly provedeny. Kandidát zůstává pod nezávislým review a oddělenými
