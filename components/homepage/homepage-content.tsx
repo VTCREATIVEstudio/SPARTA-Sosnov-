@@ -277,7 +277,10 @@ export function HomepageContent({ data }: Readonly<{ data: HomepageData }>) {
   );
 }
 
-export function HomepageUnavailable() {
+function HomepageAvailabilityState({
+  message,
+  title,
+}: Readonly<{ message: string; title: string }>) {
   return (
     <Section className={styles.unavailableSection}>
       <Container>
@@ -286,12 +289,27 @@ export function HomepageUnavailable() {
             <p className={styles.eyebrow}>Oficiální klubový web</p>
             <h1>SPARTA Sosnová</h1>
           </div>
-          <ErrorState
-            message="Zkuste stránku načíst později."
-            title="Data webu jsou dočasně nedostupná"
-          />
+          <ErrorState message={message} title={title} />
         </Stack>
       </Container>
     </Section>
+  );
+}
+
+export function HomepageUnavailable() {
+  return (
+    <HomepageAvailabilityState
+      message="Zkuste stránku načíst později."
+      title="Data webu jsou dočasně nedostupná"
+    />
+  );
+}
+
+export function HomepageSourceError() {
+  return (
+    <HomepageAvailabilityState
+      message="Klubové údaje se nyní nepodařilo načíst. Zkuste stránku načíst později."
+      title="Klubová data se nepodařilo načíst"
+    />
   );
 }

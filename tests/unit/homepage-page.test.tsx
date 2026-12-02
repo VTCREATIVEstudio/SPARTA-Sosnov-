@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Homepage, { generateMetadata } from "@/app/(public)/page";
 import type { HomepageData } from "@/features/homepage/homepage-data";
+import { ApplicationError } from "@/lib/application/errors";
 
 const mocks = vi.hoisted(() => ({
   getHomepageData: vi.fn(),
@@ -74,5 +75,19 @@ describe("homepage environment větev", () => {
     expect(
       screen.queryByRole("alert", { name: "Data webu jsou dočasně nedostupná" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("zobrazí chybový stav, když zdroj klubových nastavení selže", async () => {
+    mocks.hasPublicEnvironment.mockReturnValue(true);
+    mocks.getHomepageData.mockRejectedValue(
+      new ApplicationError("DATA_ACCESS_FAILED", "Data se nepodařilo načíst."),
+    );
+
+    render(await Homepage());
+
+    expect(
+      screen.getByRole("alert", { name: "Klubová data se nepodařilo načíst" }),
+    ).toHaveTextContent("Klubové údaje se nyní nepodařilo načíst.");
+    expect(screen.queryByRole("link", { name: "Poznat klub" })).not.toBeInTheDocument();
   });
 });
