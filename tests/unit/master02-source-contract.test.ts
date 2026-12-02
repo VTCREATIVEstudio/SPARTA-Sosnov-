@@ -78,6 +78,15 @@ describe("MASTER 02 approved source contract", () => {
     expect(() => validateMaster02Data(input)).toThrow("partner-logo-hash-mismatch-avej-vending");
   });
 
+  it("keeps approved SVG hashes stable across Windows and Git line endings", () => {
+    const { input } = fixture();
+    input.partnerAssets = input.partnerAssets.map(({ slug, bytes }) => ({
+      slug,
+      bytes: Buffer.from(bytes.toString("utf8").replace(/\r?\n/gu, "\r\n")),
+    }));
+    expect(() => validateMaster02Data(input)).not.toThrow();
+  });
+
   it("parses quoted CSV commas and escaped quotes without splitting a record", () => {
     expect(parseCsv('name,note\n"Club, A","Said ""yes"""\n')).toEqual([
       { name: "Club, A", note: 'Said "yes"' },

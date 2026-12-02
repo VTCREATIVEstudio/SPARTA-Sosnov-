@@ -30,16 +30,25 @@ cloudového nastavení, původní pracovní kopie, jiných worktree ani záloh.
   integrovány. CRUD administrace partnerů, hráčů, zápasů a verzovaných tabulek
   prošla 4/4 izolovanými E2E průtoky včetně změny zobrazené na veřejném webu.
 - Lokálně: `npm run format:check`, `npm run lint`, `npm run typecheck`,
-  `npm test` (433 PASS / 6 SKIP), `npm run build` a secret scan prošly.
+  `npm test` (434 PASS / 6 SKIP), `npm run build` a secret scan prošly.
   Základní veřejné Playwright E2E: 49/49 PASS; MASTER 02 CRUD E2E: 4/4 PASS.
   Izolované DB: 10 pgTAP souborů / 280 testů PASS; DB lint a advisors bez
   nálezů. Podrobné rozsahy a důkazy: [MASTER 02 integrace](docs/MASTER_02_INTEGRATION.md).
-- Integrační Draft PR, exact-head GitHub CI a chráněné Preview zatím nejsou
-  ověřené. Do jejich dokončení není splněna definice `READY FOR OWNER MERGE
-  REVIEW`. MASTER 03 nebyl zahájen.
+- Integrační [Draft PR #73](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/73)
+  je otevřený. První exact-head CI na `20f8a8d9fc7547e7494c922e2f2437f6b43144ca`
+  selhalo na Windows/Linux rozdílu konců řádků u SVG kontrolního součtu; kód
+  nyní normalizuje LF a má regresní test. Výsledek se musí znovu ověřit na
+  nejnovějším SHA PR. Automatický Vercel deployment pro tento první SHA skončil
+  `CANCELED` kvůli existujícímu Ignored Build Step; chráněné Preview je nutné
+  ověřit jednorázovým deploymentem na konečném SHA. Vercel Preview má pouze
+  `SITE_URL`, bez Supabase proměnných; proto může potvrdit veřejný shell,
+  noindex a fallbacky, nikoli databázově napojené CRUD. Import/CRUD/RLS tok je
+  ověřen proti izolované lokální DB. Dokud exact-head CI a chráněné Preview
+  neprojdou, není splněna definice `READY FOR OWNER MERGE REVIEW`. MASTER 03
+  nebyl zahájen.
 
-Další krok: dokončit dokumentační evidenci, vytvořit jediný integrační Draft PR,
-ověřit CI na finálním SHA a chráněné Preview, poté předložit důkazy vlastníkovi.
+Další krok: pushnout opravu do PR #73, ověřit CI na nejnovějším SHA a vytvořit
+chráněné Preview pro stejný commit, poté předložit důkazy vlastníkovi.
 Merge zůstává vyhrazen výslovnému schválení vlastníka.
 
 ## MASTER 01 / T035 — stav po merge PR #72 (2. 12. 2026)

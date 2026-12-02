@@ -7,9 +7,9 @@ export const SOURCE_HASHES = Object.freeze({
   roster: "ed04c6eab43aef249be450511c931b32167608f1300a5e870d0f847103878e06",
   partners: "830454fb60973451d095021b0811f358b04850ddcc55d98fb590ddf2297466b6",
   partnerLogos: {
-    "avej-vending": "dd05f15bb9ac7f16fbb98f17d7032018c29b10b62fe574bcc36ffc54949a601a",
-    "obec-sosnova": "b80679ba95e55ee7affb4848e36e67905b3af54fab0a1cc3c76587f1a8a037ec",
-    "vt-creative-studio": "44c94f29dc43c09cae136869abb9c8b676476060384430d763cbe43b0672178e",
+    "avej-vending": "129a9ded41d0697884f92d90b05fd98d4d88d4c45a706bb4293860fd4f1018e7",
+    "obec-sosnova": "053e455eb4d10826baea07b1a1853e684776816875829cd525bc08ac21dd0178",
+    "vt-creative-studio": "057bebb51cf3bb4cf763fa061fb955ed09d79e462e2dbe7f0d44332634f8cdd8",
   },
 });
 
@@ -306,7 +306,8 @@ export function validateMaster02Data({
   for (const asset of partnerAssets) {
     const expectedHash = SOURCE_HASHES.partnerLogos[asset.slug];
     if (!expectedHash) fail("partner-asset-crosswalk-invalid");
-    expectHash(asset.bytes, expectedHash, "partner-logo-hash-mismatch-" + asset.slug);
+    const canonicalSvg = Buffer.from(asset.bytes.toString("utf8").replace(/\r\n?/gu, "\n"));
+    expectHash(canonicalSvg, expectedHash, "partner-logo-hash-mismatch-" + asset.slug);
   }
 
   return Object.freeze({

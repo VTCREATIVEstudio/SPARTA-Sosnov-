@@ -1,9 +1,12 @@
 # MASTER 02 — integrace schválených dat a administrace
 
 **Stav: PARTIAL.** Lokální implementace, izolovaný import, CRUD průtoky a
-databázové kontroly jsou ověřené. Integrační Draft PR, exact-head GitHub CI a
-chráněné Preview jsou předpoklady pro `READY FOR OWNER MERGE REVIEW` a zatím
-nejsou doloženy. Práce navazuje na vlastníkem určený commit
+databázové kontroly jsou ověřené. Draft PR #73 je otevřený; CI a Preview se
+ověřují na jeho nejnovějším SHA. Vercel Git deployment pro počáteční SHA
+`20f8a8d9fc7547e7494c922e2f2437f6b43144ca` skončil `CANCELED` kvůli existujícímu
+Ignored Build Step, proto se pro finální SHA použije jednorázové chráněné
+Preview bez změny projektového nastavení. `READY FOR OWNER MERGE REVIEW` vyžaduje
+PASS obou bran na aktuálním SHA. Práce navazuje na vlastníkem určený commit
 `c0257979e28abce761ec697f110430e868ca0cfe` ve větvi
 `codex/master-02-data-integration`. MASTER 03 nebyl zahájen.
 
@@ -11,8 +14,9 @@ nejsou doloženy. Práce navazuje na vlastníkem určený commit
 
 Podklady a rozhodnutí vlastníka jsou zaznamenány v
 [`deliverables/MASTER_02_OWNER_DECISION.md`](../deliverables/MASTER_02_OWNER_DECISION.md).
-Obsah a SHA-256 dostupných rozpisových/tabulkových/roster/partner CSV a asset souborů importer striktně
-kontroluje. Schválený ZIP samotný nebyl v pracovních cestách nalezen; není
+Importer striktně kontroluje obsah a SHA-256 dostupných rozpisových,
+tabulkových, roster a partner CSV i asset souborů. Schválený ZIP samotný nebyl
+v pracovních cestách nalezen; není
 vydáván za uložený či hashovaný. Zdrojové FAČR snímky chybí a nebyly znovu
 dohledávány, jak vlastník výslovně schválil.
 
@@ -82,8 +86,15 @@ měněny.
 | MASTER 02 administrační E2E | PASS — 4/4: partner create/edit/archive, roster create/edit/archive, match/result/publication, verze tabulky a veřejné zobrazení |
 | Databázové pgTAP | PASS — 10 souborů / 280 testů nad importovaným snapshotem; zahrnuje RLS, oprávnění, crosswalk a historické snapshoty |
 | DB lint a advisors | PASS — bez nálezů na izolovaném projektu |
-| Repo kontroly | PASS — `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (433 PASS / 6 SKIP), `npm run build`, `npm run security:secrets` |
-| GitHub exact-head CI a chráněné Vercel Preview | PENDING — provést po vytvoření jediného integračního Draft PR |
+| Repo kontroly | PASS — `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (434 PASS / 6 SKIP), `npm run build`, `npm run security:secrets` |
+| GitHub exact-head CI a chráněné Vercel Preview | LIVE GATE — sleduj nejnovější SHA v [Draft PR #73](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/73); počáteční CI identifikovalo a přesný hash již řeší regresní oprava; Git deployment je zrušen kvůli Ignored Build Step |
+
+Read-only Vercel env kontrola potvrzuje, že Preview má pouze `SITE_URL`; nemá
+Supabase proměnné ani override pro tuto větev. GitHub check Supabase Preview je
+SKIPPED. Chráněné Preview proto ověří veřejný shell, noindex a bezpečné
+fallbacky; datově napojené CRUD, import a RLS zůstávají doložené izolovanými
+lokálními testy. Produkční klíče se pro Preview nepoužívají a projektové
+nastavení se nemění.
 
 Při testu databáze s importovanými 26 zápasy byl nalezen pevný počet v
 existujícím `040_public_matches.test.sql`. Test nyní odvozuje očekávaný počet
@@ -92,11 +103,9 @@ Takto zůstává regresní kontrola platná pro prázdnou i importovanou lokáln
 
 ## Zbývající release brány
 
-1. Zkontrolovat finální diff a vytvořit jediný integrační commit ve větvi
-   `codex/master-02-data-integration`.
-2. Pushnout větev a vytvořit jeden Draft PR. Merge není autorizován.
-3. Ověřit GitHub CI na přesném finálním PR SHA.
-4. Ověřit chráněné Preview na stejném SHA včetně public/admin toku a chybových
-   fallbacků.
-5. Aktualizovat `CURRENT_STATE.md` a registr ticketů skutečnými CI/Preview
-   důkazy. Předložit vlastníkovi ke kontrole merge.
+1. Pushnout regresní opravu do jediného Draft PR #73.
+2. Ověřit GitHub CI na jeho nejnovějším přesném SHA.
+3. Vytvořit jednorázové chráněné Preview pro stejný SHA bez změny nastavení.
+4. Ověřit public/admin tok a chybové fallbacky v tomto Preview.
+5. Zkontrolovat aktuální CI a Preview výsledky na PR #73 a předložit je
+   vlastníkovi ke kontrole merge.

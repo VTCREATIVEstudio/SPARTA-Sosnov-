@@ -38,9 +38,13 @@
 | `deliverables/sources/SPARTA_SOSNOVA_Tabulka_souteze_2026-2027_AUDIT(1).xlsx` | `7fff9722c55e017054a133fcd5147f9f3c2d92a0bff56ea0005a836628b3a5e4` |
 | `deliverables/sources/approved_roster_snapshot_players.csv` | `ed04c6eab43aef249be450511c931b32167608f1300a5e870d0f847103878e06` |
 | `deliverables/sources/approved_partner_records.csv` | `830454fb60973451d095021b0811f358b04850ddcc55d98fb590ddf2297466b6` |
-| `public/partners/avej-vending.svg` | `dd05f15bb9ac7f16fbb98f17d7032018c29b10b62fe574bcc36ffc54949a601a` |
-| `public/partners/obec-sosnova.svg` | `b80679ba95e55ee7affb4848e36e67905b3af54fab0a1cc3c76587f1a8a037ec` |
-| `public/partners/vt-creative.svg` | `44c94f29dc43c09cae136869abb9c8b676476060384430d763cbe43b0672178e` |
+| `public/partners/avej-vending.svg` | `129a9ded41d0697884f92d90b05fd98d4d88d4c45a706bb4293860fd4f1018e7` |
+| `public/partners/obec-sosnova.svg` | `053e455eb4d10826baea07b1a1853e684776816875829cd525bc08ac21dd0178` |
+| `public/partners/vt-creative.svg` | `057bebb51cf3bb4cf763fa061fb955ed09d79e462e2dbe7f0d44332634f8cdd8` |
+
+Logo SHA-256 values represent the UTF-8 file content with LF line endings as
+stored in Git. The validator normalizes Windows checkout line endings before
+hashing so the approved asset identity is stable across environments.
 
 The roster and partner CSVs are from the previously delivered review package.
 That package's older README says the data still needs review. The owner's

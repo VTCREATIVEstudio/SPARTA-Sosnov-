@@ -17,7 +17,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 
 ## Registr
 
-### MASTER 02 — TESTING
+### MASTER 02 — REVIEW
 
 - **Cíl:** importovat schválený historický balíček a bezpečně propojit administraci, DB a veřejný web.
 - **Rozsah:** dávky a provenience, historické snapshoty tabulky/crosswalk, validovaný idempotentní import, capability chráněné CRUD pro partnery/hráče/zápasy/tabulky, lokální integrační ověření.
@@ -73,7 +73,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T033-ENV-01 | Security / konfigurace | Public/elevated key guard a bezpečné originy před bundlováním | DONE |
 | T033-UI-01 | F4 / a11y | Aktivní sekce navigace na detailech novinek a galerií | DONE |
 | T034 | F4 / homepage | Hero carousel a úvod homepage | REVIEW — draft PR #59 |
-| MASTER 02 | Integrace | Historická data, import, administrace a veřejný průtok | TESTING — PR/CI/Preview pending |
+| MASTER 02 | Integrace | Historická data, import, administrace a veřejný průtok | REVIEW — Draft PR #73 |
 
 **T029-SCOPE-REVIEW — REVIEW (10. 11. 2026).** Vlastník výslovně schválil variantu B: postupný klubový web s potvrzenými kontakty, soupiskou, partnery, kontrolovaným dílčím zápasovým obsahem a pravdivými prázdnými/odloženými sportovními sekcemi. Přesný scope, acceptance a STOP jsou v [rozhodnutí varianty B](T029_SCOPE_REVIEW_VARIANT_B.md). Akceptace dokumentačního ticketu: návaznost na merge #66, konzistentní release readiness/roadmapa/intake, výslovně zachované bezpečnostní a recovery brány, relevantní dokumentační kontroly a CI na přesném PR SHA. Žádné schválení importu, deploye ani veřejného otevření. Na čtecí audit T029-B-01 navazuje samostatný [T029-B-02](T029_B_02_PUBLIC_UI.md). Release rehearsal zůstává samostatný T029-B-03.
 
