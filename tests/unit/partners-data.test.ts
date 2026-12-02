@@ -35,7 +35,7 @@ function partner(
 }
 
 describe("veřejní partneři", () => {
-  it("řadí schválené identity podle DB kategorií a pořadí", () => {
+  it("řadí partnery podle DB kategorií a pořadí a zachová jejich databázové URL", () => {
     const groups = groupApprovedPartners([
       partner("vt-creative-studio", "VT CREATIVE studio", officialTier, 30),
       partner("avej-vending", "Avej VENDING s.r.o.", mainTier, 10),
@@ -46,11 +46,11 @@ describe("veřejní partneři", () => {
     expect(groups.map((group) => group.name)).toEqual(["Hlavní partner", "Oficiální partner"]);
     expect(groups.map((group) => group.partners.map((item) => item.slug))).toEqual([
       ["avej-vending"],
-      ["obec-sosnova", "vt-creative-studio"],
+      ["neznamy", "obec-sosnova", "vt-creative-studio"],
     ]);
     expect(groups[0].partners[0].logoPath).toBe("/partners/avej-vending.svg");
-    expect(groups[0].partners[0].websiteUrl).toBe("https://www.avejvending.cz/");
-    expect(groups[1].partners[1].websiteUrl).toBeNull();
+    expect(groups[0].partners[0].websiteUrl).toBe("https://neautoritativni.example/");
+    expect(groups[1].partners[1].websiteUrl).toBe("https://neautoritativni.example/");
   });
 
   it("načte všechny stránky; prázdný a chybový stav rozliší", async () => {

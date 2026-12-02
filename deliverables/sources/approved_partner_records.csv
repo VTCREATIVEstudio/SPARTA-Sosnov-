@@ -1,0 +1,4 @@
+name,slug,website_url,is_active,display_order,database_status,logo_asset,publication_rights,notes
+Avej VENDING s.r.o.,avej-vending,,true,10,OWNER-CONFIRMED,,NEEDS_REVIEW,Database URL null; no current URL/logo permission confirmed
+Obec Sosnová,obec-sosnova,,true,20,OWNER-CONFIRMED,,NEEDS_REVIEW,Database URL null; current logo/permission requires review
+VT CREATIVE studio,vt-creative-studio,,true,30,OWNER-CONFIRMED,,NEEDS_REVIEW,Database URL null; current logo/permission requires review

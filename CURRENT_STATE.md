@@ -2,38 +2,45 @@
 
 ## MASTER 02 — datová a funkční integrace (2. 12. 2026)
 
-**Stav: BLOCKED.** Práce běží izolovaně ve větvi
-`codex/master-02-data-integration` z `origin/main` SHA
-`83fcf48f32674a1d1666bf84c328164cd132515e`. Dočasně jsou dokončené jen
-potvrzené údaje vedení a oprava přenositelnosti formátovací kontroly:
-`4c903d1` a `ed98e7c`. Neexistuje integrační PR ani běh CI pro tuto větev.
+**Stav: PARTIAL — lokální implementace a izolované průtoky ověřeny; PR/CI/Preview
+brány zbývají.** Práce navazuje na vlastníkem určený commit
+`c0257979e28abce761ec697f110430e868ca0cfe` ve větvi
+`codex/master-02-data-integration`. Dosavadní změny vedení a další dokončená
+práce zůstávají zachované. Neprováděly se změny produkční DB, deploymentu,
+cloudového nastavení, původní pracovní kopie, jiných worktree ani záloh.
 
-- Předseda Pavel Košík a čestný prezident Otakar Němeček jsou doplněni do
-  aditivní migrace a veřejného zobrazení. Starý záznam „Otomar Němeček“ zůstává
-  zachovaný jako neaktivní; osoby nebyly sloučeny. Migrace, seed testy a RLS
-  testy prošly na samostatném lokálním Supabase projektu se syntetickým seedem.
-- `deliverables/sources/` obsahuje požadovaný CSV rozpis a auditní XLSX tabulku;
-  ZIP podkladů nebyl nalezen. Z dostupných souborů není doloženo schválení ani
-  původ. Chybí také originální snímky, na které auditní XLSX odkazuje. Oficiální
-  [zápis STK OFS z 18. 6. 2026](https://www.fotbal.cz/souteze/document/download/170353)
-  potvrzuje jen přihlášené účastníky A1A včetně Sosnové a Kravař; neposkytuje
-  rozpis, výsledky ani konečnou tabulku. Data nebyla importována a aliasy týmů
-  nebyly mapovány odhadem.
-- `main` nemá CRUD administrace; `app/admin/` obsahuje pouze `.gitkeep`.
-  Tok administrace → DB → veřejný web proto není v tomto projektu ověřitelný.
-  Další podklady pro soupisku, partnery a kontakty ani pravidla platnosti
-  historických tabulek nejsou potvrzené.
-- Lokálně prošly: `npm run format:check`, lint, typecheck, build s CI proměnnou
-  `SITE_URL`, 427 unit/component testů (6 přeskočeno), secret scan a dependency
-  audit (0 nálezů). Izolované pgTAP: 9 souborů / 244 kontrol; DB lint a advisors
-  bez nálezů. GitHub CI nebylo spuštěno; produkce a cloud nebyly změněny.
-- PR #70 a #71 byly uzavřeny po ověření nahrazení jejich změn v PR #72 a
-  výslovném souhlasu vlastníka. Vzdálené větve nebyly mazány.
+- Vlastník schválil autoritativní výchozí podklady a rozsah importu. CSV, XLSX,
+  roster/partner evidence i tři SVG mají SHA-256 uvedené v
+  [rozhodnutí vlastníka](deliverables/MASTER_02_OWNER_DECISION.md). Samotný ZIP
+  nebyl nalezen, proto se netvrdí, že byl uložen nebo hashován. FAČR snímky
+  nejsou dostupné; import je schválen bez jejich dohledávání a zůstává označen
+  jako nezávisle neověřený a nesynchronizovaný.
+- Import do izolované Supabase DB: 26 zápasů, 13 výsledků, 14 řádků tabulky,
+  36 hráčů, 3 partneři. Sparta má dle schválených souborů 13/5/0/8, skóre
+  30:37 a 15 bodů. Opakované spuštění dalo stejné počty bez duplicit.
+  Zachycení tabulky je `2026-11-09 07:18` místního času bez známého pásma;
+  importní okamžik se samostatně zaznamenává v DB `imported_at`.
+- Historické snapshoty, dávky původu a crosswalk jsou implementovány v aditivní
+  DB migraci. Chybějící externí identifikátory nenahrazuje odhad: používají se
+  interní UUID/slugs, jednoznačná shoda či výslovné aliasy; nejednoznačné názvy
+  zůstávají samostatné. Import používá striktní schémata, SHA-256 kontroly,
+  konzistenční validaci a transakční/idempotentní lokální cíl.
+- Read-only prověření `site-admin-foundation` bylo dokončeno; původní dirty
+  worktree nedotčeno. Bezpečné auth/capability základy byly selektivně
+  integrovány. CRUD administrace partnerů, hráčů, zápasů a verzovaných tabulek
+  prošla 4/4 izolovanými E2E průtoky včetně změny zobrazené na veřejném webu.
+- Lokálně: `npm run format:check`, `npm run lint`, `npm run typecheck`,
+  `npm test` (433 PASS / 6 SKIP), `npm run build` a secret scan prošly.
+  Základní veřejné Playwright E2E: 49/49 PASS; MASTER 02 CRUD E2E: 4/4 PASS.
+  Izolované DB: 10 pgTAP souborů / 280 testů PASS; DB lint a advisors bez
+  nálezů. Podrobné rozsahy a důkazy: [MASTER 02 integrace](docs/MASTER_02_INTEGRATION.md).
+- Integrační Draft PR, exact-head GitHub CI a chráněné Preview zatím nejsou
+  ověřené. Do jejich dokončení není splněna definice `READY FOR OWNER MERGE
+  REVIEW`. MASTER 03 nebyl zahájen.
 
-Další krok: vlastník poskytne nebo potvrdí schválené zdroje pro rozpis, tabulku,
-soupisku, partnery a kontakty; určí zdroj administrace CRUD, který má být
-integrován; a schválí model data platnosti historických tabulek. Poté lze
-dokončit import, integrační ověření, PR a exact-head CI. MASTER 03 nebyl zahájen.
+Další krok: dokončit dokumentační evidenci, vytvořit jediný integrační Draft PR,
+ověřit CI na finálním SHA a chráněné Preview, poté předložit důkazy vlastníkovi.
+Merge zůstává vyhrazen výslovnému schválení vlastníka.
 
 ## MASTER 01 / T035 — stav po merge PR #72 (2. 12. 2026)
 

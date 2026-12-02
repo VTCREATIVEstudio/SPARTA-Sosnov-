@@ -182,6 +182,11 @@ where id = '55555555-5555-4555-8555-555555555555';
 update public.venues set status = 'archived'
 where id = '66666666-6666-4666-8666-666666666666';
 
+select set_config(
+  'master02.expected_public_match_total',
+  (select count(*)::text from public.matches where is_public),
+  true
+);
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 
@@ -234,7 +239,7 @@ select is(
 );
 select is(
   (public.get_public_matches()->>'total')::integer,
-  105,
+  current_setting('master02.expected_public_match_total')::integer,
   'read model nevrací neveřejný zápas'
 );
 select is(

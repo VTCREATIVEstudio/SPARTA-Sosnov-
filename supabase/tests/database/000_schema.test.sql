@@ -31,7 +31,7 @@ select col_is_fk('public', 'player_team_memberships', 'player_id', 'membership o
 select col_is_fk('public', 'player_team_memberships', 'team_season_id', 'membership odkazuje na týmovou sezonu');
 select col_is_fk('public', 'matches', 'competition_edition_id', 'zápas odkazuje na soutěžní ročník');
 select has_index('public', 'matches', 'matches_team_kickoff_idx', 'zápasy mají team/time index');
-select has_index('public', 'standing_entries', 'standings_edition_position_idx', 'tabulka má edition/position index');
+select has_index('public', 'standing_entries', 'standing_entries_snapshot_position_idx', 'tabulka má snapshot/position index');
 select has_index(
   'public',
   'standing_entries',
