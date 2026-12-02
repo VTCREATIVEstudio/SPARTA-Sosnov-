@@ -2,8 +2,10 @@
 
 ## MASTER 02 — datová a funkční integrace (2. 12. 2026)
 
-**Stav: PARTIAL — lokální implementace a izolované průtoky ověřeny; PR/CI/Preview
-brány zbývají.** Práce navazuje na vlastníkem určený commit
+**Stav implementace: hotová v jediném Draft PR #73; release readiness se řídí
+živými kontrolami jeho aktuálního headu.** READY FOR OWNER MERGE REVIEW platí
+pouze pokud CI verify i chráněné Preview projdou pro tentýž SHA. Práce navazuje
+na vlastníkem určený commit
 `c0257979e28abce761ec697f110430e868ca0cfe` ve větvi
 `codex/master-02-data-integration`. Dosavadní změny vedení a další dokončená
 práce zůstávají zachované. Neprováděly se změny produkční DB, deploymentu,
@@ -35,20 +37,21 @@ cloudového nastavení, původní pracovní kopie, jiných worktree ani záloh.
   Izolované DB: 10 pgTAP souborů / 280 testů PASS; DB lint a advisors bez
   nálezů. Podrobné rozsahy a důkazy: [MASTER 02 integrace](docs/MASTER_02_INTEGRATION.md).
 - Integrační [Draft PR #73](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/73)
-  je otevřený. První exact-head CI na `20f8a8d9fc7547e7494c922e2f2437f6b43144ca`
-  selhalo na Windows/Linux rozdílu konců řádků u SVG kontrolního součtu; kód
-  nyní normalizuje LF a má regresní test. Výsledek se musí znovu ověřit na
-  nejnovějším SHA PR. Automatický Vercel deployment pro tento první SHA skončil
-  `CANCELED` kvůli existujícímu Ignored Build Step; chráněné Preview je nutné
-  ověřit jednorázovým deploymentem na konečném SHA. Vercel Preview má pouze
-  `SITE_URL`, bez Supabase proměnných; proto může potvrdit veřejný shell,
-  noindex a fallbacky, nikoli databázově napojené CRUD. Import/CRUD/RLS tok je
-  ověřen proti izolované lokální DB. Dokud exact-head CI a chráněné Preview
-  neprojdou, není splněna definice `READY FOR OWNER MERGE REVIEW`. MASTER 03
-  nebyl zahájen.
+  je jediný integrační PR a zůstává Draft. CI při pokračování zachytilo také
+  zastaralý pevný počet migrací (opraveno na baseline/candidate 14/16), T028
+  fixture s neautoritativní testovací URL a T029 očekávání 404 pro admin route.
+  Fixture nyní používá dříve schválené Avej/Obec URL; T029 ověřuje bezpečný
+  200 unavailable stav bez CRUD odkazů, noindex a crawling blok. Opravy i
+  aktuální exact-head výsledek jsou dohledatelné přes živé checks PR #73.
+- Automatický Vercel Git deployment končí CANCELED kvůli existujícímu Ignored
+  Build Step. Chráněná jednorázová Preview se proto vytváří z čistého lokálního
+  snapshotu aktuálního SHA bez změny projektového nastavení. Preview má pouze
+  SITE_URL, bez Supabase proměnných; ověřuje veřejný shell, noindex a
+  fallbacky. Datově napojené CRUD, import a RLS jsou ověřené v izolované lokální
+  DB. Supabase Preview check zůstává SKIPPED; produkční klíče se nepoužívají.
+  MASTER 03 nebyl zahájen.
 
-Další krok: pushnout opravu do PR #73, ověřit CI na nejnovějším SHA a vytvořit
-chráněné Preview pro stejný commit, poté předložit důkazy vlastníkovi.
+Další krok: vlastník zkontroluje živý exact-head CI a chráněné Preview v PR #73.
 Merge zůstává vyhrazen výslovnému schválení vlastníka.
 
 ## MASTER 01 / T035 — stav po merge PR #72 (2. 12. 2026)

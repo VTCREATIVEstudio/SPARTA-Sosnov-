@@ -1,12 +1,12 @@
 # MASTER 02 — integrace schválených dat a administrace
 
-**Stav: PARTIAL.** Lokální implementace, izolovaný import, CRUD průtoky a
-databázové kontroly jsou ověřené. Draft PR #73 je otevřený; CI a Preview se
-ověřují na jeho nejnovějším SHA. Vercel Git deployment pro počáteční SHA
-`20f8a8d9fc7547e7494c922e2f2437f6b43144ca` skončil `CANCELED` kvůli existujícímu
-Ignored Build Step, proto se pro finální SHA použije jednorázové chráněné
-Preview bez změny projektového nastavení. `READY FOR OWNER MERGE REVIEW` vyžaduje
-PASS obou bran na aktuálním SHA. Práce navazuje na vlastníkem určený commit
+**Implementace a lokální průtoky: VERIFIED.** Draft PR #73 zůstává jediným
+integračním PR a je stále Draft. Release readiness ověřuj vždy přes živé
+checks aktuálního headu PR #73; READY FOR OWNER MERGE REVIEW vyžaduje PASS
+CI verify a chráněné Preview pro tentýž SHA. Vercel Git deployment končí
+CANCELED kvůli existujícímu Ignored Build Step, proto se chráněné Preview
+vytváří jednorázově z čistého source snapshotu bez změny nastavení.
+Práce navazuje na vlastníkem určený commit
 `c0257979e28abce761ec697f110430e868ca0cfe` ve větvi
 `codex/master-02-data-integration`. MASTER 03 nebyl zahájen.
 
@@ -87,7 +87,7 @@ měněny.
 | Databázové pgTAP | PASS — 10 souborů / 280 testů nad importovaným snapshotem; zahrnuje RLS, oprávnění, crosswalk a historické snapshoty |
 | DB lint a advisors | PASS — bez nálezů na izolovaném projektu |
 | Repo kontroly | PASS — `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (434 PASS / 6 SKIP), `npm run build`, `npm run security:secrets` |
-| GitHub exact-head CI a chráněné Vercel Preview | LIVE GATE — sleduj nejnovější SHA v [Draft PR #73](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/73); počáteční CI identifikovalo a přesný hash již řeší regresní oprava; Git deployment je zrušen kvůli Ignored Build Step |
+| GitHub exact-head CI a chráněné Vercel Preview | LIVE GATE — sleduj aktuální SHA a checks v [Draft PR #73](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/73); automatický Git deployment se ruší kvůli Ignored Build Step, proto se používá chráněná one-off Preview |
 
 Read-only Vercel env kontrola potvrzuje, že Preview má pouze `SITE_URL`; nemá
 Supabase proměnné ani override pro tuto větev. GitHub check Supabase Preview je
@@ -101,11 +101,20 @@ existujícím `040_public_matches.test.sql`. Test nyní odvozuje očekávaný po
 z veřejných fixture řádků a samostatně ověřuje vyloučení neveřejného zápasu.
 Takto zůstává regresní kontrola platná pro prázdnou i importovanou lokální DB.
 
-## Zbývající release brány
+## CI kompatibilita a Preview
 
-1. Pushnout regresní opravu do jediného Draft PR #73.
-2. Ověřit GitHub CI na jeho nejnovějším přesném SHA.
-3. Vytvořit jednorázové chráněné Preview pro stejný SHA bez změny nastavení.
-4. Ověřit public/admin tok a chybové fallbacky v tomto Preview.
-5. Zkontrolovat aktuální CI a Preview výsledky na PR #73 a předložit je
-   vlastníkovi ke kontrole merge.
+Následné exact-head CI odhalilo a stejná větev opravila zastaralé předpoklady:
+T029 snapshot workflow očekával 12/14 migrací místo 14/16 po přidání dvou
+MASTER 02 migrací; T028 mock vracel neautoritativní placeholder URL místo
+dříve schválených URL Avej a Obce; T029 Preview test očekával 404 pro admin
+route, zatímco bezpečný stav při nemožnosti ověřit Auth je 200 s hlášením
+nedostupnosti a bez CRUD odkazů. Testy nyní ověřují schválená data a
+autentizační fallback. PR check rollup je živý a při každém pushi vyžaduje
+kontrolu aktuálního headu.
+
+Read-only Vercel kontrola potvrzuje, že Preview má pouze `SITE_URL` a Supabase
+Preview check zůstává `SKIPPED`. Chráněná Vercel Preview proto dokládá veřejný
+shell, route statusy, noindex a fallbacky; databázové CRUD/import/RLS zůstávají
+doloženy izolovaným lokálním Supabase průtokem. Před merge musí vlastník
+zkontrolovat PASS exact-head CI i chráněné Preview. PR zůstává Draft a merge
+vyžaduje výslovné schválení vlastníka.
