@@ -55,6 +55,18 @@ cloudového nastavení, původní pracovní kopie, jiných worktree ani záloh.
   fallbacky. Datově napojené CRUD, import a RLS jsou ověřené v izolované lokální
   DB. Supabase Preview check zůstává SKIPPED; produkční klíče se nepoužívají.
   MASTER 03 nebyl zahájen.
+- Závěrečné blokátory se řeší v témže PR #73: neveřejný README byl vyřazen
+  a jeho originál s SHA-256 zůstal mimo Git; historie byla prověřena bez nálezu
+  secretu nebo nových osobních kontaktů. Read-only živý Supabase seznam potvrdil
+  migrační baseline 12 a souhrnné počty odpovídající ověřené archivní obnově.
+  Izolovaný replay kandidáta 12→14→16 i fault-injected rollback prošly. Recovery
+  a T035 CI již nepoužívají historická čísla PR; automatická ověření aktuálního
+  přesného SHA a chráněné Preview ještě musí doběhnout. Detail je v
+  [závěrečné evidenci MASTER 02](docs/MASTER_02_INTEGRATION.md).
+- Branch rule/ruleset pro `main` zůstávají podle ověřené evidence Not enforced
+  a required checks nejsou účinně vynucené; nastavení se neměnilo. Jde o
+  předprodukční bezpečnostní požadavek. PR #73 zůstává Draft a MASTER 03 nebyl
+  zahájen.
 
 Další krok: vlastník zkontroluje živý exact-head CI a chráněné Preview v PR #73.
 Merge zůstává vyhrazen výslovnému schválení vlastníka.

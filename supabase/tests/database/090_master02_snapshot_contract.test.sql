@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(36);
+select plan(38);
 
 select has_table('public', 'data_import_batches', 'importní evidence existuje');
 select has_table('public', 'standing_snapshots', 'historické snapshoty existují');
@@ -50,6 +50,17 @@ select ok(has_function_privilege('authenticated', 'public.publish_standing_snaps
 select ok(not has_function_privilege('anon', 'public.publish_standing_snapshot(uuid)', 'EXECUTE'), 'anon nemůže publikovat snapshot');
 select ok(has_function_privilege('authenticated', 'public.clone_standing_snapshot(uuid)', 'EXECUTE'), 'správce může vytvořit verzovaný pracovní klon');
 select ok(not has_function_privilege('anon', 'public.clone_standing_snapshot(uuid)', 'EXECUTE'), 'anon nemůže klonovat snapshot');
+select ok(
+  not has_function_privilege('anon', 'public.guard_published_standing_entry_mutation()', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.guard_published_standing_entry_mutation()', 'EXECUTE')
+  and not has_function_privilege('service_role', 'public.guard_published_standing_entry_mutation()', 'EXECUTE'),
+  'trigger guard zůstává neveřejná funkce bez klientského EXECUTE'
+);
+select is(
+  (select pg_get_userbyid(proowner) from pg_proc where oid = 'public.guard_published_standing_entry_mutation()'::regprocedure),
+  'postgres'::name,
+  'vlastníkem trigger guard je omezená migrační role postgres'
+);
 select ok(has_function_privilege('authenticated', 'public.admin_create_roster_player(text,text,text,text,uuid,smallint,public.player_position,integer,boolean)', 'EXECUTE'), 'správce může atomicky přidat hráče a členství');
 select ok(not has_function_privilege('anon', 'public.admin_create_roster_player(text,text,text,text,uuid,smallint,public.player_position,integer,boolean)', 'EXECUTE'), 'anon nemůže přidávat hráče');
 select ok(has_function_privilege('authenticated', 'public.admin_update_roster_membership(uuid,text,smallint,public.player_position,integer,boolean,boolean)', 'EXECUTE'), 'správce může atomicky upravit hráče a členství');

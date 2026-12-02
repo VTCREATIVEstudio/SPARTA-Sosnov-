@@ -81,3 +81,21 @@ checksum and member checksums above.
 - **NOT LIVE-SYNCHRONIZED:** imported historical snapshot.
 - **UNKNOWN:** undocumented source timezone, absent external IDs and URLs not
   supplied by approved evidence.
+
+## Ochrana neveřejného podkladu — 2. 12. 2026
+
+Soubor `prior_club_data_package_readme.md` nepatřil do schváleného ZIPu ani do
+schválených podkladů MASTER 02. Z kandidáta PR #73 byl odstraněn. Originál je
+uchován mimo sledovaný Git prostor v lokálním soukromém úložišti důkazů;
+konkrétně `C:\Users\vacla\AppData\Local\SPARTA-Sosnova\private-evidence\20261202-pr73\prior_club_data_package_readme.md`.
+Přístup dědí pouze SYSTEM, Administrators a účet vlastníka. SHA-256:
+`F91509DCB197F0F1E362EBF7E935F6EC438A682D4F420C2D1299F3698FB313B4`.
+
+Kontrola současné i jediné historické verze v commitu
+`20f8a8d9fc7547e7494c922e2f2437f6b43144ca` nenašla přihlašovací údaje,
+tokeny, osobní kontaktní údaje ani neveřejné mediální soubory. Text uvádí
+historické souhrny a jména vedení, která již byla obsažena v `main` před PR
+#73 a jejichž aktuální podobu řeší schválené klubové podklady. Repo je private.
+Historický Git objekt zůstává dosažitelný; při tomto nálezu není doložen důvod
+pro přepis historie. Pokud budoucí klasifikace označí obsah za citlivý, historie
+se bude řešit samostatným návrhem a novým výslovným schválením vlastníka.

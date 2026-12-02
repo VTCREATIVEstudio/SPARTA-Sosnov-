@@ -209,7 +209,10 @@ using (
   )
 );
 
-create function private.guard_published_standing_entry_mutation()
+-- The recovered production role cannot CREATE in private. Keep this internal
+-- trigger helper in public with an empty search_path and revoke client EXECUTE
+-- below so the migration remains compatible with that owner/ACL baseline.
+create function public.guard_published_standing_entry_mutation()
 returns trigger
 language plpgsql
 set search_path = ''
@@ -240,7 +243,7 @@ $$;
 
 create trigger standing_entries_immutable_published
   before insert or update or delete on public.standing_entries
-  for each row execute function private.guard_published_standing_entry_mutation();
+  for each row execute function public.guard_published_standing_entry_mutation();
 
 create function public.clone_standing_snapshot(p_snapshot_id uuid)
 returns uuid
@@ -297,7 +300,7 @@ begin
 end;
 $$;
 
-revoke all privileges on function private.guard_published_standing_entry_mutation()
+revoke all privileges on function public.guard_published_standing_entry_mutation()
   from public, anon, authenticated, service_role;
 revoke all privileges on function public.clone_standing_snapshot(uuid)
   from public, anon, authenticated, service_role;

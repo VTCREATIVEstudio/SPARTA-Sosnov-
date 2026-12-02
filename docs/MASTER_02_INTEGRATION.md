@@ -124,3 +124,91 @@ shell, route statusy, noindex a fallbacky; databázové CRUD/import/RLS zůstáv
 doloženy izolovaným lokálním Supabase průtokem. Před merge musí vlastník
 zkontrolovat PASS exact-head CI i chráněné Preview. PR zůstává Draft a merge
 vyžaduje výslovné schválení vlastníka.
+
+## Závěrečné odstranění blokátorů — 2. 12. 2026
+
+Stav této evidence je **PARTIAL / čeká na exact-head CI a chráněné Preview**.
+PR #73 zůstává Draft. Výsledky release kontrol se vždy vztahují pouze k přesnému
+SHA aktuálního headu; aktuální stav je v [Draft PR #73](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/73).
+
+### Soukromý README a historie
+
+Neschválený neveřejný `deliverables/sources/prior_club_data_package_readme.md`
+byl odstraněn z kandidáta. Originál je bezpečně uložen mimo Git; SHA-256 a
+výsledek kontroly jsou v rozhodnutí vlastníka výše. Současný ani historický
+blob neobsahoval secret, přihlašovací údaj, osobní kontakt ani mediální soubor.
+Jména v interním historickém textu již existují v `main` před PR #73. Soubor
+byl přidán jen v commitu `20f8a8d9fc7547e7494c922e2f2437f6b43144ca`; repo je
+private. Blob zůstává v historii, ale současné zjištění neodůvodňuje její
+přepis. Žádné force-push ani čištění Git objektů neproběhlo.
+
+### Produkční baseline, replay a návrat
+
+Read-only výpis migrací živého Supabase projektu `Web_SPARTA_Sosnova`
+(`2026-12-02`) potvrdil 12 položek: první
+`20260831160000_foundation_and_identity`, poslední
+`20261009210000_f4_restrict_anon_public_columns`. Baseline `origin/main`
+(`83fcf48f32674a1d1666bf84c328164cd132515e`) obsahuje přesně 14 migrací až po
+`20261201042152_t035_public_matches_resource_bounds`; kandidát obsahuje přesně
+16, doplněné o `20261202041307_master02_confirmed_leadership` a
+`20261202123000_master02_historical_standing_snapshots`.
+
+Read-only souhrn živé DB souhlasí s obnoveným archivním baseline: 68 tabulek,
+57 s RLS, 147 policy, 1 Auth user / 1 session, 2 Storage buckets / 0 objektů,
+3 partneři, 36 členství soupisky, 0 zápasů a 25 členství DB rolí. Replay vyšel
+ze zdrojově ověřeného archivu `database-full.dump`
+(`D7B0DC3D26E1FAAB45B7CF80AD167272E55365EAC3246BB676FC44DF4D309612`) a
+existujícího ověřeného 12-migračního restore; tento turn jeho izolovanou kopii
+neměnil. Po bezpečném doplnění recovery ACL a rolí bez hesel proběhly všechny
+čtyři migrační identity 13–16 na samostatném scratchi bez sítě a host portů.
+Výsledkem bylo 71 tabulek, 60 s RLS, 155 policy; Auth/Storage i počty
+partnerů, soupisek a zápasů zůstaly zachované. Per-table řádkové fingerprinty
+zachycují jen schválené změny vedení, nové nullable vazby a prázdné nové
+archivní tabulky. Jde o migraci izolované kopie skutečného produkčního archivu,
+ne o zápis do živé DB ani o čerstvý restore přímo v tomto turnu.
+SHA-256 manifestu řádkových fingerprintů: baseline 12 `72C0C45CC6AC139CA3320850755E176642FA52D845E7CBDEC8E605353D4B58F6`, po migraci 16 `2088BA52B110BEF9946BB4D92C19383F903041769B5FBCA4C7B63A56F8C12027`.
+Catalog snapshot hashes: baseline 12 `433D450BFEADAA51623B80110C29675E3E3D3D976551680059E1F2202055060F`, kandidát 16 `68D74D264EF4D3B8DBF19C47A1E3C442ECD7CF2007A7A6EBCC5F1CB4DBF9A2AB`.
+
+Záměrně vyvolaná chyba na konci migrace 16 v oddělené kopii po migraci 15
+skončila neúspěchem transakce bez částečných objektů či zápisů: zůstalo 15
+migračních záznamů, Auth/Storage i tabulkový fingerprint se nezměnily. To
+ověřuje transakční návrat migrace. API login ani Storage byte round-trip nad
+archivem s nulou objektů nejsou doloženy; tyto části náleží syntetickému CI.
+Oprava migrační helper funkci ponechává v `public` s prázdným `search_path`,
+bez `SECURITY DEFINER` a bez klientských `EXECUTE` grantů, aby seděla na
+obnovenou roli/ACL baseline.
+
+### Trvalé CI triggery
+
+Recovery workflow nyní automaticky spouští izolovaný syntetický Auth/Storage a
+PostgreSQL/Auth/Storage recovery při otevření, synchronizaci nebo znovuotevření
+interního PR se změnou migrací, DB testů, seedu nebo recovery kódu. Opakování
+není omezeno čísly PR ani `run_attempt`. Volitelný plný běh zůstává omezen na
+vlastníkem přidaný label s popisem přesně odpovídajícím SHA headu. Workflow má
+jen `contents: read`, checkout bez persistence credentials a běží jen pro
+stejný repozitář a interní PR do `main`.
+
+T035 performance kontrola už není vázána na PR #72. Detekuje konkrétní
+migrační zdroje, benchmark fixture, T035 skripty, match kontrakt testy,
+Supabase config/seed, klienta a veřejné routy. Změna samotného CI workflow
+kontrolu také spustí. CI workflow v scratch DB opakuje 12→14→16, ukládá tři
+catalog snapshoty s migračními počty a obnoví dočasně přesunuté soubory i při
+selhání.
+
+Repo kontroly na worktree po opravě: `format:check`, lint, typecheck, unit
+suite (434 PASS / 6 SKIP), secret scan a build s CI hodnotou `SITE_URL` jsou
+PASS. Nový pgTAP kontrakt migračního replaye dal 38/38 PASS; dočasný harness
+grant potřebný pro pgTAP byl uvnitř test transakce vrácen `ROLLBACK`. První
+lokální build bez `SITE_URL` selhal na požadované validaci prostředí; opakovaný
+build se stejnou veřejnou URL jako CI prošel. T035 benchmark v síťově
+odříznutém dočasném kontejneru dal PASS a shodnou odpověď pro 10k/100k/300k
+syntetických řádků; při 300k řádcích klesl souběžný hluboký požadavek ze
+8.98 s na 0.77 s a spill do temporary files z přibližně 98.5 MB na 9.2 MB.
+Přímý PostgREST smoke se lokálně nespustil, aby nepoužil jiný aktivní projekt;
+je součástí přesného GitHub CI běhu po pushi. Změny UI nebyly provedeny.
+
+Předprodukční požadavek: GitHub branch rule a ruleset pro `main` jsou dle
+stávajících read-only UI/API důkazů **Not enforced** a required checks nejsou
+efektivně vynucené. Nastavení nebylo změněno. Před nasazením musí vlastník
+rozhodnout o vynucení branch protection/required `CI / verify`; do té doby
+zůstává organizační ruční gate přes zelené exact-head CI a výslovné schválení.
