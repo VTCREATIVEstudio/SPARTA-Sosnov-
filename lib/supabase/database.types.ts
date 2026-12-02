@@ -1,11 +1,6 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.5";
-  };
   public: {
     Tables: {
       article_categories: {
@@ -41,7 +36,7 @@ export type Database = {
       articles: {
         Row: {
           author_profile_id: string | null;
-          body: Json;
+          body: NonNullable<Json>;
           category_id: string;
           cover_media_id: string | null;
           created_at: string;
@@ -59,7 +54,7 @@ export type Database = {
         };
         Insert: {
           author_profile_id?: string | null;
-          body: Json;
+          body: NonNullable<Json>;
           category_id: string;
           cover_media_id?: string | null;
           created_at?: string;
@@ -77,7 +72,7 @@ export type Database = {
         };
         Update: {
           author_profile_id?: string | null;
-          body?: Json;
+          body?: NonNullable<Json>;
           category_id?: string;
           cover_media_id?: string | null;
           created_at?: string;
@@ -137,7 +132,7 @@ export type Database = {
           actor_profile_id: string | null;
           created_at: string;
           id: number;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           resource_id: string | null;
           resource_type: string;
         };
@@ -146,7 +141,7 @@ export type Database = {
           actor_profile_id?: string | null;
           created_at?: string;
           id?: never;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           resource_id?: string | null;
           resource_type: string;
         };
@@ -155,7 +150,7 @@ export type Database = {
           actor_profile_id?: string | null;
           created_at?: string;
           id?: never;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           resource_id?: string | null;
           resource_type?: string;
         };
@@ -192,7 +187,7 @@ export type Database = {
       };
       club_pages: {
         Row: {
-          body: Json;
+          body: NonNullable<Json>;
           created_at: string;
           id: string;
           meta_description: string | null;
@@ -205,7 +200,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
-          body?: Json;
+          body?: NonNullable<Json>;
           created_at?: string;
           id?: string;
           meta_description?: string | null;
@@ -218,7 +213,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
-          body?: Json;
+          body?: NonNullable<Json>;
           created_at?: string;
           id?: string;
           meta_description?: string | null;
@@ -351,6 +346,62 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      data_import_batches: {
+        Row: {
+          created_at: string;
+          id: string;
+          imported_at: string;
+          imported_by: string | null;
+          independently_verified: boolean;
+          live_synchronized: boolean;
+          provenance: string;
+          review_status: string;
+          source_captured_at_local: string | null;
+          source_file_name: string;
+          source_key: string;
+          source_sha256: string | null;
+          source_timezone: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          imported_at?: string;
+          imported_by?: string | null;
+          independently_verified?: boolean;
+          live_synchronized?: boolean;
+          provenance: string;
+          review_status: string;
+          source_captured_at_local?: string | null;
+          source_file_name: string;
+          source_key: string;
+          source_sha256?: string | null;
+          source_timezone?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          imported_at?: string;
+          imported_by?: string | null;
+          independently_verified?: boolean;
+          live_synchronized?: boolean;
+          provenance?: string;
+          review_status?: string;
+          source_captured_at_local?: string | null;
+          source_file_name?: string;
+          source_key?: string;
+          source_sha256?: string | null;
+          source_timezone?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "data_import_batches_imported_by_fkey";
+            columns: ["imported_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       events: {
         Row: {
@@ -537,16 +588,17 @@ export type Database = {
           halftime_home_score: number | null;
           home_score: number | null;
           id: string;
+          import_batch_id: string | null;
           is_public: boolean;
           kickoff_at: string;
           opponent_id: string;
           opponent_name_snapshot: string;
           public_note: string | null;
-          slug: string;
           season_name_snapshot: string;
+          slug: string;
           status: Database["public"]["Enums"]["match_status"];
-          team_season_id: string;
           team_name_snapshot: string;
+          team_season_id: string;
           updated_at: string;
           venue_id: string | null;
         };
@@ -554,23 +606,24 @@ export type Database = {
           away_score?: number | null;
           club_side: Database["public"]["Enums"]["club_side"];
           competition_edition_id: string;
-          competition_name_snapshot?: string;
+          competition_name_snapshot: string;
           created_at?: string;
           external_id?: string | null;
           halftime_away_score?: number | null;
           halftime_home_score?: number | null;
           home_score?: number | null;
           id?: string;
+          import_batch_id?: string | null;
           is_public?: boolean;
           kickoff_at: string;
           opponent_id: string;
-          opponent_name_snapshot?: string;
+          opponent_name_snapshot: string;
           public_note?: string | null;
+          season_name_snapshot: string;
           slug: string;
-          season_name_snapshot?: string;
           status?: Database["public"]["Enums"]["match_status"];
+          team_name_snapshot: string;
           team_season_id: string;
-          team_name_snapshot?: string;
           updated_at?: string;
           venue_id?: string | null;
         };
@@ -585,16 +638,17 @@ export type Database = {
           halftime_home_score?: number | null;
           home_score?: number | null;
           id?: string;
+          import_batch_id?: string | null;
           is_public?: boolean;
           kickoff_at?: string;
           opponent_id?: string;
           opponent_name_snapshot?: string;
           public_note?: string | null;
-          slug?: string;
           season_name_snapshot?: string;
+          slug?: string;
           status?: Database["public"]["Enums"]["match_status"];
-          team_season_id?: string;
           team_name_snapshot?: string;
+          team_season_id?: string;
           updated_at?: string;
           venue_id?: string | null;
         };
@@ -604,6 +658,13 @@ export type Database = {
             columns: ["competition_edition_id"];
             isOneToOne: false;
             referencedRelation: "competition_editions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "matches_import_batch_id_fkey";
+            columns: ["import_batch_id"];
+            isOneToOne: false;
+            referencedRelation: "data_import_batches";
             referencedColumns: ["id"];
           },
           {
@@ -762,6 +823,7 @@ export type Database = {
           description: string | null;
           display_order: number;
           id: string;
+          import_batch_id: string | null;
           is_active: boolean;
           logo_media_id: string | null;
           name: string;
@@ -775,6 +837,7 @@ export type Database = {
           description?: string | null;
           display_order?: number;
           id?: string;
+          import_batch_id?: string | null;
           is_active?: boolean;
           logo_media_id?: string | null;
           name: string;
@@ -788,6 +851,7 @@ export type Database = {
           description?: string | null;
           display_order?: number;
           id?: string;
+          import_batch_id?: string | null;
           is_active?: boolean;
           logo_media_id?: string | null;
           name?: string;
@@ -797,6 +861,13 @@ export type Database = {
           website_url?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "partners_import_batch_id_fkey";
+            columns: ["import_batch_id"];
+            isOneToOne: false;
+            referencedRelation: "data_import_batches";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "partners_logo_media_id_fkey";
             columns: ["logo_media_id"];
@@ -819,6 +890,7 @@ export type Database = {
           display_order: number;
           ends_on: string | null;
           id: string;
+          import_batch_id: string | null;
           is_captain: boolean;
           jersey_number: number | null;
           player_id: string;
@@ -833,6 +905,7 @@ export type Database = {
           display_order?: number;
           ends_on?: string | null;
           id?: string;
+          import_batch_id?: string | null;
           is_captain?: boolean;
           jersey_number?: number | null;
           player_id: string;
@@ -847,6 +920,7 @@ export type Database = {
           display_order?: number;
           ends_on?: string | null;
           id?: string;
+          import_batch_id?: string | null;
           is_captain?: boolean;
           jersey_number?: number | null;
           player_id?: string;
@@ -857,6 +931,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "player_team_memberships_import_batch_id_fkey";
+            columns: ["import_batch_id"];
+            isOneToOne: false;
+            referencedRelation: "data_import_batches";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "player_team_memberships_player_id_fkey";
             columns: ["player_id"];
@@ -1069,7 +1150,7 @@ export type Database = {
       };
       site_settings: {
         Row: {
-          contact: Json;
+          contact: NonNullable<Json>;
           created_at: string;
           default_meta_description: string;
           default_meta_title: string;
@@ -1079,12 +1160,12 @@ export type Database = {
           founded_year: number | null;
           official_name: string;
           singleton: boolean;
-          social_links: Json;
+          social_links: NonNullable<Json>;
           updated_at: string;
           updated_by: string | null;
         };
         Insert: {
-          contact?: Json;
+          contact?: NonNullable<Json>;
           created_at?: string;
           default_meta_description: string;
           default_meta_title: string;
@@ -1094,12 +1175,12 @@ export type Database = {
           founded_year?: number | null;
           official_name: string;
           singleton?: boolean;
-          social_links?: Json;
+          social_links?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
         Update: {
-          contact?: Json;
+          contact?: NonNullable<Json>;
           created_at?: string;
           default_meta_description?: string;
           default_meta_title?: string;
@@ -1109,7 +1190,7 @@ export type Database = {
           founded_year?: number | null;
           official_name?: string;
           singleton?: boolean;
-          social_links?: Json;
+          social_links?: NonNullable<Json>;
           updated_at?: string;
           updated_by?: string | null;
         };
@@ -1200,6 +1281,7 @@ export type Database = {
           played: number;
           points: number;
           position: number;
+          snapshot_id: string;
           team_season_id: string | null;
           updated_at: string;
           won: number;
@@ -1208,7 +1290,7 @@ export type Database = {
           competition_edition_id: string;
           created_at?: string;
           drawn?: number;
-          goal_difference?: number | null;
+          goal_difference?: never;
           goals_against?: number;
           goals_for?: number;
           id?: string;
@@ -1218,6 +1300,7 @@ export type Database = {
           played?: number;
           points?: number;
           position: number;
+          snapshot_id: string;
           team_season_id?: string | null;
           updated_at?: string;
           won?: number;
@@ -1226,7 +1309,7 @@ export type Database = {
           competition_edition_id?: string;
           created_at?: string;
           drawn?: number;
-          goal_difference?: number | null;
+          goal_difference?: never;
           goals_against?: number;
           goals_for?: number;
           id?: string;
@@ -1236,6 +1319,7 @@ export type Database = {
           played?: number;
           points?: number;
           position?: number;
+          snapshot_id?: string;
           team_season_id?: string | null;
           updated_at?: string;
           won?: number;
@@ -1256,10 +1340,126 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "standing_entries_snapshot_edition_fkey";
+            columns: ["snapshot_id", "competition_edition_id"];
+            isOneToOne: false;
+            referencedRelation: "standing_snapshots";
+            referencedColumns: ["id", "competition_edition_id"];
+          },
+          {
             foreignKeyName: "standing_entries_team_season_id_fkey";
             columns: ["team_season_id"];
             isOneToOne: false;
             referencedRelation: "team_seasons";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      standing_participant_crosswalk: {
+        Row: {
+          competition_edition_id: string;
+          created_at: string;
+          decision_note: string;
+          id: string;
+          match_method: string;
+          normalized_source_name: string;
+          opponent_id: string | null;
+          source_name: string;
+          team_season_id: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          competition_edition_id: string;
+          created_at?: string;
+          decision_note: string;
+          id?: string;
+          match_method: string;
+          normalized_source_name: string;
+          opponent_id?: string | null;
+          source_name: string;
+          team_season_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          competition_edition_id?: string;
+          created_at?: string;
+          decision_note?: string;
+          id?: string;
+          match_method?: string;
+          normalized_source_name?: string;
+          opponent_id?: string | null;
+          source_name?: string;
+          team_season_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "standing_participant_crosswalk_competition_edition_id_fkey";
+            columns: ["competition_edition_id"];
+            isOneToOne: false;
+            referencedRelation: "competition_editions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "standing_participant_crosswalk_opponent_id_fkey";
+            columns: ["opponent_id"];
+            isOneToOne: false;
+            referencedRelation: "opponents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "standing_participant_crosswalk_team_season_id_fkey";
+            columns: ["team_season_id"];
+            isOneToOne: false;
+            referencedRelation: "team_seasons";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      standing_snapshots: {
+        Row: {
+          competition_edition_id: string;
+          contract_version: number;
+          created_at: string;
+          id: string;
+          import_batch_id: string;
+          is_archived: boolean;
+          is_published: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          competition_edition_id: string;
+          contract_version?: number;
+          created_at?: string;
+          id?: string;
+          import_batch_id: string;
+          is_archived?: boolean;
+          is_published?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          competition_edition_id?: string;
+          contract_version?: number;
+          created_at?: string;
+          id?: string;
+          import_batch_id?: string;
+          is_archived?: boolean;
+          is_published?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "standing_snapshots_competition_edition_id_fkey";
+            columns: ["competition_edition_id"];
+            isOneToOne: false;
+            referencedRelation: "competition_editions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "standing_snapshots_import_batch_id_fkey";
+            columns: ["import_batch_id"];
+            isOneToOne: false;
+            referencedRelation: "data_import_batches";
             referencedColumns: ["id"];
           },
         ];
@@ -1513,6 +1713,58 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_create_match: {
+        Args: {
+          p_away_score: number | null;
+          p_club_side: Database["public"]["Enums"]["club_side"];
+          p_home_score: number | null;
+          p_kickoff_at_local: string;
+          p_opponent_id: string;
+          p_public_note: string | null;
+          p_slug: string;
+          p_status: Database["public"]["Enums"]["match_status"];
+        };
+        Returns: string;
+      };
+      admin_create_roster_player: {
+        Args: {
+          p_display_name: string;
+          p_display_order: number;
+          p_first_name: string;
+          p_is_captain: boolean;
+          p_jersey_number: number | null;
+          p_last_name: string;
+          p_position: Database["public"]["Enums"]["player_position"];
+          p_slug: string;
+          p_team_season_id: string;
+        };
+        Returns: string;
+      };
+      admin_update_match: {
+        Args: {
+          p_away_score: number | null;
+          p_home_score: number | null;
+          p_is_public: boolean;
+          p_kickoff_at_local: string;
+          p_match_id: string;
+          p_public_note: string | null;
+          p_status: Database["public"]["Enums"]["match_status"];
+        };
+        Returns: string;
+      };
+      admin_update_roster_membership: {
+        Args: {
+          p_display_name: string;
+          p_display_order: number;
+          p_is_active: boolean;
+          p_is_captain: boolean;
+          p_jersey_number: number | null;
+          p_membership_id: string;
+          p_position: Database["public"]["Enums"]["player_position"];
+        };
+        Returns: string;
+      };
+      clone_standing_snapshot: { Args: { p_snapshot_id: string }; Returns: string };
       get_public_matches: {
         Args: {
           p_competition_edition_id?: string | null;
@@ -1528,6 +1780,7 @@ export type Database = {
         Returns: Json;
       };
       is_valid_slug: { Args: { value: string }; Returns: boolean };
+      publish_standing_snapshot: { Args: { p_snapshot_id: string }; Returns: undefined };
     };
     Enums: {
       club_side: "home" | "away";
@@ -1556,9 +1809,7 @@ export type Tables<
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R;
@@ -1581,9 +1832,7 @@ export type TablesInsert<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I;
     }
@@ -1605,9 +1854,7 @@ export type TablesUpdate<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never) = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U;
     }
@@ -1629,9 +1876,7 @@ export type Enums<
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never) = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
@@ -1645,9 +1890,7 @@ export type CompositeTypes<
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never) = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
-}
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]

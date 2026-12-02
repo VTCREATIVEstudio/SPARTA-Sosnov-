@@ -13,6 +13,7 @@ truncate table
   public.articles,
   public.club_pages,
   public.standing_entries,
+  public.standing_snapshots,
   public.matches,
   public.competition_team_entries,
   public.competition_editions,
@@ -26,6 +27,7 @@ truncate table
   public.partner_tiers,
   public.seasons,
   public.competitions,
+  public.data_import_batches,
   public.opponents,
   public.venues,
   public.media_assets
@@ -80,6 +82,25 @@ values ('30000000-0000-4000-8000-000000000006', '30000000-0000-4000-8000-0000000
 insert into public.competition_team_entries (competition_edition_id, team_season_id)
 values ('30000000-0000-4000-8000-000000000006', '30000000-0000-4000-8000-000000000003');
 
+insert into public.data_import_batches (
+  id, source_key, source_file_name, provenance, review_status,
+  independently_verified, live_synchronized
+)
+values (
+  '30000000-0000-4000-8000-000000000011',
+  't035-synthetic-public-contracts',
+  't035_public_contracts_seed.sql',
+  'Synthetic-only test fixture; not imported club data or source evidence.',
+  'admin_edit', false, false
+);
+
+insert into public.standing_snapshots (id, competition_edition_id, import_batch_id)
+values (
+  '30000000-0000-4000-8000-000000000012',
+  '30000000-0000-4000-8000-000000000006',
+  '30000000-0000-4000-8000-000000000011'
+);
+
 insert into public.opponents (id, name, normalized_name, status)
 values ('30000000-0000-4000-8000-000000000007', 'Synthetic opponent', 'synthetic opponent', 'active');
 
@@ -98,10 +119,19 @@ values (
 );
 
 insert into public.standing_entries (
-  competition_edition_id, team_season_id, position, played, won, drawn, lost,
+  snapshot_id, competition_edition_id, team_season_id, position, played, won, drawn, lost,
   goals_for, goals_against, points, is_public
 )
-values ('30000000-0000-4000-8000-000000000006', '30000000-0000-4000-8000-000000000003', 1, 0, 0, 0, 0, 0, 0, 0, true);
+values (
+  '30000000-0000-4000-8000-000000000012',
+  '30000000-0000-4000-8000-000000000006',
+  '30000000-0000-4000-8000-000000000003',
+  1, 0, 0, 0, 0, 0, 0, 0, true
+);
+
+update public.standing_snapshots
+set is_published = true
+where id = '30000000-0000-4000-8000-000000000012';
 
 insert into public.article_categories (id, name, slug, display_order, is_active)
 values ('30000000-0000-4000-8000-000000000010', 'Synthetic category', 't035-synthetic-category', 1, true);

@@ -120,7 +120,7 @@ describe("veřejná homepage", () => {
             name: "Avej VENDING s.r.o.",
             slug: "avej-vending",
             tier: partnerTier,
-            websiteUrl: null,
+            websiteUrl: "https://www.avejvending.cz/",
           },
           {
             description: null,
@@ -130,7 +130,7 @@ describe("veřejná homepage", () => {
             name: "Obec Sosnová",
             slug: "obec-sosnova",
             tier: partnerTier,
-            websiteUrl: null,
+            websiteUrl: "https://www.sosnova.org/",
           },
           {
             description: null,

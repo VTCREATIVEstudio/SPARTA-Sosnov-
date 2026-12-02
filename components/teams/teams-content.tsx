@@ -127,11 +127,10 @@ function Competitions({ data }: { data: PublicTeamDetailData }) {
 }
 
 function Staff({ team }: { team: PublicTeamDetailDto }) {
-  // The legacy presidency role is awaiting reconciliation with the club's leadership records.
-  const staff = team.staff.filter((member) => member.roleKey !== "president");
+  const staff = team.staff;
   return (
     <section aria-labelledby="staff-title" className={styles.contentSection}>
-      <h2 id="staff-title">Realizační tým</h2>
+      <h2 id="staff-title">Vedení a realizační tým</h2>
       {staff.length ? (
         <ul className={styles.peopleGrid}>
           {staff.map((member) => (

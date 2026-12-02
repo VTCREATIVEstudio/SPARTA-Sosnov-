@@ -8,6 +8,15 @@ Výchozí `main` `4cab8eb9bb7f60f195e37962e77f7efd0eda5aa0` po
 [Post-merge CI / verify](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42814969586)
 je PASS na tomto SHA. `can_apply: false`.
 
+> **Navazující rozhodnutí vlastníka (2. 12. 2026):** pozdější výslovné
+> schválení podkladů a importu pro MASTER 02 řeší chybějící approval/screenshot
+> blocker pouze pro samostatnou, omezenou MASTER 02 cestu popsanou v
+> [`MASTER_02_INTEGRATION.md`](MASTER_02_INTEGRATION.md). Tento historický
+> T031-03 offline kontrakt ani jeho `can_apply: false` se tím nemění. MASTER 02
+> eviduje vlastní hashovaný vstup, neznámé zdrojové pásmo, samostatný čas
+> importu a explicitní neověřenou/nesynchronizovanou provenienci; nevytváří
+> FAČR externí ID ani netvrdí nezávislé ověření.
+
 **Odpovědnost** Správce klubových dat a technický reviewer. Vlastník schvaluje
 konkrétní podklady, mapování a obsah dávky. Závislosti jsou T031-DOC-01, katalog
 T030 v2 a [krok 1C completion roadmap](audit-2026/COMPLETION_ROADMAP.md).

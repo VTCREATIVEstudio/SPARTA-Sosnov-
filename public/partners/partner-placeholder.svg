@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" role="img" aria-labelledby="title">
+  <title id="title">Logo partnera není k dispozici</title>
+  <rect x="2" y="2" width="636" height="236" rx="24" fill="#f4f1e8" stroke="#c9c4b8" stroke-width="4" />
+  <path d="M256 78h128v84H256z" fill="none" stroke="#777368" stroke-width="8" />
+  <path d="m272 146 30-32 22 22 18-20 24 30" fill="none" stroke="#777368" stroke-linecap="round" stroke-linejoin="round" stroke-width="8" />
+  <circle cx="344" cy="101" r="8" fill="#c79c38" />
+</svg>

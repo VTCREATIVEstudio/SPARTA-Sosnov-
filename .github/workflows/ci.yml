@@ -24,6 +24,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
 
       - name: Use Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -150,26 +151,30 @@ jobs:
             printf 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=%s\n' "$publishable_key"
           } >> "$GITHUB_ENV"
 
-      - name: T029 capture 12-migration baseline and 14-migration candidate
+      - name: Replay 12 to 14 to 16 migrations and capture schema snapshots
         shell: bash
         run: |
           set -euo pipefail
-          acl_migration="supabase/migrations/20261128085859_t031_sec_04_consolidated_database_security.sql"
-          matches_migration="supabase/migrations/20261201042152_t035_public_matches_resource_bounds.sql"
-          acl_backup="$RUNNER_TEMP/t031-sec-04-unapplied.sql"
-          matches_backup="$RUNNER_TEMP/t035-matches-unapplied.sql"
+          migrations=(
+            "supabase/migrations/20261128085859_t031_sec_04_consolidated_database_security.sql"
+            "supabase/migrations/20261201042152_t035_public_matches_resource_bounds.sql"
+            "supabase/migrations/20261202041307_master02_confirmed_leadership.sql"
+            "supabase/migrations/20261202123000_master02_historical_standing_snapshots.sql"
+          )
+          backup_dir="$RUNNER_TEMP/master02-unapplied-migrations"
           output="$RUNNER_TEMP/t029-schema-snapshots"
-          mkdir -p "$output"
-          test -f "$acl_migration"
-          test -f "$matches_migration"
+          mkdir -p "$backup_dir" "$output"
+          for migration in "${migrations[@]}"; do test -f "$migration"; done
 
-          restore_migration() {
-            if [[ -f "$acl_backup" ]]; then mv "$acl_backup" "$acl_migration"; fi
-            if [[ -f "$matches_backup" ]]; then mv "$matches_backup" "$matches_migration"; fi
+          restore_migrations() {
+            for migration in "${migrations[@]}"; do
+              backup="$backup_dir/${migration##*/}"
+              if [[ -f "$backup" && ! -e "$migration" ]]; then mv "$backup" "$migration"; fi
+            done
           }
-          mv "$acl_migration" "$acl_backup"
-          mv "$matches_migration" "$matches_backup"
-          trap restore_migration EXIT
+
+          for migration in "${migrations[@]}"; do mv "$migration" "$backup_dir/${migration##*/}"; done
+          trap restore_migrations EXIT
 
           baseline_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
           test "$baseline_count" = "12"
@@ -177,21 +182,48 @@ jobs:
           supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/baseline-12.raw.json"
           node scripts/t029-extract-schema-snapshot.mjs "$output/baseline-12.raw.json" "$output/baseline-12.json"
 
-          mv "$acl_backup" "$acl_migration"
-          mv "$matches_backup" "$matches_migration"
-          trap - EXIT
+          for migration in "${migrations[@]:0:2}"; do mv "$backup_dir/${migration##*/}" "$migration"; done
+          baseline_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
+          test "$baseline_count" = "14"
+          supabase migration up --local
+          supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/baseline-14.raw.json"
+          node scripts/t029-extract-schema-snapshot.mjs "$output/baseline-14.raw.json" "$output/baseline-14.json"
+
+          for migration in "${migrations[@]:2:2}"; do mv "$backup_dir/${migration##*/}" "$migration"; done
           candidate_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
-          test "$candidate_count" = "14"
-          npm run db:reset -- --yes
-          supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/candidate-14.raw.json"
-          node scripts/t029-extract-schema-snapshot.mjs "$output/candidate-14.raw.json" "$output/candidate-14.json"
+          test "$candidate_count" = "16"
+          supabase migration up --local
+          supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/candidate-16.raw.json"
+          node scripts/t029-extract-schema-snapshot.mjs "$output/candidate-16.raw.json" "$output/candidate-16.json"
+
+          restore_migrations
+          trap - EXIT
+
+      - name: Detect relevant T035 changes
+        id: t035_changes
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          test -n "$BASE_SHA"
+          test "$(git rev-parse HEAD^1)" = "$BASE_SHA"
+          changed_files="$(git diff --name-only "$BASE_SHA" HEAD)"
+          if grep --extended-regexp --quiet \
+            '^(\.github/workflows/ci\.yml|scripts/t035-.*\.mjs|supabase/config\.toml|supabase/seed\.sql|supabase/migrations/(20260928153205_t024_match_historical_name_snapshots|20261128085859_t031_sec_04_consolidated_database_security|20261201042152_t035_public_matches_resource_bounds)\.sql|supabase/fixtures/t035_public_matches_benchmark\.sql|supabase/tests/database/040_public_matches\.test\.sql|tests/integration/(data-access|supabase-public-contracts)\.test\.ts|tests/(unit|components)/matches.*|tests/e2e/fixtures/t024-public-api\.mjs|data-access/matches\..*|features/matches/.*|app/.*(matches|zapasy)/.*)$' \
+            <<< "$changed_files"; then
+            echo 'relevant=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'relevant=false' >> "$GITHUB_OUTPUT"
+          fi
 
       - name: T035 direct anonymous PostgREST and timeout smoke
-        if: github.event_name == 'pull_request' && github.event.pull_request.number == 72
+        if: github.event_name == 'pull_request' && steps.t035_changes.outputs.relevant == 'true'
         run: node scripts/t035-postgrest-timeout-smoke.mjs
 
       - name: T035 public matches performance and regression matrix
-        if: github.event_name == 'pull_request' && github.event.pull_request.number == 72
+        if: github.event_name == 'pull_request' && steps.t035_changes.outputs.relevant == 'true'
         run: npm run test:t035:matches
 
       - name: Upload T029 local schema snapshots
@@ -200,7 +232,8 @@ jobs:
           name: t029-schema-snapshots-${{ github.sha }}
           path: |
             ${{ runner.temp }}/t029-schema-snapshots/baseline-12.json
-            ${{ runner.temp }}/t029-schema-snapshots/candidate-14.json
+            ${{ runner.temp }}/t029-schema-snapshots/baseline-14.json
+            ${{ runner.temp }}/t029-schema-snapshots/candidate-16.json
           retention-days: 1
 
       - name: Storage public and private access smoke

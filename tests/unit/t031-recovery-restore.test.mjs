@@ -373,7 +373,7 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
     ]);
   });
 
-  it("replays only snapshotted client default ACLs in global and public scopes", () => {
+  it("replays snapshotted application default ACLs in global and public scopes", () => {
     const sql = buildDefaultAclRestoreSql([
       {
         creator: "postgres",
@@ -381,6 +381,7 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
         object_type: "r",
         entries: [
           { grantee: "anon", grantor: "postgres", privilege: "MAINTAIN", grantable: false },
+          { grantee: "service_role", grantor: "postgres", privilege: "SELECT", grantable: false },
         ],
       },
       {
@@ -399,6 +400,7 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
         object_type: "f",
         entries: [
           { grantee: "authenticated", grantor: "postgres", privilege: "EXECUTE", grantable: false },
+          { grantee: "PUBLIC", grantor: "postgres", privilege: "EXECUTE", grantable: false },
         ],
       },
       {
@@ -424,8 +426,10 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
 
     expect(sql.split("\n")).toEqual([
       "ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT MAINTAIN ON TABLES TO anon;",
+      "ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT SELECT ON TABLES TO service_role;",
       "ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT SELECT, USAGE ON SEQUENCES TO anon WITH GRANT OPTION;",
       "ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT UPDATE ON SEQUENCES TO authenticated;",
+      "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO PUBLIC;",
       "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO authenticated;",
     ]);
     expect(sql).not.toContain("supabase_auth_admin");
@@ -997,35 +1001,31 @@ describe("T031 integrated recovery boundaries", () => {
 describe("T031 full recovery approval", () => {
   const sha = "a".repeat(40);
   const repository = { full_name: "VTCREATIVEstudio/SPARTA-Sosnov-" };
-  const validEvent = () => ({
-    action: "labeled",
-    number: 64,
+  const validEvent = (action = "labeled") => ({
+    action,
+    number: 73,
     repository,
     sender: { login: "VTCREATIVEstudio" },
     label: { name: "t031-full-recovery", description: sha },
     pull_request: {
-      head: { sha, repo: repository, ref: "codex/t031-recovery-github-actions" },
+      head: { sha, repo: repository, ref: "codex/master-02-data-integration" },
       base: { repo: repository, ref: "main" },
     },
   });
 
-  it("requires a new owner label for the exact checked-out head of PR #64", () => {
-    const event = validEvent();
-    expect(() => assertFullRecoveryApproval(event, "1", sha)).not.toThrow();
-    expect(() => assertFullRecoveryApproval(event, "1", "b".repeat(40))).toThrow(
-      /approval|owner label/,
-    );
-    expect(() => assertFullRecoveryApproval(event, "2", sha)).toThrow(/first-attempt/);
-    expect(() =>
-      assertFullRecoveryApproval({ ...event, action: "synchronize" }, "1", sha),
-    ).toThrow();
+  it("automatically accepts same-repository opened, synchronized, and reopened PR events", () => {
+    for (const action of ["opened", "synchronize", "reopened"]) {
+      const event = validEvent(action);
+      event.sender = { login: "internal-contributor" };
+      delete event.label;
+      expect(() => assertFullRecoveryApproval(event, sha)).not.toThrow();
+    }
   });
 
-  it("allows the owner-gated recovery for the exact T035 PR #72 head", () => {
+  it("accepts an exact-SHA owner label for any same-repository PR number", () => {
     const event = validEvent();
-    event.number = 72;
-    event.pull_request.head.ref = "codex/t035-technical-integration";
-    expect(() => assertFullRecoveryApproval(event, "1", sha)).not.toThrow();
+    expect(() => assertFullRecoveryApproval(event, sha)).not.toThrow();
+    expect(() => assertFullRecoveryApproval(event, "b".repeat(40))).toThrow(/approval|owner label/);
   });
 
   it("rejects unapproved labels, unexpected actors and fork heads", () => {
@@ -1033,15 +1033,15 @@ describe("T031 full recovery approval", () => {
     expect(() =>
       assertFullRecoveryApproval(
         { ...event, label: { ...event.label, description: "b".repeat(40) } },
-        "1",
         sha,
       ),
     ).toThrow();
     expect(() =>
-      assertFullRecoveryApproval({ ...event, sender: { login: "other" } }, "1", sha),
+      assertFullRecoveryApproval({ ...event, sender: { login: "other" } }, sha),
     ).toThrow();
     const forkEvent = validEvent();
     forkEvent.pull_request.head.repo = { full_name: "fork/SPARTA-Sosnov-" };
-    expect(() => assertFullRecoveryApproval(forkEvent, "1", sha)).toThrow();
+    expect(() => assertFullRecoveryApproval(forkEvent, sha)).toThrow();
+    expect(() => assertFullRecoveryApproval({ ...event, action: "closed" }, sha)).toThrow();
   });
 });

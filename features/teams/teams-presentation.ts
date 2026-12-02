@@ -8,7 +8,8 @@ const POSITION_LABELS: Record<PublicTeamDetailDto["players"][number]["position"]
 };
 
 const STAFF_ROLE_LABELS: Readonly<Record<string, string>> = {
-  president: "Prezident",
+  president: "Předseda",
+  honorary_president: "Čestný prezident",
   head_coach: "Hlavní trenér",
   assistant_coach: "Asistent trenéra",
   goalkeeper_coach: "Trenér brankářů",

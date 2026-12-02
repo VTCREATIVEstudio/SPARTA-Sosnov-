@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
 
-import { HomepageContent, HomepageUnavailable } from "@/components/homepage/homepage-content";
+import {
+  HomepageContent,
+  HomepageSourceError,
+  HomepageUnavailable,
+} from "@/components/homepage/homepage-content";
 import {
   getCachedHomepageData,
   getCachedHomepageSiteSettings,
 } from "@/features/homepage/homepage-cache";
+import type { HomepageData } from "@/features/homepage/homepage-data";
 import {
   createHomepageMetadata,
   createSportsOrganizationJsonLd,
   serializeJsonLd,
 } from "@/features/homepage/homepage-seo";
+import { ApplicationError } from "@/lib/application/errors";
 import { getSiteUrl, hasPublicSupabaseEnvironment } from "@/lib/env";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -31,7 +37,20 @@ export default async function Homepage() {
     return <HomepageUnavailable />;
   }
 
-  const data = await getCachedHomepageData();
+  let data: HomepageData | null = null;
+
+  try {
+    data = await getCachedHomepageData();
+  } catch (error) {
+    if (!(error instanceof ApplicationError)) {
+      throw error;
+    }
+  }
+
+  if (!data) {
+    return <HomepageSourceError />;
+  }
+
   const structuredData = createSportsOrganizationJsonLd(data.siteSettings, getSiteUrl());
 
   return (

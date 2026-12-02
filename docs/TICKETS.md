@@ -17,6 +17,14 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 
 ## Registr
 
+### MASTER 02 — REVIEW
+
+- **Cíl:** importovat schválený historický balíček a bezpečně propojit administraci, DB a veřejný web.
+- **Rozsah:** dávky a provenience, historické snapshoty tabulky/crosswalk, validovaný idempotentní import, capability chráněné CRUD pro partnery/hráče/zápasy/tabulky, lokální integrační ověření.
+- **Akceptace:** zachované zdrojové hashe a neznámé údaje; opakovatelný import bez duplicit; ověřené RLS a oprávnění; administrace → DB → veřejný web; lokální testy/build/E2E PASS; exact-head CI a chráněné Preview PASS před stavem READY FOR OWNER MERGE REVIEW.
+- **Kontroly:** `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run test:e2e`, izolované pgTAP/DB lint/advisors, GitHub CI a chráněné Preview.
+- **STOP:** žádný merge, produkční DB/deployment ani cloud změna bez samostatného schválení vlastníka. MASTER 03 je mimo rozsah.
+
 | ID | Fáze | Název | Stav |
 |---|---|---|---|
 | T001 | Workflow | Zavedení Codex Workflow 1.0 | DONE |
@@ -65,6 +73,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T033-ENV-01 | Security / konfigurace | Public/elevated key guard a bezpečné originy před bundlováním | DONE |
 | T033-UI-01 | F4 / a11y | Aktivní sekce navigace na detailech novinek a galerií | DONE |
 | T034 | F4 / homepage | Hero carousel a úvod homepage | REVIEW — draft PR #59 |
+| MASTER 02 | Integrace | Historická data, import, administrace a veřejný průtok | REVIEW — Draft PR #73 |
 
 **T029-SCOPE-REVIEW — REVIEW (10. 11. 2026).** Vlastník výslovně schválil variantu B: postupný klubový web s potvrzenými kontakty, soupiskou, partnery, kontrolovaným dílčím zápasovým obsahem a pravdivými prázdnými/odloženými sportovními sekcemi. Přesný scope, acceptance a STOP jsou v [rozhodnutí varianty B](T029_SCOPE_REVIEW_VARIANT_B.md). Akceptace dokumentačního ticketu: návaznost na merge #66, konzistentní release readiness/roadmapa/intake, výslovně zachované bezpečnostní a recovery brány, relevantní dokumentační kontroly a CI na přesném PR SHA. Žádné schválení importu, deploye ani veřejného otevření. Na čtecí audit T029-B-01 navazuje samostatný [T029-B-02](T029_B_02_PUBLIC_UI.md). Release rehearsal zůstává samostatný T029-B-03.
 
@@ -199,6 +208,19 @@ migrace, import, restore ani produkční změna nebyly provedeny. Úplná obnova
 Auth/Storage data a soubory zůstávají **NOT VERIFIED**; G-01/G-02 jsou
 **BLOCKED**, G-03 čeká na nezávislé review a přijetí vlastníkem. Přesné důkazy,
 omezení a bezpečné uzavírací brány: `docs/T031_RB_RV_02_PREFLIGHT.md`.
+
+> **Aktualizace T035 (2. 12. 2026):** nezávislé G-03 review a exact-head
+> kontroly PR #72 jsou vztažené k HEAD `ba629c454dc5c90489dd44eae61f0fa6661a472a`.
+> SHA-256 row fingerprinty obnoveného archivu a M6 se shodují ve všech 73
+> trvalých tabulkách; `get_public_matches()` jako `anon` v read-only transakci
+> vrátilo `total=0/items=0` (snapshot nemá zápasy). Potvrzený únik dat ani ACL
+> regresní problém nebyl nalezen. Lokální anon smoke proti izolované M6 kopii
+> ověřil šest veřejných seznamových rout HTTP 200; hráčské/týmové detailní routy
+> také vrátily HTTP 200 bez fallbacku a chyby datové vrstvy. Data-backed
+> Preview/GoTrue ověřeny nejsou. Zbývá vlastníkovo rozhodnutí o globálním
+> default-ACL efektu role `postgres` před produkční migrací. Podmíněné P2/P3 a
+> integrační brány jsou v aktuálním
+> [`T035 runbooku`](T035_FINAL_INTEGRATION_RUNBOOK.md).
 
 **T031 syntetická recovery zkouška — M4 VERIFIED PASS.** Plný
 [syntetický DB/Auth/Storage restore 42705680867](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42705680867)

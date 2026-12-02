@@ -69,11 +69,16 @@ describe("public teams content", () => {
     );
   });
 
-  it("withholds the legacy presidency role while keeping coaching staff", () => {
-    const legacyMember = {
+  it("renders the confirmed leadership roles alongside coaching staff", () => {
+    const chair = {
       ...teamDetailData.team.staff[0],
-      displayName: "Testovací člen vedení",
+      displayName: "Pavel Košík",
       roleKey: "president",
+    };
+    const honoraryPresident = {
+      ...teamDetailData.team.staff[0],
+      displayName: "Otakar Němeček",
+      roleKey: "honorary_president",
     };
 
     render(
@@ -82,14 +87,19 @@ describe("public teams content", () => {
           status: "ready",
           data: {
             ...teamDetailData,
-            team: { ...teamDetailData.team, staff: [legacyMember, ...teamDetailData.team.staff] },
+            team: {
+              ...teamDetailData.team,
+              staff: [chair, honoraryPresident, ...teamDetailData.team.staff],
+            },
           },
         }}
       />,
     );
 
-    expect(screen.queryByText(legacyMember.displayName)).not.toBeInTheDocument();
-    expect(screen.queryByText("Prezident")).not.toBeInTheDocument();
+    expect(screen.getByText("Pavel Košík")).toBeInTheDocument();
+    expect(screen.getByText("Předseda")).toBeInTheDocument();
+    expect(screen.getByText("Otakar Němeček")).toBeInTheDocument();
+    expect(screen.getByText("Čestný prezident")).toBeInTheDocument();
     expect(screen.getByText("Hlavní trenér")).toBeInTheDocument();
   });
 

@@ -10,7 +10,7 @@ const tier = {
 } as const;
 
 describe("homepage partnerský adapter", () => {
-  it("zachová databázové pořadí a mapuje pouze schválené assety a URL", () => {
+  it("zachová schválená loga a načte adresu z DB; ostatním zobrazí neutrální náhradní stav", () => {
     const result = getHomepagePartnerPresentations([
       {
         description: null,
@@ -58,16 +58,19 @@ describe("homepage partnerský adapter", () => {
       "avej-vending",
       "obec-sosnova",
       "vt-creative-studio",
+      "neznamy-partner",
     ]);
     expect(result.map((partner) => partner.websiteUrl)).toEqual([
-      "https://www.avejvending.cz/",
-      "https://www.sosnova.org/",
+      "https://neautoritativni.example",
       null,
+      "https://nepovoleny-odkaz.example",
+      "https://example.com",
     ]);
     expect(result.map((partner) => partner.logoPath)).toEqual([
       "/partners/avej-vending.svg",
       "/partners/obec-sosnova.svg",
       "/partners/vt-creative.svg",
+      "/partners/partner-placeholder.svg",
     ]);
   });
 });
