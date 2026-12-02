@@ -1,6 +1,41 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
-## MASTER 01 / T035 — aktuální integrační brána (2. 12. 2026)
+## MASTER 02 — datová a funkční integrace (2. 12. 2026)
+
+**Stav: BLOCKED.** Práce běží izolovaně ve větvi
+`codex/master-02-data-integration` z `origin/main` SHA
+`83fcf48f32674a1d1666bf84c328164cd132515e`. Dočasně jsou dokončené jen
+potvrzené údaje vedení a oprava přenositelnosti formátovací kontroly:
+`4c903d1` a `ed98e7c`. Neexistuje integrační PR ani běh CI pro tuto větev.
+
+- Předseda Pavel Košík a čestný prezident Otakar Němeček jsou doplněni do
+  aditivní migrace a veřejného zobrazení. Starý záznam „Otomar Němeček“ zůstává
+  zachovaný jako neaktivní; osoby nebyly sloučeny. Migrace, seed testy a RLS
+  testy prošly na samostatném lokálním Supabase projektu se syntetickým seedem.
+- `deliverables/sources/` obsahuje požadovaný CSV rozpis a auditní XLSX tabulku;
+  ZIP podkladů nebyl nalezen. Z dostupných souborů není doloženo schválení ani
+  původ. Chybí také originální snímky, na které auditní XLSX odkazuje. Oficiální
+  [zápis STK OFS z 18. 6. 2026](https://www.fotbal.cz/souteze/document/download/170353)
+  potvrzuje jen přihlášené účastníky A1A včetně Sosnové a Kravař; neposkytuje
+  rozpis, výsledky ani konečnou tabulku. Data nebyla importována a aliasy týmů
+  nebyly mapovány odhadem.
+- `main` nemá CRUD administrace; `app/admin/` obsahuje pouze `.gitkeep`.
+  Tok administrace → DB → veřejný web proto není v tomto projektu ověřitelný.
+  Další podklady pro soupisku, partnery a kontakty ani pravidla platnosti
+  historických tabulek nejsou potvrzené.
+- Lokálně prošly: `npm run format:check`, lint, typecheck, build s CI proměnnou
+  `SITE_URL`, 427 unit/component testů (6 přeskočeno), secret scan a dependency
+  audit (0 nálezů). Izolované pgTAP: 9 souborů / 244 kontrol; DB lint a advisors
+  bez nálezů. GitHub CI nebylo spuštěno; produkce a cloud nebyly změněny.
+- PR #70 a #71 byly uzavřeny po ověření nahrazení jejich změn v PR #72 a
+  výslovném souhlasu vlastníka. Vzdálené větve nebyly mazány.
+
+Další krok: vlastník poskytne nebo potvrdí schválené zdroje pro rozpis, tabulku,
+soupisku, partnery a kontakty; určí zdroj administrace CRUD, který má být
+integrován; a schválí model data platnosti historických tabulek. Poté lze
+dokončit import, integrační ověření, PR a exact-head CI. MASTER 03 nebyl zahájen.
+
+## MASTER 01 / T035 — stav po merge PR #72 (2. 12. 2026)
 
 - PR [#72](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/72) se
   zdrojovým HEAD `ba629c454dc5c90489dd44eae61f0fa6661a472a` byl po výslovném
