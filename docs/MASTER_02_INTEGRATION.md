@@ -112,8 +112,11 @@ route, zatímco bezpečný stav při nemožnosti ověřit Auth je 200 s hlášen
 nedostupnosti a bez CRUD odkazů. Následující CI na SHA `cd7553e` odhalilo
 nejednoznačný Playwright selektor `role=alert`, protože ho používá také prázdný
 Next.js route announcer; selektor nyní cílí upozornění s očekávaným textem.
-Testy ověřují schválená data a autentizační fallback. PR check rollup je živý a
-při každém pushi vyžaduje kontrolu aktuálního headu.
+Testy ověřují schválená data a autentizační fallback. CI na SHA `a844913` pak
+odhalilo zastaralý T035 synthetic seed bez povinného `snapshot_id`; fixture
+nyní vytváří výslovně syntetickou importní dávku a snapshot a publikuje ho až po
+vložení řádku tabulky. PR check rollup je živý a při každém pushi vyžaduje
+kontrolu aktuálního headu.
 
 Read-only Vercel kontrola potvrzuje, že Preview má pouze `SITE_URL` a Supabase
 Preview check zůstává `SKIPPED`. Chráněná Vercel Preview proto dokládá veřejný

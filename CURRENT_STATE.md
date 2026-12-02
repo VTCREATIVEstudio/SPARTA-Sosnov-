@@ -45,6 +45,8 @@ cloudového nastavení, původní pracovní kopie, jiných worktree ani záloh.
   200 unavailable stav bez CRUD odkazů, noindex a crawling blok. CI na SHA
   `cd7553e` našlo nejednoznačný selektor `role=alert` kvůli prázdnému Next.js
   route announceru; lokátor je zpřesněn na upozornění s očekávaným textem.
+  CI na `a844913` pak odhalilo, že T035 synthetic fixture nevytvářel povinný
+  standing snapshot; seed nyní eviduje explicitně syntetickou dávku a snapshot.
   Nový exact-head výsledek sleduj přes živé checks PR #73.
 - Automatický Vercel Git deployment končí CANCELED kvůli existujícímu Ignored
   Build Step. Chráněná jednorázová Preview se proto vytváří z čistého lokálního
