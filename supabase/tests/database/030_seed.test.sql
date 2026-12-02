@@ -1,6 +1,6 @@
 begin;
 
-select plan(8);
+select plan(11);
 
 select is(
   (select count(*)::integer from public.players where publication_status = 'published'),
@@ -62,8 +62,55 @@ select is(
 
 select is(
   (select count(*)::integer from public.team_staff_memberships where status = 'active'),
-  2,
-  'seed obsahuje prezidenta a hlavniho trenera'
+  3,
+  'seed obsahuje predsedu, cestneho prezidenta a hlavniho trenera'
+);
+
+select is(
+  (
+    select staff_member.display_name
+    from public.team_staff_memberships as membership
+    join public.staff_members as staff_member on staff_member.id = membership.staff_member_id
+    join public.team_seasons as team_season on team_season.id = membership.team_season_id
+    join public.teams as team on team.id = team_season.team_id
+    join public.seasons as season on season.id = team_season.season_id
+    where team.slug = 'a-tym'
+      and season.slug = '2026-27'
+      and membership.status = 'active'
+      and membership.role_key = 'president'
+  ),
+  'Pavel Košík',
+  'aktualnim predsedou je Pavel Kosik'
+);
+
+select is(
+  (
+    select staff_member.display_name
+    from public.team_staff_memberships as membership
+    join public.staff_members as staff_member on staff_member.id = membership.staff_member_id
+    join public.team_seasons as team_season on team_season.id = membership.team_season_id
+    join public.teams as team on team.id = team_season.team_id
+    join public.seasons as season on season.id = team_season.season_id
+    where team.slug = 'a-tym'
+      and season.slug = '2026-27'
+      and membership.status = 'active'
+      and membership.role_key = 'honorary_president'
+  ),
+  'Otakar Němeček',
+  'cestnym prezidentem je Otakar Nemecek'
+);
+
+select is(
+  (
+    select count(*)::integer
+    from public.team_staff_memberships as membership
+    join public.staff_members as staff_member on staff_member.id = membership.staff_member_id
+    where staff_member.slug = 'otomar-nemecek'
+      and membership.role_key = 'president'
+      and membership.status = 'inactive'
+  ),
+  1,
+  'predchozi zaznam Otomara Nemecka zustava zachovan neaktivni'
 );
 
 select is(
