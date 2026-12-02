@@ -129,14 +129,20 @@ for (const viewport of [
   });
 }
 
-test("admin route stays unavailable and unindexed until an admin flow exists", async ({
+test("admin route stays unavailable and unindexed when auth cannot be verified", async ({
   page,
   request,
 }) => {
-  expect((await request.get("/admin")).status()).toBe(404);
+  expect((await request.get("/admin")).status()).toBe(200);
   const response = await page.goto("/admin");
-  expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "Stránka nebyla nalezena." })).toBeVisible();
+  expect(response?.status()).toBe(200);
+  await expect(
+    page.getByRole("heading", { name: "Administrace je dočasně nedostupná" }),
+  ).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText(
+    "Přístupová oprávnění se nepodařilo bezpečně ověřit",
+  );
+  await expect(page.locator("main a[href^='/admin/']")).toHaveCount(0);
   await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", /noindex/);
   expect(await (await request.get("/robots.txt")).text()).toContain("Disallow: /");
 });
