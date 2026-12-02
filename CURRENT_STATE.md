@@ -66,9 +66,13 @@ cloudového nastavení, původní pracovní kopie, jiných worktree ani záloh.
   `legacy_unknown` provenience ověřuje odděleně; výchozí data této zkoušky jsou
   výslovně syntetická a nejde o další obnovu produkčního archivu. Recovery a T035
   CI již nepoužívají historická čísla PR; lokální kontrolní sada po opravě má
-  434 PASS / 6 SKIP, build, lint, typecheck, formát a secret scan PASS. Nové
-  automatické ověření aktuálního přesného SHA a chráněné Preview ještě musí
-  doběhnout. Detail je v
+  434 PASS / 6 SKIP, build, lint, typecheck, formát a secret scan PASS. Exact-head
+  `CI / verify` na `1333a18f847e97a109461d416712466076d99052` potom selhalo při
+  stažení pinned Supabase Postgres image z ECR (`toomanyrequests`); závislé další
+  kroky byly přeskočeny. T035 nyní používá totožný oficiální image manifest
+  připnutý digestem na GHCR. ECR a GHCR manifesty byly porovnány a úplná lokální
+  T035 regresní/výkonnostní sada následně prošla. Exact-head GitHub CI a chráněné
+  Preview pro opravný commit ještě musí doběhnout. Detail je v
   [závěrečné evidenci MASTER 02](docs/MASTER_02_INTEGRATION.md).
 - Branch rule/ruleset pro `main` zůstávají podle ověřené evidence Not enforced
   a required checks nejsou účinně vynucené; nastavení se neměnilo. Jde o

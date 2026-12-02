@@ -7,7 +7,10 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const IMAGE = "public.ecr.aws/supabase/postgres:17.6.1.166";
+// Pin the official Supabase Postgres image on GHCR. This manifest digest is
+// identical to the ECR 17.6.1.166 image but avoids shared-runner ECR throttling.
+const IMAGE =
+  "ghcr.io/supabase/postgres@sha256:b3bfedb107413abb3b8cb0d0874b0414a1dceb3d55bc0c778de6ad22d1f7dc86";
 const TOKEN = randomUUID().replaceAll("-", "").slice(0, 12);
 const CONTAINER = "t035-matches-" + TOKEN;
 const FIXTURE = readFileSync(

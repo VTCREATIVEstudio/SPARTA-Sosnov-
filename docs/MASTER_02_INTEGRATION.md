@@ -254,3 +254,34 @@ zahrnují pouze recovery CI trigger, recovery/ACL helper, jeho regresní test a
 syntetický pre-migration fixture; databázové migrace ani aplikace se tímto
 follow-upem neměnily. Přesné GitHub CI a chráněné Preview se musí znovu potvrdit
 na novém finálním SHA PR #73; do té doby zůstává stav **PARTIAL** a PR **Draft**.
+
+### T035 image pull CI blocker — 2. 12. 2026
+
+Exact-head CI run
+[`46873907960`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46873907960)
+na `1333a18f847e97a109461d416712466076d99052` skončil chybou ještě před
+měřením: veřejný ECR vrátil `toomanyrequests` při stažení
+`supabase/postgres:17.6.1.166`. Následující kroky jobu včetně DB/RLS, buildů a
+E2E byly přeskočeny kvůli selhání předchozího kroku; tento běh proto nepovažuji
+za úplné ověření.
+
+Benchmark nyní používá neměnný GHCR manifest
+`ghcr.io/supabase/postgres@sha256:b3bfedb107413abb3b8cb0d0874b0414a1dceb3d55bc0c778de6ad22d1f7dc86`.
+Read-only porovnání manifestů potvrdilo shodný digest s ECR tagem
+`public.ecr.aws/supabase/postgres:17.6.1.166`; verze image ani její obsah se
+nemění. Není přidán token ani oprávnění. Lokální úplný T035 benchmark poté prošel
+na 10k/100k/300k syntetických řádcích, ověřil shodu odpovědí a změřil čtyřnásobný
+souběžný hluboký požadavek; izolovaný Postgres zůstává bez sítě a publikovaných
+portů, omezený na 2 CPU / 2 GiB tmpfs.
+
+Pokus o lokální pgTAP proti dříve existujícímu izolovanému stacku
+`master02-isolated` nepovažuji za fresh replay: katalog uvádí 16 migrací, ale
+trigger v běžícím DB odkazuje na `private.guard_published_standing_entry_mutation`,
+zatímco aktuální migrace kandidáta vytváří `public.guard_published_standing_entry_mutation`.
+Prvních devět pgTAP souborů prošlo; desátý skončil na této katalogové odchylce.
+Stack nebyl resetován ani jinak měněn. Čisté DB/RLS ověření proto musí dodat
+nový CI běh na headu této opravy.
+
+Oprava `1333a18` ještě čeká na nový exact-head GitHub CI běh a odpovídající
+chráněné Preview. PR zůstává Draft; starý neúspěšný CI SHA se nepovažuje za
+finální release důkaz.
