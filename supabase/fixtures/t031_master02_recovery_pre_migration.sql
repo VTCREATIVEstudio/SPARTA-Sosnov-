@@ -48,6 +48,24 @@ values (
   'active'
 );
 
+-- Owner-confirmed leadership state expected by the MASTER 03 correction migration.
+insert into public.staff_members (id, display_name, slug, publication_status)
+values (
+  '30000000-0000-4000-8000-000000000010',
+  'Otomar Němeček',
+  'otomar-nemecek',
+  'published'
+);
+
+insert into public.team_staff_memberships (staff_member_id, team_season_id, role_key, display_order, status)
+values (
+  '30000000-0000-4000-8000-000000000010',
+  '30000000-0000-4000-8000-000000000003',
+  'president',
+  15,
+  'active'
+);
+
 insert into public.competitions (id, name, slug, status)
 values (
   '30000000-0000-4000-8000-000000000005',

@@ -98,9 +98,16 @@ function publicMatch(slug: string, status: "played" | "scheduled"): PublicMatchD
 
 describe("veřejná homepage", () => {
   it("zobrazí schválený hero a vynechá prázdné obsahové bloky", () => {
-    render(<HomepageContent data={baseData} />);
+    const { container } = render(<HomepageContent data={baseData} />);
 
     expect(screen.getByRole("heading", { level: 1, name: "SPARTA Sosnová" })).toBeInTheDocument();
+    expect(
+      container.querySelector('img[src="/brand/logo-sparta-sosnova-reversed.svg"]'),
+    ).not.toBeNull();
+    expect(container.querySelectorAll("[data-player-photo-placeholder]")).toHaveLength(3);
+    expect(
+      screen.getByText("Fotografie hráčů doplníme po schválení podkladů a práv."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Poznat klub" })).toHaveAttribute("href", "/klub");
     expect(screen.queryByRole("heading", { name: "Aktuálně" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Novinky" })).not.toBeInTheDocument();

@@ -36,7 +36,7 @@
 .archiveList {
   display: grid;
   gap: var(--space-6);
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   list-style: none;
   margin: 0;
   min-inline-size: 0;
@@ -138,10 +138,6 @@
 
 @media (min-width: 48rem) {
   .matchGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .archiveList {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

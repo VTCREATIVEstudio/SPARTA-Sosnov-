@@ -4,6 +4,13 @@ test("renders the public homepage without empty widgets and with partners", asyn
   await page.goto("/");
 
   await expect(page.getByRole("heading", { level: 1, name: "SPARTA Sosnová" })).toBeVisible();
+  const heroLogo = page.locator('img[src*="logo-sparta-sosnova-reversed.svg"]');
+  await expect(heroLogo).toHaveCount(1);
+  await expect(heroLogo).toHaveAttribute("loading", "eager");
+  await expect(page.locator("[data-player-photo-placeholder]")).toHaveCount(3);
+  await expect(
+    page.getByText("Fotografie hráčů doplníme po schválení podkladů a práv."),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: "Domů" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("link", { name: "Poznat klub" })).toHaveAttribute("href", "/klub");
   for (const name of ["Aktuálně", "Novinky", "Klubové události"]) {
@@ -145,6 +152,14 @@ test("primary navigation stays inline above its 64rem breakpoint", async ({ page
   const navigation = page.getByRole("navigation", { name: "Hlavní navigace" });
   await expect(navigation.getByRole("link", { name: "Hráči" })).toBeVisible();
   await expect(navigation.getByRole("link", { name: "Týmy" })).toBeVisible();
+});
+
+test("homepage hero removes entrance motion when reduced motion is requested", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+
+  await expect(page.locator("[data-homepage-hero-copy]")).toHaveCSS("animation-name", "none");
+  await expect(page.locator("[data-homepage-hero-portraits]")).toHaveCSS("animation-name", "none");
 });
 
 for (const width of [320, 390, 768, 1440]) {

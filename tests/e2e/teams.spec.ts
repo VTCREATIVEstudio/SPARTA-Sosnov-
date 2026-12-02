@@ -26,13 +26,13 @@ test("teams list and valid detail expose current verified data and canonical URL
       name: "Oficiální stránka soutěže MACRON 8. liga — Českolipská 2026/27",
     }),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Realizační tým" })).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "Realizační tým" }).getByText("Daniel Kýček"),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "Realizační tým" }).getByText("Prezident", { exact: true }),
-  ).toHaveCount(0);
+  const leadership = page.getByRole("region", { name: "Vedení a realizační tým" });
+  await expect(leadership.getByText("Pavel Košík")).toBeVisible();
+  await expect(leadership.getByText("Předseda", { exact: true })).toBeVisible();
+  await expect(leadership.getByText("Otomar Němeček")).toBeVisible();
+  await expect(leadership.getByText("Čestný prezident", { exact: true })).toBeVisible();
+  await expect(leadership.getByText("Daniel Kýček")).toBeVisible();
+  await expect(leadership.getByText("Otakar Němeček", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Aktuální soupiska" })).toBeVisible();
   await expect(page.getByText("Michal Podroužek")).toBeVisible();
   await expect(page.getByText("Kapitán")).toBeVisible();

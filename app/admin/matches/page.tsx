@@ -1,5 +1,6 @@
 import { AdminFeedback } from "@/components/admin/admin-feedback";
 import { AdminModuleShell } from "@/components/admin/admin-module-shell";
+import { EvidenceReferenceField } from "@/components/admin/evidence-reference-field";
 import { requireAdminCapability } from "@/features/admin/require-capability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -128,6 +129,7 @@ export default async function AdminMatchesPage({
                 <label htmlFor="match-create-note">Veřejná poznámka</label>
                 <textarea id="match-create-note" maxLength={1000} name="publicNote" />
               </div>
+              <EvidenceReferenceField id="match-create-source" />
             </div>
             <div className={styles.moduleActions}>
               <button className={styles.primaryButton} disabled={!opponents.length} type="submit">
@@ -224,6 +226,7 @@ export default async function AdminMatchesPage({
                       defaultValue={match.public_note ?? ""}
                     />
                   </div>
+                  <EvidenceReferenceField id={`match-source-${match.id}`} />
                 </div>
                 <div className={styles.moduleActions}>
                   <button className={styles.primaryButton} type="submit">

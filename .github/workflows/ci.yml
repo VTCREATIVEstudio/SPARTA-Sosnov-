@@ -151,7 +151,7 @@ jobs:
             printf 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=%s\n' "$publishable_key"
           } >> "$GITHUB_ENV"
 
-      - name: Replay 12 to 14 to 16 migrations and capture schema snapshots
+      - name: Replay 12 to 14 to 17 migrations and capture schema snapshots
         shell: bash
         run: |
           set -euo pipefail
@@ -160,8 +160,9 @@ jobs:
             "supabase/migrations/20261201042152_t035_public_matches_resource_bounds.sql"
             "supabase/migrations/20261202041307_master02_confirmed_leadership.sql"
             "supabase/migrations/20261202123000_master02_historical_standing_snapshots.sql"
+            "supabase/migrations/20261202170000_master03_correct_confirmed_leadership.sql"
           )
-          backup_dir="$RUNNER_TEMP/master02-unapplied-migrations"
+          backup_dir="$RUNNER_TEMP/master03-unapplied-migrations"
           output="$RUNNER_TEMP/t029-schema-snapshots"
           mkdir -p "$backup_dir" "$output"
           for migration in "${migrations[@]}"; do test -f "$migration"; done
@@ -189,12 +190,12 @@ jobs:
           supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/baseline-14.raw.json"
           node scripts/t029-extract-schema-snapshot.mjs "$output/baseline-14.raw.json" "$output/baseline-14.json"
 
-          for migration in "${migrations[@]:2:2}"; do mv "$backup_dir/${migration##*/}" "$migration"; done
+          for migration in "${migrations[@]:2:3}"; do mv "$backup_dir/${migration##*/}" "$migration"; done
           candidate_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
-          test "$candidate_count" = "16"
+          test "$candidate_count" = "17"
           supabase migration up --local
-          supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/candidate-16.raw.json"
-          node scripts/t029-extract-schema-snapshot.mjs "$output/candidate-16.raw.json" "$output/candidate-16.json"
+          supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/candidate-17.raw.json"
+          node scripts/t029-extract-schema-snapshot.mjs "$output/candidate-17.raw.json" "$output/candidate-17.json"
 
           restore_migrations
           trap - EXIT

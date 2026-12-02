@@ -60,6 +60,7 @@ const BASELINE_SEED_MIGRATION = "20260831164000_seed_confirmed_club_data.sql";
 const CANDIDATE_MIGRATIONS = [
   "20261202041307_master02_confirmed_leadership.sql",
   "20261202123000_master02_historical_standing_snapshots.sql",
+  "20261202170000_master03_correct_confirmed_leadership.sql",
 ];
 const SYNTHETIC_DATA_TABLES = [
   "audit_log",
@@ -993,9 +994,9 @@ function syntheticDataSnapshot(project) {
     );
     const expectedLeadershipFilter =
       table === "staff_members"
-        ? " where slug not in ('pavel-kosik', 'otakar-nemecek')"
+        ? " where slug not in ('pavel-kosik', 'otakar-nemecek', 'otomar-nemecek')"
         : table === "team_staff_memberships"
-          ? " where not exists (select 1 from public.staff_members as imported_staff where imported_staff.id = row_data.staff_member_id and imported_staff.slug in ('pavel-kosik', 'otakar-nemecek'))"
+          ? " where not exists (select 1 from public.staff_members as imported_staff where imported_staff.id = row_data.staff_member_id and imported_staff.slug in ('pavel-kosik', 'otakar-nemecek', 'otomar-nemecek'))"
           : "";
     return (
       "select 'public." +
@@ -1023,14 +1024,16 @@ function syntheticDataSnapshot(project) {
   );
 }
 
-function assertMaster02Backfill(project) {
+function assertMaster03ContentState(project) {
   const result = parseRecoveryJson(
     query(
       project,
       [
         "select jsonb_build_object(",
-        " 'leadership_staff', (select count(*) from public.staff_members where slug in ('pavel-kosik', 'otakar-nemecek')) ,",
-        " 'leadership_memberships', (select count(*) from public.team_staff_memberships membership join public.staff_members staff on staff.id = membership.staff_member_id join public.team_seasons team_season on team_season.id = membership.team_season_id join public.teams team on team.id = team_season.team_id join public.seasons season on season.id = team_season.season_id where staff.slug in ('pavel-kosik', 'otakar-nemecek') and membership.role_key in ('president', 'honorary_president') and membership.status = 'active' and team.slug = 'a-tym' and season.slug = '2026-27'),",
+        " 'leadership_staff', (select count(*) from public.staff_members where slug in ('pavel-kosik', 'otomar-nemecek') and publication_status = 'published'),",
+        " 'leadership_mapping', (select count(*) from public.team_staff_memberships membership join public.staff_members staff on staff.id = membership.staff_member_id join public.team_seasons team_season on team_season.id = membership.team_season_id join public.teams team on team.id = team_season.team_id join public.seasons season on season.id = team_season.season_id where ((staff.slug = 'pavel-kosik' and membership.role_key = 'president') or (staff.slug = 'otomar-nemecek' and membership.role_key = 'honorary_president')) and membership.status = 'active' and team.slug = 'a-tym' and season.slug = '2026-27'),",
+        " 'archived_typo', (select count(*) from public.staff_members where slug = 'otakar-nemecek' and publication_status = 'archived'),",
+        " 'active_typo_memberships', (select count(*) from public.team_staff_memberships membership join public.staff_members staff on staff.id = membership.staff_member_id where staff.slug = 'otakar-nemecek' and membership.status = 'active'),",
         " 'preserved_legacy_entries', (select count(*) from public.standing_entries where competition_edition_id = '30000000-0000-4000-8000-000000000006' and team_season_id = '30000000-0000-4000-8000-000000000003' and position = 1 and played = 2 and won = 1 and drawn = 0 and lost = 1 and goals_for = 3 and goals_against = 2 and points = 3 and is_public and snapshot_id is not null),",
         " 'legacy_batches', (select count(*) from public.data_import_batches where source_key = 'legacy-standing-entries-30000000-0000-4000-8000-000000000006' and source_file_name = 'UNKNOWN legacy standing_entries' and source_sha256 is null and source_captured_at_local is null and source_timezone is null and review_status = 'legacy_unknown' and not independently_verified and not live_synchronized),",
         " 'legacy_snapshots', (select count(*) from public.standing_snapshots snapshot join public.data_import_batches batch on batch.id = snapshot.import_batch_id where snapshot.competition_edition_id = '30000000-0000-4000-8000-000000000006' and snapshot.contract_version = 1 and snapshot.is_published and not snapshot.is_archived and batch.source_key = 'legacy-standing-entries-30000000-0000-4000-8000-000000000006')",
@@ -1041,11 +1044,13 @@ function assertMaster02Backfill(project) {
   );
   assert(
     result.leadership_staff === 2 &&
-      result.leadership_memberships === 2 &&
+      result.leadership_mapping === 2 &&
+      result.archived_typo === 1 &&
+      result.active_typo_memberships === 0 &&
       result.preserved_legacy_entries === 1 &&
       result.legacy_batches === 1 &&
       result.legacy_snapshots === 1,
-    "MASTER 02 migration did not preserve legacy standing data and assign explicit UNKNOWN provenance while applying approved leadership",
+    "MASTER 03 migrations did not preserve legacy standing data and apply the owner-confirmed leadership mapping",
   );
 }
 
@@ -1733,9 +1738,10 @@ async function main() {
     "[T035] fresh rollback baseline, normalized grants/grantors, role catalog, and synthetic application data integrity=PASS",
   );
 
-  activeStage = "apply MASTER 02 migrations through Supabase CLI to the restored main baseline";
+  activeStage =
+    "apply MASTER 02 and MASTER 03 migrations through Supabase CLI to the restored main baseline";
   stageCandidateMigrations(restoreProject);
-  cli(restoreProject, ["migration", "up", "--local"], "apply candidate MASTER 02 migrations");
+  cli(restoreProject, ["migration", "up", "--local"], "apply candidate MASTER 02/03 migrations");
   const migratedSnapshot = snapshotSql(restoreProject);
   const migratedVersions = new Set(
     migratedSnapshot.migrations.map((migration) => migration.version),
@@ -1787,9 +1793,9 @@ async function main() {
     "candidate migrations changed synthetic application data: " +
       JSON.stringify(changedSyntheticTables),
   );
-  assertMaster02Backfill(restoreProject);
+  assertMaster03ContentState(restoreProject);
   console.log(
-    "[MASTER 02] candidate migrations, explicit legacy provenance, approved leadership, RLS/Auth/Storage, and data preservation=PASS",
+    "[MASTER 03] corrected public leadership, explicit legacy provenance, RLS/Auth/Storage, and unrelated data preservation=PASS",
   );
 
   activeStage = "prepare synthetic snapshot rollback";

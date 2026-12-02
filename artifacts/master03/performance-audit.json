@@ -1,0 +1,32 @@
+{
+  "capturedAt": "2026-12-02T19:25:53.394Z",
+  "homepage": [
+    {
+      "cumulativeLayoutShift": 0,
+      "domContentLoadedMs": 134,
+      "firstContentfulPaintMs": 128,
+      "largestContentfulPaintMs": 164,
+      "sameOriginEncodedBytes": 903562,
+      "sameOriginResourceCount": 22,
+      "viewport": "mobile-390"
+    },
+    {
+      "cumulativeLayoutShift": 0,
+      "domContentLoadedMs": 16.799999982118607,
+      "firstContentfulPaintMs": 68,
+      "largestContentfulPaintMs": 100,
+      "sameOriginEncodedBytes": 566471,
+      "sameOriginResourceCount": 22,
+      "viewport": "tablet-768"
+    },
+    {
+      "cumulativeLayoutShift": 0,
+      "domContentLoadedMs": 13.199999988079071,
+      "firstContentfulPaintMs": 52,
+      "largestContentfulPaintMs": 52,
+      "sameOriginEncodedBytes": 679657,
+      "sameOriginResourceCount": 22,
+      "viewport": "desktop-1440"
+    }
+  ]
+}

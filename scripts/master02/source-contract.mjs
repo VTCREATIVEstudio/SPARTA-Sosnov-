@@ -145,6 +145,10 @@ function expectHash(bytes, expected, code) {
   if (createHash("sha256").update(bytes).digest("hex") !== expected) fail(code);
 }
 
+function normalizeTextFile(bytes) {
+  return Buffer.from(bytes.toString("utf8").replace(/\r\n?/gu, "\n"), "utf8");
+}
+
 export function validateMaster02Data({
   scheduleText,
   scheduleBytes,
@@ -156,10 +160,21 @@ export function validateMaster02Data({
   partnerBytes,
   partnerAssets,
 }) {
-  expectHash(scheduleBytes, SOURCE_HASHES.schedule, "schedule-source-hash-mismatch");
+  const canonicalScheduleBytes = normalizeTextFile(scheduleBytes);
+  const canonicalScheduleText = normalizeTextFile(Buffer.from(scheduleText, "utf8")).toString(
+    "utf8",
+  );
+  if (canonicalScheduleText !== canonicalScheduleBytes.toString("utf8")) {
+    fail("schedule-source-content-mismatch");
+  }
+  expectHash(canonicalScheduleBytes, SOURCE_HASHES.schedule, "schedule-source-hash-mismatch");
   expectHash(standingsBytes, SOURCE_HASHES.standings, "standings-source-hash-mismatch");
-  expectHash(rosterBytes, SOURCE_HASHES.roster, "roster-source-hash-mismatch");
-  expectHash(partnerBytes, SOURCE_HASHES.partners, "partner-source-hash-mismatch");
+  expectHash(normalizeTextFile(rosterBytes), SOURCE_HASHES.roster, "roster-source-hash-mismatch");
+  expectHash(
+    normalizeTextFile(partnerBytes),
+    SOURCE_HASHES.partners,
+    "partner-source-hash-mismatch",
+  );
 
   const manifestResult = standingsManifestSchema.safeParse(standingsManifest);
   if (!manifestResult.success) fail("standings-manifest-invalid");
@@ -171,7 +186,7 @@ export function validateMaster02Data({
     fail("standings-live-sync-claim-mismatch");
   }
 
-  const rows = parseCsv(scheduleText);
+  const rows = parseCsv(canonicalScheduleText);
   const requiredHeaders = ["Kolo", "Datum", "Cas", "Domaci", "Hoste", "Vysledek"];
   if (Object.keys(rows[0] ?? {}).join("|") !== requiredHeaders.join("|")) {
     fail("schedule-header-invalid");

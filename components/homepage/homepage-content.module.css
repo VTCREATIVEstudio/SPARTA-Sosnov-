@@ -1,10 +1,10 @@
 .hero {
-  align-items: flex-end;
+  align-items: center;
   display: flex;
   isolation: isolate;
-  min-block-size: clamp(34rem, 78svh, 52rem);
+  min-block-size: clamp(38rem, 78svh, 54rem);
   overflow: hidden;
-  padding-block: var(--space-20);
+  padding-block: clamp(var(--space-12), 8vw, var(--space-20));
   position: relative;
 }
 
@@ -33,22 +33,118 @@
 }
 
 .heroContent {
+  position: relative;
+}
+
+.heroGrid {
+  align-items: center;
+  display: grid;
+  gap: clamp(var(--space-8), 5vw, var(--space-16));
+  grid-template-columns: minmax(0, 1.1fr) minmax(15rem, 0.9fr);
+}
+
+.heroCopy {
   align-items: flex-start;
+  animation: hero-arrive 520ms var(--motion-easing-standard) both;
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+  max-inline-size: 46rem;
 }
 
-.heroContent h1 {
+.heroIdentity {
+  align-items: center;
+  display: flex;
+  gap: clamp(var(--space-4), 3vw, var(--space-8));
+}
+
+.heroMark {
+  block-size: clamp(5rem, 11vw, 9.5rem);
+  flex: 0 0 auto;
+  inline-size: clamp(5rem, 11vw, 9.5rem);
+}
+
+.heroTitleGroup {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.heroTitleGroup h1 {
   font-size: var(--font-size-display);
-  max-inline-size: 11ch;
+  max-inline-size: 9ch;
   text-transform: uppercase;
 }
 
 .heroLead {
-  color: var(--color-text-secondary);
+  color: var(--color-functional-white);
   font-size: var(--font-size-body-large);
   max-inline-size: 36rem;
+}
+
+.heroPortraitGroup {
+  animation: hero-arrive 620ms var(--motion-easing-standard) 80ms both;
+  display: grid;
+  gap: var(--space-4);
+  justify-items: end;
+}
+
+.heroPortraits {
+  display: grid;
+  gap: clamp(var(--space-2), 1.5vw, var(--space-4));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  max-inline-size: 31rem;
+  padding: 0;
+  width: 100%;
+}
+
+.heroPortrait {
+  align-items: center;
+  aspect-ratio: 4 / 5;
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / 0.08), transparent 58%),
+    color-mix(in srgb, var(--color-surface-primary) 84%, transparent);
+  border: var(--border-width) solid color-mix(in srgb, var(--color-brand-gold) 54%, transparent);
+  border-radius: var(--radius-large);
+  display: grid;
+  min-inline-size: 0;
+  overflow: hidden;
+  place-items: center;
+  position: relative;
+}
+
+.heroPortrait::after {
+  border: var(--border-width) solid rgb(255 255 255 / 0.08);
+  border-radius: calc(var(--radius-large) - var(--border-width));
+  content: "";
+  inset: var(--space-2);
+  pointer-events: none;
+  position: absolute;
+}
+
+.heroPortrait svg {
+  color: var(--color-text-secondary);
+  fill: currentColor;
+  inline-size: 42%;
+}
+
+.heroPortraitNote {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  margin: 0;
+  max-inline-size: 31rem;
+  text-align: end;
+}
+
+@keyframes hero-arrive {
+  from {
+    transform: translateY(0.5rem);
+  }
+
+  to {
+    transform: translateY(0);
+  }
 }
 
 .eyebrow {
@@ -107,6 +203,10 @@
   gap: var(--space-4);
   min-inline-size: 0;
   padding: var(--space-6);
+  transition:
+    border-color var(--motion-duration-standard) var(--motion-easing-standard),
+    transform var(--motion-duration-standard) var(--motion-easing-standard),
+    box-shadow var(--motion-duration-standard) var(--motion-easing-standard);
 }
 
 .matchCardLink {
@@ -181,6 +281,10 @@
   gap: var(--space-3);
   padding: var(--space-5);
   text-decoration: none;
+  transition:
+    border-color var(--motion-duration-standard) var(--motion-easing-standard),
+    transform var(--motion-duration-standard) var(--motion-easing-standard),
+    box-shadow var(--motion-duration-standard) var(--motion-easing-standard);
 }
 
 .partnerLogoFrame {
@@ -231,8 +335,30 @@
 }
 
 @media (hover: hover) {
-  a.partnerCard:hover {
+  a.partnerCard:hover,
+  .matchCardLink:hover .matchCard {
     border-color: var(--color-brand-gold);
+    box-shadow: var(--shadow-raised);
+    transform: translateY(-2px);
+  }
+}
+
+.matchCardLink:focus-visible .matchCard,
+a.partnerCard:focus-visible {
+  border-color: var(--color-focus);
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroCopy,
+  .heroPortraitGroup {
+    animation: none;
+  }
+
+  .matchCard,
+  .partnerCard {
+    transition: none;
   }
 }
 
@@ -257,7 +383,7 @@
 
 @media (max-width: 29.999rem) {
   .hero {
-    min-block-size: 32rem;
+    min-block-size: 0;
     padding-block: var(--space-12);
   }
 
@@ -268,6 +394,47 @@
       color-mix(in srgb, var(--color-brand-black) 72%, transparent) 70%,
       color-mix(in srgb, var(--color-brand-black) 36%, transparent) 100%
     );
+  }
+
+  .heroGrid {
+    gap: var(--space-8);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .heroCopy {
+    gap: var(--space-5);
+  }
+
+  .heroIdentity {
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .heroMark {
+    block-size: 4.5rem;
+    inline-size: 4.5rem;
+  }
+
+  .heroTitleGroup {
+    gap: var(--space-2);
+  }
+
+  .heroTitleGroup h1 {
+    font-size: clamp(2.1rem, 10.4vw, 3rem);
+  }
+
+  .heroPortraitGroup {
+    justify-items: start;
+  }
+
+  .heroPortraits {
+    gap: var(--space-2);
+    max-inline-size: 22rem;
+  }
+
+  .heroPortraitNote {
+    max-inline-size: 22rem;
+    text-align: start;
   }
 
   .scoreLine {

@@ -1,5 +1,6 @@
 import { AdminFeedback } from "@/components/admin/admin-feedback";
 import { AdminModuleShell } from "@/components/admin/admin-module-shell";
+import { EvidenceReferenceField } from "@/components/admin/evidence-reference-field";
 import { requireAdminCapability } from "@/features/admin/require-capability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -183,7 +184,11 @@ export default async function AdminStandingsPage({
             ) : null}
             {!selected.is_published && !selected.is_archived ? (
               <>
-                <div className={styles.tableScroller}>
+                <div
+                  aria-label="Posuvná tabulka pracovního snapshotu"
+                  className={styles.tableScroller}
+                  tabIndex={0}
+                >
                   <table className={styles.dataTable}>
                     <thead>
                       <tr>
@@ -256,6 +261,7 @@ export default async function AdminStandingsPage({
                                       </div>
                                     );
                                   })}
+                                  <EvidenceReferenceField id={`standing-source-${entry.id}`} />
                                 </div>
                                 <div className={styles.moduleActions}>
                                   <button className={styles.primaryButton} type="submit">
@@ -263,9 +269,10 @@ export default async function AdminStandingsPage({
                                   </button>
                                 </div>
                               </form>
-                              <form action={deleteStandingEntry} className={styles.inlineForm}>
+                              <form action={deleteStandingEntry} className={styles.moduleForm}>
                                 <input name="snapshotId" type="hidden" value={selected.id} />
                                 <input name="entryId" type="hidden" value={entry.id} />
+                                <EvidenceReferenceField id={`standing-delete-source-${entry.id}`} />
                                 <button className={styles.dangerButton} type="submit">
                                   Odebrat řádek
                                 </button>
@@ -335,6 +342,7 @@ export default async function AdminStandingsPage({
                           </div>
                         );
                       })}
+                      <EvidenceReferenceField id="standing-new-source" />
                     </div>
                     <div className={styles.moduleActions}>
                       <button
@@ -355,7 +363,11 @@ export default async function AdminStandingsPage({
                 </section>
               </>
             ) : (
-              <div className={styles.tableScroller}>
+              <div
+                aria-label="Posuvná tabulka publikovaného snapshotu"
+                className={styles.tableScroller}
+                tabIndex={0}
+              >
                 <table className={styles.dataTable}>
                   <thead>
                     <tr>
