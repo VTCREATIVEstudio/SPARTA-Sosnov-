@@ -21,6 +21,7 @@ const partners = [
     display_order: 30,
     tier: official,
     is_active: true,
+    website_url: null,
   },
   {
     name: "Obec Sosnová",
@@ -28,6 +29,7 @@ const partners = [
     display_order: 20,
     tier: official,
     is_active: true,
+    website_url: "https://www.sosnova.org/",
   },
   {
     name: "Avej VENDING s.r.o.",
@@ -35,6 +37,7 @@ const partners = [
     display_order: 10,
     tier: main,
     is_active: true,
+    website_url: "https://www.avejvending.cz/",
   },
   { name: "Neaktivní partner", slug: "neaktivni", display_order: 0, tier: main, is_active: false },
   {
@@ -43,6 +46,7 @@ const partners = [
     display_order: 0,
     tier: { ...main, is_active: false },
     is_active: true,
+    website_url: "https://www.avejvending.cz/",
   },
 ];
 
@@ -73,7 +77,7 @@ const server = createServer((request, response) => {
     name: item.name,
     slug: item.slug,
     description: null,
-    website_url: "https://neautoritativni.example/",
+    website_url: item.website_url,
     display_order: item.display_order,
     tier: {
       id: item.tier.id,
