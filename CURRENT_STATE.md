@@ -59,9 +59,16 @@ cloudového nastavení, původní pracovní kopie, jiných worktree ani záloh.
   a jeho originál s SHA-256 zůstal mimo Git; historie byla prověřena bez nálezu
   secretu nebo nových osobních kontaktů. Read-only živý Supabase seznam potvrdil
   migrační baseline 12 a souhrnné počty odpovídající ověřené archivní obnově.
-  Izolovaný replay kandidáta 12→14→16 i fault-injected rollback prošly. Recovery
-  a T035 CI již nepoužívají historická čísla PR; automatická ověření aktuálního
-  přesného SHA a chráněné Preview ještě musí doběhnout. Detail je v
+  Izolovaný replay kandidáta 12→14→16 i fault-injected rollback prošly. Opravený
+  syntetický recovery nyní obnovuje baseline main 14, aplikuje migrační změny
+  MASTER 02 na 16, kontroluje `service_role`/`PUBLIC` default ACL a úspěšně
+  provede úplný snapshot rollback včetně RLS, Auth a Storage. Změny vedení i
+  `legacy_unknown` provenience ověřuje odděleně; výchozí data této zkoušky jsou
+  výslovně syntetická a nejde o další obnovu produkčního archivu. Recovery a T035
+  CI již nepoužívají historická čísla PR; lokální kontrolní sada po opravě má
+  434 PASS / 6 SKIP, build, lint, typecheck, formát a secret scan PASS. Nové
+  automatické ověření aktuálního přesného SHA a chráněné Preview ještě musí
+  doběhnout. Detail je v
   [závěrečné evidenci MASTER 02](docs/MASTER_02_INTEGRATION.md).
 - Branch rule/ruleset pro `main` zůstávají podle ověřené evidence Not enforced
   a required checks nejsou účinně vynucené; nastavení se neměnilo. Jde o

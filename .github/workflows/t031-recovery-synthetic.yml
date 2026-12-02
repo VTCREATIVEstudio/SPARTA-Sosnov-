@@ -15,6 +15,7 @@ on:
       - "scripts/t031-recovery-api.mjs"
       - "tests/unit/t031-recovery-restore.test.mjs"
       - "supabase/audit/t035_sec_04_rollback_snapshot.sql"
+      - "supabase/fixtures/t031_master02_recovery_pre_migration.sql"
       - "supabase/fixtures/t035_public_contracts_seed.sql"
       - "supabase/migrations/**"
       - "supabase/tests/**"

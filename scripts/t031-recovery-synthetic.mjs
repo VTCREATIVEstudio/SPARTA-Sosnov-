@@ -58,8 +58,8 @@ const MIGRATION_VERSION = "20261109000000";
 const MIGRATION_NAME = "t031_synthetic_recovery_probe";
 const BASELINE_SEED_MIGRATION = "20260831164000_seed_confirmed_club_data.sql";
 const CANDIDATE_MIGRATIONS = [
-  "20261128085859_t031_sec_04_consolidated_database_security.sql",
-  "20261201042152_t035_public_matches_resource_bounds.sql",
+  "20261202041307_master02_confirmed_leadership.sql",
+  "20261202123000_master02_historical_standing_snapshots.sql",
 ];
 const SYNTHETIC_DATA_TABLES = [
   "audit_log",
@@ -862,15 +862,82 @@ function assertCandidateCatalogDelta(before, after) {
   const afterByKey = new Map(after.map((object) => [catalogKey(object), object]));
   const additions = [...afterByKey.keys()].filter((key) => !beforeByKey.has(key));
   const removals = [...beforeByKey.keys()].filter((key) => !afterByKey.has(key));
-  const expected = new Set([
-    "relation\u0000public\u0000matches_public_kickoff_asc_id_idx\u0000i\u0000postgres",
-    "relation\u0000public\u0000matches_public_kickoff_desc_id_idx\u0000i\u0000postgres",
+  const removedStandingIndexes = new Set([
+    "standing_entries_competition_edition_id_position_key",
+    "standings_edition_position_idx",
+    "standing_entries_internal_team_idx",
+    "standing_entries_opponent_idx",
   ]);
+  const importedTables = [
+    "data_import_batches",
+    "standing_snapshots",
+    "standing_participant_crosswalk",
+  ];
+  const importedRelationPrefixes = [
+    ...importedTables.map((table) => table + "_"),
+    "standing_entries_snapshot_",
+    "standing_crosswalk_",
+    "standing_participant_crosswal_",
+  ];
+  const importedFunctions = [
+    "guard_published_standing_entry_mutation(",
+    "clone_standing_snapshot(",
+    "publish_standing_snapshot(",
+    "admin_create_roster_player(",
+    "admin_update_roster_membership(",
+    "admin_create_match(",
+    "admin_update_match(",
+  ];
+  const routineObjectName = (object) =>
+    object.object_name.startsWith(object.schema_name + ".")
+      ? object.object_name.slice(object.schema_name.length + 1)
+      : object.object_name;
+  const allowedAddition = (object) =>
+    (object.kind === "relation" &&
+      object.schema_name === "public" &&
+      (importedTables.includes(object.object_name) ||
+        importedRelationPrefixes.some((prefix) => object.object_name.startsWith(prefix)))) ||
+    (object.kind === "type" &&
+      object.schema_name === "public" &&
+      (object.detail === "c" || object.detail === "b") &&
+      importedTables.some(
+        (table) => object.object_name === table || object.object_name === "_" + table,
+      )) ||
+    (object.kind === "routine" &&
+      object.schema_name === "public" &&
+      importedFunctions.some((name) => routineObjectName(object).startsWith(name)));
+  const allowedRemoval = (object) =>
+    object.kind === "relation" &&
+    object.schema_name === "public" &&
+    object.detail === "i" &&
+    removedStandingIndexes.has(object.object_name);
+  for (const table of importedTables) {
+    assert(
+      afterByKey.has("relation\u0000public\u0000" + table + "\u0000r\u0000postgres"),
+      "candidate migration omitted expected imported table " + table,
+    );
+  }
+  for (const name of importedFunctions) {
+    assert(
+      [...afterByKey.values()].some(
+        (object) =>
+          object.kind === "routine" &&
+          object.schema_name === "public" &&
+          routineObjectName(object).startsWith(name),
+      ),
+      "candidate migration omitted expected imported function " + name,
+    );
+  }
+  const unexpectedAdditions = additions
+    .map((key) => afterByKey.get(key))
+    .filter((object) => !allowedAddition(object));
+  const unexpectedRemovals = removals
+    .map((key) => beforeByKey.get(key))
+    .filter((object) => !allowedRemoval(object));
   assert(
-    removals.length === 0 &&
-      additions.length === expected.size &&
-      additions.every((key) => expected.has(key)),
-    "candidate migration catalog delta is not limited to its two reviewed public-match indexes",
+    additions.length > 0 && unexpectedAdditions.length === 0 && unexpectedRemovals.length === 0,
+    "candidate migration catalog delta includes an object outside the reviewed MASTER 02 tables, indexes, and functions: " +
+      JSON.stringify({ unexpectedAdditions, unexpectedRemovals }),
   );
   return additions.map((key) => afterByKey.get(key));
 }
@@ -913,16 +980,38 @@ function assertEffectivePermissions(project) {
 }
 
 function syntheticDataSnapshot(project) {
-  const rows = SYNTHETIC_DATA_TABLES.map(
-    (table) =>
+  const migrationColumns = {
+    standing_entries: ["snapshot_id", "updated_at"],
+    matches: ["import_batch_id"],
+    player_team_memberships: ["import_batch_id"],
+    partners: ["import_batch_id"],
+  };
+  const rows = SYNTHETIC_DATA_TABLES.map((table) => {
+    const rowData = (migrationColumns[table] || []).reduce(
+      (expression, column) => "(" + expression + " - '" + column + "')",
+      "to_jsonb(row_data)",
+    );
+    const expectedLeadershipFilter =
+      table === "staff_members"
+        ? " where slug not in ('pavel-kosik', 'otakar-nemecek')"
+        : table === "team_staff_memberships"
+          ? " where not exists (select 1 from public.staff_members as imported_staff where imported_staff.id = row_data.staff_member_id and imported_staff.slug in ('pavel-kosik', 'otakar-nemecek'))"
+          : "";
+    return (
       "select 'public." +
       table +
       "'::text as table_name, count(*)::bigint as row_count, " +
-      "md5(coalesce(jsonb_agg(to_jsonb(row_data) order by to_jsonb(row_data)::text)::text, '[]')) as digest " +
+      "md5(coalesce(jsonb_agg(" +
+      rowData +
+      " order by " +
+      rowData +
+      "::text)::text, '[]')) as digest " +
       "from public." +
       table +
-      " as row_data",
-  );
+      " as row_data" +
+      expectedLeadershipFilter
+    );
+  });
   return parseRecoveryJson(
     query(
       project,
@@ -931,6 +1020,32 @@ function syntheticDataSnapshot(project) {
         ") as snapshot;",
     ),
     "synthetic application data integrity snapshot",
+  );
+}
+
+function assertMaster02Backfill(project) {
+  const result = parseRecoveryJson(
+    query(
+      project,
+      [
+        "select jsonb_build_object(",
+        " 'leadership_staff', (select count(*) from public.staff_members where slug in ('pavel-kosik', 'otakar-nemecek')) ,",
+        " 'leadership_memberships', (select count(*) from public.team_staff_memberships membership join public.staff_members staff on staff.id = membership.staff_member_id join public.team_seasons team_season on team_season.id = membership.team_season_id join public.teams team on team.id = team_season.team_id join public.seasons season on season.id = team_season.season_id where staff.slug in ('pavel-kosik', 'otakar-nemecek') and membership.role_key in ('president', 'honorary_president') and membership.status = 'active' and team.slug = 'a-tym' and season.slug = '2026-27'),",
+        " 'preserved_legacy_entries', (select count(*) from public.standing_entries where competition_edition_id = '30000000-0000-4000-8000-000000000006' and team_season_id = '30000000-0000-4000-8000-000000000003' and position = 1 and played = 2 and won = 1 and drawn = 0 and lost = 1 and goals_for = 3 and goals_against = 2 and points = 3 and is_public and snapshot_id is not null),",
+        " 'legacy_batches', (select count(*) from public.data_import_batches where source_key = 'legacy-standing-entries-30000000-0000-4000-8000-000000000006' and source_file_name = 'UNKNOWN legacy standing_entries' and source_sha256 is null and source_captured_at_local is null and source_timezone is null and review_status = 'legacy_unknown' and not independently_verified and not live_synchronized),",
+        " 'legacy_snapshots', (select count(*) from public.standing_snapshots snapshot join public.data_import_batches batch on batch.id = snapshot.import_batch_id where snapshot.competition_edition_id = '30000000-0000-4000-8000-000000000006' and snapshot.contract_version = 1 and snapshot.is_published and not snapshot.is_archived and batch.source_key = 'legacy-standing-entries-30000000-0000-4000-8000-000000000006')",
+        ")::text;",
+      ].join("\n"),
+    ),
+    "MASTER 02 migration data contract",
+  );
+  assert(
+    result.leadership_staff === 2 &&
+      result.leadership_memberships === 2 &&
+      result.preserved_legacy_entries === 1 &&
+      result.legacy_batches === 1 &&
+      result.legacy_snapshots === 1,
+    "MASTER 02 migration did not preserve legacy standing data and assign explicit UNKNOWN provenance while applying approved leadership",
   );
 }
 
@@ -991,8 +1106,8 @@ function writeRestoreList(restoreDb, sourceEventTriggers, targetEventTriggers) {
 
 function restoreSnapshotInto(restoreDb, sourceRollbackSnapshot) {
   // The archive emits positive ACL grants but no revokes against custom defaults.
-  // Suppress client defaults while pg_restore creates objects, then restore their exact baseline.
-  const suppressClientDefaults = () =>
+  // Suppress inherited defaults while pg_restore creates objects, then restore the captured ACLs.
+  const suppressInheritedDefaults = () =>
     dockerExec(
       restoreDb,
       [
@@ -1006,15 +1121,15 @@ function restoreSnapshotInto(restoreDb, sourceRollbackSnapshot) {
         "postgres",
         "-c",
         [
-          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE ALL ON TABLES FROM anon, authenticated;",
-          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE ALL ON SEQUENCES FROM anon, authenticated;",
-          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE ALL ON FUNCTIONS FROM anon, authenticated;",
-          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;",
-          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;",
-          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated;",
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated, service_role;",
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated, service_role;",
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE ALL ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;",
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated, service_role;",
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated, service_role;",
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM PUBLIC, anon, authenticated, service_role;",
         ].join("\n"),
       ],
-      { label: "suppress inherited client defaults during archive restore" },
+      { label: "suppress inherited application defaults during archive restore" },
     );
   const restoreSourceDefaults = () => {
     const sql = buildDefaultAclRestoreSql(sourceRollbackSnapshot.default_acls);
@@ -1022,7 +1137,7 @@ function restoreSnapshotInto(restoreDb, sourceRollbackSnapshot) {
     dockerExec(
       restoreDb,
       ["psql", "-X", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres", "-c", sql],
-      { label: "restore source client defaults after archive restore" },
+      { label: "restore source application defaults after archive restore" },
     );
   };
 
@@ -1073,7 +1188,7 @@ function restoreSnapshotInto(restoreDb, sourceRollbackSnapshot) {
         "copy PostgreSQL restore selection",
       );
       restoreWithTemporaryDefaultAcl({
-        prepare: suppressClientDefaults,
+        prepare: suppressInheritedDefaults,
         restore: () =>
           dockerExec(
             restoreDb,
@@ -1234,10 +1349,10 @@ async function main() {
   applySql(
     sourceProject,
     readFileSync(
-      join(PROJECT_ROOT, "supabase", "fixtures", "t035_public_contracts_seed.sql"),
+      join(PROJECT_ROOT, "supabase", "fixtures", "t031_master02_recovery_pre_migration.sql"),
       "utf8",
     ),
-    "load representative synthetic application data before recovery export",
+    "load representative pre-MASTER-02 recovery data before export",
   );
 
   activeStage = "synthetic Auth and Storage source";
@@ -1338,15 +1453,14 @@ async function main() {
   const sourceSnapshot = snapshotSql(sourceProject);
   const sourceRollbackSnapshot = rollbackSnapshot(sourceProject);
   assert(
-    sourceSnapshot.defaultAcls.some(
+    !sourceSnapshot.defaultAcls.some(
       (entry) =>
         entry.owner === "postgres" &&
         entry.schema === "public" &&
         entry.objectType === "r" &&
-        entry.acl?.includes("anon=arwdDxtm/postgres") &&
-        entry.acl.includes("authenticated=arwdDxtm/postgres"),
+        /(?:^|,)(?:anon|authenticated)=/.test(entry.acl || ""),
     ),
-    "synthetic baseline no longer exercises postgres public client table defaults",
+    "main baseline unexpectedly retained postgres public-table defaults for anon or authenticated",
   );
   assert(
     sourceRollbackSnapshot.tables.every((table) => table.owner === "postgres"),
@@ -1619,13 +1733,9 @@ async function main() {
     "[T035] fresh rollback baseline, normalized grants/grantors, role catalog, and synthetic application data integrity=PASS",
   );
 
-  activeStage = "apply candidate migrations through Supabase CLI to restored stack";
+  activeStage = "apply MASTER 02 migrations through Supabase CLI to the restored main baseline";
   stageCandidateMigrations(restoreProject);
-  cli(
-    restoreProject,
-    ["migration", "up", "--local"],
-    "apply candidate ACL and public matches migrations",
-  );
+  cli(restoreProject, ["migration", "up", "--local"], "apply candidate MASTER 02 migrations");
   const migratedSnapshot = snapshotSql(restoreProject);
   const migratedVersions = new Set(
     migratedSnapshot.migrations.map((migration) => migration.version),
@@ -1659,12 +1769,27 @@ async function main() {
     "synthetic identity login or Storage owner/anonymous permission check failed after candidate migrations",
   );
   const migratedSyntheticData = syntheticDataSnapshot(restoreProject);
+  const changedSyntheticTables = sourceSyntheticData.flatMap((sourceTable, index) => {
+    const migratedTable = migratedSyntheticData[index];
+    return sourceTable.row_count === migratedTable.row_count &&
+      sourceTable.digest === migratedTable.digest
+      ? []
+      : [
+          {
+            table: sourceTable.table_name,
+            sourceRows: sourceTable.row_count,
+            migratedRows: migratedTable.row_count,
+          },
+        ];
+  });
   assert(
-    JSON.stringify(sourceSyntheticData) === JSON.stringify(migratedSyntheticData),
-    "candidate migrations changed synthetic application data",
+    changedSyntheticTables.length === 0,
+    "candidate migrations changed synthetic application data: " +
+      JSON.stringify(changedSyntheticTables),
   );
+  assertMaster02Backfill(restoreProject);
   console.log(
-    "[T035] candidate migrations, migration history, effective ACL/timeout, Auth login, owner/non-owner RLS, and data integrity=PASS",
+    "[MASTER 02] candidate migrations, explicit legacy provenance, approved leadership, RLS/Auth/Storage, and data preservation=PASS",
   );
 
   activeStage = "prepare synthetic snapshot rollback";

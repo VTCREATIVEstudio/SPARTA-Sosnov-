@@ -368,7 +368,7 @@ export function buildDefaultAclRestoreSql(defaultAcls) {
 
     const objectType = objectTypes[acl.object_type];
     const schemaClause = acl.schema === "public" ? "IN SCHEMA public " : "";
-    for (const grantee of ["anon", "authenticated"]) {
+    for (const grantee of ["anon", "authenticated", "service_role", "PUBLIC"]) {
       const byGrantable = new Map([
         [false, new Set()],
         [true, new Set()],

@@ -373,7 +373,7 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
     ]);
   });
 
-  it("replays only snapshotted client default ACLs in global and public scopes", () => {
+  it("replays snapshotted application default ACLs in global and public scopes", () => {
     const sql = buildDefaultAclRestoreSql([
       {
         creator: "postgres",
@@ -381,6 +381,7 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
         object_type: "r",
         entries: [
           { grantee: "anon", grantor: "postgres", privilege: "MAINTAIN", grantable: false },
+          { grantee: "service_role", grantor: "postgres", privilege: "SELECT", grantable: false },
         ],
       },
       {
@@ -399,6 +400,7 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
         object_type: "f",
         entries: [
           { grantee: "authenticated", grantor: "postgres", privilege: "EXECUTE", grantable: false },
+          { grantee: "PUBLIC", grantor: "postgres", privilege: "EXECUTE", grantable: false },
         ],
       },
       {
@@ -424,8 +426,10 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
 
     expect(sql.split("\n")).toEqual([
       "ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT MAINTAIN ON TABLES TO anon;",
+      "ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT SELECT ON TABLES TO service_role;",
       "ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT SELECT, USAGE ON SEQUENCES TO anon WITH GRANT OPTION;",
       "ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT UPDATE ON SEQUENCES TO authenticated;",
+      "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO PUBLIC;",
       "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO authenticated;",
     ]);
     expect(sql).not.toContain("supabase_auth_admin");

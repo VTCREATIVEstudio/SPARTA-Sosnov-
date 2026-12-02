@@ -219,3 +219,38 @@ stávajících read-only UI/API důkazů **Not enforced** a required checks nejs
 efektivně vynucené. Nastavení nebylo změněno. Před nasazením musí vlastník
 rozhodnout o vynucení branch protection/required `CI / verify`; do té doby
 zůstává organizační ruční gate přes zelené exact-head CI a výslovné schválení.
+
+### Recovery oprava pro MASTER 02 — 2. 12. 2026
+
+První exact-head recovery běh na opravné větvi odhalil, že syntetický harness
+stále považoval migrace T031/T035 (13–14) za kandidáta, přestože jsou součástí
+aktuálního `main`. Nyní obnovuje baseline `main` se 14 migracemi a na obnoveném
+izolovaném stacku aplikuje pouze migrace MASTER 02 (15–16). Samostatný CI replay
+nad čistou DB zůstává 12→14→16; dřívější replay izolované kopie ověřeného
+produkčního archivu zůstává doložen výše a nebyl opakován ani změněn.
+
+Recovery fixture `supabase/fixtures/t031_master02_recovery_pre_migration.sql`
+obsahuje pouze syntetický starší model tabulky; migrace pak ověřuje jeho
+zachování, automaticky přiřazený snapshot a `legacy_unknown` provenienci bez
+checksumu, času zachycení či časové zóny. Samostatně se kontroluje schválené
+vedení. Fingerprint porovnává stabilní původní sloupce a ignoruje jen nové
+provenienční vazby, migračně změněný `updated_at` a výslovně vložené řádky
+vedení. Po migraci prošlo zachování dat, role, RLS, Auth/Storage login a byte
+round-trip; izolovaný návrat obnovil původní schéma, granty, data a RLS.
+Výsledek plného lokálního recovery scénáře: **PASS**, cleanup ověřil odstranění
+všech jeho kontejnerů, sítí a pracovního adresáře. Jde o syntetickou reprodukci,
+ne o nový recovery pokus ze skutečné zálohy.
+
+Reprodukce zároveň zachytila, že `pg_restore` může na cíli přidat zděděné
+`service_role` granty, které ve zdrojovém snapshotu chybí. Izolovaný postup nyní
+před vytvořením objektů potlačí zděděná default ACL pro aplikační role a
+`PUBLIC`, po obnově vrátí zachycené hodnoty a ověří jejich sémantickou shodu.
+Regresní test recovery helperu: **37/37 PASS**.
+
+Po těchto opravách: `npm test` **434 PASS / 6 SKIP**, lint, typecheck,
+`format:check`, secret scan a build s CI `SITE_URL` **PASS**. `next-env.d.ts`
+generovaný lokálním buildem byl vrácen do původního stavu. Změněné soubory
+zahrnují pouze recovery CI trigger, recovery/ACL helper, jeho regresní test a
+syntetický pre-migration fixture; databázové migrace ani aplikace se tímto
+follow-upem neměnily. Přesné GitHub CI a chráněné Preview se musí znovu potvrdit
+na novém finálním SHA PR #73; do té doby zůstává stav **PARTIAL** a PR **Draft**.
