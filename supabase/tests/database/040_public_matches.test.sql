@@ -2,7 +2,26 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(33);
+select plan(40);
+
+select is(
+  (select pg_get_userbyid(proowner)::text from pg_proc where oid = 'public.get_public_matches(text, public.match_status, uuid, uuid, timestamptz, timestamptz, text, integer, integer)'::regprocedure),
+  'postgres'::text,
+  'veřejný read model vlastní očekávaná role postgres'
+);
+select ok(
+  (select prosecdef and proconfig @> array['search_path=""'] from pg_proc where oid = 'public.get_public_matches(text, public.match_status, uuid, uuid, timestamptz, timestamptz, text, integer, integer)'::regprocedure),
+  'security definer má výslovně prázdný search_path'
+);
+select ok(
+  not exists (
+    select 1
+    from pg_proc p, lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+    where p.oid = 'public.get_public_matches(text, public.match_status, uuid, uuid, timestamptz, timestamptz, text, integer, integer)'::regprocedure
+      and a.grantee = 0 and a.privilege_type = 'EXECUTE'
+  ),
+  'PUBLIC nemá EXECUTE prostřednictvím přímého ani výchozího ACL'
+);
 
 update public.team_seasons
 set name_override = 'SPARTA A historický název'
@@ -182,6 +201,12 @@ select ok(
   ),
   'read model není implicitně dostupný authenticated roli ani přes PUBLIC grant'
 );
+select ok(
+  (select coalesce(p.proconfig @> array['statement_timeout=2s'], false)
+   from pg_proc p
+   where p.oid = 'public.get_public_matches(text, public.match_status, uuid, uuid, timestamptz, timestamptz, text, integer, integer)'::regprocedure),
+  'anonymní RPC má přísný function-level statement timeout'
+);
 select is(
   (public.get_public_matches('t024-historicky-deaktivovany')->>'total')::integer,
   1,
@@ -211,6 +236,21 @@ select is(
   (public.get_public_matches()->>'total')::integer,
   105,
   'read model nevrací neveřejný zápas'
+);
+select is(
+  (public.get_public_matches('t024-neverejny-zapas')->>'total')::integer,
+  0,
+  'přímý dotaz na slug neveřejného zápasu nevrátí záznam'
+);
+select is(
+  (public.get_public_matches($$t024-neverejny-zapas' OR true --$$)->>'total')::integer,
+  0,
+  'text parametru slugu se neinterpretuje jako SQL'
+);
+select is(
+  jsonb_array_length(public.get_public_matches(p_page_size => -1, p_offset => -1)->'items'),
+  1,
+  'záporné stránkování je omezeno na bezpečné minimum'
 );
 select is(
   public.get_public_matches('t024-snapshot-contract')->'items'->0->>'team_name_snapshot',

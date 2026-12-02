@@ -33,6 +33,131 @@ function canonical(value) {
   return value;
 }
 
+const SAFE_GRANT_DIAGNOSTIC_FIELDS = Object.freeze([
+  "table_catalog",
+  "table_schema",
+  "table_name",
+  "grantee",
+  "grantor",
+  "privilege_type",
+  "is_grantable",
+  "with_hierarchy",
+]);
+
+export function canonicalRecoverySnapshot(snapshot) {
+  const result = canonical(snapshot);
+  if (result && Array.isArray(result.grants)) {
+    result.grants.sort((left, right) => {
+      const leftKey = JSON.stringify(left);
+      const rightKey = JSON.stringify(right);
+      return leftKey < rightKey ? -1 : leftKey > rightKey ? 1 : 0;
+    });
+  }
+  return result;
+}
+
+function grantDiagnosticDescriptor(row) {
+  if (!row || typeof row !== "object" || Array.isArray(row)) return {};
+  return Object.fromEntries(
+    SAFE_GRANT_DIAGNOSTIC_FIELDS.filter((field) => Object.hasOwn(row, field)).map((field) => [
+      field,
+      row[field],
+    ]),
+  );
+}
+
+function countGrantRows(rows) {
+  const counts = new Map();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const key = JSON.stringify(canonical(row));
+    const current = counts.get(key);
+    if (current) current.count += 1;
+    else counts.set(key, { row, count: 1 });
+  }
+  return counts;
+}
+
+export function recoveryGrantDifferenceSummary(sourceGrants, targetGrants, maxExamples = 8) {
+  const source = Array.isArray(sourceGrants) ? sourceGrants : [];
+  const target = Array.isArray(targetGrants) ? targetGrants : [];
+  const sourceRows = countGrantRows(source);
+  const targetRows = countGrantRows(target);
+  let sourceOnlyCount = 0;
+  let targetOnlyCount = 0;
+  const sourceOnlyExamples = [];
+  const targetOnlyExamples = [];
+
+  for (const key of [...new Set([...sourceRows.keys(), ...targetRows.keys()])].sort()) {
+    const sourceEntry = sourceRows.get(key);
+    const targetEntry = targetRows.get(key);
+    const sourceCount = sourceEntry?.count || 0;
+    const targetCount = targetEntry?.count || 0;
+    if (sourceCount > targetCount) {
+      const count = sourceCount - targetCount;
+      sourceOnlyCount += count;
+      if (sourceOnlyExamples.length < maxExamples) {
+        sourceOnlyExamples.push({ grant: grantDiagnosticDescriptor(sourceEntry.row), count });
+      }
+    } else if (targetCount > sourceCount) {
+      const count = targetCount - sourceCount;
+      targetOnlyCount += count;
+      if (targetOnlyExamples.length < maxExamples) {
+        targetOnlyExamples.push({ grant: grantDiagnosticDescriptor(targetEntry.row), count });
+      }
+    }
+  }
+
+  return {
+    sourceCount: source.length,
+    targetCount: target.length,
+    sourceOnlyCount,
+    targetOnlyCount,
+    sourceOnlyExamples,
+    targetOnlyExamples,
+  };
+}
+
+export function recoverySnapshotDifferencePaths(source, target, maxPaths = 12) {
+  const paths = [];
+  let count = 0;
+  const add = (path) => {
+    count += 1;
+    if (paths.length < maxPaths) paths.push(path);
+  };
+
+  const visit = (left, right, path) => {
+    if (Object.is(left, right)) return;
+    if (Array.isArray(left) || Array.isArray(right)) {
+      if (!Array.isArray(left) || !Array.isArray(right)) {
+        add(path + ":type");
+        return;
+      }
+      if (left.length !== right.length) add(path + ".length");
+      for (let index = 0; index < Math.min(left.length, right.length); index += 1) {
+        visit(left[index], right[index], path + "[" + index + "]");
+      }
+      return;
+    }
+    if (left !== null && right !== null && typeof left === "object" && typeof right === "object") {
+      const keys = [...new Set([...Object.keys(left), ...Object.keys(right)])].sort();
+      for (const key of keys) {
+        const leftHasKey = Object.hasOwn(left, key);
+        const rightHasKey = Object.hasOwn(right, key);
+        if (!leftHasKey || !rightHasKey) {
+          add(path + "." + key + (leftHasKey ? ":target-missing" : ":source-missing"));
+        } else {
+          visit(left[key], right[key], path + "." + key);
+        }
+      }
+      return;
+    }
+    add(path);
+  };
+
+  visit(source, target, "$snapshot");
+  return { count, paths };
+}
+
 function parseTocEntry(line) {
   if (!line.trim() || line.startsWith(";")) return null;
   const match = line.match(/^\s*\d+;\s+\d+\s+\d+\s+(.+)$/);
@@ -202,6 +327,81 @@ export function restoreInDependencyOrder({ restoreRoles, restoreAuth, restorePos
   restoreRoles();
   restoreAuth();
   restorePostgres();
+}
+
+export function restoreWithTemporaryDefaultAcl({ prepare, restore, restoreDefaults }) {
+  try {
+    prepare();
+    return restore();
+  } finally {
+    restoreDefaults();
+  }
+}
+
+export function buildDefaultAclRestoreSql(defaultAcls) {
+  const objectTypes = {
+    r: {
+      sql: "TABLES",
+      privileges: new Set([
+        "DELETE",
+        "INSERT",
+        "MAINTAIN",
+        "REFERENCES",
+        "SELECT",
+        "TRIGGER",
+        "TRUNCATE",
+        "UPDATE",
+      ]),
+    },
+    S: { sql: "SEQUENCES", privileges: new Set(["SELECT", "USAGE", "UPDATE"]) },
+    f: { sql: "FUNCTIONS", privileges: new Set(["EXECUTE"]) },
+  };
+  const commands = [];
+
+  for (const acl of defaultAcls) {
+    if (
+      acl.creator !== "postgres" ||
+      !["<global>", "public"].includes(acl.schema) ||
+      !Object.hasOwn(objectTypes, acl.object_type)
+    )
+      continue;
+
+    const objectType = objectTypes[acl.object_type];
+    const schemaClause = acl.schema === "public" ? "IN SCHEMA public " : "";
+    for (const grantee of ["anon", "authenticated"]) {
+      const byGrantable = new Map([
+        [false, new Set()],
+        [true, new Set()],
+      ]);
+      for (const entry of acl.entries || []) {
+        if (entry.grantee !== grantee) continue;
+        if (entry.grantor !== "postgres" || !objectType.privileges.has(entry.privilege))
+          throw new Error(
+            "unsupported source default ACL identity: " +
+              JSON.stringify({
+                creator: acl.creator,
+                schema: acl.schema,
+                objectType: acl.object_type,
+                grantee: entry.grantee,
+                grantor: entry.grantor,
+                privilege: entry.privilege,
+              }),
+          );
+        byGrantable.get(Boolean(entry.grantable)).add(entry.privilege);
+      }
+
+      for (const [grantable, privileges] of byGrantable) {
+        if (privileges.size === 0) continue;
+        const privilegeList = [...privileges].sort().join(", ");
+        const grantOption = grantable ? " WITH GRANT OPTION" : "";
+        commands.push(
+          `ALTER DEFAULT PRIVILEGES FOR ROLE postgres ${schemaClause}GRANT ${privilegeList} ON ${objectType.sql} TO ${grantee}${grantOption};`,
+        );
+      }
+    }
+  }
+
+  return [...new Set(commands)].sort().join("\n");
 }
 
 export function buildAuthRestoreArgs() {
@@ -657,8 +857,13 @@ export function validateRecoveryContainer(container, networkId) {
           hostPort: entry.HostPort,
         })),
   );
-  if (bindings.some(({ hostIp }) => !["127.0.0.1", "::1"].includes(hostIp)))
-    throw new Error("published service port is not loopback-only");
+  if (bindings.some(({ hostIp }) => !["127.0.0.1", "::1"].includes(hostIp))) {
+    const unsafeBindings = bindings
+      .filter(({ hostIp }) => !["127.0.0.1", "::1"].includes(hostIp))
+      .map(({ port, hostIp }) => `${port}@${hostIp}`)
+      .join(", ");
+    throw new Error("published service port is not loopback-only: " + unsafeBindings);
+  }
   return bindings;
 }
 
@@ -690,15 +895,20 @@ export function assertFullRecoveryApproval(event, attempt, checkoutSha) {
   const repository = "VTCREATIVEstudio/SPARTA-Sosnov-";
   const pr = event?.pull_request;
   const sha = pr?.head?.sha;
+  const allowedTargets = new Map([
+    [64, "codex/t031-recovery-github-actions"],
+    [72, "codex/t035-technical-integration"],
+  ]);
+  const expectedHeadRef = allowedTargets.get(event?.number);
   if (
     attempt !== "1" ||
     event?.action !== "labeled" ||
-    event?.number !== 64 ||
+    !expectedHeadRef ||
     event.repository?.full_name !== repository ||
     event.sender?.login !== "VTCREATIVEstudio" ||
     pr?.head?.repo?.full_name !== repository ||
     pr?.base?.repo?.full_name !== repository ||
-    pr.head.ref !== "codex/t031-recovery-github-actions" ||
+    pr.head.ref !== expectedHeadRef ||
     pr.base.ref !== "main" ||
     event.label?.name !== "t031-full-recovery" ||
     !/^[a-f0-9]{40}$/.test(sha ?? "") ||
@@ -706,6 +916,6 @@ export function assertFullRecoveryApproval(event, attempt, checkoutSha) {
     checkoutSha !== sha
   )
     throw new Error(
-      "full recovery requires a first-attempt owner label matching the checked-out PR #64 SHA",
+      "full recovery requires a first-attempt owner label matching the checked-out PR #64 or #72 SHA",
     );
 }

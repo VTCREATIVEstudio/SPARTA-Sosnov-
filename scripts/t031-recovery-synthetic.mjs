@@ -1,7 +1,9 @@
 import {
   appendFileSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -9,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createServer } from "node:net";
 import { spawnSync } from "node:child_process";
 import {
   buildRestoreList,
@@ -25,6 +28,11 @@ import {
   assertRecoveryClean,
   isolatedRecoveryEnvironment,
   parseRecoveryJson,
+  canonicalRecoverySnapshot,
+  recoverySnapshotDifferencePaths,
+  recoveryGrantDifferenceSummary,
+  buildDefaultAclRestoreSql,
+  restoreWithTemporaryDefaultAcl,
   recoveryManifest,
   recoveryServiceImages,
   validateRecoveryContainer,
@@ -33,16 +41,59 @@ import {
 } from "./t031-recovery-restore.mjs";
 import { BUCKET, OBJECT, runRecoveryApi, storagePolicySql } from "./t031-recovery-api.mjs";
 
-const RUNNER_TEMP = resolve(process.env.RUNNER_TEMP || tmpdir());
-const RUN_ID = process.env.GITHUB_RUN_ID;
+const LOCAL_SYNTHETIC = process.env.T035_LOCAL_SYNTHETIC === "true";
+const RUNNER_TEMP = resolve(
+  LOCAL_SYNTHETIC
+    ? process.env.T035_LOCAL_RUNNER_TEMP || tmpdir()
+    : process.env.RUNNER_TEMP || tmpdir(),
+);
+const RUN_ID = process.env.GITHUB_RUN_ID || (LOCAL_SYNTHETIC ? String(Date.now()) : undefined);
 const RUN_ATTEMPT = process.env.GITHUB_RUN_ATTEMPT || "1";
-const SOURCE_ID = "t031-syn-src-" + RUN_ID + "-" + RUN_ATTEMPT;
-const RESTORE_ID = "t031-syn-restore-" + RUN_ID + "-" + RUN_ATTEMPT;
+const SOURCE_ID =
+  (LOCAL_SYNTHETIC ? "t035-local-src-" : "t031-syn-src-") + RUN_ID + "-" + RUN_ATTEMPT;
+const RESTORE_ID =
+  (LOCAL_SYNTHETIC ? "t035-local-restore-" : "t031-syn-restore-") + RUN_ID + "-" + RUN_ATTEMPT;
 const TEST_ROLE = "t031_restore_reader";
 const MIGRATION_VERSION = "20261109000000";
 const MIGRATION_NAME = "t031_synthetic_recovery_probe";
+const BASELINE_SEED_MIGRATION = "20260831164000_seed_confirmed_club_data.sql";
+const CANDIDATE_MIGRATIONS = [
+  "20261128085859_t031_sec_04_consolidated_database_security.sql",
+  "20261201042152_t035_public_matches_resource_bounds.sql",
+];
+const SYNTHETIC_DATA_TABLES = [
+  "audit_log",
+  "redirects",
+  "site_settings",
+  "events",
+  "partners",
+  "gallery_media",
+  "galleries",
+  "articles",
+  "club_pages",
+  "standing_entries",
+  "matches",
+  "competition_team_entries",
+  "competition_editions",
+  "team_staff_memberships",
+  "player_team_memberships",
+  "team_seasons",
+  "teams",
+  "players",
+  "staff_members",
+  "article_categories",
+  "partner_tiers",
+  "seasons",
+  "competitions",
+  "opponents",
+  "venues",
+  "media_assets",
+];
 const PROJECT_ROOT = process.cwd();
-const WORK_ROOT = resolve(RUNNER_TEMP, "t031-recovery-" + RUN_ID + "-" + RUN_ATTEMPT);
+const WORK_ROOT = resolve(
+  RUNNER_TEMP,
+  (LOCAL_SYNTHETIC ? "t035-local-recovery-" : "t031-recovery-") + RUN_ID + "-" + RUN_ATTEMPT,
+);
 const BACKUP_ROOT = join(WORK_ROOT, "backup");
 const DIAGNOSTIC_ROOT = join(WORK_ROOT, "diagnostics");
 const STORAGE_ROOT = join(BACKUP_ROOT, "storage");
@@ -53,6 +104,65 @@ let sourceProject;
 let restoreProject;
 let manifestDigest;
 let workspaceCreated = false;
+let localPortBase;
+
+function recoveryEnvironment(env) {
+  const isolated = isolatedRecoveryEnvironment(env);
+  if (!LOCAL_SYNTHETIC) return isolated;
+  for (const name of [
+    "USERPROFILE",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "SystemRoot",
+    "WINDIR",
+    "COMSPEC",
+    "PATHEXT",
+    "TEMP",
+    "TMP",
+  ]) {
+    if (env[name] !== undefined) isolated[name] = env[name];
+  }
+  return isolated;
+}
+
+function setTomlValue(config, section, key, value) {
+  const lines = config.split(/\r?\n/u);
+  let inSection = false;
+  let changed = false;
+  const heading = `[${section}]`;
+  const matcher = new RegExp(`^(\\s*${key}\\s*=\\s*).*$`, "u");
+  const next = lines.map((line) => {
+    if (/^\s*\[[^\]]+\]\s*$/u.test(line)) inSection = line.trim() === heading;
+    if (inSection && matcher.test(line)) {
+      changed = true;
+      return line.replace(matcher, `$1${value}`);
+    }
+    return line;
+  });
+  assert(changed, `local config is missing ${heading}.${key}`);
+  return next.join("\n");
+}
+
+function canBindLoopback(port) {
+  return new Promise((resolvePort) => {
+    const server = createServer();
+    server.once("error", () => resolvePort(false));
+    server.listen({ host: "127.0.0.1", port, exclusive: true }, () => {
+      server.close(() => resolvePort(true));
+    });
+  });
+}
+
+async function chooseLocalPortBase() {
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    const randomValue = randomBytes(2).readUInt16BE(0);
+    const base = 50000 + (randomValue % 10000);
+    const ports = [base, base + 1, base + 2, base + 3];
+    const availability = await Promise.all(ports.map(canBindLoopback));
+    if (availability.every(Boolean)) return base;
+  }
+  throw new Error("could not find an unused local Supabase port block");
+}
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -61,7 +171,7 @@ function assert(condition, message) {
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, {
     cwd: options.cwd || PROJECT_ROOT,
-    env: options.env || isolatedRecoveryEnvironment(process.env),
+    env: options.env || recoveryEnvironment(process.env),
     encoding: "utf8",
     maxBuffer: 16 * 1024 * 1024,
     windowsHide: true,
@@ -129,6 +239,8 @@ function syntheticMigrationSql() {
     ");",
     "",
     "alter table public.t031_recovery_probe enable row level security;",
+    "-- Keep the synthetic probe at its declared least-privilege contract.",
+    "revoke all privileges on table public.t031_recovery_probe from anon, authenticated;",
     "grant select on public.t031_recovery_probe to anon, authenticated;",
     "",
     "create policy t031_recovery_probe_owner_read",
@@ -152,6 +264,22 @@ function writeSyntheticMigration(project) {
   writeFileSync(migrationPath, syntheticMigrationSql(), "utf8");
 }
 
+function stageCandidateMigrations(project) {
+  for (const migration of CANDIDATE_MIGRATIONS) {
+    copyFileSync(
+      join(PROJECT_ROOT, "supabase", "migrations", migration),
+      join(project.dir, "supabase", "migrations", migration),
+    );
+  }
+}
+
+function removeCandidateMigrations(project) {
+  for (const migration of CANDIDATE_MIGRATIONS) {
+    const path = join(project.dir, "supabase", "migrations", migration);
+    if (existsSync(path)) rmSync(path);
+  }
+}
+
 function writeProject(projectId, includeSyntheticMigration = true) {
   const dir = join(WORK_ROOT, projectId);
   const supabaseDir = join(dir, "supabase");
@@ -166,6 +294,12 @@ function writeProject(projectId, includeSyntheticMigration = true) {
     "repository local config did not contain the expected seed guard",
   );
   config = config.replace(seedPattern, "$1false");
+  if (LOCAL_SYNTHETIC) {
+    config = setTomlValue(config, "api", "port", localPortBase);
+    config = setTomlValue(config, "db", "port", localPortBase + 1);
+    config = setTomlValue(config, "db", "shadow_port", localPortBase + 2);
+    config = setTomlValue(config, "studio", "port", localPortBase + 3);
+  }
   assert(
     !/https:\/\/[a-z0-9-]+\.supabase\.co/i.test(config),
     "unexpected hosted Supabase URL in local config",
@@ -173,10 +307,21 @@ function writeProject(projectId, includeSyntheticMigration = true) {
 
   writeFileSync(join(supabaseDir, "config.toml"), config, "utf8");
 
+  const baselineMigrations = readdirSync(join(PROJECT_ROOT, "supabase", "migrations"))
+    .filter((name) => name.endsWith(".sql"))
+    .filter((name) => name !== BASELINE_SEED_MIGRATION && !CANDIDATE_MIGRATIONS.includes(name))
+    .sort();
+  for (const migration of baselineMigrations) {
+    copyFileSync(
+      join(PROJECT_ROOT, "supabase", "migrations", migration),
+      join(migrationsDir, migration),
+    );
+  }
+
   const project = {
     id: projectId,
     dir,
-    cliEnv: isolatedRecoveryEnvironment(process.env),
+    cliEnv: recoveryEnvironment(process.env),
     networkId: projectId + "-net",
     networkCreated: false,
     startAttempted: false,
@@ -184,6 +329,27 @@ function writeProject(projectId, includeSyntheticMigration = true) {
   };
   if (includeSyntheticMigration) writeSyntheticMigration(project);
   return project;
+}
+
+function applySql(project, sql, label) {
+  docker(
+    [
+      "exec",
+      "-i",
+      databaseContainer(project.id),
+      "psql",
+      "-X",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-U",
+      "postgres",
+      "-d",
+      "postgres",
+      "-f",
+      "-",
+    ],
+    { input: sql, label },
+  );
 }
 
 function getStatus(project) {
@@ -368,6 +534,30 @@ function canonical(value) {
   return value;
 }
 
+function logSnapshotDifferences(stage, source, target) {
+  const canonicalSource = canonicalRecoverySnapshot(source);
+  const canonicalTarget = canonicalRecoverySnapshot(target);
+  const differences = recoverySnapshotDifferencePaths(canonicalSource, canonicalTarget);
+  if (differences.count === 0) return;
+  console.error(
+    `[T031] ${stage} differences=${differences.count}; paths=${differences.paths.join(", ")}` +
+      (differences.count > differences.paths.length
+        ? `, and ${differences.count - differences.paths.length} more`
+        : ""),
+  );
+  const grantDifferences = recoveryGrantDifferenceSummary(source?.grants, target?.grants);
+  if (grantDifferences.sourceOnlyCount || grantDifferences.targetOnlyCount) {
+    console.error(
+      `[T031] ${stage} grant-set source=${grantDifferences.sourceCount}; target=${grantDifferences.targetCount}; ` +
+        `source-only=${grantDifferences.sourceOnlyCount}; target-only=${grantDifferences.targetOnlyCount}; ` +
+        `safe-identities=${JSON.stringify({
+          sourceOnly: grantDifferences.sourceOnlyExamples,
+          targetOnly: grantDifferences.targetOnlyExamples,
+        })}`,
+    );
+  }
+}
+
 function hashFile(filePath) {
   return createHash("sha256").update(readFileSync(filePath)).digest("hex");
 }
@@ -492,7 +682,7 @@ function snapshotSql(project) {
     query(
       project,
       [
-        "SELECT coalesce(jsonb_agg(to_jsonb(g) ORDER BY g.table_schema,g.table_name,g.grantee,g.privilege_type),'[]'::jsonb)::text",
+        "SELECT coalesce(jsonb_agg(to_jsonb(g) ORDER BY to_jsonb(g)::text COLLATE \"C\"),'[]'::jsonb)::text",
         "FROM information_schema.role_table_grants g WHERE g.table_schema IN ('public','storage')",
         "AND g.grantee IN (" + roleList + ");",
       ].join("\n"),
@@ -550,12 +740,218 @@ function snapshotSql(project) {
   return canonical(snapshot);
 }
 
+function rollbackSnapshot(project) {
+  const sql = readFileSync(
+    join(PROJECT_ROOT, "supabase", "audit", "t035_sec_04_rollback_snapshot.sql"),
+    "utf8",
+  );
+  return parseRecoveryJson(query(project, sql), "fresh ACL rollback snapshot");
+}
+
+function normalizedRollbackSnapshot(snapshot) {
+  if (Array.isArray(snapshot)) return snapshot.map(normalizedRollbackSnapshot);
+  if (snapshot && typeof snapshot === "object") {
+    return Object.fromEntries(
+      Object.entries(snapshot)
+        .filter(([key]) => key !== "raw_acl")
+        .map(([key, value]) => [key, normalizedRollbackSnapshot(value)]),
+    );
+  }
+  return snapshot;
+}
+
+function rollbackAclDifferenceSummary(source, target, maxObjects = 20) {
+  const sections = [
+    ["tables", "object"],
+    ["column_acls", "object"],
+    ["owned_sequences", "object"],
+    ["functions", "signature"],
+    ["default_acls", null],
+  ];
+  const differences = [];
+
+  for (const [section, keyField] of sections) {
+    const keyOf = (entry) =>
+      keyField ? entry[keyField] : [entry.creator, entry.schema, entry.object_type].join("/");
+    const sourceByKey = new Map((source[section] || []).map((entry) => [keyOf(entry), entry]));
+    const targetByKey = new Map((target[section] || []).map((entry) => [keyOf(entry), entry]));
+    const keys = [...new Set([...sourceByKey.keys(), ...targetByKey.keys()])].sort();
+
+    for (const key of keys) {
+      const sourceEntry = sourceByKey.get(key);
+      const targetEntry = targetByKey.get(key);
+      const sourceGrants = sourceEntry?.entries || [];
+      const targetGrants = targetEntry?.entries || [];
+      const entriesEqual = JSON.stringify(sourceGrants) === JSON.stringify(targetGrants);
+      const rawAclEqual = sourceEntry?.raw_acl === targetEntry?.raw_acl;
+      if (entriesEqual && rawAclEqual) continue;
+
+      differences.push({
+        section,
+        key,
+        sourcePresent: Boolean(sourceEntry),
+        targetPresent: Boolean(targetEntry),
+        entriesEqual,
+        rawAclEqual,
+        ...(entriesEqual
+          ? {}
+          : {
+              sourceEntries: sourceGrants,
+              targetEntries: targetGrants,
+            }),
+      });
+    }
+  }
+
+  differences.sort((left, right) => Number(left.entriesEqual) - Number(right.entriesEqual));
+  const semanticDifferences = differences.filter(
+    (difference) =>
+      !difference.entriesEqual || !difference.sourcePresent || !difference.targetPresent,
+  );
+  return {
+    count: differences.length,
+    semanticCount: semanticDifferences.length,
+    rawTextOnlyCount: differences.length - semanticDifferences.length,
+    objects: semanticDifferences.slice(0, maxObjects),
+  };
+}
+
+function roleNames(project) {
+  return new Set(
+    parseRecoveryJson(
+      query(
+        project,
+        "SELECT coalesce(jsonb_agg(rolname ORDER BY rolname),'[]'::jsonb)::text FROM pg_roles;",
+      ),
+      "catalog role inventory",
+    ),
+  );
+}
+
+function catalogInventory(project) {
+  const inventory = query(
+    project,
+    [
+      "with objects as (",
+      " select 'relation'::text as kind, n.nspname::text as schema_name, c.relname::text as object_name,",
+      "   c.relkind::text as detail, pg_get_userbyid(c.relowner)::text as owner",
+      " from pg_class c join pg_namespace n on n.oid=c.relnamespace",
+      " where n.nspname <> 'information_schema' and n.nspname !~ '^pg_'",
+      " union all",
+      " select 'routine', n.nspname::text, p.oid::regprocedure::text, p.prokind::text, pg_get_userbyid(p.proowner)::text",
+      " from pg_proc p join pg_namespace n on n.oid=p.pronamespace",
+      " where n.nspname <> 'information_schema' and n.nspname !~ '^pg_' and p.prokind in ('f','p')",
+      " union all",
+      " select 'type', n.nspname::text, t.typname::text, t.typtype::text, pg_get_userbyid(t.typowner)::text",
+      " from pg_type t join pg_namespace n on n.oid=t.typnamespace",
+      " where n.nspname <> 'information_schema' and n.nspname !~ '^pg_' and t.typisdefined",
+      ") select coalesce(jsonb_agg(to_jsonb(o) order by o.kind,o.schema_name,o.object_name,o.detail,o.owner),'[]'::jsonb)::text from objects o;",
+    ].join("\n"),
+  );
+  return parseRecoveryJson(inventory, "non-system catalog inventory");
+}
+
+function catalogKey(object) {
+  return [object.kind, object.schema_name, object.object_name, object.detail, object.owner].join(
+    "\u0000",
+  );
+}
+
+function assertCandidateCatalogDelta(before, after) {
+  const beforeByKey = new Map(before.map((object) => [catalogKey(object), object]));
+  const afterByKey = new Map(after.map((object) => [catalogKey(object), object]));
+  const additions = [...afterByKey.keys()].filter((key) => !beforeByKey.has(key));
+  const removals = [...beforeByKey.keys()].filter((key) => !afterByKey.has(key));
+  const expected = new Set([
+    "relation\u0000public\u0000matches_public_kickoff_asc_id_idx\u0000i\u0000postgres",
+    "relation\u0000public\u0000matches_public_kickoff_desc_id_idx\u0000i\u0000postgres",
+  ]);
+  assert(
+    removals.length === 0 &&
+      additions.length === expected.size &&
+      additions.every((key) => expected.has(key)),
+    "candidate migration catalog delta is not limited to its two reviewed public-match indexes",
+  );
+  return additions.map((key) => afterByKey.get(key));
+}
+
+function assertSnapshotGrantors(snapshot, roleNames) {
+  const missing = new Set();
+  for (const section of ["tables", "column_acls", "owned_sequences", "functions", "default_acls"]) {
+    for (const object of snapshot[section] || []) {
+      for (const entry of object.entries || []) {
+        if (!roleNames.has(entry.grantor)) missing.add(entry.grantor);
+      }
+    }
+  }
+  assert(
+    missing.size === 0,
+    "snapshot references missing ACL grantor roles: " + [...missing].join(", "),
+  );
+}
+
+function assertEffectivePermissions(project) {
+  const signature =
+    "public.get_public_matches(text,public.match_status,uuid,uuid,timestamptz,timestamptz,text,integer,integer)";
+  const result = query(
+    project,
+    [
+      "select",
+      " has_function_privilege('anon', '" + signature + "', 'EXECUTE'),",
+      " has_function_privilege('authenticated', '" + signature + "', 'EXECUTE'),",
+      " has_function_privilege('service_role', '" + signature + "', 'EXECUTE'),",
+      " has_table_privilege('anon', 'public.t031_recovery_probe', 'SELECT'),",
+      " has_table_privilege('authenticated', 'public.t031_recovery_probe', 'SELECT'),",
+      " coalesce(p.proconfig @> array['statement_timeout=2s'], false)",
+      "from pg_proc p where p.oid = '" + signature + "'::regprocedure;",
+    ].join("\n"),
+  );
+  assert(
+    result === "t|f|t|t|t|t",
+    "effective function, test-table, or 2s timeout contract changed after candidate migration",
+  );
+}
+
+function syntheticDataSnapshot(project) {
+  const rows = SYNTHETIC_DATA_TABLES.map(
+    (table) =>
+      "select 'public." +
+      table +
+      "'::text as table_name, count(*)::bigint as row_count, " +
+      "md5(coalesce(jsonb_agg(to_jsonb(row_data) order by to_jsonb(row_data)::text)::text, '[]')) as digest " +
+      "from public." +
+      table +
+      " as row_data",
+  );
+  return parseRecoveryJson(
+    query(
+      project,
+      "select coalesce(jsonb_agg(to_jsonb(snapshot) order by table_name), '[]'::jsonb)::text from (" +
+        rows.join(" union all ") +
+        ") as snapshot;",
+    ),
+    "synthetic application data integrity snapshot",
+  );
+}
+
 function schemaDigest(project, localName) {
   const dbName = databaseContainer(project.id);
   const remote = "/tmp/" + localName;
+  // ACLs are compared from structured catalog snapshots before this DDL-only fingerprint.
   dockerExec(
     dbName,
-    ["pg_dump", "-U", "postgres", "-d", "postgres", "--schema-only", "--no-owner", "-f", remote],
+    [
+      "pg_dump",
+      "-U",
+      "postgres",
+      "-d",
+      "postgres",
+      "--schema-only",
+      "--no-owner",
+      "--no-privileges",
+      "-f",
+      remote,
+    ],
     { label: "schema-only parity capture on " + project.id },
   );
   const localPath = join(DIAGNOSTIC_ROOT, localName);
@@ -591,6 +987,116 @@ function writeRestoreList(restoreDb, sourceEventTriggers, targetEventTriggers) {
       " platform baseline entries skipped=" +
       restoreList.platformBaselineCount,
   );
+}
+
+function restoreSnapshotInto(restoreDb, sourceRollbackSnapshot) {
+  // The archive emits positive ACL grants but no revokes against custom defaults.
+  // Suppress client defaults while pg_restore creates objects, then restore their exact baseline.
+  const suppressClientDefaults = () =>
+    dockerExec(
+      restoreDb,
+      [
+        "psql",
+        "-X",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-U",
+        "postgres",
+        "-d",
+        "postgres",
+        "-c",
+        [
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE ALL ON TABLES FROM anon, authenticated;",
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE ALL ON SEQUENCES FROM anon, authenticated;",
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE ALL ON FUNCTIONS FROM anon, authenticated;",
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;",
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;",
+          "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated;",
+        ].join("\n"),
+      ],
+      { label: "suppress inherited client defaults during archive restore" },
+    );
+  const restoreSourceDefaults = () => {
+    const sql = buildDefaultAclRestoreSql(sourceRollbackSnapshot.default_acls);
+    if (!sql) return;
+    dockerExec(
+      restoreDb,
+      ["psql", "-X", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres", "-c", sql],
+      { label: "restore source client defaults after archive restore" },
+    );
+  };
+
+  restoreInDependencyOrder({
+    restoreRoles: () => {
+      activeStage = "restore synthetic PostgreSQL role from baseline snapshot";
+      copyIntoContainer(
+        restoreDb,
+        join(BACKUP_ROOT, "roles.sql"),
+        "/tmp/roles.sql",
+        "copy role backup",
+      );
+      dockerExec(
+        restoreDb,
+        [
+          "psql",
+          "-X",
+          "-v",
+          "ON_ERROR_STOP=1",
+          "-U",
+          "postgres",
+          "-d",
+          "postgres",
+          "-f",
+          "/tmp/roles.sql",
+        ],
+        { label: "restore synthetic PostgreSQL role from baseline snapshot" },
+      );
+    },
+    restoreAuth: () => {
+      activeStage = "restore Auth from baseline snapshot";
+      copyIntoContainer(
+        restoreDb,
+        join(BACKUP_ROOT, "auth.dump"),
+        "/tmp/auth.dump",
+        "copy Auth backup to isolated target",
+      );
+      dockerExec(restoreDb, buildAuthRestoreArgs(), {
+        label: "restore synthetic Auth data before dependent app rows",
+      });
+    },
+    restorePostgres: () => {
+      activeStage = "restore PostgreSQL from baseline snapshot";
+      copyIntoContainer(
+        restoreDb,
+        join(BACKUP_ROOT, "restore.list"),
+        "/tmp/restore.list",
+        "copy PostgreSQL restore selection",
+      );
+      restoreWithTemporaryDefaultAcl({
+        prepare: suppressClientDefaults,
+        restore: () =>
+          dockerExec(
+            restoreDb,
+            [
+              "pg_restore",
+              "--verbose",
+              "--clean",
+              "--if-exists",
+              "--use-list=/tmp/restore.list",
+              "--single-transaction",
+              "--exit-on-error",
+              "-U",
+              "postgres",
+              "-d",
+              "postgres",
+              "/tmp/database.dump",
+            ],
+            { label: "restore PostgreSQL schema, grants, RLS, and data from snapshot" },
+          ),
+        restoreDefaults: restoreSourceDefaults,
+      });
+    },
+  });
 }
 
 const hashBackupFile = (name) => hashFile(join(BACKUP_ROOT, name));
@@ -652,27 +1158,44 @@ function api(project, mode, input) {
 }
 
 function publishSummary(lines) {
+  if (LOCAL_SYNTHETIC) return;
   const summary = process.env.GITHUB_STEP_SUMMARY;
   if (summary) appendFileSync(summary, lines.join("\n") + "\n", "utf8");
 }
 
 async function main() {
-  assert(
-    process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_ENVIRONMENT === "github-hosted",
-    "recovery script must run on a GitHub Actions runner",
-  );
-  assert(
-    /^\d+$/.test(RUN_ID || "") && /^\d+$/.test(RUN_ATTEMPT),
-    "invalid GitHub Actions run identity",
-  );
-  assert(process.env.GITHUB_EVENT_NAME === "pull_request", "unexpected recovery workflow event");
-  const checkoutSha = run("git", ["rev-parse", "HEAD"]).trim();
-  const event = parseRecoveryJson(
-    readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"),
-    "workflow event",
-  );
-  assertFullRecoveryApproval(event, process.env.GITHUB_RUN_ATTEMPT, checkoutSha);
-  console.log("[T031] approved checkout SHA=" + checkoutSha);
+  if (LOCAL_SYNTHETIC) {
+    assert(
+      process.env.GITHUB_ACTIONS !== "true",
+      "local synthetic mode cannot run inside GitHub Actions",
+    );
+    assert(!process.env.GITHUB_EVENT_PATH, "local synthetic mode cannot consume a GitHub event");
+    assert(
+      /^\d+$/.test(RUN_ID || "") && /^\d+$/.test(RUN_ATTEMPT),
+      "invalid local synthetic run identity",
+    );
+    localPortBase = await chooseLocalPortBase();
+    console.log(
+      `[T035] local synthetic recovery uses loopback port block ${localPortBase}-${localPortBase + 3}`,
+    );
+  } else {
+    assert(
+      process.env.GITHUB_ACTIONS === "true" && process.env.RUNNER_ENVIRONMENT === "github-hosted",
+      "recovery script must run on a GitHub Actions runner",
+    );
+    assert(
+      /^\d+$/.test(RUN_ID || "") && /^\d+$/.test(RUN_ATTEMPT),
+      "invalid GitHub Actions run identity",
+    );
+    assert(process.env.GITHUB_EVENT_NAME === "pull_request", "unexpected recovery workflow event");
+    const checkoutSha = run("git", ["rev-parse", "HEAD"]).trim();
+    const event = parseRecoveryJson(
+      readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"),
+      "workflow event",
+    );
+    assertFullRecoveryApproval(event, process.env.GITHUB_RUN_ATTEMPT, checkoutSha);
+    console.log("[T031] approved checkout SHA=" + checkoutSha);
+  }
   assert(!existsSync(WORK_ROOT), "isolated runner work directory already exists");
   assert(WORK_ROOT.startsWith(RUNNER_TEMP + sep), "temporary directory escaped RUNNER_TEMP");
   mkdirSync(WORK_ROOT);
@@ -691,7 +1214,14 @@ async function main() {
 
   activeStage = "source Supabase stack startup and migration initialization";
   sourceProject.startAttempted = true;
-  cli(sourceProject, ["start"], "source Supabase startup");
+  const startArgs = LOCAL_SYNTHETIC
+    ? [
+        "start",
+        "--exclude",
+        "studio,mailpit,realtime,edge-runtime,logflare,vector,postgres-meta,supavisor",
+      ]
+    : ["start"];
+  cli(sourceProject, startArgs, "source Supabase startup");
   activeStage = "source network and loopback verification";
   collectTopology(sourceProject);
 
@@ -700,6 +1230,14 @@ async function main() {
   assert(
     query(sourceProject, "SELECT to_regclass('public.t031_recovery_probe') IS NOT NULL;") === "t",
     "synthetic source migration did not create its probe table",
+  );
+  applySql(
+    sourceProject,
+    readFileSync(
+      join(PROJECT_ROOT, "supabase", "fixtures", "t035_public_contracts_seed.sql"),
+      "utf8",
+    ),
+    "load representative synthetic application data before recovery export",
   );
 
   activeStage = "synthetic Auth and Storage source";
@@ -798,6 +1336,26 @@ async function main() {
   );
   runRlsProbe(sourceProject, userId);
   const sourceSnapshot = snapshotSql(sourceProject);
+  const sourceRollbackSnapshot = rollbackSnapshot(sourceProject);
+  assert(
+    sourceSnapshot.defaultAcls.some(
+      (entry) =>
+        entry.owner === "postgres" &&
+        entry.schema === "public" &&
+        entry.objectType === "r" &&
+        entry.acl?.includes("anon=arwdDxtm/postgres") &&
+        entry.acl.includes("authenticated=arwdDxtm/postgres"),
+    ),
+    "synthetic baseline no longer exercises postgres public client table defaults",
+  );
+  assert(
+    sourceRollbackSnapshot.tables.every((table) => table.owner === "postgres"),
+    "synthetic application table ACL normalization expects postgres ownership",
+  );
+  const sourceRoleNames = roleNames(sourceProject);
+  const sourceCatalog = catalogInventory(sourceProject);
+  const sourceSyntheticData = syntheticDataSnapshot(sourceProject);
+  assertSnapshotGrantors(sourceRollbackSnapshot, sourceRoleNames);
   const sourceSchemaDigest = schemaDigest(sourceProject, "source-schema.sql");
   activeStage = "backup of synthetic PostgreSQL role";
   exportSyntheticRole(sourceProject, sourceSnapshot.roles);
@@ -845,7 +1403,7 @@ async function main() {
 
   activeStage = "isolated restore stack startup and topology verification";
   restoreProject.startAttempted = true;
-  cli(restoreProject, ["start"], "isolated restore Supabase startup");
+  cli(restoreProject, startArgs, "isolated restore Supabase startup");
   const restoreTopology = collectTopology(restoreProject);
   assert(
     JSON.stringify(sourceTopology.images) === JSON.stringify(restoreTopology.images),
@@ -920,72 +1478,7 @@ async function main() {
         "copy PostgreSQL archive after target baseline reset",
       ),
   });
-  restoreInDependencyOrder({
-    restoreRoles: () => {
-      activeStage = "restore synthetic PostgreSQL role";
-      copyIntoContainer(
-        restoreDb,
-        join(BACKUP_ROOT, "roles.sql"),
-        "/tmp/roles.sql",
-        "copy role backup",
-      );
-      dockerExec(
-        restoreDb,
-        [
-          "psql",
-          "-X",
-          "-v",
-          "ON_ERROR_STOP=1",
-          "-U",
-          "postgres",
-          "-d",
-          "postgres",
-          "-f",
-          "/tmp/roles.sql",
-        ],
-        { label: "restore synthetic PostgreSQL role" },
-      );
-    },
-    restoreAuth: () => {
-      activeStage = "restore Auth";
-      copyIntoContainer(
-        restoreDb,
-        join(BACKUP_ROOT, "auth.dump"),
-        "/tmp/auth.dump",
-        "copy Auth backup to isolated target",
-      );
-      dockerExec(restoreDb, buildAuthRestoreArgs(), {
-        label: "restore synthetic Auth data before dependent app rows",
-      });
-    },
-    restorePostgres: () => {
-      activeStage = "restore PostgreSQL schema, grants, RLS, and data";
-      copyIntoContainer(
-        restoreDb,
-        join(BACKUP_ROOT, "restore.list"),
-        "/tmp/restore.list",
-        "copy PostgreSQL restore selection",
-      );
-      dockerExec(
-        restoreDb,
-        [
-          "pg_restore",
-          "--verbose",
-          "--clean",
-          "--if-exists",
-          "--use-list=/tmp/restore.list",
-          "--single-transaction",
-          "--exit-on-error",
-          "-U",
-          "postgres",
-          "-d",
-          "postgres",
-          "/tmp/database.dump",
-        ],
-        { label: "restore PostgreSQL schema, grants, RLS, and data" },
-      );
-    },
-  });
+  restoreSnapshotInto(restoreDb, sourceRollbackSnapshot);
 
   activeStage = "restart and verify restored services";
   cli(restoreProject, ["start"], "restart restored Supabase services");
@@ -1017,9 +1510,31 @@ async function main() {
   );
 
   const targetSnapshot = snapshotSql(restoreProject);
+  logSnapshotDifferences("restored PostgreSQL parity", sourceSnapshot, targetSnapshot);
   assert(
-    JSON.stringify(sourceSnapshot) === JSON.stringify(targetSnapshot),
+    JSON.stringify(canonicalRecoverySnapshot(sourceSnapshot)) ===
+      JSON.stringify(canonicalRecoverySnapshot(targetSnapshot)),
     "PostgreSQL role, table/default grant, RLS, event-trigger, Auth/app migration-history, or probe-row parity mismatch",
+  );
+  const restoredRollbackSnapshot = rollbackSnapshot(restoreProject);
+  const earlyAclDifferences = recoverySnapshotDifferencePaths(
+    sourceRollbackSnapshot,
+    restoredRollbackSnapshot,
+    16,
+  );
+  if (earlyAclDifferences.count > 0) {
+    const aclSummary = rollbackAclDifferenceSummary(
+      sourceRollbackSnapshot,
+      restoredRollbackSnapshot,
+    );
+    console.error(
+      `[T035] ACL catalog differences=${earlyAclDifferences.count}; decoded entry differences=${aclSummary.semanticCount}; raw ACL serialization-only=${aclSummary.rawTextOnlyCount}; semantic details=${JSON.stringify(aclSummary.objects)}`,
+    );
+  }
+  assert(
+    JSON.stringify(normalizedRollbackSnapshot(sourceRollbackSnapshot)) ===
+      JSON.stringify(normalizedRollbackSnapshot(restoredRollbackSnapshot)),
+    "restored normalized owners, ACL entries, memberships, default ACL, or grantors differ from the fresh baseline",
   );
   const targetSchemaDigest = schemaDigest(restoreProject, "restore-schema.sql");
   const schemaDifferences = schemaObjectDifferences(
@@ -1081,6 +1596,181 @@ async function main() {
       ),
     ) === 1,
     "restored Storage API object inventory mismatch",
+  );
+
+  activeStage = "fresh rollback baseline and restored data verification";
+  const restoredRoleNames = roleNames(restoreProject);
+  assert(
+    JSON.stringify([...sourceRoleNames].sort()) === JSON.stringify([...restoredRoleNames].sort()),
+    "restored role catalog differs from the fresh synthetic baseline",
+  );
+  assertSnapshotGrantors(restoredRollbackSnapshot, restoredRoleNames);
+  const restoredCatalog = catalogInventory(restoreProject);
+  assert(
+    JSON.stringify(sourceCatalog) === JSON.stringify(restoredCatalog),
+    "restored non-system catalog differs from the fresh baseline",
+  );
+  const restoredSyntheticData = syntheticDataSnapshot(restoreProject);
+  assert(
+    JSON.stringify(sourceSyntheticData) === JSON.stringify(restoredSyntheticData),
+    "restored synthetic application fixture data failed count/digest integrity",
+  );
+  console.log(
+    "[T035] fresh rollback baseline, normalized grants/grantors, role catalog, and synthetic application data integrity=PASS",
+  );
+
+  activeStage = "apply candidate migrations through Supabase CLI to restored stack";
+  stageCandidateMigrations(restoreProject);
+  cli(
+    restoreProject,
+    ["migration", "up", "--local"],
+    "apply candidate ACL and public matches migrations",
+  );
+  const migratedSnapshot = snapshotSql(restoreProject);
+  const migratedVersions = new Set(
+    migratedSnapshot.migrations.map((migration) => migration.version),
+  );
+  for (const migration of CANDIDATE_MIGRATIONS) {
+    assert(
+      migratedVersions.has(migration.slice(0, 14)),
+      "candidate migration history is missing " + migration.slice(0, 14),
+    );
+  }
+  const migratedRoles = roleNames(restoreProject);
+  assert(
+    JSON.stringify([...sourceRoleNames].sort()) === JSON.stringify([...migratedRoles].sort()),
+    "candidate migrations unexpectedly changed the role catalog",
+  );
+  const migratedRollbackSnapshot = rollbackSnapshot(restoreProject);
+  assertSnapshotGrantors(migratedRollbackSnapshot, migratedRoles);
+  const migratedCatalog = catalogInventory(restoreProject);
+  assertCandidateCatalogDelta(restoredCatalog, migratedCatalog);
+  assertEffectivePermissions(restoreProject);
+  runRlsProbe(restoreProject, userId);
+  const postMigrationApi = api(restoreProject, "verify", {
+    ...restoreRuntime,
+    email,
+    password,
+    userId,
+    storage: { ...storageRecord, bytes: readFileSync(fixturePath).toString("base64") },
+  });
+  assert(
+    postMigrationApi.sha256 === sha256,
+    "synthetic identity login or Storage owner/anonymous permission check failed after candidate migrations",
+  );
+  const migratedSyntheticData = syntheticDataSnapshot(restoreProject);
+  assert(
+    JSON.stringify(sourceSyntheticData) === JSON.stringify(migratedSyntheticData),
+    "candidate migrations changed synthetic application data",
+  );
+  console.log(
+    "[T035] candidate migrations, migration history, effective ACL/timeout, Auth login, owner/non-owner RLS, and data integrity=PASS",
+  );
+
+  activeStage = "prepare synthetic snapshot rollback";
+  verifyManifest();
+  api(restoreProject, "purge-storage", {
+    ...restoreRuntime,
+    email,
+    password,
+    userId,
+  });
+  assert(
+    query(restoreProject, "SELECT count(*) FROM storage.buckets WHERE id='" + BUCKET + "';") ===
+      "0" &&
+      query(
+        restoreProject,
+        "SELECT count(*) FROM storage.objects WHERE bucket_id='" + BUCKET + "';",
+      ) === "0",
+    "synthetic Storage fixture was not safely removed before snapshot rollback",
+  );
+  removeCandidateMigrations(restoreProject);
+  activeStage = "reset candidate stack to the captured baseline";
+  const rollbackDb = prepareRestoreTarget({
+    writeMigration: () => writeSyntheticMigration(restoreProject),
+    resetDatabase: () =>
+      cli(
+        restoreProject,
+        ["db", "reset", "--local", "--yes"],
+        "reset isolated target to the captured pre-candidate baseline",
+      ),
+    baselineExists: () =>
+      query(restoreProject, "SELECT to_regclass('public.t031_recovery_probe') IS NOT NULL;") ===
+      "t",
+    stopServices: () => stopNonDatabaseContainers(RESTORE_ID),
+    copyArchive: (databaseContainer) =>
+      copyIntoContainer(
+        databaseContainer,
+        join(BACKUP_ROOT, "database.dump"),
+        "/tmp/database.dump",
+        "copy fresh synthetic baseline archive for snapshot rollback",
+      ),
+  });
+  const rollbackTargetTriggers = eventTriggerSnapshot(restoreProject);
+  writeRestoreList(rollbackDb, sourceSnapshot.eventTriggers, rollbackTargetTriggers);
+  verifyManifest();
+  restoreSnapshotInto(rollbackDb, sourceRollbackSnapshot);
+  cli(restoreProject, ["start"], "restart Supabase services after snapshot rollback");
+  startStoppedServices(RESTORE_ID);
+  const rollbackRuntime = await waitForLocalStatus(restoreProject);
+
+  activeStage = "verify synthetic snapshot rollback integrity and access";
+  const rolledBackSnapshot = snapshotSql(restoreProject);
+  logSnapshotDifferences("snapshot rollback parity", sourceSnapshot, rolledBackSnapshot);
+  assert(
+    JSON.stringify(canonicalRecoverySnapshot(sourceSnapshot)) ===
+      JSON.stringify(canonicalRecoverySnapshot(rolledBackSnapshot)),
+    "snapshot rollback did not restore the exact fresh baseline role, grant, RLS, migration, and probe state",
+  );
+  assert(
+    sourceSchemaDigest === schemaDigest(restoreProject, "rollback-schema.sql"),
+    "snapshot rollback schema fingerprint differs from the fresh baseline",
+  );
+  const rolledBackRoles = roleNames(restoreProject);
+  assert(
+    JSON.stringify([...sourceRoleNames].sort()) === JSON.stringify([...rolledBackRoles].sort()),
+    "snapshot rollback left a role created after the captured baseline",
+  );
+  const rolledBackAclSnapshot = rollbackSnapshot(restoreProject);
+  assertSnapshotGrantors(rolledBackAclSnapshot, rolledBackRoles);
+  assert(
+    JSON.stringify(normalizedRollbackSnapshot(sourceRollbackSnapshot)) ===
+      JSON.stringify(normalizedRollbackSnapshot(rolledBackAclSnapshot)),
+    "snapshot rollback ACL/default ACL/grantor state differs from the fresh baseline",
+  );
+  const rolledBackCatalog = catalogInventory(restoreProject);
+  assert(
+    JSON.stringify(sourceCatalog) === JSON.stringify(rolledBackCatalog),
+    "snapshot rollback left candidate indexes or unexpected catalog objects",
+  );
+  const rolledBackSyntheticData = syntheticDataSnapshot(restoreProject);
+  assert(
+    JSON.stringify(sourceSyntheticData) === JSON.stringify(rolledBackSyntheticData),
+    "snapshot rollback synthetic application data failed count/digest integrity",
+  );
+  runRlsProbe(restoreProject, userId);
+  const rolledBackApi = api(restoreProject, "restore", {
+    ...rollbackRuntime,
+    email,
+    password,
+    userId,
+    storage: { ...storageRecord, bytes: readFileSync(fixturePath).toString("base64") },
+  });
+  assert(rolledBackApi.sha256 === sha256, "Storage bytes changed after snapshot rollback");
+  const rolledBackStorage = parseRecoveryJson(
+    query(restoreProject, storageMetadataSql()),
+    "post-rollback Storage inventory",
+  );
+  assert(
+    JSON.stringify(stableBucket(storageRecord)) ===
+      JSON.stringify(stableBucket(rolledBackStorage)) &&
+      JSON.stringify(stableObject(storageRecord)) ===
+        JSON.stringify(stableObject(rolledBackStorage)),
+    "Storage metadata, owner, or permissions changed after snapshot rollback",
+  );
+  verifyManifest();
+  console.log(
+    "[T035] snapshot rollback: fresh baseline, no new roles/catalog objects, grantors valid, Auth login, RLS, Storage bytes/owner/anonymous denial=PASS",
   );
 
   activeStage = "final manifest verification";

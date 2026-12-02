@@ -57,6 +57,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T031-02 | F4 / obsah | Read-only exporter v2 | DONE |
 | T031-DOC-01 | T031 / dokumentace | Synchronizace stavu a evidence vlastníka pro sezonu 2026/2027 | DONE |
 | T031-03 | T031 / příjem dat | Offline ověření sezony 2026/2027 a verzovaný kontrakt soutěžní tabulky | REVIEW / data BLOCKED |
+| T031-SEC-04 | T031 / bezpečnost DB | Konsolidované least-privilege ACL a defaulty PostgreSQL | REVIEW |
 | T031-RB-01 | T031 / záloha | Příprava vzdálené zálohy Supabase Free | BLOCKED |
 | T031-RV-01 | T031 / obnova | Ověření integrity lokální obnovy a P2 z PR #46 | BLOCKED |
 | T031-RB/RV-02 | T031 / záloha a obnova | Bezpečný read-only preflight vzdálené obnovy | BLOCKED |
@@ -66,6 +67,8 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T034 | F4 / homepage | Hero carousel a úvod homepage | REVIEW — draft PR #59 |
 
 **T029-SCOPE-REVIEW — REVIEW (10. 11. 2026).** Vlastník výslovně schválil variantu B: postupný klubový web s potvrzenými kontakty, soupiskou, partnery, kontrolovaným dílčím zápasovým obsahem a pravdivými prázdnými/odloženými sportovními sekcemi. Přesný scope, acceptance a STOP jsou v [rozhodnutí varianty B](T029_SCOPE_REVIEW_VARIANT_B.md). Akceptace dokumentačního ticketu: návaznost na merge #66, konzistentní release readiness/roadmapa/intake, výslovně zachované bezpečnostní a recovery brány, relevantní dokumentační kontroly a CI na přesném PR SHA. Žádné schválení importu, deploye ani veřejného otevření. Na čtecí audit T029-B-01 navazuje samostatný [T029-B-02](T029_B_02_PUBLIC_UI.md). Release rehearsal zůstává samostatný T029-B-03.
+
+**T031-SEC-04 — REVIEW.** Konsolidovaný kandidát z aktuálního `origin/main` zachovává 22 veřejných tabulkových čtení a F4 sloupcové allowlisty, přesnou DML matici `authenticated`, efektivní práva `service_role` a jeho přímé default ACL, sekvenční a funkční allowlist včetně `get_public_matches` pro `anon` i `service_role`. Rozsah tvoří 31 aplikačních tabulek, jejich vlastněné sekvence a devět funkcí; RLS policies, Auth a Storage definice se nemění. Acceptance: exact-owner/grantor/membership guardy, globální a schema default ACL, atomický rollback, pgTAP i PostgREST/Auth/Storage regresní kontroly a aktuální 12→13 migrační snapshot. Izolované syntetické DB ověření (99 pgTAP), repo kontroly a exact-head CI běhy [46153157292](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46153157292) a [46154192356](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46154192356) prošly; druhý běh na SHA `ad3d467e8f38990f82cd31726ef1037d6c977d30` zahrnul produkční build, DB kontroly a 49 E2E testů. Aktuální stav přesného PR HEAD je veden v [kontrolách PR #70](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/70). Lokální build/E2E zastavila Codex security guard kvůli moderate Next.js advisory; GitHub CI build a E2E prošly. Produkční DB, merge a deployment zůstávají mimo rozsah. Detail: [T031-SEC-04](T031_SEC_04_CONSOLIDATED_DATABASE_SECURITY.md).
 
 **Ověřeno 10. 11. 2026:** [PR #65](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/65)
 je **MERGED** na `4cab8eb9bb7f60f195e37962e77f7efd0eda5aa0`. Post-merge

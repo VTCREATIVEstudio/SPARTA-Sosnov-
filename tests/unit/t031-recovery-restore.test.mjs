@@ -11,8 +11,10 @@ import {
   buildRestoreList,
   buildAuthRestoreArgs,
   buildAuthDumpArgs,
+  buildDefaultAclRestoreSql,
   prepareRestoreTarget,
   restoreInDependencyOrder,
+  restoreWithTemporaryDefaultAcl,
   missingLocalStatusFields,
   formatLocalServiceSummary,
   formatApiTransportFailure,
@@ -28,6 +30,9 @@ import {
   normalizeSchemaDump,
   assertFullRecoveryApproval,
   assertRecoveryClean,
+  recoverySnapshotDifferencePaths,
+  canonicalRecoverySnapshot,
+  recoveryGrantDifferenceSummary,
   isolatedRecoveryEnvironment,
   recoveryManifest,
   validateRecoveryContainer,
@@ -103,6 +108,101 @@ const toc = [
   "20; 0 0 EVENT TRIGGER - t031_source_only_trigger postgres",
   "21; 826 16454 DEFAULT ACL DEFAULT PRIVILEGES FOR SEQUENCES public supabase_admin",
 ].join("\n");
+
+describe("T031 recovery snapshot diagnostics", () => {
+  it("compares grant rows as an unordered multiset without weakening row parity", () => {
+    const anonSelect = {
+      table_catalog: "postgres",
+      table_schema: "public",
+      table_name: "t031_recovery_probe",
+      grantee: "anon",
+      grantor: "postgres",
+      privilege_type: "SELECT",
+      is_grantable: "NO",
+      with_hierarchy: "YES",
+    };
+    const readerSelect = {
+      ...anonSelect,
+      grantee: "t031_restore_reader",
+      with_hierarchy: "YES",
+    };
+
+    expect(canonicalRecoverySnapshot({ grants: [anonSelect, readerSelect] })).toEqual(
+      canonicalRecoverySnapshot({ grants: [readerSelect, anonSelect] }),
+    );
+    expect(canonicalRecoverySnapshot({ grants: [anonSelect, anonSelect] })).not.toEqual(
+      canonicalRecoverySnapshot({ grants: [anonSelect] }),
+    );
+    expect(
+      recoveryGrantDifferenceSummary([anonSelect, anonSelect], [anonSelect]).sourceOnlyCount,
+    ).toBe(1);
+
+    const differences = recoveryGrantDifferenceSummary(
+      [{ ...anonSelect, password: "synthetic-source-secret" }, readerSelect],
+      [
+        { ...anonSelect, grantor: "target-role", password: "synthetic-target-secret" },
+        readerSelect,
+      ],
+      1,
+    );
+
+    expect(differences).toEqual({
+      sourceCount: 2,
+      targetCount: 2,
+      sourceOnlyCount: 1,
+      targetOnlyCount: 1,
+      sourceOnlyExamples: [
+        {
+          grant: {
+            table_catalog: "postgres",
+            table_schema: "public",
+            table_name: "t031_recovery_probe",
+            grantee: "anon",
+            grantor: "postgres",
+            privilege_type: "SELECT",
+            is_grantable: "NO",
+            with_hierarchy: "YES",
+          },
+          count: 1,
+        },
+      ],
+      targetOnlyExamples: [
+        {
+          grant: {
+            table_catalog: "postgres",
+            table_schema: "public",
+            table_name: "t031_recovery_probe",
+            grantee: "anon",
+            grantor: "target-role",
+            privilege_type: "SELECT",
+            is_grantable: "NO",
+            with_hierarchy: "YES",
+          },
+          count: 1,
+        },
+      ],
+    });
+    expect(JSON.stringify(differences)).not.toContain("synthetic-");
+  });
+
+  it("reports exact mismatch paths without printing snapshot values", () => {
+    const differences = recoverySnapshotDifferencePaths(
+      {
+        grants: [{ grantee: "anon", grantor: "source-role", password: "synthetic-source-secret" }],
+      },
+      {
+        grants: [{ grantee: "anon", grantor: "target-role", password: "synthetic-target-secret" }],
+      },
+      1,
+    );
+
+    expect(differences).toEqual({
+      count: 2,
+      paths: ["$snapshot.grants[0].grantor"],
+    });
+    expect(JSON.stringify(differences)).not.toContain("synthetic-");
+  });
+});
 
 describe("T031 synthetic PostgreSQL restore preparation", () => {
   it("restores application RLS and migration history while retaining ownership-restricted Storage baseline", () => {
@@ -219,6 +319,129 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
     });
 
     expect(calls).toEqual(["roles", "auth-users", "app-schema-data-and-foreign-keys"]);
+  });
+
+  it("restores target defaults after the archive step, including when restore fails", () => {
+    const calls = [];
+    expect(
+      restoreWithTemporaryDefaultAcl({
+        prepare: () => calls.push("suppress-target-defaults"),
+        restore: () => {
+          calls.push("restore-archive");
+          return "restored";
+        },
+        restoreDefaults: () => calls.push("restore-source-defaults"),
+      }),
+    ).toBe("restored");
+    expect(calls).toEqual([
+      "suppress-target-defaults",
+      "restore-archive",
+      "restore-source-defaults",
+    ]);
+
+    const failedCalls = [];
+    expect(() =>
+      restoreWithTemporaryDefaultAcl({
+        prepare: () => failedCalls.push("suppress-target-defaults"),
+        restore: () => {
+          failedCalls.push("restore-archive");
+          throw new Error("synthetic restore failure");
+        },
+        restoreDefaults: () => failedCalls.push("restore-source-defaults"),
+      }),
+    ).toThrow("synthetic restore failure");
+    expect(failedCalls).toEqual([
+      "suppress-target-defaults",
+      "restore-archive",
+      "restore-source-defaults",
+    ]);
+
+    const failedPrepareCalls = [];
+    expect(() =>
+      restoreWithTemporaryDefaultAcl({
+        prepare: () => {
+          failedPrepareCalls.push("partially-suppress-target-defaults");
+          throw new Error("synthetic prepare failure");
+        },
+        restore: () => failedPrepareCalls.push("restore-archive"),
+        restoreDefaults: () => failedPrepareCalls.push("restore-source-defaults"),
+      }),
+    ).toThrow("synthetic prepare failure");
+    expect(failedPrepareCalls).toEqual([
+      "partially-suppress-target-defaults",
+      "restore-source-defaults",
+    ]);
+  });
+
+  it("replays only snapshotted client default ACLs in global and public scopes", () => {
+    const sql = buildDefaultAclRestoreSql([
+      {
+        creator: "postgres",
+        schema: "<global>",
+        object_type: "r",
+        entries: [
+          { grantee: "anon", grantor: "postgres", privilege: "MAINTAIN", grantable: false },
+        ],
+      },
+      {
+        creator: "postgres",
+        schema: "<global>",
+        object_type: "S",
+        entries: [
+          { grantee: "anon", grantor: "postgres", privilege: "USAGE", grantable: true },
+          { grantee: "anon", grantor: "postgres", privilege: "SELECT", grantable: true },
+          { grantee: "authenticated", grantor: "postgres", privilege: "UPDATE", grantable: false },
+        ],
+      },
+      {
+        creator: "postgres",
+        schema: "public",
+        object_type: "f",
+        entries: [
+          { grantee: "authenticated", grantor: "postgres", privilege: "EXECUTE", grantable: false },
+        ],
+      },
+      {
+        creator: "supabase_auth_admin",
+        schema: "public",
+        object_type: "r",
+        entries: [
+          {
+            grantee: "anon",
+            grantor: "supabase_auth_admin",
+            privilege: "SELECT",
+            grantable: false,
+          },
+        ],
+      },
+      {
+        creator: "postgres",
+        schema: "private",
+        object_type: "r",
+        entries: [{ grantee: "anon", grantor: "postgres", privilege: "SELECT", grantable: false }],
+      },
+    ]);
+
+    expect(sql.split("\n")).toEqual([
+      "ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT MAINTAIN ON TABLES TO anon;",
+      "ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT SELECT, USAGE ON SEQUENCES TO anon WITH GRANT OPTION;",
+      "ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT UPDATE ON SEQUENCES TO authenticated;",
+      "ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO authenticated;",
+    ]);
+    expect(sql).not.toContain("supabase_auth_admin");
+    expect(sql).not.toContain("private");
+    expect(() =>
+      buildDefaultAclRestoreSql([
+        {
+          creator: "postgres",
+          schema: "public",
+          object_type: "f",
+          entries: [
+            { grantee: "anon", grantor: "other_role", privilege: "EXECUTE", grantable: false },
+          ],
+        },
+      ]),
+    ).toThrow("unsupported source default ACL identity");
   });
 
   it("restores Auth data without disabling triggers owned by the Supabase Auth role", () => {
@@ -688,6 +911,35 @@ describe("T031 integrated recovery boundaries", () => {
     expect(docker).toHaveBeenCalledTimes(1);
   });
 
+  it("routes synthetic Storage cleanup only through the isolated recovery client", () => {
+    const userId = "00000000-0000-0000-0000-000000000001";
+    const projectId = "t031-syn-restore-42-1";
+    const input = {
+      anonKey: "synthetic-anon",
+      email: "t031-42-1@example.invalid",
+      password: "synthetic-password",
+      serviceRoleKey: "synthetic-admin",
+      userId,
+    };
+    const docker = vi.fn(() => JSON.stringify({ ok: true }));
+
+    expect(
+      runRecoveryApi({
+        docker,
+        projectId,
+        networkId: projectId + "-net",
+        mode: "purge-storage",
+        input,
+      }),
+    ).toEqual({ ok: true });
+    const [args, settings] = docker.mock.calls[0];
+    expect(args[args.indexOf("--network") + 1]).toBe(projectId + "-net");
+    expect(args).toContain("--read-only");
+    expect(args).not.toContain("--env");
+    expect(args.join(" ")).not.toContain(input.serviceRoleKey);
+    expect(JSON.parse(settings.input)).toEqual(input);
+  });
+
   it("rejects foreign networks and wildcard ports before any API work", () => {
     const network = "t031-net";
     const container = (networks, hostIp) => ({
@@ -767,6 +1019,13 @@ describe("T031 full recovery approval", () => {
     expect(() =>
       assertFullRecoveryApproval({ ...event, action: "synchronize" }, "1", sha),
     ).toThrow();
+  });
+
+  it("allows the owner-gated recovery for the exact T035 PR #72 head", () => {
+    const event = validEvent();
+    event.number = 72;
+    event.pull_request.head.ref = "codex/t035-technical-integration";
+    expect(() => assertFullRecoveryApproval(event, "1", sha)).not.toThrow();
   });
 
   it("rejects unapproved labels, unexpected actors and fork heads", () => {

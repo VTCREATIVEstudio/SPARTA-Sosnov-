@@ -32,13 +32,14 @@ import { createSupabasePublicClient } from "@/lib/supabase/public";
 const hasRemoteEnvironment = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
 );
+const publicPlayerSlug = process.env.T035_PUBLIC_PLAYER_SLUG ?? "michal-podrouzek";
 
 describe.skipIf(!hasRemoteEnvironment)("Supabase public data contracts", () => {
   it("načte pouze aktuální publikované hráče bez interních údajů", async () => {
     const players = await getPublicPlayers();
-    const player = await getPublicPlayerBySlug("michal-podrouzek");
+    const player = await getPublicPlayerBySlug(publicPlayerSlug);
     expect(players.length).toBeGreaterThan(0);
-    expect(player.slug).toBe("michal-podrouzek");
+    expect(player.slug).toBe(publicPlayerSlug);
     expect(player.memberships.length).toBeGreaterThan(0);
     expect(player).not.toHaveProperty("id");
     expect(player).not.toHaveProperty("bio");

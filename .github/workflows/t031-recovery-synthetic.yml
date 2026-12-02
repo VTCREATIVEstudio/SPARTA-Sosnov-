@@ -14,6 +14,10 @@ on:
       - "scripts/t031-recovery-api.mjs"
       - "scripts/t031-recovery-restore.mjs"
       - "tests/unit/t031-recovery-restore.test.mjs"
+      - "supabase/audit/t035_sec_04_rollback_snapshot.sql"
+      - "supabase/fixtures/t035_public_contracts_seed.sql"
+      - "supabase/migrations/20261128085859_t031_sec_04_consolidated_database_security.sql"
+      - "supabase/migrations/20261201042152_t035_public_matches_resource_bounds.sql"
       - "package.json"
       - "package-lock.json"
       - "supabase/config.toml"
@@ -25,10 +29,11 @@ jobs:
   auth-readiness:
     if: >-
       ${{ github.repository == 'VTCREATIVEstudio/SPARTA-Sosnov-' &&
-      github.event.number == 64 &&
+      (github.event.number == 64 || github.event.number == 72) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.base.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/t031-recovery-github-actions' &&
+      ((github.event.number == 64 && github.event.pull_request.head.ref == 'codex/t031-recovery-github-actions') ||
+      (github.event.number == 72 && github.event.pull_request.head.ref == 'codex/t035-technical-integration')) &&
       github.event.pull_request.base.ref == 'main' &&
       github.event.action != 'labeled' }}
     name: Synthetic internal Kong Auth and Storage after service restart
@@ -73,10 +78,11 @@ jobs:
   synthetic-recovery:
     if: >-
       ${{ github.repository == 'VTCREATIVEstudio/SPARTA-Sosnov-' &&
-      github.event.number == 64 &&
+      (github.event.number == 64 || github.event.number == 72) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.base.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'codex/t031-recovery-github-actions' &&
+      ((github.event.number == 64 && github.event.pull_request.head.ref == 'codex/t031-recovery-github-actions') ||
+      (github.event.number == 72 && github.event.pull_request.head.ref == 'codex/t035-technical-integration')) &&
       github.event.pull_request.base.ref == 'main' &&
       github.event.action == 'labeled' &&
       github.event.sender.login == 'VTCREATIVEstudio' &&
@@ -85,7 +91,7 @@ jobs:
       github.event.label.description == github.event.pull_request.head.sha }}
     name: Synthetic PostgreSQL, Auth, and Storage restore
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -160,3 +160,40 @@ instalovaného balíčku.
 **Důvod:** Kompatibilita s `typescript-eslint` / `eslint-config-next` a odstranění současných F1 Quality Gate blockerů.
 
 **Implementace:** Implementováno v T003 včetně odstranění nepotřebného `baseUrl` a TypeScript 6 kompatibility `sanitizeContext`.
+
+## T031-DEP-01 — Next.js security advisory remediation — 28. 11. 2026
+
+Na `origin/main` `46948211e3798db187108168afe75ca4256703b3` byly přímé
+závislosti `next` a `eslint-config-next` ve verzi `16.4.2`. Oficiální Next.js
+security release a GitHub Advisory Database uvádějí první opravenou verzi
+`16.4.5` pro sedm listopadových advisories. Pro projekt se volí `16.4.6`,
+nejnovější ověřená stabilní verze řady `16.4`, kterou aktuální `npm audit`
+doporučuje jako bezpečný fix; toto vydání navíc obsahuje zpětně převzaté opravy
+chyb. Oba balíčky zůstávají sjednocené na přesné verzi `16.4.6`.
+
+React/React DOM (`19.2.8`), ESLint (`9.39.5`), TypeScript (`6.0.3`) a Node.js
+runtime se nemění. Next.js `16.4.6` deklaruje Node.js `>=20.9.0` a React / React
+DOM `^19.0.0`; CI i lokální prostředí používají Node.js 24. Podrobné advisory,
+dopad na aplikaci, baseline a validační výsledky jsou v
+[`docs/T031_DEP_01_NEXTJS_SECURITY.md`](T031_DEP_01_NEXTJS_SECURITY.md).
+
+Nejde o major upgrade, novou dependency, override, aplikační refactoring ani
+Supabase změnu. `npm audit fix --force` nebyl použit. Plný audit po změně
+zachovává samostatný, již existující moderate nález v transitive ESLint /
+TypeScript-ESLint vývojovém řetězci; produkční audit je bez nálezů. Jeho další
+aktualizace není součástí tohoto ticketu.
+
+### T031-GATE-02 follow-up — vývojový minimatch advisory — 30. 11. 2026
+
+Rozsah T031-GATE-02 zahrnuje také zbývající development-only GHSA-g3hv-75wg-m249.
+Použitý kompatibilní `npm audit fix` mění pouze `package-lock.json`: transitivní
+`typescript-eslint` se aktualizuje na `8.74.0` a `minimatch` na `11.0.9`.
+Nevzniká nová přímá ani produkční dependency, major override ani změna
+`package.json`. `npm ci` nad upraveným lockfile, plný i produkční audit hlásí
+0 advisories. ESLint, TypeScript, 420 unit testů a Prettier prošly lokálně;
+produkční build a E2E čekají na CI nového přesného PR HEAD, protože lokální
+Docker/Supabase služba není dostupná. První linuxový CI pokus odhalil, že
+Windows regenerace odstranila dva volitelné `@emnapi` záznamy potřebné pro
+Linux `npm ci`; oba záznamy jsou zachovány z původního validního lockfile a
+nový přesný CI běh je nutný. Tato revize nahrazuje dřívější odklad minimatch
+opravy v rámci T031-DEP-01; merge nadále vyžaduje owner review.

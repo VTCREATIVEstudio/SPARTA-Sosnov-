@@ -1,5 +1,326 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
+## T035 — synthetic recovery a exact-head CI PASS (1. 12. 2026)
+
+- Kandidát `cc178373d82b8ba321d48455fdec58fdbd7dfd18` je publikován v existující
+  PR #72 větvi `codex/t035-technical-integration`, nad base
+  `46948211e3798db187108168afe75ca4256703b3`.
+- Docker Desktop `desktop-linux`, Engine `29.9.2`. Při izolovaném běhu
+  `t035-local-1796131340921-1` byly přímo z Docker `NetworkSettings.Ports`
+  ověřeny oba stacky: PostgreSQL `5432/tcp` pouze na
+  `127.0.0.1:56767` a `[::1]:56767`; Kong `8000/tcp` pouze na
+  `127.0.0.1:56766` a `[::1]:56766`. Storage, REST a Auth neměly host port.
+  Source a restore sítě byly disjunktní; ostatní existující kontejnery se
+  neinspektovaly ani neměnily.
+- Prokázaná příčina ACL restore driftu: `pg_restore` vytvořil objekty pod
+  zdrojovými default privileges, ale pozitivní ACL z archivu neodstranily
+  zděděné granty navíc. V izolovaném targetu se objevil `anon` na
+  `audit_log_id_seq`, `authenticated` na `get_public_matches` a
+  `anon`/`authenticated` na SECURITY DEFINER trigger funkci
+  `set_match_name_snapshots`. Oprava při obnově dočasně potlačuje jen
+  `anon`/`authenticated` default ACL role `postgres` v global/public scope pro
+  tables/sequences/functions a přesně obnoví jejich hodnoty z read-only source
+  snapshotu. Snapshot ověřuje grantory, grant options i efektivní ACL.
+- `pg_dump --schema-only --no-privileges` nyní tvoří DDL fingerprint; ACL mají
+  samostatnou strukturovanou parity kontrolu. Diagnostický běh našel 35
+  serialization-only `raw_acl` rozdílů, ale 0 rozdílů dekódovaných ACL entries.
+- Kompletní lokální synthetic recovery `1796133255857-1` s připnutým Supabase
+  CLI `2.116.0` skončil PASS: PostgreSQL parity, candidate ACL migrace,
+  Auth login/sign-out, owner/non-owner RLS, privátní Storage bytes/metadata a
+  anonymní deny, snapshot rollback a opakované Auth/RLS/Storage kontroly.
+  Cleanup ověřil odstranění pouze testovacích kontejnerů, sítí, volumes a temp
+  workspace. Produkce ani zálohy nebyly dotčeny.
+- G-03 benchmark PostgreSQL `17.6.1.166`, 10k/100k/300k rows, 11 parity
+  kombinací: PASS. Pro 300k rows / hluboký offset kleslo `EXPLAIN ANALYZE`
+  z `1187.04 ms / 98,500,608 B` temp I/O na
+  `215.92 ms / 9,224,192 B`; souběh 4 dotazů z `8936.63 ms` na
+  `742.60 ms` wall time. Data byla v tmpfs, `network=none`, bez host portů;
+  produkční latence tím ověřena nebyla.
+- Lokální kontroly nad kandidátem: `npm test` **426 PASS / 6 SKIPPED**,
+  recovery unit 37/37, lint/typecheck/syntax/Prettier/secret scan **PASS**.
+  Exact-head CI [`46667611056`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46667611056)
+  na `cc178...` **PASS**, včetně T035 PostgREST timeout a benchmark matice.
+  Auth/Storage post-restart [`46667611109`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46667611109)
+  **PASS**. PostgreSQL/Auth/Storage full restore job zůstal **SKIPPED** podle
+  owner-only brány; žádný label ani gate nebyl změněn.
+- Nezávislé G-03 review: **PARTIAL**. Potvrzenou chybu ACL nebo únik dat jsem
+  nenašel. Zůstává podmíněné P2 riziko opakované anonymní zátěže přes přesný
+  count bez ověřeného rate limitu a P3 riziko blokace zápisů při buildu indexů;
+  produkční rate limit, velikost tabulky a dopad na zápisy jsou **UNKNOWN**.
+- T035 technický syntetický cíl je **PASS** a kandidát je připraven pro owner-gated
+  recovery. Produkční/merge release zůstává **PARTIAL** do této brány a lidského
+  schválení. Merge, produkční zápis, migrace ani deployment nebyly provedeny.
+
+## T035 — diagnostický kandidát grant parity (1. 12. 2026)
+
+- Na PR #72 HEAD `85fb4cc8179cda1ad6e96ee8034a93746ea9c640` prošlo přesné
+  `CI / verify` run `46604524517`. Owner-gated full recovery run `46610083877`
+  selhal při obnovené PostgreSQL parity: 2 777 cest rozdílu pod
+  `$snapshot.grants.*`. Zdrojový a restore stack prošly topologií, shodou image
+  ID, oddělením sítí/volumes, kontrolou manifestu i cleanupem. Následný
+  Auth/Storage post-restart job byl přeskočen. Produkce ani zálohy nebyly
+  dotčeny.
+- Workflow použil připnutý Supabase CLI `2.116.0`. Lokální Windows pokus s CLI
+  `2.118.0` skončil před testovacími daty: Kong vystavil port 8000 na
+  `0.0.0.0` a `::`; cleanup prošel a jiné projektové kontejnery zůstaly
+  nedotčeny. Supabase dokumentuje omezení loopback bindu v Docker Desktop a
+  nastavení „Localhost by default“. Globální nastavení Docker Desktop se
+  neměnilo.
+- Kódový commit `7887b4b148dfca191e2db51f1aa6df442d849433` přidává porovnání
+  grantů jako množiny s přesnými počty výskytů úplných řádků a při odchylce
+  bezpečný souhrn: počty navíc/chybějících řádků a nejvýše 8 identit z úplného
+  seznamu sloupců `role_table_grants`. Duplicitní granty zůstávají součástí přesné
+  parity. Příčina obnovovacího rozdílu zatím není určena; čeká se na detailní
+  diagnostiku v dalším owner-gated běhu.
+- PR HEAD `06fddb956166a8dceeef6af2d8d02f12d1504ce3` prošel přesným
+  [`CI / verify` runem 46626053668](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46626053668)
+  a Auth/Storage post-restart smokem
+  [46626053636](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46626053636).
+  Full recovery job zůstal **SKIPPED**, protože label stále cílí na předchozí
+  SHA `85fb4cc8179cda1ad6e96ee8034a93746ea9c640`.
+- Dokumentační HEAD `a28197589f5c113f5421574804ac21cf49a358bd` prošel přesným
+  [`CI / verify` runem 46628497016](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46628497016)
+  za 12m49s a Auth/Storage smoke
+  [46628497031](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46628497031)
+  skončil PASS. Full recovery zůstal **SKIPPED**: `t031-full-recovery` label
+  stále obsahoval SHA `85fb4cc8179cda1ad6e96ee8034a93746ea9c640`.
+- Kontroly kódového commitu: `npm test` **424 PASS / 6 SKIPPED**; recovery unit
+  **35/35 PASS**; lint, typecheck, syntax a Prettier pro tři změněné soubory
+  **PASS**. `npx prettier --check . --end-of-line auto` prošel. Standardní
+  lokální `npm run format:check` hlásí CRLF u checkoutovaných souborů kvůli
+  `core.autocrlf=true`; nastavení ani soubory mimo scope se neupravovaly.
+- Další brána: vlastník nastaví popis `t031-full-recovery` na celý finální PR
+  HEAD SHA a přidá label pro jeden syntetický recovery běh. Do vyřešení všech
+  navazujících recovery odchylek T035 zůstává **PARTIAL / BLOCKED**; potom
+  následují Auth/RLS/Storage kontroly a zbývající release brány.
+
+## T035 recovery failure remediation — 1. 12. 2026
+
+- PR #72 pokračuje na `codex/t035-technical-integration`. Úplný log runu
+  [46597162422](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46597162422)
+  byl načten (494 řádků). Owner-gated běh na `b235edbac68289d9615c4da68eef14a6ea5ba43f`
+  selhal po 6 min 18 s ve `Run isolated synthetic recovery`, při ověření
+  obnovené PostgreSQL parity. Topologie, oddělení sítí/volumes a manifest prošly;
+  cleanup skončil PASS. Log obsahuje jen souhrnnou parity chybu, ne její pole.
+- Transientní syntetický stack a snapshots byly po chybě odstraněny. Přesný
+  historický rozdíl proto z runu #67 nelze zpětně určit. Kód snapshotu řadil
+  granty pouze podle části sloupců; kandidát řadí celý JSONB grant záznam
+  deterministicky a při případném dalším nesouladu vypíše nejvýše 12 cest
+  k rozdílu, bez hodnot. Porovnání všech polí parity zůstává beze změny.
+- Recovery helper unit test: **34/34 PASS**; Prettier, ESLint a syntax check
+  změněných skriptů prošly. Code commit `e171d482be764d11ce54497c216b245f38c2bc5d`
+  má přesné `CI / verify` run [46601985747](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46601985747)
+  **PASS** a Auth/Storage post-restart smoke
+  [46601986075](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46601986075)
+  **PASS**. Full recovery job v PR běhu byl **SKIPPED**, protože owner-only label
+  stále nesl předchozí SHA `b235edbac68289d9615c4da68eef14a6ea5ba43f`.
+- Jednorázový Vercel Preview pro code SHA `e171d482be764d11ce54497c216b245f38c2bc5d`
+  je `READY` (`dpl_GjSbq11VndomDzmT4uFwgVWP3tFU`) s potvrzeným branch ref a SHA.
+  Git trigger bez override byl Ignore Build Stepem zrušen; následný Preview
+  použil pouze deployment-level `commandForIgnoringBuildStep=exit 1`, bez změny
+  projektového nastavení a bez production targetu. Build warningy se týkají
+  otevřeného Node engine range, npm `cache-dir`, deprecated ESLint 9.39.5 a
+  nepovoleného `unrs-resolver` postinstallu. Build je READY; závislosti nebyly
+  měněny.
+- Dokumentační změna tohoto commitu nemění recovery kód, ale posouvá PR SHA;
+  owner full recovery musí používat plný SHA aktuálního PR HEAD.
+  T035 zůstává **PARTIAL / BLOCKED** do tohoto běhu, nezávislého G-03 review a
+  zbývajících provozních bran. Merge, produkční zápis, migrace ani deployment
+  nejsou schváleny.
+
+## T035 G-03 review findings před full recovery #67 — 1. 12. 2026
+
+- PR #72 pokračuje z worktree `codex/t035-technical-integration`; výchozí
+  kontrolní HEAD tohoto průchodu byl `6bd43092f31769b84666e09f20d58ef6b42cf11b`.
+  Kandidátní kódový SHA po opravě SQL smoke je
+  `8d0116e7ef74b04b5e5e75d3c6658a1785d26eb4`.
+  PR #70/#71 zůstávají OPEN/DRAFT a nic nebylo uzavřeno. Merge, produkční
+  migrace/zápis i produkční deployment nejsou schváleny.
+- Nezávislé G-03 review posuzovalo `85e99739d2ff46aa005fabb2dfaf10cb5df9b9ca`.
+  Ve srovnání s výchozím HEAD nebyla v SQL RPC změna; P1/P2 nálezy zůstaly
+  aktuální. Kandidát nyní používá úzkou `NOT MATERIALIZED` množinu shod, stránku
+  ID před prezentačními JOINy, dva částečné indexy a 2s function-level timeout.
+  Přesný total, anonymní kontrakt, filtr `is_public`, řazení a limity 1–100 /
+  offset 0–1 000 000 zůstávají zachovány.
+- Syntetický PostgreSQL 17.6 benchmark prošel ve stejných podmínkách (2 CPU,
+  2 GiB, `work_mem=4MB`, bez sítě/portů, data pouze v tmpfs) pro 10k/100k/300k
+  řádků a 11 kombinací filtrů/řazení/stránek. Výstupy měly přesnou paritu.
+  Při offsetu 200k na 300k řádcích kleslo `EXPLAIN ANALYZE` z 1 117.95 ms a
+  98 500 608 B temp I/O na 183.32 ms a 9 224 192 B. Čtyři souběžné hluboké
+  požadavky klesly z 8 401.88 ms na 720.67 ms wall time. Produkční latence ani
+  objem opakovaných anonymních požadavků tím změřený/omezený není; Next.js limit
+  nepokrývá přímé PostgREST RPC. Změnu přesného totalu nebo veřejného kontraktu
+  jsme neprovedli.
+- Skuteční aplikační konzumenti jsou `getPublicMatches()` a
+  `getPublicMatchBySlug()` v `data-access/matches.ts`. Serverový mapper potřebuje
+  `club_side` pro výpočet home/away. Veřejný presentation DTO odstraňuje raw
+  UUID a `club_side`; UI pracuje se slugy. Přímé anon RPC stále vydává vybrané
+  UUID a `club_side`. UUID nejsou autentizační schopnosti ani tajné údaje, ale
+  jsou nadbytečnou informací pro současné UI. Změna přímého RPC payloadu čeká na
+  rozhodnutí vlastníka.
+- Candidate SEC-04 mění `postgres` creator defaults globálně pro budoucí
+  objekty ve všech schématech; produkční vytvářející role jsou `postgres`,
+  `supabase_auth_admin` a `supabase_storage_admin`. Změna je potřebná, protože
+  schémové REVOKE nedokáže zrušit globální default ACL. Nový test vytváří tabulku,
+  sekvenci a funkci mimo aplikační schémata, ověřuje efektivní deny pro
+  `anon`/`authenticated`/`PUBLIC` a výslovný grant. Rozsah všech budoucích
+  objektů vytvořených rolí `postgres` zůstává bodem owner review.
+- Syntetický recovery workflow nyní obsahuje fáze kandidátních migrací přes
+  Supabase CLI, login + Storage deny/owner ověření a snapshotový návrat na
+  čerstvou baseline s kontrolou rolí, katalogu, grantorů a digestů syntetických
+  dat. Přesný `CI / verify` běh `46586337253` na kódovém SHA výše skončil PASS;
+  Auth/Storage post-restart smoke `46586336973` také PASS. Full recovery job
+  zůstal SKIPPED bez owner-only label, proto kombinovaný restore/migrace/rollback
+  Auth+RLS+Storage stále není ověřen. Lokální Windows pokus zůstal bezpečně
+  zastaven před testovacími daty, protože Kong bind kontrola našla `0.0.0.0`/`::`.
+  M5/M6, produkční archive ani D:/E: zálohy se neměnily; M6 šifrování P: zůstává
+  **UNKNOWN**.
+- Produkční inventář Storage má historicky 0 objektů; syntetický Storage
+  round-trip je oddělený důkaz, nikoli skutečná obnova archivu. PAT byl odvolán,
+  ale jeho historické použití je **UNKNOWN**. Přesný `CI / verify` a Auth/Storage
+  post-restart smoke jsou PASS na kódovém SHA výše. Vercel pro stejný SHA skončil
+  `CANCELED by Ignored Build Step`; platný Preview neexistuje. Owner-only full
+  recovery, nezávislé G-03 review, provozní nastavení a incidentní rozsah zůstávají
+  otevřené. T035 je **PARTIAL / BLOCKED**; `READY FOR OWNER MERGE REVIEW` neplatí.
+
+## Předchozí stav integrační brány (před G-03 remediation)
+
+- PR #72 je otevřený draft nad `main` `46948211e3798db187108168afe75ca4256703b3`.
+  Větev `codex/t035-technical-integration` integruje kandidáty PR #71 (Next.js a
+  závislosti) a #70 (ACL migrace). PR #70 a #71 zůstávají otevřené drafty s
+  překryvem souborů; rozhodnutí o jejich uzavření nebo označení za nahrazené
+  náleží vlastníkovi. Implementační SHA ověřené v CI je
+  `5928479f911fabcfa095ff38e8b27cc61bc7df8d`;
+  PR #72 zůstává Draft/Open. Merge, produkční migrace ani deployment nejsou schváleny.
+- Opakovatelný bezplatný Supabase staging je čistý lokální stack v GitHub
+  Actions nad verzovanými migracemi a syntetickým seedem. Izolovaný M6 scratch
+  na P: navíc ověřil ACL migraci a rollback nad kopií skutečného DB archivu;
+  není to cloudový staging ani kompletní Auth/Storage recovery. Cloudový účet
+  má pouze produkční větev `main`. Vercel Preview má `SITE_URL`, ale žádné
+  `NEXT_PUBLIC_SUPABASE_*` ani `POSTGRES_*`, takže zůstává od DB odpojené.
+- Vercel SSO ochrana platí pro všechna nasazení. Poslední přímé UI ověření
+  30. 11. ukazovalo Ignore Build Step `exit 0` / „Don’t build anything“; běžné
+  Git buildy přeskakuje.
+  Projektové nastavení se nezměnilo. Pro předchozí dokumentační SHA
+  `1e5a4afb9fe4034570ca4cfb129565943ffe6324` vzniklo přesné Preview
+  jednorázovým per-deployment override a dosáhlo READY. Nepřihlášený HEAD
+  skončil HTTP 302 na `vercel.com/sso-api`; bypass nebyl použit. Při dalším
+  posunu PR head ověřit příslušné nové SHA.
+- CI `46540830259` na předchozím dokumentačním SHA
+  `1e5a4afb9fe4034570ca4cfb129565943ffe6324` skončilo **PASS**. Prošlo
+  formátování, lint, typecheck, unit/component, dependency a secret kontroly,
+  databázové/RLS testy, Storage/PostgREST smoke, buildy a všechna E2E včetně
+  T029 Preview smoke. Screenshoty a schema snapshoty jsou uloženy mimo repo v
+  `C:\Users\vacla\.codex\worktrees\t035-technical-integration\artifacts\ci-run-46540830259`.
+  Každý další posun PR head vyžaduje nové ověření přesného SHA.
+- Na implementačním HEAD `5928479f911fabcfa095ff38e8b27cc61bc7df8d` skončilo
+  [CI / verify `46569333847`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46569333847)
+  **PASS**: format, lint, typecheck, unit/component, dependency/secret kontroly,
+  buildy, DB/RLS, Storage, všechna E2E a syntetické PostgREST kontrakty **6/6**.
+  Aktuální [Auth/Storage readiness `46569333702`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46569333702)
+  také **PASS**. Plná syntetická PostgreSQL/Auth/Storage restore job zůstala
+  **SKIPPED** bez owner-only labelu; přesné limity uvádí T035 runbook.
+- Recovery výsledek je **SCOPE-LIMITED PASS**; úplný produkční recovery zůstává
+  neověřený. M5 zůstává nedotčenou obnovou `--no-owner --no-acl`. Z její zastavené
+  PGDATA kopie vznikl M6 na P: (`71 759 287` bajtů, 1 777 souborů), bez sítě a
+  portů, s archivem pouze read-only. Po migraci a rollbacku je M6 kontejner
+  zastaven; jeho zachovaná PGDATA má 1 779 souborů / 73 068 361 bajtů. M6
+  obsahuje aplikační baseline pro
+  31 tabulek, 31 sloupcových ACL, 1 sekvenci, 9 funkcí a šest `postgres`
+  default ACL záznamů; databáze a `public`/`private` schema vlastníci i ACL se
+  srovnaly se zdrojem. Kandidátní migrace prošla a 22/22 pgTAP kontrol prošlo. Snapshotový
+  rollback vrátil normalizované vlastníky, grantory, práva a default ACL přesně
+  na produkční baseline; textové pořadí raw ACL se může lišit. M6 ponechal
+  platformní role/memberships/default ACL bez replaye: 14 rolí/21 členství
+  proti produkčním 16/25. Detail: [T035 runbook](docs/T035_FINAL_INTEGRATION_RUNBOOK.md).
+- Auth služba ani syntetické přihlášení proti obnovenému archivu se netestovaly.
+  Aktuální CI readiness ověřila login/logout syntetické identity po restartu
+  izolovaných služeb, upload/download private Storage bajtů s SHA-256 a
+  anonymní zamítnutí; netestuje RLS/Auth nad obnoveným archivem ani po ACL
+  migraci/rollbacku. Produkční Storage obsahuje 0 objektů; backup manifest také 0,
+  proto je produkční byte round-trip **N/A**. Syntetický CI restore
+  [42705680867](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42705680867)
+  ověřil oddělená syntetická DB/Auth/Storage data, nikoli obnovu produkčních
+  Auth/Storage dat.
+- Ověřený účetní token `SPARTA-T031-DB-TEST` zůstává v aktuálním UI nepřítomný;
+  historické odvolání je potvrzené. Rozsah použití před odvoláním je UNKNOWN:
+  dostupné logy jej nedokládají a Supabase Free neposkytuje Platform Audit
+  Logs. Nezávislý G-03 review, provozní přijetí zátěže a kontrola uniklých hesel
+  zůstávají otevřené; Free tarif se neměnil.
+- Šest testů veřejných Supabase kontraktů zůstává přeskočeno v obecném unit/
+  component běhu bez vzdáleného datasetu, ale samostatný závěrečný CI krok je na
+  syntetickém datasetu skutečně spustil: **6/6 PASS**. Tím je odstraněna mezera
+  integračního pokrytí; skutečné produkční obsahové dotazy ani identita klubu se
+  tím netestují.
+- GitHub API vrací 403 pro privátní branch protection/rulesets, takže vynucení
+  `CI / verify` zůstává UNKNOWN. Supabase má jen produkční projekt; aktuální
+  obraz Integrations neukázal GitHub migration trigger a `Deploy to production`
+  zůstává UNKNOWN. Produkční migrace končí `20261009210000`; T031 kandidát se
+  nenasadil. Vlastník má ověřit tyto přepínače i Vercel build/production
+  nastavení.
+- Produkční pořadí zůstává: přesný `main`/PR SHA a CI; fresh backup; read-only
+  baseline; schválené recovery; oddělené owner rozhodnutí o G-03, merge,
+  migraci a deploymentu. T035 má scope-limited PASS pro aplikační ACL rehearsal,
+  current-head CI a restartovou Auth/Storage readiness; úplný restore, login po
+  ACL migraci/rollbacku, provozní nastavení a G-03 zůstávají otevřené. T035 je
+  **PARTIAL / BLOCKED**; `READY FOR OWNER MERGE REVIEW` ani
+  `READY FOR FEATURE DEVELOPMENT` neplatí.
+
+## MASTER 01 / T035 — integrační kandidát, 1. 12. 2026
+
+- T035 přidává veřejné routové/responzivní Preview smoke testy a ukládání
+  vizuálních screenshotů jako artefaktů s jednodenní retencí. Opravil také
+  chybějící H1 v chybových stavech článku a galerie.
+- Produkční baseline je načtená pouze SELECTy; detailní ACL snapshot není
+  součástí commitu. SQL dotaz lze znovu spustit pro audity; nepoužívat jej pro
+  slepý replay platformních rolí. M6 scratch rehearsal nyní prošla migrací i
+  snapshotovým rollbackem pro aplikační ACL; úplná DB/Auth/Storage parity
+  zůstává neprokázaná. T035 runbook stanovuje přesný scope a limity.
+- Dne 30. 11. byly znovu porovnány SHA-256 osmi společných souborů obou
+  připojených šifrovaných kopií: shoda. Storage v okamžiku zálohy obsahoval
+  nula objektů; obnova souborových dat Storage tím není prokázána.
+- Ruční cleanup návod pro přesně vymezený M5 kontejner a scratch složku zůstává
+  v T031-RB-10. Nesmí se mazat žádný backup soubor, kopie Q:, jiný kontejner,
+  volume ani nadřazený běhový adresář.
+
+### Podklad pro MASTER 02
+
+Veřejné routy již pokrývají homepage, klub, kontakt, týmy, hráče, zápasy,
+tabulku, statistiky, novinky, galerie a partnery. Následující práce má navázat
+na jediný existující PostgreSQL model, stávající public DTO, RLS, Storage a
+offline intake; nesmí stavět alternativní app ani domýšlet obsah. První kroky
+po integraci: (1) uzavřít technické bezpečnostní a recovery brány, (2) získat
+klubem schválené zdroje, texty, fotky a práva, (3) dokončit řízený public MVP
+content intake a QA, (4) přijmout veřejné MVP a teprve po nové autorizaci začít
+F5-P01, následně Auth P02 a admin/F3 P03 podle [závislostního plánu](docs/T029_TO_F5_DEPENDENCIES.md).
+Skutečná data, upload, CMS, formulář ani redesign nejsou tímto kandidátem
+implementovány. Fotografie a loga vyžadují doložená práva; nepodložené sportovní
+výsledky/statistiky zůstanou v bezpečném prázdném stavu.
+
+## Ověřený stav — T031-SEC-04, 28. 11. 2026
+
+- [Draft PR #70](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/70)
+  přidává jedinou konsolidovanou databázovou ACL migraci z aktuálního `main`
+  (`46948211e3798db187108168afe75ca4256703b3`). Implementační commit
+  `e636a66c8edbbdb5f6ec62f2adb5b66768c26da3` zachovává bezpečnostní kontrakty
+  T031-SEC-04. PR zůstává **Draft / REVIEW**; merge není schválen.
+- Exact-head CI běhy
+  [46153157292](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46153157292)
+  pro implementační SHA a
+  [46154192356](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46154192356)
+  po první dokumentační aktualizaci **PASS**, včetně produkčních buildů,
+  databázových testů, 12→13 migračního snapshotu a Playwright E2E (49 testů).
+  Přesný výsledek pro aktuální HEAD je veden v kontrolách [Draft PR #70](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/70).
+- Izolované syntetické ověření: **99/99 pgTAP PASS**, fail-closed a rollback
+  scénáře prošly; globální service-role přímé default ACL zůstalo byte-identické.
+  Lokální lint, typecheck, unit testy, DB lint/advisors a secret scan prošly.
+- Lokální build/E2E byly omezeny Codex bezpečnostní bránou kvůli hlášené
+  moderate advisory v Next.js `16.4.2`; GitHub CI build a E2E na témže SHA
+  prošly. Závislosti nebyly automaticky aktualizovány.
+- Produkční Supabase migrace, merge a deployment se neprovedly a zůstávají
+  mimo rozsah. Produkční obnova je nadále **BLOCKED / NOT VERIFIED**.
+  Podrobné ACL dopady a acceptance evidence: [T031-SEC-04](docs/T031_SEC_04_CONSOLIDATED_DATABASE_SECURITY.md).
+
 ## Produktový scope B — rozhodnutí vlastníka 10. 11. 2026
 
 Vlastník výslovně schválil **postupné veřejné MVP (varianta B)** a změnu release kritérií. [Rozhodnutí, obsah první vlny a povinné brány](docs/T029_SCOPE_REVIEW_VARIANT_B.md). Dokumentační promítnutí je v ticketu T029-SCOPE-REVIEW **REVIEW**, dosud není release GO. Úplný sportovní import T031-03 zůstává **data BLOCKED / can_apply: false**; T029 **BLOCKED** kvůli bezpečnosti, obnově, provozu, Preview a obsahu skutečně vybrané první vlny. Historická tabulka 9. 11. a všechny FAČR detaily nejsou samy o sobě blokací částí webu, které je nezobrazují.

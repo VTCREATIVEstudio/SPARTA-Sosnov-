@@ -1,7 +1,62 @@
 # T029 → veřejné MVP → F5: závislosti a schvalovací brány
 
-**Stav:** PLANNING ONLY, 10. 10. 2026. **T029: BLOCKED. F5: DEFERRED po veřejném MVP.**
-**Repo baseline:** `ae263d958aef36aa7878253adb9b9d833fff65ff`, merge T030-REWORK PR #36.
+## MASTER 02 — navazující realizační plán (1. 12. 2026)
+
+Tento oddíl doplňuje historický plán níže. Je plánem nad aktuálním kandidátem
+MASTER 01, nikoli schválením nových funkcí, veřejného spuštění nebo produkčních
+zápisů. Podrobné existující kontrakty a rozhodnutí zůstávají ve F5 roadmapě,
+technické architektuře a specifikaci CMS; rozpory musí rozhodnout vlastník.
+
+**Aktualizace 1. 12. 2026:** opakovatelný bezplatný DB staging je čistý
+Supabase v GitHub Actions se syntetickým seedem. M6 na P: doplnil scoped
+rehearsal skutečného DB archivu: kandidátní ACL migrace prošla, 22/22 pgTAP
+kontrol prošlo a snapshot-derived rollback vrátil normalizované aplikační
+ACL/default ACL na produkční baseline. To neověřuje GoTrue přihlášení ani
+Storage bajty; produkce má 0 Storage objektů. Cloudový Supabase účet má jen
+produkční větev `main`; Vercel Preview nemá Supabase/Postgres proměnné a
+zobrazuje fallbacky. Skutečný Auth/Storage recovery a owner/infra brány zůstávají
+otevřené. T035 ani zelené CI samotné neotvírají F5 implementaci; přesný rozsah
+je v [T035 runbooku](T035_FINAL_INTEGRATION_RUNBOOK.md).
+
+1. **Základ a data:** po schválené integraci ověřit integrovaný SHA, recovery,
+   práva a Preview. Zachovat jeden PostgreSQL model a existující public DTO,
+   RLS, Storage kontrakty a offline intake. Akceptace: opakovatelný syntetický
+   tok a žádné neautorizované čtení či zápis.
+2. **Veřejný web a klubová data:** přijmout stávající routy `/`, `/klub`,
+   `/kontakt`, `/tymy` a `/tymy/[slug]`, `/hraci` a `/hraci/[slug]`, `/zapasy`
+   a `/zapasy/archiv`, `/tabulka`, `/statistiky`, `/novinky` a
+   `/novinky/[slug]`, `/galerie` a `/galerie/[slug]`, `/partneri`. Doplnit pouze
+   klubem schválený obsah nad autoritativními zdroji. Nedoložené výsledky a
+   statistiky zůstanou v pravdivém prázdném stavu. Akceptace: správné zdroje,
+   metadata/SEO, klávesnicová navigace, empty/error stavy a 320/390/768/1440 px.
+3. **Auth a CMS:** po schválení F5 navázat serverovými session, capability
+   kontrolou a auditovatelnými mutacemi; postupně dokončit doménové editory,
+   workflow koncept/publikace a administration. Akceptace: negativní role/RLS,
+   refresh/logout/revokace, konflikty editace a auditní stopa.
+4. **Média a formuláře:** ověřit oddělení originálů a veřejných variant,
+   skutečný typ a velikost souboru, práva, alt text, upload a obnovu. Kontaktní
+   formulář řešit samostatným rozhodnutím o doručování, osobních údajích,
+   ochraně proti zneužití a nákladech. Akceptace: neprodukční end-to-end tok,
+   zamítnuté nebezpečné soubory a nepřístupné privátní originály.
+5. **UX a prémiový vzhled:** vycházet ze schválené identity a reálných médií;
+   navrhnout veřejné i administrační stavy bez falešných dat. Akceptace:
+   desktop/mobil, klávesnice, focus, kontrast, reduced motion a kontrola
+   vlastníkem na přesném chráněném Preview.
+
+Klub dodá a schválí aktuální identity, kontakty, soupisku, sportovní zdroje,
+partnery a loga, texty a fotografie včetně oprávnění a pravidel pro mládež;
+zároveň určí schvalovatele obsahu a provozní odpovědnost. Automatizace záloh,
+monitoring, retence, off-site kopie a bezpečné credentials zůstávají samostatné
+provozní brány před finálním spuštěním. Chybějící údaje nesmějí být domýšleny.
+První technický vstup pro realizaci zůstává dokončení PR #72 a owner review
+zjištění MASTER 01: skutečná obnova/rollback, GitHub enforcement, auto-deploy
+switches, G-03 a zbytkové Auth riziko. Jejich stav je průběžně zaznamenán v
+[`CURRENT_STATE.md`](../CURRENT_STATE.md); přesné testovací/release hranice jsou
+v [T035 runbooku](T035_FINAL_INTEGRATION_RUNBOOK.md).
+
+**Stav:** PLANNING ONLY, aktualizováno 1. 12. 2026. **T029: BLOCKED. F5:
+DEFERRED po veřejném MVP.** Tento plán nepovoluje import, cloudové staging
+prostředí, produkční změnu ani implementaci F5.
 
 Tento dokument rozlišuje hotový offline příjem od dosud neexistujícího importu a plánu administrace. Žádná zde popsaná operace není tímto dokumentem autorizována. Neprovedl se produkční přístup, import, upload, migrace ani deployment. Neopakuje se audit všech veřejných rout.
 
@@ -17,7 +72,7 @@ Zdroje: [AGENTS](../AGENTS.md), [architektura](../TECHNICAL_ARCHITECTURE.md), [C
 | T029/PR #32           | PR #32 MERGED jako `cecb5a9ce7e76dc99fc5d1b66a29398c115111f6`; font lokální, auditní migrace/testy v main                             | Starý Turbopack Google-font startup problém není bez nového selhání aktuální blocker; green CI není produkční akceptace                        |
 | PR #33                | OPEN, čtený head `38bbe3714406fd4ffdc7c221da6ca22916634a7b`; šest dokumentů pouze pro samostatný closeout                             | Žádná změna těchto šesti dokumentů ani tohoto PR v rámci plánování; zde pouze odkaz na jeho evidenci                                           |
 | F4-01 postflight      | PR #33 uvádí ověření 10. 10. od 02:52 UTC: historie 12/12, všech 12 interních anon čtení zakázáno, veřejný allowlist/dotazy zachované | Doložená novější náprava v uvedeném rozsahu, nikoli nové produkční ověření tímto úkolem. Migraci/historii neopakovat podle starých vět na main |
-| F4-07 proces          | PR #33 uvádí automatický deploy po merge PR #32 a vypnutí `Deploy to production` potvrzené vlastníkem                                 | MITIGATED / OWNER-CONFIRMED podle closeout evidence; neprohlašovat za přímo přečtené nastavení. Před další migrací samostatný fresh preflight  |
+| F4-07 proces          | Vlastník 10. 10. potvrdil vypnutí `Deploy to production`; současný Supabase přepínač ani Vercel auto-deploy nebyly tímto potvrzením nově přečteny | Historical OWNER-CONFIRMED; aktuální stav **UNKNOWN**, před další migrací fresh kontrola v dashboardu a potvrzení release operátorem |
 | Obsah/Storage/hosting | PR #33 eviduje při postflightu prázdné matches/articles/galleries a oba buckety, nepřipravený hosting/doménu a linked CLI 403         | Zůstávající obsahové/provozní blockers; skutečný současný stav se v této práci neověřoval                                                      |
 | F3/F5                 | F3 public-only hotovo, admin shell/forms odloženy; F5 pouze specifikace a backend foundation                                          | Public MVP nesmí čekat na implementaci CMS; po launchi nejprve security/Auth/F3, ne rovnou editory                                             |
 
