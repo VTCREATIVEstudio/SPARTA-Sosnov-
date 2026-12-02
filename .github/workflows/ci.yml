@@ -150,7 +150,7 @@ jobs:
             printf 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=%s\n' "$publishable_key"
           } >> "$GITHUB_ENV"
 
-      - name: T029 capture 12-migration baseline and 14-migration candidate
+      - name: T029 capture 14-migration baseline and 16-migration candidate
         shell: bash
         run: |
           set -euo pipefail
@@ -172,19 +172,19 @@ jobs:
           trap restore_migration EXIT
 
           baseline_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
-          test "$baseline_count" = "12"
+          test "$baseline_count" = "14"
           npm run db:reset -- --yes
-          supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/baseline-12.raw.json"
-          node scripts/t029-extract-schema-snapshot.mjs "$output/baseline-12.raw.json" "$output/baseline-12.json"
+          supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/baseline-14.raw.json"
+          node scripts/t029-extract-schema-snapshot.mjs "$output/baseline-14.raw.json" "$output/baseline-14.json"
 
           mv "$acl_backup" "$acl_migration"
           mv "$matches_backup" "$matches_migration"
           trap - EXIT
           candidate_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
-          test "$candidate_count" = "14"
+          test "$candidate_count" = "16"
           npm run db:reset -- --yes
-          supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/candidate-14.raw.json"
-          node scripts/t029-extract-schema-snapshot.mjs "$output/candidate-14.raw.json" "$output/candidate-14.json"
+          supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/candidate-16.raw.json"
+          node scripts/t029-extract-schema-snapshot.mjs "$output/candidate-16.raw.json" "$output/candidate-16.json"
 
       - name: T035 direct anonymous PostgREST and timeout smoke
         if: github.event_name == 'pull_request' && github.event.pull_request.number == 72
@@ -199,8 +199,8 @@ jobs:
         with:
           name: t029-schema-snapshots-${{ github.sha }}
           path: |
-            ${{ runner.temp }}/t029-schema-snapshots/baseline-12.json
-            ${{ runner.temp }}/t029-schema-snapshots/candidate-14.json
+            ${{ runner.temp }}/t029-schema-snapshots/baseline-14.json
+            ${{ runner.temp }}/t029-schema-snapshots/candidate-16.json
           retention-days: 1
 
       - name: Storage public and private access smoke
