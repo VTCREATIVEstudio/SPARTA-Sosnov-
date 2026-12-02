@@ -15,10 +15,11 @@ Práce navazuje na vlastníkem určený commit
 Podklady a rozhodnutí vlastníka jsou zaznamenány v
 [`deliverables/MASTER_02_OWNER_DECISION.md`](../deliverables/MASTER_02_OWNER_DECISION.md).
 Importer striktně kontroluje obsah a SHA-256 dostupných rozpisových,
-tabulkových, roster a partner CSV i asset souborů. Schválený ZIP samotný nebyl
-v pracovních cestách nalezen; není
-vydáván za uložený či hashovaný. Zdrojové FAČR snímky chybí a nebyly znovu
-dohledávány, jak vlastník výslovně schválil.
+tabulkových, roster a partner CSV i asset souborů. Schválený původní ZIP je
+uložen v `deliverables/sources/` včetně SHA-256 archivu a kontrolních součtů
+všech položek; CSV a XLSX uvnitř se bajtově shodují s importovanými zdroji.
+Zdrojové FAČR snímky chybí a nebyly znovu dohledávány, jak vlastník výslovně
+schválil.
 
 Schválené počty: 26 zápasů, 13 výsledků, 14 týmů; Sparta má 13 zápasů,
 5 výher, 0 remíz, 8 proher, skóre 30:37 a 15 bodů. CSV a XLSX se dle vlastníka
@@ -108,9 +109,11 @@ T029 snapshot workflow očekával 12/14 migrací místo 14/16 po přidání dvou
 MASTER 02 migrací; T028 mock vracel neautoritativní placeholder URL místo
 dříve schválených URL Avej a Obce; T029 Preview test očekával 404 pro admin
 route, zatímco bezpečný stav při nemožnosti ověřit Auth je 200 s hlášením
-nedostupnosti a bez CRUD odkazů. Testy nyní ověřují schválená data a
-autentizační fallback. PR check rollup je živý a při každém pushi vyžaduje
-kontrolu aktuálního headu.
+nedostupnosti a bez CRUD odkazů. Následující CI na SHA `cd7553e` odhalilo
+nejednoznačný Playwright selektor `role=alert`, protože ho používá také prázdný
+Next.js route announcer; selektor nyní cílí upozornění s očekávaným textem.
+Testy ověřují schválená data a autentizační fallback. PR check rollup je živý a
+při každém pushi vyžaduje kontrolu aktuálního headu.
 
 Read-only Vercel kontrola potvrzuje, že Preview má pouze `SITE_URL` a Supabase
 Preview check zůstává `SKIPPED`. Chráněná Vercel Preview proto dokládá veřejný

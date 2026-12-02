@@ -13,8 +13,9 @@ cloudového nastavení, původní pracovní kopie, jiných worktree ani záloh.
 
 - Vlastník schválil autoritativní výchozí podklady a rozsah importu. CSV, XLSX,
   roster/partner evidence i tři SVG mají SHA-256 uvedené v
-  [rozhodnutí vlastníka](deliverables/MASTER_02_OWNER_DECISION.md). Samotný ZIP
-  nebyl nalezen, proto se netvrdí, že byl uložen nebo hashován. FAČR snímky
+  [rozhodnutí vlastníka](deliverables/MASTER_02_OWNER_DECISION.md). Dodaný ZIP je
+  uložen a hashován v `deliverables/sources/`; CSV a XLSX v archivu se přesně
+  shodují s importovanými soubory. FAČR snímky
   nejsou dostupné; import je schválen bez jejich dohledávání a zůstává označen
   jako nezávisle neověřený a nesynchronizovaný.
 - Import do izolované Supabase DB: 26 zápasů, 13 výsledků, 14 řádků tabulky,
@@ -41,8 +42,10 @@ cloudového nastavení, původní pracovní kopie, jiných worktree ani záloh.
   zastaralý pevný počet migrací (opraveno na baseline/candidate 14/16), T028
   fixture s neautoritativní testovací URL a T029 očekávání 404 pro admin route.
   Fixture nyní používá dříve schválené Avej/Obec URL; T029 ověřuje bezpečný
-  200 unavailable stav bez CRUD odkazů, noindex a crawling blok. Opravy i
-  aktuální exact-head výsledek jsou dohledatelné přes živé checks PR #73.
+  200 unavailable stav bez CRUD odkazů, noindex a crawling blok. CI na SHA
+  `cd7553e` našlo nejednoznačný selektor `role=alert` kvůli prázdnému Next.js
+  route announceru; lokátor je zpřesněn na upozornění s očekávaným textem.
+  Nový exact-head výsledek sleduj přes živé checks PR #73.
 - Automatický Vercel Git deployment končí CANCELED kvůli existujícímu Ignored
   Build Step. Chráněná jednorázová Preview se proto vytváří z čistého lokálního
   snapshotu aktuálního SHA bez změny projektového nastavení. Preview má pouze

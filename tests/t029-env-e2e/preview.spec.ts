@@ -139,9 +139,11 @@ test("admin route stays unavailable and unindexed when auth cannot be verified",
   await expect(
     page.getByRole("heading", { name: "Administrace je dočasně nedostupná" }),
   ).toBeVisible();
-  await expect(page.getByRole("alert")).toContainText(
-    "Přístupová oprávnění se nepodařilo bezpečně ověřit",
-  );
+  await expect(
+    page.getByRole("alert").filter({
+      hasText: "Přístupová oprávnění se nepodařilo bezpečně ověřit",
+    }),
+  ).toBeVisible();
   await expect(page.locator("main a[href^='/admin/']")).toHaveCount(0);
   await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", /noindex/);
   expect(await (await request.get("/robots.txt")).text()).toContain("Disallow: /");
