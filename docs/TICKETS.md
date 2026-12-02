@@ -200,6 +200,19 @@ Auth/Storage data a soubory zůstávají **NOT VERIFIED**; G-01/G-02 jsou
 **BLOCKED**, G-03 čeká na nezávislé review a přijetí vlastníkem. Přesné důkazy,
 omezení a bezpečné uzavírací brány: `docs/T031_RB_RV_02_PREFLIGHT.md`.
 
+> **Aktualizace T035 (2. 12. 2026):** nezávislé G-03 review a exact-head
+> kontroly PR #72 jsou vztažené k HEAD `ba629c454dc5c90489dd44eae61f0fa6661a472a`.
+> SHA-256 row fingerprinty obnoveného archivu a M6 se shodují ve všech 73
+> trvalých tabulkách; `get_public_matches()` jako `anon` v read-only transakci
+> vrátilo `total=0/items=0` (snapshot nemá zápasy). Potvrzený únik dat ani ACL
+> regresní problém nebyl nalezen. Lokální anon smoke proti izolované M6 kopii
+> ověřil šest veřejných seznamových rout HTTP 200; hráčské/týmové detailní routy
+> také vrátily HTTP 200 bez fallbacku a chyby datové vrstvy. Data-backed
+> Preview/GoTrue ověřeny nejsou. Zbývá vlastníkovo rozhodnutí o globálním
+> default-ACL efektu role `postgres` před produkční migrací. Podmíněné P2/P3 a
+> integrační brány jsou v aktuálním
+> [`T035 runbooku`](T035_FINAL_INTEGRATION_RUNBOOK.md).
+
 **T031 syntetická recovery zkouška — M4 VERIFIED PASS.** Plný
 [syntetický DB/Auth/Storage restore 42705680867](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42705680867)
 prošel na `d783bf7b0e98a504b0b18d81b07f460864c4654d`. PR #64 je **MERGED**

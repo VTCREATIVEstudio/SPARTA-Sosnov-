@@ -1,55 +1,156 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
-## T035 — synthetic recovery a exact-head CI PASS (1. 12. 2026)
+## MASTER 01 / T035 — aktuální integrační brána (2. 12. 2026)
 
-- Kandidát `cc178373d82b8ba321d48455fdec58fdbd7dfd18` je publikován v existující
-  PR #72 větvi `codex/t035-technical-integration`, nad base
-  `46948211e3798db187108168afe75ca4256703b3`.
-- Docker Desktop `desktop-linux`, Engine `29.9.2`. Při izolovaném běhu
-  `t035-local-1796131340921-1` byly přímo z Docker `NetworkSettings.Ports`
-  ověřeny oba stacky: PostgreSQL `5432/tcp` pouze na
-  `127.0.0.1:56767` a `[::1]:56767`; Kong `8000/tcp` pouze na
-  `127.0.0.1:56766` a `[::1]:56766`. Storage, REST a Auth neměly host port.
-  Source a restore sítě byly disjunktní; ostatní existující kontejnery se
-  neinspektovaly ani neměnily.
-- Prokázaná příčina ACL restore driftu: `pg_restore` vytvořil objekty pod
-  zdrojovými default privileges, ale pozitivní ACL z archivu neodstranily
-  zděděné granty navíc. V izolovaném targetu se objevil `anon` na
-  `audit_log_id_seq`, `authenticated` na `get_public_matches` a
-  `anon`/`authenticated` na SECURITY DEFINER trigger funkci
-  `set_match_name_snapshots`. Oprava při obnově dočasně potlačuje jen
-  `anon`/`authenticated` default ACL role `postgres` v global/public scope pro
-  tables/sequences/functions a přesně obnoví jejich hodnoty z read-only source
-  snapshotu. Snapshot ověřuje grantory, grant options i efektivní ACL.
-- `pg_dump --schema-only --no-privileges` nyní tvoří DDL fingerprint; ACL mají
-  samostatnou strukturovanou parity kontrolu. Diagnostický běh našel 35
-  serialization-only `raw_acl` rozdílů, ale 0 rozdílů dekódovaných ACL entries.
-- Kompletní lokální synthetic recovery `1796133255857-1` s připnutým Supabase
-  CLI `2.116.0` skončil PASS: PostgreSQL parity, candidate ACL migrace,
-  Auth login/sign-out, owner/non-owner RLS, privátní Storage bytes/metadata a
-  anonymní deny, snapshot rollback a opakované Auth/RLS/Storage kontroly.
-  Cleanup ověřil odstranění pouze testovacích kontejnerů, sítí, volumes a temp
-  workspace. Produkce ani zálohy nebyly dotčeny.
-- G-03 benchmark PostgreSQL `17.6.1.166`, 10k/100k/300k rows, 11 parity
-  kombinací: PASS. Pro 300k rows / hluboký offset kleslo `EXPLAIN ANALYZE`
-  z `1187.04 ms / 98,500,608 B` temp I/O na
-  `215.92 ms / 9,224,192 B`; souběh 4 dotazů z `8936.63 ms` na
-  `742.60 ms` wall time. Data byla v tmpfs, `network=none`, bez host portů;
-  produkční latence tím ověřena nebyla.
-- Lokální kontroly nad kandidátem: `npm test` **426 PASS / 6 SKIPPED**,
-  recovery unit 37/37, lint/typecheck/syntax/Prettier/secret scan **PASS**.
-  Exact-head CI [`46667611056`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46667611056)
-  na `cc178...` **PASS**, včetně T035 PostgREST timeout a benchmark matice.
-  Auth/Storage post-restart [`46667611109`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46667611109)
-  **PASS**. PostgreSQL/Auth/Storage full restore job zůstal **SKIPPED** podle
-  owner-only brány; žádný label ani gate nebyl změněn.
-- Nezávislé G-03 review: **PARTIAL**. Potvrzenou chybu ACL nebo únik dat jsem
-  nenašel. Zůstává podmíněné P2 riziko opakované anonymní zátěže přes přesný
-  count bez ověřeného rate limitu a P3 riziko blokace zápisů při buildu indexů;
-  produkční rate limit, velikost tabulky a dopad na zápisy jsou **UNKNOWN**.
-- T035 technický syntetický cíl je **PASS** a kandidát je připraven pro owner-gated
-  recovery. Produkční/merge release zůstává **PARTIAL** do této brány a lidského
-  schválení. Merge, produkční zápis, migrace ani deployment nebyly provedeny.
+- PR [#72](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/72) se
+  zdrojovým HEAD `ba629c454dc5c90489dd44eae61f0fa6661a472a` byl po výslovném
+  schválení vlastníka squash-merged 2. 12. 2026 do `main`, výsledný commit
+  `83fcf48f32674a1d1666bf84c328164cd132515e`. Výchozí `main` byl
+  `46948211e3798db187108168afe75ca4256703b3`; vzdálená větev byla odstraněna
+  automatickým GitHub nastavením po samostatném souhlasu vlastníka.
+- Exact-head CI
+  [`46671449321`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46671449321)
+  je PASS včetně všech kroků `verify`. Dva komplementární běhy
+  `t031-recovery-synthetic.yml` na stejném SHA `ba629...` jsou úspěšné:
+  [`46671449044`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46671449044)
+  má Auth/Storage post-restart job PASS a
+  [`46679417219`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46679417219)
+  má PostgreSQL/Auth/Storage restore job PASS. Opačný job je v každém běhu
+  SKIPPED podle podmínky triggeru (label vs. běžná PR událost), nikoli kvůli
+  chybě. Oba běhy kontrolují přesně `ba629c454dc5c90489dd44eae61f0fa6661a472a`;
+  data a identity jsou syntetická. Post-merge CI na merge commitu
+  [`46798269237`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46798269237)
+  skončilo PASS; PR-only T035 direct-PostgREST kroky byly na `push` přeskočené,
+  jejich exact-head PR běh zůstává PASS.
+- Docker Desktop „Localhost by default“: aktuální `docker ps`/inspect potvrzuje,
+  že všechny publikované porty aktivních projektů jsou pouze na `127.0.0.1` a
+  `::1`; žádný není na `0.0.0.0` ani `::`. `sparta-sosnova-restore` zůstává
+  odděleným projektem s neověřenou named-volume proveniencí a nebyl dotazován.
+  M5/M6 zdrojové kontejnery jsou `Exited`, `NetworkMode=none`, bez portů.
+  Čerstvý archivní restore i app smoke běžely pouze na samostatných P:
+  kopiích; všechny testovací kontejnery jsou nyní zastavené. App smoke dočasně
+  použil interní Docker síť bez přímého host portu DB; PostgREST a prefix proxy
+  byly vystaveny pouze na `127.0.0.1:19092` a `127.0.0.1:19093`.
+- Git-triggered Vercel deployment pro SHA `ba629...`
+   [`dpl_4fub2BYcNT8XqKxx6R2E6QqARF34`](https://vercel.com/vaclav2/sparta-sosnova/4fub2BYcNT8XqKxx6R2E6QqARF34)
+   zůstává `CANCELED` kvůli Ignored Build Step; zelený PR status proto není
+   důkazem deploye. Vlastníkem schválený jednorázový CLI Preview
+   [`dpl_4k3Yqggyz7EvrYZXQNhNLTbBJZ3F`](https://vercel.com/vaclav2/sparta-sosnova/4k3Yqggyz7EvrYZXQNhNLTbBJZ3F)
+   je `READY`; aktuální Vercel API metadata obsahují branch ref
+  `codex/t035-technical-integration` a přesný `githubCommitSha` kandidáta.
+  API vrací `target=null`, ale list filtrování Preview tento deployment vrací;
+  projektové nastavení čerstvě potvrzuje SSO ochranu všech deploymentů.
+   Git-triggered deployment zůstává CANCELED kvůli Ignore Build Step. Merge
+   vytvořil production-target záznam
+   [`dpl_CSeywMxpdBatyuJEWzw6uWbSMCbZ`](https://vercel.com/vaclav2/sparta-sosnova/CSeywMxpdBatyuJEWzw6uWbSMCbZ)
+   pro merge SHA `83fcf48...`; stav je `CANCELED`, ne publikovaný build.
+  Vercel Preview používá Node `26.x` / runtime `nodejs26.x`, zatímco project
+  setting i CI cílí na Node `24`; `package.json` povoluje `>=24`, což podle
+  [Vercel docs](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
+  přebíjí project setting a vybírá nejnovější matching verzi. Routy fungují,
+  ale Node 24/26 parita není testována; jde o kompatibilitní mezeru, ne potvrzenou chybu.
+- Chráněné `vercel curl` GET na `/`, `/zapasy` a `/zapasy/archiv` vrací HTTP
+   200, správné titulky a bez obecné Next.js runtime chyby. Zápasové routy
+  zobrazují fallback „dočasně nedostupná“; Preview má `SITE_URL`, ale žádné
+  Supabase proměnné. Oddělený lokální anon smoke nad izolovanou M6 kopií ověřil
+  šest veřejných seznamových rout `/hraci`, `/partneri`, `/zapasy`,
+  `/zapasy/archiv`, `/tymy` a `/tabulka`: všechny HTTP 200, bez error markeru,
+  se 36 odkazy soupisky, 3 odkazy partnerů a 1 odkazem týmu. Hráčská i týmová
+  detailní trasa také vrátila HTTP 200 bez fallback markeru; server nezaznamenal
+  chybu `data_access.query_failed`. Supabase má pouze branch `main`; Preview
+  backend/connection nebyl doložen.
+  Projektové nastavení
+  potvrzuje Behavior `Don’t build anything` / příkaz `exit 0`, SSO ochranu všech
+  deploymentů a žádné nakonfigurované Vercel Deployment Checks. Aktuální
+  produkční deployment je READY z větve `main`, commit
+  `ad11772e84afbdc6dd31c9445feb669757e0c313`; tím není ověřen kandidát PR #72.
+  Supabase Preview check je SKIPPED a živý seznam Supabase větví obsahuje pouze
+  `main`.
+- Skutečný archiv `database-full.dump` (638 894 B, SHA-256
+  `D7B0DC3D26E1FAAB45B7CF80AD167272E55365EAC3246BB676FC44DF4D309612`) byl
+  znovu obnoven do čerstvé databáze PostgreSQL 17 na samostatném P: scratchi;
+  zdrojový archiv byl připojen read-only, kontejner měl `network=none` a žádné
+  porty. Proti izolované M6 kopii se shodují řádkové počty i SHA-256 fingerprinty
+  všech 73 trvalých tabulek, stav všech 3 aplikačních sekvencí a počet large
+  objects (0). Žádné skutečné řádky nebyly vypsány. To potvrzuje obnovu obsahu
+  archivu do M6 na této datové baseline. Dodatečný Auth test v izolované kopii
+  po T035 migraci i snapshotovém rollbacku ověřil vytvoření testovací identity,
+  heslový login a `/user`; authenticated role četla jen vlastní profil a testovací
+  identita byla odstraněna. Jde o syntetickou identitu, nikoli produkční login.
+  ACL SEC-04 migrace a snapshot-derived rollback prošly pro vymezený aplikační
+  katalog. Storage bytes jsou
+  N/A, protože archiv obsahuje 0 `storage.objects`.
+  V čerstvé archivní obnově `get_public_matches()` spuštěné jako `anon` v
+  read-only transakci vrátilo v limitu 2 s `total=0` a `items=0`; snapshot
+  neobsahuje zápasy, takže to neprokazuje data-backed UI.
+- Šifrování P: a Q: vlastník doložil screenshotem VeraCrypt s připojenými
+  kontejnery 32 GiB, algoritmus AES; BitLocker se na tyto svazky nevztahuje.
+  Scratch kopie byly na P: a existující archiv ani zálohy D:/E: se neměnily.
+  Úplná Supabase platformní role/default-ACL parita není požadována.
+- Nezávislé G-03 review na aktuálním kandidátu nenašlo potvrzenou ACL chybu ani
+  únik neveřejných dat. Starší referenční SHA `85e99739...` materializoval
+  širokou shodu před stránkováním; současná migrace to řeší úzkým filtrem a
+  výběrem nejvýše 100 ID před prezentačními JOINy. **P2, podmíněné a vlastníkem
+  přijaté:** přesný `count(*)` stále prochází celou filtrovanou množinu a přímé
+  opakované anonymní RPC nemá ověřený per-IP limiter; limity jsou 2 s,
+  page-size 1–100 a offset 0–1 000 000. **P3, vlastníkem přijaté:** standardní
+  build indexů blokuje zápisy do `matches` a je třeba jej naplánovat mimo dobu
+  editace. Zbývají P3 návrhy G-03 rollback postupu a testů hranic stránkování.
+  Přesné nálezy a důkazy uvádí
+  [nezávislé G-03 review/runbook](docs/T035_FINAL_INTEGRATION_RUNBOOK.md).
+- GitHub UI potvrzuje branch-protection rule pro `main` a ruleset
+  `SPARTA SOSNOVÁ` se 6 pravidly zaměřenými na jednu větev; oba jsou výslovně
+  `Not enforced`, protože private repo vyžaduje GitHub Team/Enterprise.
+  Upgrade nebyl proveden; pro případnou integraci musí zůstat ruční owner gate
+  (CI přesně zelené + explicitní schválení vlastníka). API 403 byl omezením
+  čtení, nikoli neznámým výsledkem. Vercel produkční větev `main` a SSO protection všech deploymentů
+  jsou čerstvě potvrzené v UI; Ignored Build Step blokuje běžné buildy a Vercel
+  Deployment Checks nejsou nastavené. Přihlášená Git settings stránka potvrzuje,
+  že projekt nemá deploy hooks. Supabase Integrations UI zobrazuje
+  `Deploy to production` jako OFF (switch value 0); nastavení nebylo změněno.
+  Read-only Supabase migration list po merge stále končí verzí
+  `20261009210000`; kandidátní T031/T035 produkční migrace nejsou aplikované.
+  V `ci.yml` ani `t031-recovery-synthetic.yml` není produkční migrační příkaz;
+  `supabase db push` se v těchto workflows nevyskytuje. Merge do připojené
+  produkční větve `main` může založit Vercel Git deployment záznam, ale aktuální
+  Ignored Build Step `exit 0` build přeskočí a Git-triggered kandidát končí
+  `CANCELED`; to není publikovaný produkční build. Supabase produkční migraci
+  automaticky nespustí. Toto potvrzuje současné nastavení, nikoli budoucí změnu
+  cloudové konfigurace.
+- PR #70 a #71 jsou stále OPEN/DRAFT. Čerstvé porovnání GitHub tree potvrdilo,
+  že všech 16 jejich změněných cest existuje v #72: 9 blobů je totožných a 7
+  obsahuje integrační doplnění. Obsah závislostí #71 zůstal shodný. Doporučené je
+  uzavřít je až po owner schválení a integraci #72. Žádný PR nebyl uzavřen, žádný
+  merge, produkční zápis, migrace ani deployment nebyl proveden.
+
+**Stav MASTER 01: COMPLETE — integrace PR #72 je owner-approved a sloučená;**
+produkční migrace a deployment zůstávají samostatně neschválené. Exact-head CI,
+post-merge CI, oba komplementární syntetické
+recovery běhy, loopback bindings, ACL/Auth test a ověřená obnova skutečné
+klubové databáze prošly. Data-backed routy byly ověřeny lokálně proti izolované
+M6 kopii; chráněný Vercel Preview zůstává bez Supabase backendu a zobrazuje
+fallback, proto se nepovažuje za data-backed QA.
+
+Row fingerprinty skutečného archivu a M6 se shodují ve všech 73 trvalých
+tabulkách. Lokální seznamové i hráčské/týmové detailní routy proti izolované M6
+kopii prošly. Syntetická Auth identita prošla GoTrue loginem po T035 migraci a
+snapshotovém rollbacku. Vlastník podmíněně přijal globální default-ACL rozsah
+role `postgres` po ověření potřebných funkcí aplikace/Supabase; úplná platformní
+parita není požadována. Data-backed Vercel Preview nebyl vytvořen.
+
+Vlastník podmíněně přijal G-03 P2 při stávajícím timeoutu/limitech; rate
+limiting se doplní až při doložené potřebě. P3 vytváření indexů je třeba
+naplánovat mimo dobu editace. Ruční GitHub gate je zachována: exact-head CI,
+lidská kontrola a explicitní owner approval; placený tarif se nezavádí.
+PR #72 je MERGED přes squash commit `83fcf48...`; post-merge `CI` run
+`46798269237` je PASS. Ověřený merge neaplikoval produkční migraci a nevytvořil
+publikovaný produkční build: Supabase `Deploy to production` je OFF, workflow
+neobsahuje produkční `db push` a nový Vercel production-target záznam skončil
+`CANCELED` kvůli `exit 0`. PR #70/#71 zůstávají OPEN/DRAFT do potvrzené
+integrace #72 a samostatného schválení uzavření. **MASTER 02 se nezahájil**.
+
+> Následující T035 záznamy zachovávají historické důkazy a stav při uvedeném
+> commitu; aktuální uzavírací stav je výše.
 
 ## T035 — diagnostický kandidát grant parity (1. 12. 2026)
 
