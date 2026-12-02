@@ -10,9 +10,9 @@ on:
     paths:
       - ".github/workflows/t031-recovery-synthetic.yml"
       - "scripts/t031-recovery-synthetic.mjs"
+      - "scripts/t031-recovery-restore.mjs"
       - "scripts/t031-auth-readiness.mjs"
       - "scripts/t031-recovery-api.mjs"
-      - "scripts/t031-recovery-restore.mjs"
       - "tests/unit/t031-recovery-restore.test.mjs"
       - "supabase/audit/t035_sec_04_rollback_snapshot.sql"
       - "supabase/fixtures/t035_public_contracts_seed.sql"

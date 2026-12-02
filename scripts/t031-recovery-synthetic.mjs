@@ -1193,7 +1193,7 @@ async function main() {
       readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"),
       "workflow event",
     );
-    assertFullRecoveryApproval(event, process.env.GITHUB_RUN_ATTEMPT, checkoutSha);
+    assertFullRecoveryApproval(event, checkoutSha);
     console.log("[T031] approved checkout SHA=" + checkoutSha);
   }
   assert(!existsSync(WORK_ROOT), "isolated runner work directory already exists");

@@ -187,6 +187,13 @@ není omezeno čísly PR ani `run_attempt`. Volitelný plný běh zůstává ome
 vlastníkem přidaný label s popisem přesně odpovídajícím SHA headu. Workflow má
 jen `contents: read`, checkout bez persistence credentials a běží jen pro
 stejný repozitář a interní PR do `main`.
+První exact-head běh na SHA `3436a60c990629234cca4820ae9b818e7aa65a38`
+odhalil, že helper `assertFullRecoveryApproval` ještě obsahoval starý allowlist
+PR #64/#72 a kontrolu prvního pokusu
+([běh 46860840544](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46860840544)).
+Tento zbylý guard byl odstraněn: automatické interní akce nyní ověřují repozitář,
+base `main` a shodu checked-out SHA; ruční label zůstává owner-only a musí
+odpovídat témuž SHA. Unit regresní sada recovery po opravě prošla 37/37.
 
 T035 performance kontrola už není vázána na PR #72. Detekuje konkrétní
 migrační zdroje, benchmark fixture, T035 skripty, match kontrakt testy,

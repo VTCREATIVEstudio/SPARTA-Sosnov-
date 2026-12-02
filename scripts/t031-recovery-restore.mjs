@@ -891,31 +891,28 @@ export function assertRecoveryClean({ directory, network, containers, volumes })
     throw new Error("synthetic recovery resources remain");
 }
 
-export function assertFullRecoveryApproval(event, attempt, checkoutSha) {
+export function assertFullRecoveryApproval(event, checkoutSha) {
   const repository = "VTCREATIVEstudio/SPARTA-Sosnov-";
   const pr = event?.pull_request;
   const sha = pr?.head?.sha;
-  const allowedTargets = new Map([
-    [64, "codex/t031-recovery-github-actions"],
-    [72, "codex/t035-technical-integration"],
-  ]);
-  const expectedHeadRef = allowedTargets.get(event?.number);
+  const automaticAction = ["opened", "synchronize", "reopened"].includes(event?.action);
+  const ownerLabeledAction =
+    event?.action === "labeled" &&
+    event.sender?.login === "VTCREATIVEstudio" &&
+    event.label?.name === "t031-full-recovery" &&
+    event.label.description === sha;
   if (
-    attempt !== "1" ||
-    event?.action !== "labeled" ||
-    !expectedHeadRef ||
+    !Number.isInteger(event?.number) ||
+    event.number < 1 ||
     event.repository?.full_name !== repository ||
-    event.sender?.login !== "VTCREATIVEstudio" ||
     pr?.head?.repo?.full_name !== repository ||
     pr?.base?.repo?.full_name !== repository ||
-    pr.head.ref !== expectedHeadRef ||
     pr.base.ref !== "main" ||
-    event.label?.name !== "t031-full-recovery" ||
     !/^[a-f0-9]{40}$/.test(sha ?? "") ||
-    event.label.description !== sha ||
-    checkoutSha !== sha
+    checkoutSha !== sha ||
+    (!automaticAction && !ownerLabeledAction)
   )
     throw new Error(
-      "full recovery requires a first-attempt owner label matching the checked-out PR #64 or #72 SHA",
+      "synthetic recovery requires a same-repository PR into main at the checked-out SHA and an automatic PR event or exact-SHA owner label",
     );
 }
