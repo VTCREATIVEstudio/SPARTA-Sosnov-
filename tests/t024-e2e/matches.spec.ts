@@ -99,7 +99,8 @@ test("unknown match has a real HTTP 404 response", async ({ page, request }) => 
   expect((await request.get("/zapasy/neexistujici-zapas")).status()).toBe(404);
   const response = await page.goto("/zapasy/neexistujici-zapas");
   expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: "Stránka nebyla nalezena." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Zápas nebyl nalezen." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Zpět na zápasy" })).toBeVisible();
   await expect(page.locator("meta[name='robots'][content*='noindex']").first()).toBeAttached();
 });
 
