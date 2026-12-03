@@ -1,0 +1,75 @@
+.page {
+  align-items: center;
+  display: grid;
+  min-block-size: 100svh;
+  padding-inline: var(--container-gutter);
+  padding-block: var(--space-12);
+}
+
+.content {
+  background: var(--color-surface-primary);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow-raised);
+  display: grid;
+  gap: var(--space-6);
+  margin-inline: auto;
+  max-inline-size: var(--content-max);
+  padding: clamp(var(--space-6), 5vw, var(--space-12));
+  width: 100%;
+}
+
+.brand {
+  color: var(--color-brand-gold);
+  font-size: var(--font-size-caption);
+  font-weight: 700;
+  letter-spacing: var(--letter-spacing-label);
+}
+
+.message {
+  color: var(--color-text-secondary);
+  max-inline-size: 48ch;
+}
+
+.actions {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.button,
+.homeButton {
+  align-items: center;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-medium);
+  display: inline-flex;
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  justify-content: center;
+  min-block-size: var(--touch-target-min);
+  padding: var(--space-3) var(--space-5);
+  text-decoration: none;
+}
+
+.button {
+  background: var(--color-brand-gold);
+  color: var(--color-text-inverse);
+  cursor: pointer;
+}
+
+.homeButton {
+  background: transparent;
+  border-color: var(--color-brand-gold);
+  color: var(--color-text-primary);
+}
+
+@media (hover: hover) {
+  .button:hover {
+    background: var(--color-brand-gold-light);
+  }
+
+  .homeButton:hover {
+    background: var(--color-surface-interactive);
+  }
+}
