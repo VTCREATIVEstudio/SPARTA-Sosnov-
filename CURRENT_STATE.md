@@ -1,30 +1,43 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
-## MASTER 03 — veřejný web a správa obsahu (2. 12. 2026)
+## MASTER 03 — veřejný web a správa obsahu (3. 12. 2026)
 
-**Stav: IN PROGRESS · lokální QA PASS; integrační PR čeká.** Práce běží pouze v nové izolované worktree větvi
-`codex/master-03-public-web`, vytvořené z výchozího `main`
-`4885836d9cde400e37f8674a8c58b9882ba32437`. PR #73 dokončil MASTER 02 a byl
-sloučen do tohoto výchozího SHA. Cílem této etapy je veřejný web, přístupné
-editory pro potvrzený obsah, zdrojové reference v auditu a úplné izolované QA.
-Lokální kontroly, 87 responzivních route vzorků, 27 screenshotů, prázdný/no-env
-stav a lokální performance sample jsou doložené v
-[MASTER 03 reportu](docs/MASTER_03_PUBLIC_WEB.md). Přesný PR HEAD, CI, Preview,
-výsledný `main` SHA a post-merge CI se doplní po jejich ověření.
+**Stav: DOKONČENO · implementace, exact-head CI, protected Preview, squash merge a post-merge CI
+PASS.** MASTER 03 navázal na PR #73 / výchozí main SHA 4885836d9cde400e37f8674a8c58b9882ba32437 v
+izolované worktree větvi codex/master-03-public-web.
 
-- Výslovný rozsah a akceptace vycházejí z tohoto owner zadání, IMPLEMENTATION_PLAN,
-  TECHNICAL_ARCHITECTURE, designových podkladů a navazující historie MASTER 02.
-  T029-B-02 zůstává limitem: odložené sekce tabulky, statistik, novinek a galerií
-  zůstávají mimo hlavní navigaci a sitemap a s `noindex`. MASTER 02 owner
-  approval je samostatná obsahová brána pro konkrétní CSV; neznamená živé ověření
-  FAČR. Historická tabulka zůstává neveřejná, protože část řádku je rekonstruovaná
-  a zdrojové screenshoty/chybějící pásmo nejsou ověřeny.
-- Pouze autorizovaná worktree smí být měněna. Původní dirty checkout, ostatní
-  worktrees, produkční DB, deployment, cloudová nastavení a zálohy jsou mimo
-  rozsah a zůstávají nedotčeny.
-- GitHub branch rule pro `main` bylo při předchozí kontrole zjištěno jako
-  nevynucované; tento fakt se nemění. Před merge znovu ověřit přesný HEAD/base,
-  CI, review, Preview a zachování větve; detail do reportu.
+Závazný rozsah vycházel z owner zadání, IMPLEMENTATION_PLAN, TECHNICAL_ARCHITECTURE, Design_System a
+BRAND_GUIDELINES. T029-B-02 zůstává limitem: odložené sekce tabulky, statistik, novinek a galerií
+jsou mimo hlavní navigaci a sitemap s noindex. Schválení snapshotu nedokládá živé ověření FAČR.
+Historická tabulka zůstává neveřejná kvůli rekonstruovanému řádku a chybějícím podkladům.
+
+Integrační PR [#74](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/74) měl HEAD
+14a0af72e9a62c488cc4fd9a3c461419390a8a88; exact-head CI běhy
+[47001516874](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47001516874) a
+[47001516645](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47001516645) uspěly.
+Chráněná Vercel Preview dpl_4GAGLt4bGPqh9rtYcLXiv6NH3uyg ([sparta-sosnova-5md2sv2z3-vaclav2.vercel.app](https://sparta-sosnova-5md2sv2z3-vaclav2.vercel.app)) byla READY na stejném SHA. PR #74 byl squash-merged do main SHA
+53f17338152561ca977338dda1cb1ce18e764a1a. První post-merge běh
+[47004870462](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47004870462) odhalil
+časování Axe před hydratací <main> na fallback shellu.
+
+Oprava je v samostatném PR [#75](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/75), HEAD
+c3e2193e9c0286f289ebe5b8ff1f2c11b8ba9d2a; exact-head CI
+[47013633027](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47013633027) a
+chráněná Preview dpl_C15iPSNfBPNr4bj8R4WWWDEiq2L7 ([sparta-sosnova-dt3rv712u-vaclav2.vercel.app](https://sparta-sosnova-dt3rv712u-vaclav2.vercel.app)) pro stejný SHA byla READY. Oprava přidala přístupný globální error fallback,
+kontextový veřejný 404 a čekání visual auditu na hydratovaný obsah. PR #75 byl squash-merged; nový
+main SHA je 17f07b777837f0e58650c6deefc7b78a7f140811. Jeho post-merge [CI / verify
+47015837364](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47015837364) skončilo
+**SUCCESS** na přesném SHA.
+
+Část veřejných tras, obsahových zdrojů, CRUD, prázdných/chybových stavů, responzivity,
+accessibility, screenshotů, výkonu a syntetické obnovy je doložena v [MASTER 03
+reportu](docs/MASTER_03_PUBLIC_WEB.md). Nebyla měněna produkční DB, Vercel konfigurace ani zálohy.
+Automatický Vercel Production pokus pro 17f07b7 byl CANCELED kvůli Ignored Build Step a nemá
+přidělené aliasy; tři stabilní aliasy zůstaly na dřívějších READY SHA. Supabase Preview check je
+SKIPPED (neexistuje samostatná branch DB); relevantní DB/RLS/recovery/populated-flow kontroly
+proběhly proti izolované CI/scratch DB. GitHub main neměl aktivní branch protection; formální review
+decision na PR nebylo zaznamenáno. Merge proběhl na základě explicitního oprávnění vlastníka a
+přesného ověření HEAD/base/CI/Preview. Obě pracovní větve zůstaly zachované.
 
 ## MASTER 02 — datová integrace po merge
 

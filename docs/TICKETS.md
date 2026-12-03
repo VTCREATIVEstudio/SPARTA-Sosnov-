@@ -26,12 +26,39 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 - **Stav:** PR #73 squash-merged do `main` SHA `4885836d9cde400e37f8674a8c58b9882ba32437`; post-merge CI bylo při zahájení MASTER 03 ověřeno jako SUCCESS.
 - **STOP:** žádné produkční DB/deployment ani cloud změny v MASTER 02.
 
-### MASTER 03 — IN PROGRESS
+### MASTER 03 — DONE
 
 - **Cíl:** dokončit veřejný web a obsahové editory při zachování zdrojové provenience.
-- **Rozsah:** veřejné trasy/design, kontakty/vedení CRUD, auditní reference k úpravám, schválené snapshoty, izolované DB/UI/visual QA a jeden integrační PR s CI, protected Preview, squash merge a post-merge CI.
-- **Akceptace:** všechna uživatelská DONE WHEN, přesné SHA/Preview/CI důkazy a aktualizovaná evidence v `docs/MASTER_03_PUBLIC_WEB.md`.
-- **Předintegrační stav:** implementace, lokální testy, izolované pgTAP/RLS/recovery, populated CRUD E2E, prázdné/no-env E2E, 87 responzivních route vzorků, 27 screenshotů a lokální výkonová evidence prošly; exact-head CI/Preview/merge/post-merge CI ještě čekají.
+- **Rozsah:** veřejné trasy/design, kontakty/vedení CRUD, auditní reference k úpravám, schválené
+  snapshoty, izolované DB/UI/visual QA a jeden integrační PR s CI, protected Preview, squash merge a
+  post-merge CI.
+- **Akceptace:** uživatelský rozsah implementován a zdokumentován; exact-head CI a chráněné Preview;
+  squash merge ověřeného HEAD; post-merge CI SUCCESS; projektová evidence aktualizována.
+  Prázdné/no-env a naplněné toky mají doložené výsledky.
+- **Integrace:** [PR #74](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/74) — HEAD
+  14a0af72e9a62c488cc4fd9a3c461419390a8a88, CI
+  [47001516874](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47001516874) a
+  [47001516645](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47001516645)
+  SUCCESS, Preview READY, squash merge 53f17338152561ca977338dda1cb1ce18e764a1. Původní post-merge
+  CI [47004870462](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47004870462)
+  odhalilo Axe timing race; opraveno samostatným [PR
+  #75](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/75), HEAD
+  c3e2193e9c0286f289ebe5b8ff1f2c11b8ba9d2a, CI
+  [47013633027](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47013633027)
+  SUCCESS, Preview dpl_C15iPSNfBPNr4bj8R4WWWDEiq2L7 ([sparta-sosnova-dt3rv712u-vaclav2.vercel.app](https://sparta-sosnova-dt3rv712u-vaclav2.vercel.app)) READY, merge do 17f07b777837f0e58650c6deefc7b78a7f140811; post-merge CI
+  [47015837364](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47015837364) SUCCESS
+  na přesném merge SHA.
+- **Kontroly:** lokální format/lint/typecheck/unit/build/E2E, izolované pgTAP/RLS, import/CRUD a
+  recovery, 87 responzivních route vzorků, 27 screenshotů a lokální performance evidence — PASS dle
+  reportu. PR CI přidalo exact-head kontroly. Supabase Preview check SKIPPED kvůli absenci branch
+  DB; nepovažuje se za PASS.
+- **Provozní hranice:** produkční DB/konfigurace/zálohy nedotčeny. Vercel automatický Production
+  pokus pro merge SHA byl CANCELED kvůli Ignored Build Step, bez přidělených aliasů; stabilní aliasy
+  zůstaly na předchozích READY deploymentech. main branch protection nebylo aktivní; PR formální
+  review decision chybí, merge byl výslovně autorizován vlastníkem. Ověřená implementační i opravná
+  větev zůstaly zachované.
+- **Evidence:** [MASTER 03 report](MASTER_03_PUBLIC_WEB.md) obsahuje provenienci, pravidla
+  publikace, QA, Preview/CI/merge stav a známé limity.
 - **STOP:** žádná změna produkce, ostatních worktrees ani pokračování do další MASTER etapy.
 
 | ID | Fáze | Název | Stav |
@@ -83,7 +110,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T033-UI-01 | F4 / a11y | Aktivní sekce navigace na detailech novinek a galerií | DONE |
 | T034 | F4 / homepage | Hero carousel a úvod homepage | REVIEW — draft PR #59 |
 | MASTER 02 | Integrace | Historická data, import, administrace a veřejný průtok | DONE — PR #73 merged |
-| MASTER 03 | Veřejný web | Zdrojová governance, veřejné trasy, editory a ověřené promítnutí obsahu | IN PROGRESS |
+| MASTER 03 | Veřejný web | Zdrojová governance, veřejné trasy, editory a ověřené promítnutí obsahu | DONE — PR #74/#75 merged; post-merge CI SUCCESS |
 
 **T029-SCOPE-REVIEW — REVIEW (10. 11. 2026).** Vlastník výslovně schválil variantu B: postupný klubový web s potvrzenými kontakty, soupiskou, partnery, kontrolovaným dílčím zápasovým obsahem a pravdivými prázdnými/odloženými sportovními sekcemi. Přesný scope, acceptance a STOP jsou v [rozhodnutí varianty B](T029_SCOPE_REVIEW_VARIANT_B.md). Akceptace dokumentačního ticketu: návaznost na merge #66, konzistentní release readiness/roadmapa/intake, výslovně zachované bezpečnostní a recovery brány, relevantní dokumentační kontroly a CI na přesném PR SHA. Žádné schválení importu, deploye ani veřejného otevření. Na čtecí audit T029-B-01 navazuje samostatný [T029-B-02](T029_B_02_PUBLIC_UI.md). Release rehearsal zůstává samostatný T029-B-03.
 

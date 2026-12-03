@@ -1,12 +1,14 @@
 # MASTER 03 — veřejný web a správa obsahu
 
-**Stav:** LOCAL QA PASS · GITHUB INTEGRATION PENDING · **Výchozí `main`:**
-`4885836d9cde400e37f8674a8c58b9882ba32437` · **Větev:**
-`codex/master-03-public-web`
+**Stav:** IMPLEMENTACE A RELEASE OVĚŘENÍ PASS · **Výchozí main:**
+4885836d9cde400e37f8674a8c58b9882ba32437 · **Implementační větev:**
+codex/master-03-public-web
 
 Tento záznam stanoví původ veřejných dat, pravidla jejich změn a hranice
-zveřejnění. Lokální QA a vizuální důkazy jsou dokončeny. Přesný PR HEAD, CI,
-chráněné Preview, nový `main` SHA a post-merge CI se doplní po ověření.
+zveřejnění. Integrační PR #74 byl squash-merged do 53f17338152561ca977338dda1cb1ce18e764a1.
+Po opravě v PR #75 je aktuální ověřený main
+17f07b777837f0e58650c6deefc7b78a7f140811; jeho post-merge CI skončilo
+SUCCESS. Detailní release důkazy a původní CI oprava jsou uvedeny níže.
 
 ## Zdroje, provenience a aktualizace
 
@@ -62,7 +64,44 @@ autorizovaným editorem. Neexistuje automatická synchronizace s FAČR.
 | Prázdná, chybová a naplněná data | PASS | Produkční E2E prázdné DB 1/1; no-env fallback 1/1; komponentové testy pokrývají prázdný/chybový stav hráčů, týmů, zápasů, galerie a klubu; naplněný import a CRUD průtok prošly izolovaným E2E. |
 | Format/lint/typecheck/unit/build/E2E | PASS · lokálně | `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (58 souborů PASS / 1 SKIP; 435 PASS / 6 SKIP), produkční build a vizuální Playwright 1/1 prošly. Secret scan PASS; dependency audit 0 vulnerabilities. |
 | DB lint/advisors/recovery/performance | PASS · syntetické | Izolovaná reset/import/recovery sada PASS; PostgREST anonymous GET/POST, stránkovací limit a 50 ms RPC timeout PASS. T035 benchmark ověřil paritu na 10k/100k/300k zápasech; při 300k řádcích median první stránky klesl z 2.6–2.9 s na 176–204 ms, stránkovací hranice 100 z 3.3 s na 217 ms a 4 souběžné deep queries z 8.7 s na 677 ms. Dočasný diskový zápis klesl z 98.5 MB na 9.2 MB. |
-| GitHub CI, chráněné Preview, merge, post-merge CI | PENDING | Doplnit ověřený PR, přesný CI/Preview SHA, zachování větve, nový `main` SHA a post-merge CI po dokončení. Produkce se nemění. |
+| GitHub CI, chráněné Preview, merge, post-merge CI | PASS (release chain) | PR #74 exact CI 47001516874/47001516645, protected Preview READY a merge 53f1733; opravný PR #75 exact CI 47013633027, protected Preview READY a merge 17f07b7; post-merge CI 47015837364 SUCCESS na přesném main SHA. První post-merge CI #74 nález byl opraven v #75. Viz integrační evidence níže. |
+
+## Integrace, Preview a release důkazy
+
+- **PR #74 — integrační změna:** base 4885836d9cde400e37f8674a8c58b9882ba32437, HEAD
+  14a0af72e9a62c488cc4fd9a3c461419390a8a88. Pull-request CI
+  [47001516874](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47001516874) a
+  [47001516645](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47001516645) na
+  přesném HEAD skončila SUCCESS. Chráněná Vercel Preview dpl_4GAGLt4bGPqh9rtYcLXiv6NH3uyg ([sparta-sosnova-5md2sv2z3-vaclav2.vercel.app](https://sparta-sosnova-5md2sv2z3-vaclav2.vercel.app)) stejného SHA byla READY. Squash merge
+  53f17338152561ca977338dda1cb1ce18e764a1.
+- **Původní post-merge nález a oprava:** run
+  [47004870462](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47004870462) selhal
+  v Axe html-has-lang, protože Axe běžel před hydratací veřejné route; načtená stránka po hydrataci
+  měla html lang=cs. PR [#75](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/75), HEAD
+  c3e2193e9c0286f289ebe5b8ff1f2c11b8ba9d2a, opravil přístupný root global-error.tsx, kontextový
+  veřejný 404 a čekání visual auditu na viditelný hydratovaný main. T024 očekávání bylo sladěno s
+  kontextovým 404. Exact-head CI
+  [47013633027](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47013633027)
+  skončilo SUCCESS; chráněná Preview dpl_C15iPSNfBPNr4bj8R4WWWDEiq2L7 ([sparta-sosnova-dt3rv712u-vaclav2.vercel.app](https://sparta-sosnova-dt3rv712u-vaclav2.vercel.app)) stejného SHA byla READY.
+- **Výsledný main:** PR #75 squash-merged do 17f07b777837f0e58650c6deefc7b78a7f140811. Post-merge
+  [CI / verify
+  47015837364](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47015837364) skončilo
+  SUCCESS na tomto přesném SHA. Obsah PR #74 i opravy #75 je přítomen v merge historii. Větve
+  codex/master-03-public-web (14a0af72e9a62c488cc4fd9a3c461419390a8a88) a
+  codex/master-03-repair-global-error (c3e2193e9c0286f289ebe5b8ff1f2c11b8ba9d2a) byly ponechány.
+- **Protected Preview / Supabase Preview:** obě ověřené Preview byly SSO chráněné a READY na přesném
+  HEAD každého PR. GitHub Supabase Preview check je SKIPPED, protože pro tuto repozitářovou větev
+  není nakonfigurovaná dedikovaná branch DB; nepočítá se jako PASS. Populated CRUD, import, DB/RLS,
+  recovery a performance kontroly běžely proti izolované lokální/CI databázi, nikoli produkci.
+- **Produkční dopad:** automatický Vercel Production deployment dpl_DsKyBmX9G7SF2na4MqpMU47SrGQd pro
+  SHA 17f07b7 skončil CANCELED kvůli existujícímu Ignored Build Step; read-only
+  list_deployment_aliases vrátil prázdný seznam. Read-only kontrola aliasů potvrdila
+  sparta-sosnova.vercel.app a sparta-sosnova-vaclav2.vercel.app stále na
+  dpl_96RXVcZCXUgZjfnCmK9nRXbWY8bS a sparta-sosnova-git-main-vaclav2.vercel.app na
+  dpl_79bpDR6hBVSfT6FUeP6Z3iNFaHsM. Produkční DB, Vercel nastavení a zálohy nebyly měněny. main
+  neměl aktivní branch protection a PR neměly formální review decision; merge byl proveden na
+  výslovné oprávnění vlastníka po kontrole přesného HEAD/base, CI, Preview, větví a produkčních
+  dopadů.
 
 ## Lokální QA a omezení důkazů
 
