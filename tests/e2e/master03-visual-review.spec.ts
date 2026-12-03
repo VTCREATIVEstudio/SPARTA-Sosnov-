@@ -45,6 +45,23 @@ const invalidRoutes = [
 ] as const;
 const optionalDetailRoutes = new Set(["/hraci/pavel-bily", "/zapasy/2026-27-kolo-2"]);
 
+test("public detail routes return 404 for unknown slugs", async ({ page }) => {
+  test.setTimeout(60_000);
+  test.skip(
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+      !(
+        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      ),
+    "Unknown-slug responses require the isolated public Supabase test database.",
+  );
+
+  for (const route of invalidRoutes) {
+    const response = await page.goto(route, { waitUntil: "domcontentloaded" });
+    expect(response?.status() ?? null, route).toBe(404);
+  }
+});
+
 const keyScreenshots = new Map([
   ["/", "home"],
   ["/tymy/a-tym", "team-a"],
@@ -242,8 +259,6 @@ test("MASTER 03: responsive public and admin route review", async ({ page }) => 
       const screenshotName = keyScreenshots.get(route);
       if (screenshotName) await capture("public", screenshotName, viewport.name);
     }
-    for (const route of invalidRoutes) await auditPage(route, viewport, 404);
-
     if (adminEmail && adminPassword) {
       for (const [route, name] of adminRoutes) {
         await auditPage(route, viewport);

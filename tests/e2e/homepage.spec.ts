@@ -4,7 +4,7 @@ test("renders the public homepage without empty widgets and with partners", asyn
   await page.goto("/");
 
   await expect(page.getByRole("heading", { level: 1, name: "SPARTA Sosnová" })).toBeVisible();
-  const heroLogo = page.locator('img[src*="logo-sparta-sosnova-reversed.svg"]');
+  const heroLogo = page.getByRole("main").locator('img[src*="logo-sparta-sosnova-reversed.svg"]');
   await expect(heroLogo).toHaveCount(1);
   await expect(heroLogo).toHaveAttribute("loading", "eager");
   await expect(page.locator("[data-player-photo-placeholder]")).toHaveCount(3);
