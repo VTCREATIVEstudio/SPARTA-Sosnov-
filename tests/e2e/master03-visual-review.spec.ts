@@ -155,6 +155,11 @@ test("MASTER 03: responsive public and admin route review", async ({ page }) => 
     expect(expectedStatuses, `${route} status at ${viewport.name}`).toContain(status);
 
     if (response?.headers()["content-type"]?.includes("text/html")) {
+      await expect(
+        page.locator("main").first(),
+        `${route} should finish rendering its page shell at ${viewport.name}`,
+      ).toBeVisible();
+
       if (route === "/klub") {
         await expect(
           page.locator('header img[src*="logo-sparta-sosnova-reversed.svg"]'),

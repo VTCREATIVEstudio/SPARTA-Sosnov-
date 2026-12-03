@@ -1,7 +1,5 @@
 "use client";
 
-import { ActionLink, Button } from "@/components/ui/action";
-
 import "./globals.css";
 import styles from "./global-error.module.css";
 
@@ -28,10 +26,14 @@ export default function GlobalError({ error, retry }: GlobalErrorProps) {
               Stránku se nepodařilo zobrazit. Zkuste to znovu nebo přejděte na hlavní stránku.
             </p>
             <div className={styles.actions}>
-              <Button onClick={retry}>Zkusit znovu</Button>
-              <ActionLink href="/" variant="secondary">
-                Na hlavní stránku
-              </ActionLink>
+              <button className={styles.button} onClick={retry} type="button">
+                Zkusit znovu
+              </button>
+              <form action="/" method="get">
+                <button className={styles.homeButton} type="submit">
+                  Přejít na hlavní stránku
+                </button>
+              </form>
             </div>
           </section>
         </main>

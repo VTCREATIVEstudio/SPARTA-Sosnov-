@@ -12,7 +12,7 @@ describe("global error page", () => {
     expect(markup).toMatch(/<html[^>]*lang="cs"/u);
     expect(markup).toContain("Obsah se nepodařilo načíst.");
     expect(markup).toContain("Zkusit znovu");
-    expect(markup).toContain("Na hlavní stránku");
+    expect(markup).toContain("Přejít na hlavní stránku");
     expect(markup).toContain('name="robots" content="noindex"');
     expect(markup).not.toContain("private server detail");
   });

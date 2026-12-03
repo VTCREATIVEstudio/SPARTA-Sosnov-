@@ -37,3 +37,39 @@
   flex-wrap: wrap;
   gap: var(--space-3);
 }
+
+.button,
+.homeButton {
+  align-items: center;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-medium);
+  display: inline-flex;
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  justify-content: center;
+  min-block-size: var(--touch-target-min);
+  padding: var(--space-3) var(--space-5);
+  text-decoration: none;
+}
+
+.button {
+  background: var(--color-brand-gold);
+  color: var(--color-text-inverse);
+  cursor: pointer;
+}
+
+.homeButton {
+  background: transparent;
+  border-color: var(--color-brand-gold);
+  color: var(--color-text-primary);
+}
+
+@media (hover: hover) {
+  .button:hover {
+    background: var(--color-brand-gold-light);
+  }
+
+  .homeButton:hover {
+    background: var(--color-surface-interactive);
+  }
+}
