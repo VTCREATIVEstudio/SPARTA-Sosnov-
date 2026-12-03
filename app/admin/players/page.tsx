@@ -1,5 +1,6 @@
 import { AdminFeedback } from "@/components/admin/admin-feedback";
 import { AdminModuleShell } from "@/components/admin/admin-module-shell";
+import { EvidenceReferenceField } from "@/components/admin/evidence-reference-field";
 import { requireAdminCapability } from "@/features/admin/require-capability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -152,6 +153,7 @@ export default async function AdminPlayersPage({
                     <option value="yes">Ano</option>
                   </select>
                 </div>
+                <EvidenceReferenceField id="roster-create-source" />
               </div>
               <div className={styles.moduleActions}>
                 <button className={styles.primaryButton} type="submit">
@@ -243,6 +245,7 @@ export default async function AdminPlayersPage({
                         <option value="no">Archivovat</option>
                       </select>
                     </div>
+                    <EvidenceReferenceField id={`roster-source-${membership.id}`} />
                   </div>
                   <div className={styles.moduleActions}>
                     <button className={styles.primaryButton} type="submit">

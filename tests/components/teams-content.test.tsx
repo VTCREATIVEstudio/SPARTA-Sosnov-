@@ -77,7 +77,7 @@ describe("public teams content", () => {
     };
     const honoraryPresident = {
       ...teamDetailData.team.staff[0],
-      displayName: "Otakar Němeček",
+      displayName: "Otomar Němeček",
       roleKey: "honorary_president",
     };
 
@@ -98,7 +98,7 @@ describe("public teams content", () => {
 
     expect(screen.getByText("Pavel Košík")).toBeInTheDocument();
     expect(screen.getByText("Předseda")).toBeInTheDocument();
-    expect(screen.getByText("Otakar Němeček")).toBeInTheDocument();
+    expect(screen.getByText("Otomar Němeček")).toBeInTheDocument();
     expect(screen.getByText("Čestný prezident")).toBeInTheDocument();
     expect(screen.getByText("Hlavní trenér")).toBeInTheDocument();
   });

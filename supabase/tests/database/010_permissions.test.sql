@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(26);
+select plan(35);
 
 insert into auth.users (id, email, raw_user_meta_data)
 values
@@ -48,6 +48,13 @@ set local role authenticated;
 select ok(private.has_capability('users.manage'), 'Super spravuje uživatele');
 select ok(private.has_capability('content.manage'), 'Super spravuje obsah');
 select ok(private.has_capability('sports.manage'), 'Super spravuje sport');
+select ok(private.has_capability('settings.manage'), 'Super spravuje kontakty');
+select lives_ok(
+  $$update public.site_settings
+    set contact = contact || '{"email":"super@example.invalid"}'::jsonb
+    where singleton$$,
+  'Super může změnit veřejné kontakty'
+);
 select lives_ok(
   $$select count(*) from public.audit_log$$,
   'Super může číst audit log'
@@ -84,6 +91,17 @@ select ok(private.has_capability('content.manage'), 'Content spravuje obsah');
 select ok(private.has_capability('media.manage'), 'Content spravuje média');
 select ok(not private.has_capability('sports.manage'), 'Content nespravuje sport');
 select ok(not private.has_capability('users.manage'), 'Content nespravuje role');
+select ok(not private.has_capability('settings.manage'), 'Content nespravuje globální kontaktní nastavení');
+update public.site_settings
+set contact = site_settings.contact || '{"city":"master03-denied-contacts"}'::jsonb
+where singleton;
+select is(
+  (select count(*)::integer
+   from public.site_settings
+   where contact->>'city' = 'master03-denied-contacts'),
+  0,
+  'Content nemůže změnit veřejné kontakty'
+);
 select lives_ok(
   $$
     insert into public.articles (title, slug, excerpt, body, category_id)
@@ -126,6 +144,13 @@ select throws_ok(
   null,
   'Content nemůže přiřadit roli'
 );
+select throws_ok(
+  $$insert into public.staff_members (display_name, slug, publication_status)
+    values ('Test Content', 'pgtap-content-staff', 'draft')$$,
+  '42501',
+  null,
+  'Content nemůže měnit vedení'
+);
 
 reset role;
 
@@ -141,9 +166,21 @@ select ok(private.has_capability('sports.manage'), 'Sports spravuje sport');
 select ok(private.has_capability('content.read'), 'Sports čte veřejný obsah');
 select ok(not private.has_capability('content.manage'), 'Sports nespravuje obsah');
 select ok(not private.has_capability('users.manage'), 'Sports nespravuje role');
+select ok(not private.has_capability('settings.manage'), 'Sports nespravuje globální kontaktní nastavení');
 select lives_ok(
   $$insert into public.opponents (name, normalized_name) values ('Test soupeř', 'test soupeř')$$,
   'Sports může vytvořit soupeře'
+);
+select lives_ok(
+  $$insert into public.staff_members (display_name, slug, publication_status)
+    values ('Test Sports Staff', 'pgtap-sports-staff', 'draft')$$,
+  'Sports může založit skrytý koncept osoby vedení'
+);
+select lives_ok(
+  $$insert into public.team_staff_memberships (staff_member_id, team_season_id, role_key, status)
+    select id, '33333333-3333-4333-8333-333333333333', 'team_manager', 'inactive'
+    from public.staff_members where slug = 'pgtap-sports-staff'$$,
+  'Sports může založit neaktivní sezonní roli vedení'
 );
 select throws_ok(
   $$
@@ -215,6 +252,12 @@ select throws_ok(
   '42501',
   null,
   'Anonym nemůže vytvořit partnera'
+);
+select throws_ok(
+  $$update public.site_settings set contact = '{"email":"zmena@example.invalid"}'::jsonb where singleton$$,
+  '42501',
+  null,
+  'Anonym nemůže měnit kontaktní údaje'
 );
 
 reset role;

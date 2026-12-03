@@ -16,6 +16,21 @@ const slug = z
   .max(100)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u);
 const position = z.enum(["goalkeeper", "defender", "midfielder", "forward"]);
+const sourceReference = z
+  .string()
+  .trim()
+  .min(8)
+  .max(200)
+  .regex(/^[^\u0000-\u001f\u007f]*$/u);
+const staffRole = z.enum([
+  "president",
+  "honorary_president",
+  "head_coach",
+  "assistant_coach",
+  "goalkeeper_coach",
+  "team_manager",
+  "medical",
+]);
 const parseNumber = (value: unknown) =>
   typeof value === "string" && value.trim() !== "" ? Number(value) : value;
 const nullableNumber = z.preprocess(
@@ -58,6 +73,8 @@ async function finishMutation(
     updateTag("players");
     updateTag("player-team-memberships");
     revalidatePath("/hraci");
+    revalidatePath("/hraci/[player-slug]", "page");
+    revalidatePath("/tymy/[team-slug]", "page");
     revalidatePath("/");
     if (typeof metadata.slug === "string") revalidatePath(`/hraci/${metadata.slug}`);
   } else if (path === "/admin/matches") {
@@ -70,6 +87,19 @@ async function finishMutation(
     updateTag("standings");
     revalidatePath("/tabulka");
     revalidatePath("/");
+  } else if (path === "/admin/staff") {
+    updateTag("staff-members");
+    updateTag("team-staff-memberships");
+    updateTag("teams");
+    revalidatePath("/tymy", "page");
+    revalidatePath("/tymy/[team-slug]", "page");
+    revalidatePath("/tymy/a-tym");
+  } else if (path === "/admin/settings") {
+    updateTag("site-settings");
+    updateTag("homepage");
+    revalidatePath("/");
+    revalidatePath("/kontakt");
+    revalidatePath("/klub");
   }
 
   let auditWritten = true;
@@ -96,6 +126,7 @@ const createPlayerSchema = z
     position,
     displayOrder: nonnegativeInteger,
     isCaptain: boolField,
+    sourceReference,
   })
   .strict();
 
@@ -112,6 +143,7 @@ export async function createRosterPlayer(formData: FormData) {
       "position",
       "displayOrder",
       "isCaptain",
+      "sourceReference",
     ]),
   );
   if (!parsed.success) fail("/admin/players", "invalid");
@@ -130,6 +162,7 @@ export async function createRosterPlayer(formData: FormData) {
   });
   if (error || !membershipId) fail("/admin/players");
   await finishMutation("/admin/players", "player-membership", "create", membershipId, {
+    sourceReference: parsed.data.sourceReference,
     slug: parsed.data.slug,
   });
 }
@@ -144,6 +177,7 @@ const updatePlayerSchema = z
     displayOrder: nonnegativeInteger,
     isCaptain: boolField,
     isActive: boolField,
+    sourceReference,
   })
   .strict();
 
@@ -159,6 +193,7 @@ export async function updateRosterPlayer(formData: FormData) {
       "displayOrder",
       "isCaptain",
       "isActive",
+      "sourceReference",
     ]),
   );
   if (!parsed.success) fail("/admin/players", "invalid");
@@ -179,7 +214,7 @@ export async function updateRosterPlayer(formData: FormData) {
     "player-membership",
     parsed.data.isActive ? "update" : "archive",
     membershipId,
-    { slug: parsed.data.slug },
+    { slug: parsed.data.slug, sourceReference: parsed.data.sourceReference },
   );
 }
 
@@ -191,6 +226,7 @@ const partnerFieldsSchema = z
     websiteUrl: secureUrl,
     description: nullableDescription,
     displayOrder: nonnegativeInteger,
+    sourceReference,
   })
   .strict();
 
@@ -211,7 +247,15 @@ async function requireActivePartnerTier(
 export async function createPartner(formData: FormData) {
   await requireAdminCapability("partners.manage");
   const parsed = partnerFieldsSchema.safeParse(
-    fields(formData, ["name", "slug", "tierId", "websiteUrl", "description", "displayOrder"]),
+    fields(formData, [
+      "name",
+      "slug",
+      "tierId",
+      "websiteUrl",
+      "description",
+      "displayOrder",
+      "sourceReference",
+    ]),
   );
   if (!parsed.success) fail("/admin/partners", "invalid");
 
@@ -226,12 +270,13 @@ export async function createPartner(formData: FormData) {
       website_url: parsed.data.websiteUrl,
       description: parsed.data.description,
       display_order: parsed.data.displayOrder,
-      is_active: true,
+      is_active: false,
     })
     .select("id")
     .maybeSingle();
   if (error || !data) fail("/admin/partners");
   await finishMutation("/admin/partners", "partner", "create", data.id, {
+    sourceReference: parsed.data.sourceReference,
     slug: parsed.data.slug,
   });
 }
@@ -250,6 +295,7 @@ export async function updatePartner(formData: FormData) {
       "description",
       "displayOrder",
       "isActive",
+      "sourceReference",
     ]),
   );
   if (!parsed.success) fail("/admin/partners", "invalid");
@@ -276,7 +322,7 @@ export async function updatePartner(formData: FormData) {
     "partner",
     parsed.data.isActive ? "update" : "archive",
     data.id,
-    { slug: parsed.data.slug },
+    { slug: parsed.data.slug, sourceReference: parsed.data.sourceReference },
   );
 }
 
@@ -309,6 +355,7 @@ const createMatchSchema = z
     homeScore: nullableNumber,
     awayScore: nullableNumber,
     publicNote: nullableDescription,
+    sourceReference,
   })
   .strict()
   .superRefine(validateMatchScores);
@@ -325,6 +372,7 @@ export async function createMatch(formData: FormData) {
       "homeScore",
       "awayScore",
       "publicNote",
+      "sourceReference",
     ]),
   );
   if (!parsed.success) fail("/admin/matches", "invalid");
@@ -342,6 +390,7 @@ export async function createMatch(formData: FormData) {
   });
   if (error || !matchId) fail("/admin/matches");
   await finishMutation("/admin/matches", "match", "create", matchId, {
+    sourceReference: parsed.data.sourceReference,
     slug: parsed.data.slug,
   });
 }
@@ -356,6 +405,7 @@ const updateMatchSchema = z
     awayScore: nullableNumber,
     publicNote: nullableDescription,
     isPublic: boolField,
+    sourceReference,
   })
   .strict()
   .superRefine(validateMatchScores);
@@ -372,6 +422,7 @@ export async function updateMatch(formData: FormData) {
       "awayScore",
       "publicNote",
       "isPublic",
+      "sourceReference",
     ]),
   );
   if (!parsed.success) fail("/admin/matches", "invalid");
@@ -392,7 +443,7 @@ export async function updateMatch(formData: FormData) {
     "match",
     parsed.data.isPublic ? "update" : "archive",
     matchId,
-    { slug: parsed.data.slug },
+    { slug: parsed.data.slug, sourceReference: parsed.data.sourceReference },
   );
 }
 
@@ -417,7 +468,9 @@ const standingRowValues = z
     }
   });
 
-const editStandingSchema = standingRowValues.extend({ snapshotId: uuid, entryId: uuid }).strict();
+const editStandingSchema = standingRowValues
+  .extend({ snapshotId: uuid, entryId: uuid, sourceReference })
+  .strict();
 
 export async function updateStandingEntry(formData: FormData) {
   await requireAdminCapability("sports.manage");
@@ -433,6 +486,7 @@ export async function updateStandingEntry(formData: FormData) {
       "goalsFor",
       "goalsAgainst",
       "points",
+      "sourceReference",
     ]),
   );
   if (!parsed.success) fail("/admin/standings", "invalid");
@@ -464,6 +518,7 @@ export async function updateStandingEntry(formData: FormData) {
     .maybeSingle();
   if (error || !data) fail("/admin/standings");
   await finishMutation("/admin/standings", "standing-entry", "update", data.id, {
+    sourceReference: parsed.data.sourceReference,
     snapshotId: snapshot.id,
   });
 }
@@ -472,6 +527,7 @@ const addStandingSchema = standingRowValues
   .extend({
     snapshotId: uuid,
     participantId: uuid,
+    sourceReference,
   })
   .strict();
 
@@ -489,6 +545,7 @@ export async function addStandingEntry(formData: FormData) {
       "goalsFor",
       "goalsAgainst",
       "points",
+      "sourceReference",
     ]),
   );
   if (!parsed.success) fail("/admin/standings", "invalid");
@@ -537,6 +594,7 @@ export async function addStandingEntry(formData: FormData) {
     .maybeSingle();
   if (error || !data) fail("/admin/standings");
   await finishMutation("/admin/standings", "standing-entry", "create", data.id, {
+    sourceReference: parsed.data.sourceReference,
     snapshotId: snapshot.id,
   });
 }
@@ -544,9 +602,9 @@ export async function addStandingEntry(formData: FormData) {
 export async function deleteStandingEntry(formData: FormData) {
   await requireAdminCapability("sports.manage");
   const parsed = z
-    .object({ snapshotId: uuid, entryId: uuid })
+    .object({ snapshotId: uuid, entryId: uuid, sourceReference })
     .strict()
-    .safeParse(fields(formData, ["snapshotId", "entryId"]));
+    .safeParse(fields(formData, ["snapshotId", "entryId", "sourceReference"]));
   if (!parsed.success) fail("/admin/standings", "invalid");
 
   const supabase = await createSupabaseServerClient();
@@ -567,6 +625,7 @@ export async function deleteStandingEntry(formData: FormData) {
     .maybeSingle();
   if (error || !data) fail("/admin/standings");
   await finishMutation("/admin/standings", "standing-entry", "delete", data.id, {
+    sourceReference: parsed.data.sourceReference,
     snapshotId: snapshot.id,
   });
 }
@@ -621,4 +680,243 @@ export async function archiveStandingSnapshot(formData: FormData) {
     .maybeSingle();
   if (error || !data) fail("/admin/standings");
   await finishMutation("/admin/standings", "standing-snapshot", "archive", data.id);
+}
+
+const staffProfileSchema = z
+  .object({
+    displayName: z.string().trim().min(2).max(160),
+    slug,
+    sourceReference,
+  })
+  .strict();
+
+export async function createStaffMember(formData: FormData) {
+  await requireAdminCapability("sports.manage");
+  const parsed = staffProfileSchema.safeParse(
+    fields(formData, ["displayName", "slug", "sourceReference"]),
+  );
+  if (!parsed.success) fail("/admin/staff", "invalid");
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("staff_members")
+    .insert({
+      display_name: parsed.data.displayName,
+      slug: parsed.data.slug,
+      publication_status: "draft",
+    })
+    .select("id")
+    .maybeSingle();
+  if (error || !data) fail("/admin/staff");
+  await finishMutation("/admin/staff", "staff-member", "create", data.id, {
+    sourceReference: parsed.data.sourceReference,
+    slug: parsed.data.slug,
+  });
+}
+
+const updateStaffProfileSchema = staffProfileSchema
+  .omit({ slug: true })
+  .extend({ id: uuid, publicationStatus: z.enum(["draft", "published", "archived"]) })
+  .strict();
+
+export async function updateStaffProfile(formData: FormData) {
+  await requireAdminCapability("sports.manage");
+  const parsed = updateStaffProfileSchema.safeParse(
+    fields(formData, ["id", "displayName", "publicationStatus", "sourceReference"]),
+  );
+  if (!parsed.success) fail("/admin/staff", "invalid");
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("staff_members")
+    .update({
+      display_name: parsed.data.displayName,
+      publication_status: parsed.data.publicationStatus,
+    })
+    .eq("id", parsed.data.id)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) fail("/admin/staff");
+
+  const action =
+    parsed.data.publicationStatus === "archived"
+      ? "archive"
+      : parsed.data.publicationStatus === "published"
+        ? "publish"
+        : "update";
+  await finishMutation("/admin/staff", "staff-member", action, data.id, {
+    sourceReference: parsed.data.sourceReference,
+  });
+}
+
+async function getCurrentATeamSeasonId(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+) {
+  const [teamResult, seasonResult] = await Promise.all([
+    supabase.from("teams").select("id").eq("slug", "a-tym").maybeSingle(),
+    supabase
+      .from("seasons")
+      .select("id")
+      .eq("is_current", true)
+      .eq("status", "active")
+      .maybeSingle(),
+  ]);
+  if (teamResult.error || !teamResult.data || seasonResult.error || !seasonResult.data) return null;
+
+  const { data, error } = await supabase
+    .from("team_seasons")
+    .select("id")
+    .eq("team_id", teamResult.data.id)
+    .eq("season_id", seasonResult.data.id)
+    .eq("is_active", true)
+    .maybeSingle();
+  return error ? null : (data?.id ?? null);
+}
+
+const createStaffMembershipSchema = z
+  .object({
+    staffMemberId: uuid,
+    roleKey: staffRole,
+    displayOrder: nonnegativeInteger,
+    sourceReference,
+  })
+  .strict();
+
+export async function createStaffMembership(formData: FormData) {
+  await requireAdminCapability("sports.manage");
+  const parsed = createStaffMembershipSchema.safeParse(
+    fields(formData, ["staffMemberId", "roleKey", "displayOrder", "sourceReference"]),
+  );
+  if (!parsed.success) fail("/admin/staff", "invalid");
+
+  const supabase = await createSupabaseServerClient();
+  const teamSeasonId = await getCurrentATeamSeasonId(supabase);
+  if (!teamSeasonId) fail("/admin/staff");
+  const { data, error } = await supabase
+    .from("team_staff_memberships")
+    .insert({
+      staff_member_id: parsed.data.staffMemberId,
+      team_season_id: teamSeasonId,
+      role_key: parsed.data.roleKey,
+      display_order: parsed.data.displayOrder,
+      status: "inactive",
+    })
+    .select("id")
+    .maybeSingle();
+  if (error || !data) fail("/admin/staff");
+  await finishMutation("/admin/staff", "team-staff-membership", "create", data.id, {
+    sourceReference: parsed.data.sourceReference,
+  });
+}
+
+const updateStaffMembershipSchema = z
+  .object({
+    id: uuid,
+    roleKey: staffRole,
+    displayOrder: nonnegativeInteger,
+    status: z.enum(["active", "inactive"]),
+    sourceReference,
+  })
+  .strict();
+
+export async function updateStaffMembership(formData: FormData) {
+  await requireAdminCapability("sports.manage");
+  const parsed = updateStaffMembershipSchema.safeParse(
+    fields(formData, ["id", "roleKey", "displayOrder", "status", "sourceReference"]),
+  );
+  if (!parsed.success) fail("/admin/staff", "invalid");
+
+  const supabase = await createSupabaseServerClient();
+  const teamSeasonId = await getCurrentATeamSeasonId(supabase);
+  if (!teamSeasonId) fail("/admin/staff");
+  const { data, error } = await supabase
+    .from("team_staff_memberships")
+    .update({
+      role_key: parsed.data.roleKey,
+      display_order: parsed.data.displayOrder,
+      status: parsed.data.status,
+    })
+    .eq("id", parsed.data.id)
+    .eq("team_season_id", teamSeasonId)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) fail("/admin/staff");
+  const action = parsed.data.status === "active" ? "publish" : "archive";
+  await finishMutation("/admin/staff", "team-staff-membership", action, data.id, {
+    sourceReference: parsed.data.sourceReference,
+  });
+}
+
+const contactText = (maxLength: number) =>
+  z
+    .string()
+    .trim()
+    .max(maxLength)
+    .transform((value) => (value === "" ? null : value));
+const emailField = z
+  .union([z.literal(""), z.email().max(254)])
+  .transform((value) => (value === "" ? null : value));
+const phoneField = z
+  .string()
+  .trim()
+  .max(25)
+  .refine((value) => value === "" || /^\+?[\d ()-]{6,25}$/u.test(value))
+  .refine((value) => value === "" || value.replace(/\D/gu, "").length >= 6)
+  .transform((value) => (value === "" ? null : value));
+
+const updatePublicContactsSchema = z
+  .object({
+    addressLine: contactText(160),
+    postalCode: contactText(20),
+    city: contactText(120),
+    email: emailField,
+    phone: phoneField,
+    sourceReference,
+  })
+  .strict();
+
+export async function updatePublicContacts(formData: FormData) {
+  await requireAdminCapability("settings.manage");
+  const parsed = updatePublicContactsSchema.safeParse(
+    fields(formData, ["addressLine", "postalCode", "city", "email", "phone", "sourceReference"]),
+  );
+  if (!parsed.success) fail("/admin/settings", "invalid");
+
+  const supabase = await createSupabaseServerClient();
+  const { data: current, error: readError } = await supabase
+    .from("site_settings")
+    .select("contact")
+    .eq("singleton", true)
+    .maybeSingle();
+  if (readError || !current) fail("/admin/settings");
+
+  const currentContact =
+    current.contact && typeof current.contact === "object" && !Array.isArray(current.contact)
+      ? current.contact
+      : {};
+  const { data, error } = await supabase
+    .from("site_settings")
+    .update({
+      contact: {
+        ...currentContact,
+        addressLine: parsed.data.addressLine,
+        postalCode: parsed.data.postalCode,
+        city: parsed.data.city,
+        email: parsed.data.email,
+        phone: parsed.data.phone,
+      },
+    })
+    .eq("singleton", true)
+    .select("singleton")
+    .maybeSingle();
+  if (error || !data) fail("/admin/settings");
+
+  await finishMutation("/admin/settings", "site-settings", "update", null, {
+    addressLineChanged: (currentContact.addressLine ?? null) !== parsed.data.addressLine,
+    cityChanged: (currentContact.city ?? null) !== parsed.data.city,
+    emailChanged: (currentContact.email ?? null) !== parsed.data.email,
+    phoneChanged: (currentContact.phone ?? null) !== parsed.data.phone,
+    postalCodeChanged: (currentContact.postalCode ?? null) !== parsed.data.postalCode,
+    sourceReference: parsed.data.sourceReference,
+  });
 }

@@ -1,14 +1,13 @@
 # MASTER 02 — integrace schválených dat a administrace
 
-**Implementace a lokální průtoky: VERIFIED.** Draft PR #73 zůstává jediným
-integračním PR a je stále Draft. Release readiness ověřuj vždy přes živé
-checks aktuálního headu PR #73; READY FOR OWNER MERGE REVIEW vyžaduje PASS
-CI verify a chráněné Preview pro tentýž SHA. Vercel Git deployment končí
-CANCELED kvůli existujícímu Ignored Build Step, proto se chráněné Preview
-vytváří jednorázově z čistého source snapshotu bez změny nastavení.
-Práce navazuje na vlastníkem určený commit
-`c0257979e28abce761ec697f110430e868ca0cfe` ve větvi
-`codex/master-02-data-integration`. MASTER 03 nebyl zahájen.
+**Aktuální stav: MERGED.** PR #73 byl squash-merged do `main` SHA
+`4885836d9cde400e37f8674a8c58b9882ba32437`; aktuální post-merge CI je evidováno
+v `CURRENT_STATE.md`. MASTER 03 pokračuje v samostatné worktree a reportu.
+
+Následující část je historický pre-merge handover z 2. 12. 2026. Je uchována
+pro provenienci a nesmí být čtena jako aktuální PR/deployment stav.
+
+## Historický pre-merge handover — PR #73
 
 ## Rozhodnutí a provenience
 

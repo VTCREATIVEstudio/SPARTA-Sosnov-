@@ -181,12 +181,43 @@ export function HomepageContent({ data }: Readonly<{ data: HomepageData }>) {
         />
         <div aria-hidden="true" className={styles.heroOverlay} />
         <Container className={styles.heroContent}>
-          <p className={styles.eyebrow}>Oficiální klubový web</p>
-          <h1 id="homepage-title">SPARTA Sosnová</h1>
-          <p className={styles.heroLead}>
-            Aktuální a ověřené informace fotbalového klubu TJ Sparta Sosnová.
-          </p>
-          <ActionLink href="/klub">Poznat klub</ActionLink>
+          <div className={styles.heroGrid}>
+            <div className={styles.heroCopy} data-homepage-hero-copy="">
+              <div className={styles.heroIdentity}>
+                <Image
+                  alt=""
+                  className={styles.heroMark}
+                  height={160}
+                  loading="eager"
+                  src="/brand/logo-sparta-sosnova-reversed.svg"
+                  width={160}
+                />
+                <div className={styles.heroTitleGroup}>
+                  <p className={styles.eyebrow}>Oficiální klubový web</p>
+                  <h1 id="homepage-title">SPARTA Sosnová</h1>
+                </div>
+              </div>
+              <p className={styles.heroLead}>
+                Aktuální a ověřené informace fotbalového klubu TJ Sparta Sosnová.
+              </p>
+              <ActionLink href="/klub">Poznat klub</ActionLink>
+            </div>
+            <div className={styles.heroPortraitGroup} data-homepage-hero-portraits="">
+              <ul aria-hidden="true" className={styles.heroPortraits}>
+                {[0, 1, 2].map((slot) => (
+                  <li className={styles.heroPortrait} data-player-photo-placeholder="" key={slot}>
+                    <svg focusable="false" viewBox="0 0 80 80">
+                      <circle cx="40" cy="26" r="15" />
+                      <path d="M12 68c0-15 12-25 28-25s28 10 28 25v4H12Z" />
+                    </svg>
+                  </li>
+                ))}
+              </ul>
+              <p className={styles.heroPortraitNote}>
+                Fotografie hráčů doplníme po schválení podkladů a práv.
+              </p>
+            </div>
+          </div>
         </Container>
       </section>
 

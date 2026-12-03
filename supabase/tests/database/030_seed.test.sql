@@ -96,8 +96,8 @@ select is(
       and membership.status = 'active'
       and membership.role_key = 'honorary_president'
   ),
-  'Otakar Němeček',
-  'cestnym prezidentem je Otakar Nemecek'
+  'Otomar Němeček',
+  'čestným prezidentem je Otomar Němeček'
 );
 
 select is(

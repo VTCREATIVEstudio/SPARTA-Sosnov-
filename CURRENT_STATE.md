@@ -1,6 +1,41 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
-## MASTER 02 — datová a funkční integrace (2. 12. 2026)
+## MASTER 03 — veřejný web a správa obsahu (2. 12. 2026)
+
+**Stav: IN PROGRESS · lokální QA PASS; integrační PR čeká.** Práce běží pouze v nové izolované worktree větvi
+`codex/master-03-public-web`, vytvořené z výchozího `main`
+`4885836d9cde400e37f8674a8c58b9882ba32437`. PR #73 dokončil MASTER 02 a byl
+sloučen do tohoto výchozího SHA. Cílem této etapy je veřejný web, přístupné
+editory pro potvrzený obsah, zdrojové reference v auditu a úplné izolované QA.
+Lokální kontroly, 87 responzivních route vzorků, 27 screenshotů, prázdný/no-env
+stav a lokální performance sample jsou doložené v
+[MASTER 03 reportu](docs/MASTER_03_PUBLIC_WEB.md). Přesný PR HEAD, CI, Preview,
+výsledný `main` SHA a post-merge CI se doplní po jejich ověření.
+
+- Výslovný rozsah a akceptace vycházejí z tohoto owner zadání, IMPLEMENTATION_PLAN,
+  TECHNICAL_ARCHITECTURE, designových podkladů a navazující historie MASTER 02.
+  T029-B-02 zůstává limitem: odložené sekce tabulky, statistik, novinek a galerií
+  zůstávají mimo hlavní navigaci a sitemap a s `noindex`. MASTER 02 owner
+  approval je samostatná obsahová brána pro konkrétní CSV; neznamená živé ověření
+  FAČR. Historická tabulka zůstává neveřejná, protože část řádku je rekonstruovaná
+  a zdrojové screenshoty/chybějící pásmo nejsou ověřeny.
+- Pouze autorizovaná worktree smí být měněna. Původní dirty checkout, ostatní
+  worktrees, produkční DB, deployment, cloudová nastavení a zálohy jsou mimo
+  rozsah a zůstávají nedotčeny.
+- GitHub branch rule pro `main` bylo při předchozí kontrole zjištěno jako
+  nevynucované; tento fakt se nemění. Před merge znovu ověřit přesný HEAD/base,
+  CI, review, Preview a zachování větve; detail do reportu.
+
+## MASTER 02 — datová integrace po merge
+
+PR [#73](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/73) byl
+squash-merged do výchozího `main` SHA
+`4885836d9cde400e37f8674a8c58b9882ba32437`. Před navazující prací byl pro tento
+SHA ověřen úspěšný CI běh. Detail pre-merge evidence a limity jsou archivovány
+v [MASTER 02 integraci](docs/MASTER_02_INTEGRATION.md); aktuální stav MASTER 03
+je výše.
+
+## Historický záznam MASTER 02 — pre-merge handover (2. 12. 2026)
 
 **Stav implementace: hotová v jediném Draft PR #73; release readiness se řídí
 živými kontrolami jeho aktuálního headu.** READY FOR OWNER MERGE REVIEW platí

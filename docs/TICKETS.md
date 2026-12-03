@@ -17,13 +17,22 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 
 ## Registr
 
-### MASTER 02 — REVIEW
+### MASTER 02 — DONE
 
 - **Cíl:** importovat schválený historický balíček a bezpečně propojit administraci, DB a veřejný web.
 - **Rozsah:** dávky a provenience, historické snapshoty tabulky/crosswalk, validovaný idempotentní import, capability chráněné CRUD pro partnery/hráče/zápasy/tabulky, lokální integrační ověření.
-- **Akceptace:** zachované zdrojové hashe a neznámé údaje; opakovatelný import bez duplicit; ověřené RLS a oprávnění; administrace → DB → veřejný web; lokální testy/build/E2E PASS; exact-head CI a chráněné Preview PASS před stavem READY FOR OWNER MERGE REVIEW.
+- **Akceptace:** zachované zdrojové hashe a neznámé údaje; opakovatelný import bez duplicit; ověřené RLS a oprávnění; administrace → DB → veřejný web; lokální testy/build/E2E PASS; exact-head CI a chráněné Preview PASS před merge.
 - **Kontroly:** `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run test:e2e`, izolované pgTAP/DB lint/advisors, GitHub CI a chráněné Preview.
-- **STOP:** žádný merge, produkční DB/deployment ani cloud změna bez samostatného schválení vlastníka. MASTER 03 je mimo rozsah.
+- **Stav:** PR #73 squash-merged do `main` SHA `4885836d9cde400e37f8674a8c58b9882ba32437`; post-merge CI bylo při zahájení MASTER 03 ověřeno jako SUCCESS.
+- **STOP:** žádné produkční DB/deployment ani cloud změny v MASTER 02.
+
+### MASTER 03 — IN PROGRESS
+
+- **Cíl:** dokončit veřejný web a obsahové editory při zachování zdrojové provenience.
+- **Rozsah:** veřejné trasy/design, kontakty/vedení CRUD, auditní reference k úpravám, schválené snapshoty, izolované DB/UI/visual QA a jeden integrační PR s CI, protected Preview, squash merge a post-merge CI.
+- **Akceptace:** všechna uživatelská DONE WHEN, přesné SHA/Preview/CI důkazy a aktualizovaná evidence v `docs/MASTER_03_PUBLIC_WEB.md`.
+- **Předintegrační stav:** implementace, lokální testy, izolované pgTAP/RLS/recovery, populated CRUD E2E, prázdné/no-env E2E, 87 responzivních route vzorků, 27 screenshotů a lokální výkonová evidence prošly; exact-head CI/Preview/merge/post-merge CI ještě čekají.
+- **STOP:** žádná změna produkce, ostatních worktrees ani pokračování do další MASTER etapy.
 
 | ID | Fáze | Název | Stav |
 |---|---|---|---|
@@ -73,7 +82,8 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 | T033-ENV-01 | Security / konfigurace | Public/elevated key guard a bezpečné originy před bundlováním | DONE |
 | T033-UI-01 | F4 / a11y | Aktivní sekce navigace na detailech novinek a galerií | DONE |
 | T034 | F4 / homepage | Hero carousel a úvod homepage | REVIEW — draft PR #59 |
-| MASTER 02 | Integrace | Historická data, import, administrace a veřejný průtok | REVIEW — Draft PR #73 |
+| MASTER 02 | Integrace | Historická data, import, administrace a veřejný průtok | DONE — PR #73 merged |
+| MASTER 03 | Veřejný web | Zdrojová governance, veřejné trasy, editory a ověřené promítnutí obsahu | IN PROGRESS |
 
 **T029-SCOPE-REVIEW — REVIEW (10. 11. 2026).** Vlastník výslovně schválil variantu B: postupný klubový web s potvrzenými kontakty, soupiskou, partnery, kontrolovaným dílčím zápasovým obsahem a pravdivými prázdnými/odloženými sportovními sekcemi. Přesný scope, acceptance a STOP jsou v [rozhodnutí varianty B](T029_SCOPE_REVIEW_VARIANT_B.md). Akceptace dokumentačního ticketu: návaznost na merge #66, konzistentní release readiness/roadmapa/intake, výslovně zachované bezpečnostní a recovery brány, relevantní dokumentační kontroly a CI na přesném PR SHA. Žádné schválení importu, deploye ani veřejného otevření. Na čtecí audit T029-B-01 navazuje samostatný [T029-B-02](T029_B_02_PUBLIC_UI.md). Release rehearsal zůstává samostatný T029-B-03.
 

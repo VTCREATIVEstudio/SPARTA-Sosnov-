@@ -60,6 +60,7 @@ describe("MASTER 02 approved source contract", () => {
   it("rejects a changed schedule source even when the parsed rows remain plausible", () => {
     const { input } = fixture();
     input.scheduleBytes = Buffer.from(input.scheduleText + "\n");
+    input.scheduleText = input.scheduleBytes.toString("utf8");
     expect(() => validateMaster02Data(input)).toThrow("schedule-source-hash-mismatch");
   });
 
@@ -84,6 +85,17 @@ describe("MASTER 02 approved source contract", () => {
       slug,
       bytes: Buffer.from(bytes.toString("utf8").replace(/\r?\n/gu, "\r\n")),
     }));
+    expect(() => validateMaster02Data(input)).not.toThrow();
+  });
+
+  it("keeps approved CSV source hashes stable across Windows and Git line endings", () => {
+    const { input } = fixture();
+    const windowsBytes = (bytes: Buffer) =>
+      Buffer.from(bytes.toString("utf8").replace(/\r?\n/gu, "\r\n"));
+    input.scheduleBytes = windowsBytes(input.scheduleBytes);
+    input.scheduleText = input.scheduleBytes.toString("utf8");
+    input.rosterBytes = windowsBytes(input.rosterBytes);
+    input.partnerBytes = windowsBytes(input.partnerBytes);
     expect(() => validateMaster02Data(input)).not.toThrow();
   });
 

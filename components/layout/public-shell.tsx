@@ -26,6 +26,7 @@ export function PublicShell({ brandHref, children, navigation }: PublicShellProp
               alt=""
               className={styles.brandMark}
               height={600}
+              loading="eager"
               src="/brand/logo-sparta-sosnova-reversed.svg"
               width={600}
             />

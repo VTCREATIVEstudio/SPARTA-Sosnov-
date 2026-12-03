@@ -1,5 +1,6 @@
 import { AdminFeedback } from "@/components/admin/admin-feedback";
 import { AdminModuleShell } from "@/components/admin/admin-module-shell";
+import { EvidenceReferenceField } from "@/components/admin/evidence-reference-field";
 import { requireAdminCapability } from "@/features/admin/require-capability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -132,6 +133,7 @@ export default async function AdminPartnersPage({
                         defaultValue={partner.description ?? ""}
                       />
                     </div>
+                    <EvidenceReferenceField id={`partner-source-${partner.id}`} />
                   </div>
                   <div className={styles.moduleActions}>
                     <button className={styles.primaryButton} type="submit">
@@ -152,8 +154,8 @@ export default async function AdminPartnersPage({
         <section aria-labelledby="partner-create-title" className={styles.modulePanel}>
           <h2 id="partner-create-title">Přidat partnera</h2>
           <p>
-            Nový partner se zveřejní až po uložení aktivního záznamu. Logo lze doplnit samostatným
-            schváleným mediálním podkladem.
+            Nový partner se nejprve uloží jako neaktivní. Zveřejněte ho až po potvrzení názvu,
+            kategorie, odkazu a oprávnění k použití loga.
           </p>
           <form action={createPartner} className={styles.moduleForm}>
             <div className={styles.moduleGrid}>
@@ -213,6 +215,7 @@ export default async function AdminPartnersPage({
                 <label htmlFor="partner-create-description">Popis</label>
                 <textarea id="partner-create-description" maxLength={1000} name="description" />
               </div>
+              <EvidenceReferenceField id="partner-create-source" />
             </div>
             <div className={styles.moduleActions}>
               <button className={styles.primaryButton} disabled={!tiers.length} type="submit">

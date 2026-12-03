@@ -2,14 +2,18 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 
 import { signOutAdmin } from "@/app/admin/actions";
-import { getAdminAccess } from "@/features/admin/admin-access";
+import { getAdminAccess, getAdminCapabilityAccess } from "@/features/admin/admin-access";
 
 import styles from "./admin.module.css";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
-  const access = await getAdminAccess();
+  const [access, staffAccess, settingsAccess] = await Promise.all([
+    getAdminAccess(),
+    getAdminCapabilityAccess("sports.manage"),
+    getAdminCapabilityAccess("settings.manage"),
+  ]);
 
   if (access.status === "unauthenticated") redirect("/admin/login");
 
@@ -91,6 +95,16 @@ export default async function AdminDashboardPage() {
             <Link className={styles.secondaryLink} href="/admin/partners">
               Partneři
             </Link>
+            {staffAccess.status === "allowed" ? (
+              <Link className={styles.secondaryLink} href="/admin/staff">
+                Vedení a realizační tým
+              </Link>
+            ) : null}
+            {settingsAccess.status === "allowed" ? (
+              <Link className={styles.secondaryLink} href="/admin/settings">
+                Veřejné kontakty
+              </Link>
+            ) : null}
           </div>
         </section>
       </div>

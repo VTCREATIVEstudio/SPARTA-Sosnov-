@@ -94,7 +94,10 @@
 }
 
 .secondaryLink {
+  background: transparent;
   border: var(--border-width) solid var(--color-border-strong);
+  color: var(--color-text-primary);
+  cursor: pointer;
   text-decoration: none;
 }
 
@@ -188,6 +191,7 @@
   border: var(--border-width) solid var(--color-border-default);
   border-radius: var(--radius-large);
   box-shadow: var(--shadow-raised);
+  min-width: 0;
   padding: clamp(1.25rem, 4vw, 2rem);
 }
 
@@ -260,6 +264,7 @@
 .moduleMeta {
   color: var(--color-text-secondary);
   font-size: var(--font-size-small);
+  overflow-wrap: anywhere;
 }
 
 .moduleActions {
@@ -276,6 +281,8 @@
 }
 
 .tableScroller {
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   width: 100%;
 }
