@@ -3,7 +3,7 @@
 **Stav: IN PROGRESS / IMPLEMENTACE SLOUČENA; OTEVŘENÉ PROVOZNÍ GATE**
 
 **Výchozí main při zahájení:** e677c242f1d169051bfcced1d0d3c12e0c8d46c4
-**Main SHA po dokumentačním PR #81:** 439ee8975cde03a6c006e1850ed5c151616a44e8
+**Ověřený kódový main SHA po opravném PR #83:** bf6c8dc280b5da456739de4c5ee77482a0300370
 **Produktový kandidát:** PR #77, SHA 0b8aca8385d868809122ab27c4e122768d229e1e
 
 **Pracovní větev:** codex/master-04-release-readiness
@@ -45,12 +45,15 @@ obsah pocházejí z aplikace a izolované databáze.
   soukromý. Manuální kontrola není vydávána za vynucenou ochranu.
 - Vercel projekt je nyní live=false, SSO chrání všechny deploye a poslední
   záznam Production pro přesný main SHA e677c24 je CANCELED. `vercel.json` zakazuje
-  Git deployment z main; read-only dotaz pro main SHA 915b058 vrátil
-  nula deploymentů. Vercel popisuje per-branch
+  Git deployment z main. Read-only dotazy pro dřívější merge SHAs i konečný main
+  SHA `bf6c8dc` vracely nula deploymentů; výjimkou je explicitně vytvořený
+  neprodukční Preview na branch `codex/master-04-final-preview` (detail níže).
+  Vercel popisuje per-branch
   git.deploymentEnabled v
   https://vercel.com/docs/project-configuration/git-configuration.
-  Po dokumentačních PR #79, #80 a #81 vrátil read-only dotaz nula deploymentů
-  pro main SHA c6e3b6b, df910b8 i SHA 439ee89 po PR #81.
+  Po dokumentačních PR #79–#82 vrátil read-only dotaz nula deploymentů pro main
+  SHA c6e3b6b, df910b8, 439ee89 a 0570c89; po PR #83 vrátil nula deploymentů
+  pro main SHA `bf6c8dc`.
 
 ## Merge a post-merge evidence
 
@@ -147,6 +150,39 @@ obsah pocházejí z aplikace a izolované databáze.
   T035 kontroly byly SKIPPED. Vercel check deployment byl CANCELED kvůli
   Ignored Build Step a Supabase Preview check SKIPPED. Vercel query pro merge
   SHA vrátilo nula deploymentů.
+
+- PR [#82](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/82) byl
+  dokumentační a byl squash-merged jako `0570c895f22e133be3ba36f1c0a8a8e58d18eb1d`.
+  Jeho post-merge CI
+  [47315686141](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47315686141)
+  selhalo: po SPA stránkování dočasně současně existovaly starý a nový streamed
+  canonical, takže strict Playwright locator v `tests/e2e/players.spec.ts`
+  našel dva prvky.
+- Opravné PR [#83](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/83)
+  po klientské navigaci znovu načte cílovou `/hraci?page=2` a ověří serverový
+  canonical i indexable robots metadata. Opakování cíleného stránkovacího testu
+  prošlo 5/5 a celý `players.spec.ts` 11/11. Exact-head CI
+  [47318761258](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47318761258)
+  skončilo SUCCESS na HEAD `78d4fc3df141eaecbb378230344000c927f8d4e4`:
+  54 E2E PASS / 6 admin SKIP; Vercel a Preview Comments PASS, Supabase Preview
+  GitHub check SKIPPED. PR #83 byl autorizovaně squash-merged jako přesný
+  kódový main SHA `bf6c8dc280b5da456739de4c5ee77482a0300370`.
+- Post-merge CI
+  [47322560535](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47322560535)
+  skončilo SUCCESS na přesném SHA `bf6c8dc280b5da456739de4c5ee77482a0300370`.
+  Format, lint, typecheck, 436 unit/component tests, dependency audit, secret
+  scan, builds, DB lint/advisors, DB/RLS tests, Storage smoke a 54 E2E PASS;
+  6 unit/component a 6 administrátorských E2E testů bylo SKIPPED. Supabase
+  Preview GitHub check zůstává SKIPPED; jeho stav není zaměněn za PASS.
+- Finální chráněná Vercel Preview
+  [dpl_B7Xsc82VH9RbmRzfKtKuVhP2hF6N](https://sparta-sosnova-rmba730m5-vaclav2.vercel.app)
+  je READY na stejném main SHA přes větev `codex/master-04-final-preview`,
+  s aliasem
+  `https://sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app`.
+  Deployment má `target=null`, žádný Production target, projekt `live=false`
+  a SSO ochranu `enabled=true/deploymentType=all`. Autorizovaný chráněný fetch
+  `/hraci?page=2` vrátil HTTP 200, jediný canonical s očekávaným page-2 URL a
+  12 profilových odkazů. Remote větve PR #83 a Preview zůstaly zachovány.
 
 ## Změny implementace
 
@@ -457,24 +493,21 @@ fixture v supabase/fixtures/. Žádný nový soubor pod supabase/migrations/.
 - GitHub branch-protection zápis skončil 403 kvůli plánu. Žádné ochrany,
   tarif, viditelnost repozitáře ani pravidla nebyly změněny.
 
-Produktové změny PR #77 a oprava testu PR #78 jsou sloučené; dokumentační PR
-#79, #80 a #81 aktualizovaly stavovou evidenci. Post-merge CI
-#47311885956 na main `439ee89` je SUCCESS. Protected Preview zůstává READY na
-finálním produktovém kandidátu PR #77 `0b8aca8`; PR #78, #79, #80 a #81 tento
-kandidát neměnily. Nezávislé otevřené limity jsou GitHub enforcement,
-srovnání Supabase Preview migration ledgeru a úplná recovery/Auth/Storage/RLS
-verifikace.
+Produktové změny PR #77, opravy testů PR #78 a #83 a dokumentační PR #79–#82
+jsou sloučené. Post-merge CI #47322560535 na kódovém main `bf6c8dc` je
+SUCCESS; protected Preview je READY a ověřen na stejném SHA. Nezávislé otevřené
+limity jsou GitHub enforcement, oprávněný Supabase CLI přístup, migration
+ledger repair a úplná izolovaná recovery/Auth/Storage/RLS verifikace.
 
 ## Další krok
 
-PR #81 je sloučen a post-merge CI #47311885956 na main SHA
-`439ee89` je PASS. Vercel read-only query pro tento SHA vrátilo nula
-deploymentů; projekt je live=false a SSO platí pro všechny deploye.
+PR #83 je sloučen a post-merge CI #47322560535 na přesném kódovém main SHA
+`bf6c8dc` je PASS. Vercel query pro main vrátilo nula deploymentů; nezávislý
+Preview `dpl_B7Xsc82VH9RbmRzfKtKuVhP2hF6N` je READY na stejném SHA, chráněný SSO.
 Před jakýmkoli dalším `db push` na izolovaném Preview musí oprávněný operátor
-obnovit Supabase CLI přístup, spustit podporovaný `migration repair` a ověřit
-přesné verze pomocí `migration list`; teprve poté lze samostatně dokončit úplný
-izolovaný restore/replay a Auth/Storage/RLS kontroly. GitHub branch protection
-zůstává nevynucená; bezplatná varianta je ponechat repozitář soukromý a
-zachovat PR, přesné CI a
-explicitní owner approval jako ruční proces, nikoli enforce. MASTER 04 zůstává
-IN PROGRESS a MASTER 05 není zahájen.
+obnovit Supabase CLI přístup, srovnat 17 verzí podporovaným `migration repair`
+a ověřit je přes `migration list`; následně samostatně dokončit úplný izolovaný
+restore/replay a Auth/Storage/RLS kontroly. GitHub branch protection zůstává
+nevynucená: bezplatná bezpečná varianta je ponechat repozitář soukromý a
+zachovat PR, přesné CI a explicitní owner approval jako ruční kompenzaci,
+nikoli enforce. MASTER 04 zůstává IN PROGRESS a MASTER 05 není zahájen.

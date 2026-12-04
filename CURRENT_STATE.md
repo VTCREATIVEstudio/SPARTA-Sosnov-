@@ -2,15 +2,17 @@
 
 ## MASTER 04 — vizuální QA a předprodukční připravenost (4. 12. 2026)
 
-**Stav: IN PROGRESS / PO MERGE S OMEZENÍMI.** Implementace PR #77 byla
-squash-merged do main jako `c749c135e057f12f407903e157ebb9f91c49edcc`.
-Follow-up PR #78 opravil čekání E2E testu po stránkování a byl squash-merged
-do main jako `915b0584d43bd0964917c5e111f32e28b45875c2`. Dokumentační PR #79
-byl squash-merged jako `c6e3b6b97183fe856e879cc0a57b6dbad042927a`; následný
-PR #80 byl pouze dokumentační a posunul main na
-`df910b883a05ce233590adb41e843ba6d02c663f`; následný PR #81 byl také pouze
-dokumentační a sloučil se jako `439ee8975cde03a6c006e1850ed5c151616a44e8`.
-Produktový kandidát se nezměnil.
+**Stav: IN PROGRESS / PO MERGE S OTEVŘENÝMI PROVOZNÍMI GATE.** Implementace
+PR #77 byla squash-merged do main jako `c749c135e057f12f407903e157ebb9f91c49edcc`.
+Následné PR #78 opravilo čekání E2E po stránkování
+(`915b0584d43bd0964917c5e111f32e28b45875c2`). Dokumentační PR #79–#82 postupně
+aktualizovaly evidenci; PR #82 posunulo main na
+`0570c895f22e133be3ba36f1c0a8a8e58d18eb1d`. Jeho post-merge CI #47315686141
+odhalilo přechodný překryv starého a nového canonical metadata při klientské
+navigaci na stránce hráčů. Opravné PR #83 změnilo E2E kontrolu na reload cílové
+stránky a ověření serverového canonical; squash-merge commit / kódový baseline
+je `bf6c8dc280b5da456739de4c5ee77482a0300370`. Exact-head CI #47318761258 i
+post-merge CI #47322560535 skončily SUCCESS na přesných SHA.
 Detail a limity jsou v [reportu MASTER 04](docs/MASTER_04_RELEASE_READINESS.md).
 
 Vizuální audit pokrývá 19 tras × 320/390/768/1440 px, 76 vzorků, 28 screenshotů,
@@ -30,12 +32,16 @@ opravy ledgeru podporovaným `supabase migration repair` nepoužívat `db push`;
 přímé SQL metadata zápisy jsou zakázané.
 
 Produkční Supabase byl čten pouze read-only: 12 přesných verzí končí
-`20261009210000_f4_restrict_anon_public_columns`. Vercel Preview
-`dpl_A4TyyH55AFMpmBEpgzZ6xYCJiWD7` zůstává READY na produktovém kandidátu
-`0b8aca8` za SSO. Read-only dotaz po PR #81 pro main SHA `439ee89` vrátil nula
-deploymentů. Projekt je `live=false`; poslední Production záznam na e677c24
-zůstává CANCELED a stabilní aliasy zůstaly na předchozích nasazeních.
-`vercel.json` zakazuje Git deployment z main.
+`20261009210000_f4_restrict_anon_public_columns`. Chráněný Vercel Preview
+`dpl_B7Xsc82VH9RbmRzfKtKuVhP2hF6N` je READY na přesném kódovém main SHA
+`bf6c8dc280b5da456739de4c5ee77482a0300370` přes neprodukční větev
+`codex/master-04-final-preview`; jeho alias je
+`https://sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app`.
+Deployment má `target=null`, projekt je `live=false` a SSO ochrana platí pro
+všechny deploye. Autorizovaný fetch `/hraci?page=2` vrátil HTTP 200, jeden
+canonical odkaz a 12 profilových odkazů. Read-only dotaz pro main SHA vrátil
+nula deploymentů; `vercel.json` zakazuje Git deployment z main. Produkční
+aliasy a deployment nebyly změněny.
 
 Původní PR #77 exact-head CI #47286219624 a post-merge CI #47287792685
 skončily SUCCESS. PR #78 bylo sloučeno do main SHA `915b058` po exact-head CI
@@ -64,6 +70,34 @@ přesném main SHA `439ee8975cde03a6c006e1850ed5c151616a44e8` skončily SUCCESS
 deployment byl CANCELED kvůli Ignored Build Step a Supabase Preview check
 SKIPPED. Read-only Vercel query pro merge SHA vrátilo nula deploymentů.
 
+PR #82 byl dokumentační a squash-merged jako
+`0570c895f22e133be3ba36f1c0a8a8e58d18eb1d`. Jeho post-merge CI
+[#47315686141](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47315686141)
+selhalo v `tests/e2e/players.spec.ts`: po SPA navigaci se během streamování
+Next.js krátce vyskytly dva canonical odkazy a strict locator je odmítl.
+Opravné PR [#83](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/83)
+provedlo po přechodu na stránku 2 reload a kontroluje jediný serverový canonical
+a indexable robots metadata. Exact-head CI
+[#47318761258](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47318761258)
+skončilo SUCCESS na HEAD `78d4fc3df141eaecbb378230344000c927f8d4e4`; lokálně
+prošlo opakování stránkovacího testu 5/5 i celý `players.spec.ts` 11/11.
+PR #83 byl autorizovaně squash-merged jako přesný kódový main SHA
+`bf6c8dc280b5da456739de4c5ee77482a0300370`; post-merge CI
+[#47322560535](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47322560535)
+skončilo SUCCESS na tomto SHA. Formát, lint, typecheck, 436 unit/component
+testů, dependency/secret checks, build, DB lint/advisors, RLS a Storage smoke
+prošly; E2E mělo 54 PASS / 6 admin SKIP. GitHub check Supabase Preview byl
+SKIPPED, Vercel check a Preview Comments byly PASS.
+
+Finální chráněný Preview
+[#dpl_B7Xsc82VH9RbmRzfKtKuVhP2hF6N](https://sparta-sosnova-rmba730m5-vaclav2.vercel.app)
+je READY na přesném SHA `bf6c8dc280b5da456739de4c5ee77482a0300370`, na větvi
+`codex/master-04-final-preview`, bez Production targetu; project SSO je
+`enabled=true/deploymentType=all`, `live=false`. Přes chráněný fetch
+`/hraci?page=2` vrátil HTTP 200, právě jeden canonical pro stránku 2 a 12
+hráčských profilových odkazů. Read-only dotaz na Vercel pro SHA main vrátil
+nula deploymentů. Vzdálené větve PR #83 i finální Preview zůstaly zachované.
+
 GitHub API odmítlo nastavit branch protection / required checks pro soukromý
 repozitář bez placeného tarifu (403: upgrade na Pro nebo zveřejnění). Tarif ani
 viditelnost repozitáře se nezměnily. PR, přesné CI a explicitní owner approval
@@ -72,9 +106,10 @@ jsou ruční kompenzační proces, nikoli vynucená ochrana.
 Další krok: oprávněný operátor musí přihlásit Supabase CLI identitou s právy k
 Preview endpointu, bezpečně zadat DB heslo pouze do CLI promptu, srovnat 17
 verzí přes `migration repair` a ověřit celý ledger příkazem `migration list`.
-Do té doby žádný `db push`. GitHub enforcement zůstává nevynucený; bezplatná
-varianta je zachovat soukromý repozitář a přesně uvádět ruční PR/CI/approval
-proces. Produkce, placený upgrade/zveřejnění a MASTER 05 jsou mimo rozsah.
+Do té doby žádný `db push`. GitHub enforcement zůstává nevynucený; bezpečná
+bezplatná varianta je ponechat repozitář soukromý a přesně uvádět ruční
+PR/CI/approval proces, nikoli jej vydávat za enforce. Produkce, placený
+upgrade/zveřejnění a MASTER 05 jsou mimo rozsah.
 
 ## MASTER 03 — veřejný web a správa obsahu (3. 12. 2026)
 
