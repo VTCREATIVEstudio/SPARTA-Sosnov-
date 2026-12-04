@@ -34,19 +34,23 @@ na přesném merge SHA c749c13 skončila SUCCESS. Hlavní implementační merge,
 ochráněné Preview a Vercel suppression main jsou ověřené. MASTER 04 zůstává
 otevřený kvůli provozním limitům popsaným níže.
 
-Dokumentační/testovací follow-up PR #78 našel chybějící čekání na URL po
-stránkování v jednom E2E testu; oprava je v práci. Cílený Playwright průchod
-po opravě je 1/1 PASS proti read-only izolovanému Preview; přesné CI nového
-HEAD ještě běží.
+Dokumentační/testovací follow-up PR #78 na HEAD be8d0bf našel a opravil
+chybějící čekání na URL po stránkování v jednom E2E testu. Cílený Playwright
+průchod byl 1/1 PASS proti read-only izolovanému Preview; exact-head CI
+#47291601777 skončilo SUCCESS (54 E2E PASS / 6 admin SKIP). Vercel check PR #78
+skončil „Canceled by Ignored Build Step“ a Supabase Preview check byl SKIPPED;
+ani jedno není vykazováno jako PASS. Zůstává zaznamenaný i původní neúspěšný
+CI běh #47289230871 a jeho oprava.
 
 GitHub odmítá účinné branch protection / required checks pro soukromý repozitář
 bez placeného tarifu (403: upgrade na Pro nebo zveřejnění). Tarif se nezměnil.
 Ruční diff review a exact-head CI nejsou účinnou ochranou. Cílové volby ani
 bezplatné alternativy se nebudou vydávat za enforce.
 
-Další kroky: dokončit exact-head CI a sloučit follow-up PR #78. Před jakýmkoli
-budoucím db push musí oprávněný operátor srovnat migration ledger izolovaného
-Preview podporovaným Supabase CLI repair.
+Další kroky: po ověření CI na finálním dokumentačním commitu sloučit follow-up
+PR #78 a ověřit post-merge CI. Před jakýmkoli budoucím db push musí oprávněný
+operátor srovnat migration ledger izolovaného Preview podporovaným Supabase
+CLI repair.
 Branch protection zůstává bezplatně nevynucené; žádný placený upgrade ani
 zveřejnění repozitáře se neprovede. Produkce a MASTER 05 jsou mimo rozsah.
 

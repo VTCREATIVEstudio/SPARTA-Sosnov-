@@ -92,10 +92,15 @@ obsah pocházejí z aplikace a izolované databáze.
   stránkování. Test nečekal na změnu URL po odkazu Další a mohl během
   navigace pracovat se starým DOM. Oprava přidává explicitní čekání na cílovou
   stránku po každém kroku. Cílený Playwright test po opravě prošel 1/1 při
-  read-only připojení k izolovanému Supabase Preview. Nový exact-head CI běh
-  opraveného commitu ještě čeká; původní neúspěšný běh
+  read-only připojení k izolovanému Supabase Preview. Exact-head CI
+  [47291601777](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47291601777)
+  na opraveném commitu be8d0bf skončilo SUCCESS: 54 E2E PASS / 6 admin SKIP.
+  Vercel check PR #78 skončil „Canceled by Ignored Build Step“ a Supabase
+  Preview check byl SKIPPED; tyto stavy nejsou PASS. Vercel Preview Comments
+  check byl PASS. Původní neúspěšný běh
   [47289230871](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47289230871)
-  zůstává v historii a není označen jako PASS.
+  zůstává v historii a není označen jako PASS. Aktualizace tohoto reportu
+  vyžaduje nové ověření exact-head CI před merge.
 
 ## Změny implementace
 
@@ -403,7 +408,8 @@ migration ledgeru.
 
 ## Další krok
 
-Dokončit exact-head CI a squash merge follow-up PR #78. Před dalším db push na
+Po exact-head CI finálního dokumentačního commitu dokončit squash merge
+follow-up PR #78 a ověřit post-merge CI. Před dalším db push na
 izolovaném Preview musí oprávněný operátor použít podporovaný
 Supabase CLI migration repair a ověřit přesné verze pomocí migration list.
 Branch protection zůstává nevynucené; bezplatná bezpečná varianta je ponechat
