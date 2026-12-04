@@ -6,11 +6,13 @@ import { expect, test } from "@playwright/test";
 
 const require = createRequire(path.join(process.cwd(), "package.json"));
 const axeScriptPath = require.resolve("axe-core/axe.min.js");
-const screenshotsEnabled = process.env.MASTER03_CAPTURE_SCREENSHOTS === "true";
+const screenshotsEnabled = process.env.MASTER04_CAPTURE_SCREENSHOTS === "true";
 const adminEmail = process.env.MASTER02_E2E_ADMIN_EMAIL;
 const adminPassword = process.env.MASTER02_E2E_ADMIN_PASSWORD;
+const requireSyntheticMatchFixture = process.env.MASTER04_REQUIRE_MATCH_QA_FIXTURE === "true";
 
 const viewports = [
+  { height: 844, name: "mobile-320", width: 320 },
   { height: 844, name: "mobile-390", width: 390 },
   { height: 1024, name: "tablet-768", width: 768 },
   { height: 900, name: "desktop-1440", width: 1440 },
@@ -22,8 +24,10 @@ const publicRoutes = [
   "/tymy",
   "/tymy/a-tym",
   "/hraci",
+  "/hraci?page=2",
   "/hraci/pavel-bily",
   "/zapasy",
+  ...(requireSyntheticMatchFixture ? ["/zapasy/master04-visual-qa-result"] : []),
   "/zapasy/2026-27-kolo-2",
   "/zapasy/archiv",
   "/partneri",
@@ -37,11 +41,11 @@ const publicRoutes = [
 ] as const;
 
 const invalidRoutes = [
-  "/hraci/master03-neexistujici",
-  "/tymy/master03-neexistujici",
-  "/zapasy/master03-neexistujici",
-  "/novinky/master03-neexistujici",
-  "/galerie/master03-neexistujici",
+  "/hraci/master04-neexistujici",
+  "/tymy/master04-neexistujici",
+  "/zapasy/master04-neexistujici",
+  "/novinky/master04-neexistujici",
+  "/galerie/master04-neexistujici",
 ] as const;
 const optionalDetailRoutes = new Set(["/hraci/pavel-bily", "/zapasy/2026-27-kolo-2"]);
 
@@ -62,13 +66,16 @@ test("public detail routes return 404 for unknown slugs", async ({ page }) => {
   }
 });
 
-const keyScreenshots = new Map([
+const keyScreenshots = new Map<string, string>([
   ["/", "home"],
   ["/tymy/a-tym", "team-a"],
   ["/hraci", "players"],
+  ["/hraci?page=2", "players-page-2"],
   ["/zapasy", "matches"],
+  ...(requireSyntheticMatchFixture
+    ? ([["/zapasy/master04-visual-qa-result", "match-detail"]] as const)
+    : []),
   ["/partneri", "partners"],
-  ["/kontakt", "contact"],
 ]);
 
 const adminRoutes = [
@@ -81,6 +88,7 @@ const adminRoutes = [
   ["/admin/settings", "settings"],
 ] as const;
 const responsiveAxeRoutes = new Set([
+  "/kontakt",
   ...keyScreenshots.keys(),
   ...adminRoutes.map(([route]) => route),
 ]);
@@ -101,7 +109,7 @@ type HomepagePerformanceSample = Readonly<{
   viewport: string;
 }>;
 
-test("MASTER 03: responsive public and admin route review", async ({ page }) => {
+test("MASTER 04: responsive public and admin route review", async ({ page }) => {
   test.setTimeout(300_000);
 
   const issues: { route: string; viewport: string; violation: AxeViolation }[] = [];
@@ -110,10 +118,10 @@ test("MASTER 03: responsive public and admin route review", async ({ page }) => 
   const homepagePerformance: HomepagePerformanceSample[] = [];
   await page.addInitScript(() => {
     const auditWindow = window as Window & {
-      __master03Performance?: { cls: number; lcpMs: number | null };
+      __master04Performance?: { cls: number; lcpMs: number | null };
     };
     const state = { cls: 0, lcpMs: null as number | null };
-    auditWindow.__master03Performance = state;
+    auditWindow.__master04Performance = state;
     new PerformanceObserver((entries) => {
       for (const entry of entries.getEntries()) state.lcpMs = entry.startTime;
     }).observe({ buffered: true, type: "largest-contentful-paint" });
@@ -133,8 +141,9 @@ test("MASTER 03: responsive public and admin route review", async ({ page }) => 
 
   const capture = async (group: "admin" | "public", name: string, viewport: string) => {
     if (!screenshotsEnabled) return;
-    const directory = path.resolve("artifacts/master03/screenshots");
+    const directory = path.resolve("artifacts/master04/screenshots");
     await mkdir(directory, { recursive: true });
+    await page.evaluate(() => document.fonts.ready);
     await page.screenshot({
       fullPage: true,
       path: path.join(directory, `${group}-${name}-${viewport}.jpg`),
@@ -159,6 +168,10 @@ test("MASTER 03: responsive public and admin route review", async ({ page }) => 
         page.locator("main").first(),
         `${route} should finish rendering its page shell at ${viewport.name}`,
       ).toBeVisible();
+      await expect(
+        page.locator('main [aria-busy="true"]'),
+        `${route} should finish its accessible loading state at ${viewport.name}`,
+      ).toHaveCount(0);
 
       if (route === "/klub") {
         await expect(
@@ -175,15 +188,43 @@ test("MASTER 03: responsive public and admin route review", async ({ page }) => 
         `${route} should not overflow horizontally at ${viewport.name}`,
       ).toBeLessThanOrEqual(layout.viewportWidth);
       if (route === "/zapasy") {
-        const narrowestMatchCard = await page
-          .locator("article")
-          .evaluateAll((cards) =>
+        const matchCards = page.locator("main li > article");
+        if (requireSyntheticMatchFixture) {
+          await expect(
+            matchCards,
+            "synthetic Preview data must exercise both populated match lists",
+          ).toHaveCount(2);
+          await expect(page.getByText("2:1", { exact: true })).toBeVisible();
+        }
+        if (requireSyntheticMatchFixture) {
+          const narrowestMatchCard = await matchCards.evaluateAll((cards) =>
             Math.min(...cards.map((card) => card.getBoundingClientRect().width)),
           );
-        expect(
-          narrowestMatchCard,
-          `match cards should retain a usable width at ${viewport.name}`,
-        ).toBeGreaterThanOrEqual(280);
+          expect(
+            narrowestMatchCard,
+            `match cards should retain a usable width at ${viewport.name}`,
+          ).toBeGreaterThanOrEqual(280);
+          const sideLayoutIsValid = await page
+            .locator("main li > article > div:first-child")
+            .evaluateAll((groups) =>
+              groups.every((group) => {
+                const [home, score, away] = [...group.children];
+                if (!home || !score || !away) return false;
+                const homeBox = home.getBoundingClientRect();
+                const scoreBox = score.getBoundingClientRect();
+                const awayBox = away.getBoundingClientRect();
+                return (
+                  homeBox.right <= scoreBox.left + 1 &&
+                  scoreBox.right <= awayBox.left + 1 &&
+                  [home, away].every((side) => side.scrollWidth <= side.clientWidth + 1)
+                );
+              }),
+            );
+          expect(
+            sideLayoutIsValid,
+            `team names and scores should not overlap at ${viewport.name}`,
+          ).toBe(true);
+        }
       }
 
       if (viewport.name === "desktop-1440" || responsiveAxeRoutes.has(route)) {
@@ -240,13 +281,13 @@ test("MASTER 03: responsive public and admin route review", async ({ page }) => 
           (entry) => entry.name === "first-contentful-paint",
         );
         const auditWindow = window as Window & {
-          __master03Performance?: { cls: number; lcpMs: number | null };
+          __master04Performance?: { cls: number; lcpMs: number | null };
         };
         return {
-          cumulativeLayoutShift: auditWindow.__master03Performance?.cls ?? 0,
+          cumulativeLayoutShift: auditWindow.__master04Performance?.cls ?? 0,
           domContentLoadedMs: navigation?.domContentLoadedEventEnd ?? 0,
           firstContentfulPaintMs: firstContentfulPaint?.startTime ?? null,
-          largestContentfulPaintMs: auditWindow.__master03Performance?.lcpMs ?? null,
+          largestContentfulPaintMs: auditWindow.__master04Performance?.lcpMs ?? null,
           sameOriginEncodedBytes: sameOriginResources.reduce(
             (sum, entry) => sum + entry.encodedBodySize,
             0,
@@ -275,7 +316,7 @@ test("MASTER 03: responsive public and admin route review", async ({ page }) => 
   }
 
   if (screenshotsEnabled) {
-    const evidenceDirectory = path.resolve("artifacts/master03");
+    const evidenceDirectory = path.resolve("artifacts/master04");
     await mkdir(evidenceDirectory, { recursive: true });
     await writeFile(
       path.join(evidenceDirectory, "visual-audit.json"),
@@ -284,8 +325,8 @@ test("MASTER 03: responsive public and admin route review", async ({ page }) => 
     );
   }
 
-  if (process.env.MASTER03_CAPTURE_PERFORMANCE === "true") {
-    const evidenceDirectory = path.resolve("artifacts/master03");
+  if (process.env.MASTER04_CAPTURE_PERFORMANCE === "true") {
+    const evidenceDirectory = path.resolve("artifacts/master04");
     await mkdir(evidenceDirectory, { recursive: true });
     await writeFile(
       path.join(evidenceDirectory, "performance-audit.json"),

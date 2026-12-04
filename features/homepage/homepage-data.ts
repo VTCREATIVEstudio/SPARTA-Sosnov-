@@ -1,6 +1,5 @@
 import "server-only";
 
-import { getPublicArticles, type PublicArticleListItemDto } from "@/data-access/articles";
 import { getPublicEvents, type PublicEventListItemDto } from "@/data-access/events";
 import { getPublicMatches, type PublicMatchDto } from "@/data-access/matches";
 import { getPublicPartners, type PublicPartnerListItemDto } from "@/data-access/partners";
@@ -12,7 +11,6 @@ export type HomepageSection<T> =
   Readonly<{ data: T; status: "ready" }> | Readonly<{ error: SafeErrorDto; status: "error" }>;
 
 export type HomepageData = Readonly<{
-  articles: HomepageSection<readonly PublicArticleListItemDto[]>;
   events: HomepageSection<readonly PublicEventListItemDto[]>;
   latestResult: HomepageSection<PublicMatchDto | null>;
   nextMatch: HomepageSection<PublicMatchDto | null>;
@@ -21,7 +19,6 @@ export type HomepageData = Readonly<{
 }>;
 
 export type HomepageDataReaders = Readonly<{
-  getArticles: (input: unknown) => Promise<PaginatedResult<PublicArticleListItemDto>>;
   getEvents: (input: unknown) => Promise<PaginatedResult<PublicEventListItemDto>>;
   getMatches: (input: unknown) => Promise<PaginatedResult<PublicMatchDto>>;
   getPartners: (input: unknown) => Promise<PaginatedResult<PublicPartnerListItemDto>>;
@@ -29,7 +26,6 @@ export type HomepageDataReaders = Readonly<{
 }>;
 
 const defaultReaders: HomepageDataReaders = {
-  getArticles: getPublicArticles,
   getEvents: getPublicEvents,
   getMatches: getPublicMatches,
   getPartners: getPublicPartners,
@@ -50,7 +46,7 @@ export async function getHomepageDataAt(
 ): Promise<HomepageData> {
   const nowIso = parseApplicationInput(isoDateTimeSchema, now);
 
-  const [siteSettings, nextMatch, latestResult, articles, events, partners] = await Promise.all([
+  const [siteSettings, nextMatch, latestResult, events, partners] = await Promise.all([
     readers.getSiteSettings(),
     isolateSection(
       readers
@@ -70,11 +66,6 @@ export async function getHomepageDataAt(
     ),
     isolateSection(
       readers
-        .getArticles({ page: 1, pageSize: 3, sortDirection: "desc", to: nowIso })
-        .then((result) => result.items),
-    ),
-    isolateSection(
-      readers
         .getEvents({ from: nowIso, page: 1, pageSize: 3, sortDirection: "asc" })
         .then((result) => result.items),
     ),
@@ -82,7 +73,6 @@ export async function getHomepageDataAt(
   ]);
 
   return {
-    articles,
     events,
     latestResult,
     nextMatch,

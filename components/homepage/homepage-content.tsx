@@ -4,12 +4,10 @@ import Image from "next/image";
 import { ActionLink } from "@/components/ui/action";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Container, Section, Stack } from "@/components/ui/layout-primitives";
-import type { PublicArticleListItemDto } from "@/data-access/articles";
 import type { PublicEventListItemDto } from "@/data-access/events";
 import type { PublicMatchDto } from "@/data-access/matches";
 import type { HomepageData } from "@/features/homepage/homepage-data";
 import { getHomepagePartnerPresentations } from "@/features/homepage/partner-presentation";
-import { getPublicMediaUrl } from "@/features/media/public-media";
 
 import styles from "./homepage-content.module.css";
 
@@ -55,42 +53,6 @@ function MatchPanel({ label, match }: Readonly<{ label: string; match: PublicMat
         </p>
       </article>
     </Link>
-  );
-}
-
-function Articles({ items }: Readonly<{ items: readonly PublicArticleListItemDto[] }>) {
-  return (
-    <div className={styles.cardGrid}>
-      {items.map((article) => (
-        <article className={styles.contentCard} key={article.slug}>
-          {article.cover ? (
-            <div className={styles.articleCover}>
-              <Image
-                alt={article.cover.altText ?? ""}
-                fill
-                loading="lazy"
-                sizes="(min-width: 48rem) 33vw, 100vw"
-                src={getPublicMediaUrl(article.cover.objectPath)}
-                unoptimized={article.cover.mimeType === "image/svg+xml"}
-              />
-            </div>
-          ) : null}
-          <p className={styles.cardMeta}>
-            {article.category.name} ·{" "}
-            <time dateTime={article.publishedAt}>{formatDateTime(article.publishedAt)}</time>
-          </p>
-          <h3>
-            <Link
-              className={styles.articleLink}
-              href={`/novinky/${encodeURIComponent(article.slug)}`}
-            >
-              {article.title}
-            </Link>
-          </h3>
-          <p>{article.excerpt}</p>
-        </article>
-      ))}
-    </div>
   );
 }
 
@@ -165,7 +127,6 @@ function Partners({ section }: Readonly<{ section: HomepageData["partners"] }>) 
 export function HomepageContent({ data }: Readonly<{ data: HomepageData }>) {
   const nextMatch = data.nextMatch.status === "ready" ? data.nextMatch.data : null;
   const latestResult = data.latestResult.status === "ready" ? data.latestResult.data : null;
-  const articles = data.articles.status === "ready" ? data.articles.data : [];
   const events = data.events.status === "ready" ? data.events.data : [];
 
   return (
@@ -235,24 +196,6 @@ export function HomepageContent({ data }: Readonly<{ data: HomepageData }>) {
                   <MatchPanel label="Poslední výsledek" match={latestResult} />
                 ) : null}
               </div>
-            </Stack>
-          </Container>
-        </Section>
-      ) : null}
-
-      {articles.length ? (
-        <Section
-          className={`${styles.section} ${styles.alternateSection}`}
-          id="novinky"
-          tabIndex={-1}
-        >
-          <Container>
-            <Stack gap="8">
-              <div className={styles.sectionHeading}>
-                <p className={styles.eyebrow}>Z klubu</p>
-                <h2>Novinky</h2>
-              </div>
-              <Articles items={articles} />
             </Stack>
           </Container>
         </Section>

@@ -1,0 +1,360 @@
+# MASTER 04 — vizuální QA a předprodukční připravenost
+
+**Stav: IN PROGRESS / READY K INTEGRACI S OMEZENÍMI**
+
+**Výchozí main a základ kandidáta:** e677c242f1d169051bfcced1d0d3c12e0c8d46c4
+
+**Pracovní větev:** codex/master-04-release-readiness
+**Produkční spuštění:** mimo tento úkol; patří do MASTER 05.
+
+Tento report navazuje na MASTER 03 a používá přiložený
+SPARTA_MASTER_03_VISUAL_REVIEW.zip jako QA baseline. Pokyny v ZIPu a grafický
+mockup jsou podklady, nikoli zdroj klubových faktů. Výchozí vizuál používá
+schválené klubové logo, existující hero a anonymní siluety. Fakta a veřejný
+obsah pocházejí z aplikace a izolované databáze.
+
+## Souhrn
+
+- Veřejné rozhraní sjednocuje černou, bílou a zlatou identitu; zachovává
+  skutečný klubový znak, schválený hero, partnerská loga a siluety bez
+  neschválených fotografií.
+- Homepage nezobrazuje odloženou sekci novinek. Veřejná soupiska je stránkovaná
+  po 12 profilech a používá kompaktní mobilní řádky. Zápasové karty na tabletu
+  oddělují strany a skóre a dovolují zalomit dlouhý název soupeře.
+- Kontakty, partnerství a osoby vedení zůstávají řízené stávajícím datovým
+  modelem. Otomar je aktuální potvrzená osoba; historický Otakar zůstává
+  archivován. Dva aktivní profily Zdeňka Sameše jsou zachovány jako dvě identity.
+- E2E a produkční build vizuální audit proběhly. Nové screenshoty a strojové
+  výsledky jsou v artifacts/master04/.
+- Samostatný Supabase Preview projekt za $0 byl vytvořen v organizaci
+  VT CREATIVE studio Official. Obsahuje schválený veřejný obsah a dva jasně
+  označené syntetické zápasy; nebyla kopírována produkční data.
+- Preview migrační schéma obsahuje všech 17 souborů kandidáta ve správném pořadí,
+  ale jeho vzdálené schema_migrations.version bylo nástrojem Supabase MCP
+  vytvořeno podle času použití, nikoli podle časových verzí souborů. Před
+  jakýmkoli budoucím db push musí být historie srovnána podporovaným příkazem
+  Supabase CLI migration repair. Přístup k DB heslu tohoto nového Preview není
+  v tomto běhu dostupný; historie se proto neupravovala ručním SQL.
+- GitHub branch protection / required checks nelze pro soukromý repozitář
+  vynutit bez placeného tarifu. GitHub API vrátilo 403 s požadavkem na upgrade
+  na Pro nebo zveřejnění repozitáře. Tarif se neměnil a repozitář zůstává
+  soukromý. Manuální kontrola není vydávána za vynucenou ochranu.
+- Vercel projekt je nyní live=false, SSO chrání všechny deploye a poslední
+  záznam Production pro přesný main SHA e677c24 je CANCELED. vercel.json
+  výslovně zakazuje Git deployment z main; praktické chování se musí potvrdit
+  po merge read-only stavem Vercel. Vercel popisuje per-branch
+  git.deploymentEnabled v
+  https://vercel.com/docs/project-configuration/git-configuration.
+
+## Změny implementace
+
+| Oblast | Změna a dopad |
+|---|---|
+| Homepage | Odstraněn render i datové načítání novinek, které zůstávají odložené. Hero, zápasy, partneři a klubová identita zůstávají napojené na existující zdroje. Upravené překryvy a zlaté akcenty drží hierarchii bez nových assetů. |
+| Zápasy | Zhuštěna prezentace; soupeř a skóre mají na tabletovém rozměru oddělené sloupce a dlouhý název se zalamuje. Dvou-sloupcové seznamy se používají až na širokém desktopu. |
+| Hráči | Serverové stránkování po 12, stabilní odkazy na profil, validace stránkovacího parametru a noindex pro neplatnou či neexistující stránku. Mobil používá kompaktní horizontální kartu a siluetu. |
+| Shell | Veřejná navigace a patička používají klidnější tmavý povrch a jemný zlatý okraj. |
+| Vercel | Git deployment z main je vypnut v repozitářovém vercel.json. Preview větev zůstává povolena. |
+| QA | Testy pokrývají odstranění novinek z homepage, stránkování, duplicitní zobrazovaná jména, dlouhé názvy, odkazy z klávesnice, rozměry dotykových cílů a naplněný syntetický stav zápasů. |
+
+Nebyla přidána produkční závislost, databázová migrace, nová funkce ani změna
+CRUD/RLS. supabase/fixtures/master04_visual_review_synthetic.sql je pouze
+výslovný QA fixture, nikoli migrační soubor nebo produkční seed.
+
+## Vizuální a funkční evidence
+
+Přiložená MASTER 03 baseline měla 87 status záznamů, 29 tras ve třech šířkách,
+nula chyb prohlížeče a nula WCAG 2.2 A/AA nálezů. MASTER 04 ověřil 19 tras při
+320, 390, 768 a 1440 px, celkem 76 vzorků. Očekávaný neexistující zápasový
+slug vrací 404; ostatní zkoumané trasy vracejí 200. Audit nahlásil nula
+vizuálních problémů a nula chyb stránky. Playwright čeká na hydratovaný obsah
+a dokončení fontů před snímkem.
+
+Bylo pořízeno 28 screenshotů: homepage, zápasy, syntetický detail zápasu,
+partneři, soupiska, druhá stránka soupisky a A-tým; každá obrazovka je zachycena
+ve všech čtyřech šířkách. Před předáním byly odstraněny čtyři staré screenshoty
+kontaktů; do repozitáře se nepřidávají hodnoty kontaktů.
+
+Příklady:
+
+- [Homepage desktop](../artifacts/master04/screenshots/public-home-desktop-1440.jpg)
+- [Homepage mobil 320 px](../artifacts/master04/screenshots/public-home-mobile-320.jpg)
+- [Zápasy tablet](../artifacts/master04/screenshots/public-matches-tablet-768.jpg)
+- [Soupiska mobil 320 px](../artifacts/master04/screenshots/public-players-mobile-320.jpg)
+- [Druhá strana soupisky](../artifacts/master04/screenshots/public-players-page-2-mobile-390.jpg)
+- [Audit tras](../artifacts/master04/visual-audit.json)
+- [Lokální výkon](../artifacts/master04/performance-audit.json)
+
+Produkční build na lokálním loopbacku naměřil CLS 0 ve všech čtyřech šířkách.
+FCP/LCP bylo 120/152 ms při 320 px, 48/48 ms při 390 px, 72/72 ms při 768 px
+a 56/56 ms při 1440 px. Jde o lokální Chromium měření bez produkční síťové
+latence; nejde o produkční Core Web Vitals. Vzorky homepage měly 23 až 25
+same-origin zdrojů a přibližně 0,55 až 0,91 MB zakódovaných dat.
+
+Funkční E2E sada má 54 PASS a 6 SKIP. Přeskočeno bylo šest administrátorských
+průtoků, protože nebyly dodány testovací přihlašovací údaje. Veřejné testy
+ověřily mobilní menu a skip link, reduced motion, overflow 320/390/768/1440,
+stránkování, klávesnici, touch targety, kontakt bez výpisu jeho hodnot,
+syntetický naplněný stav zápasů a detailů.
+
+Domovský vizuální screenshot obsahuje dva fiktivní, výrazně označené MASTER 04
+zápasy pouze v izolovaném Preview: jejich text výslovně říká „Syntetická
+testovací soutěž MASTER 04“. Jsou používány pro měření délky názvů a skóre; nejde
+o klubové výsledky ani rozpis. Novinky, galerie a tabulka/statistiky zůstávají
+mimo hlavní navigaci a sitemap s noindex/empty/unavailable chováním dle MASTER
+03. Jejich nový obsah nebyl publikován.
+
+## Datová a bezpečnostní baseline
+
+Při izolovaném Preview ověřený veřejný obsah tvořilo 36 potvrzených hráčských
+identit, tři aktivní partneři, jedno aktuální publikované vedení s Otomarem a
+čtyři veřejná kontaktní pole. Hodnoty kontaktů nejsou součástí tohoto reportu.
+Historický Otakar zůstává archivován/neaktivní. Aktivní stejnojmenné profily
+Zdeňka Sameše mají různé interní identity a nebyly sloučeny.
+
+Nepodařilo se doložit aktuální zápasová data z nezávislého zdroje. Proto žádný
+syntetický výsledek není považován za skutečný. Schválený historický import
+MASTER 02 a jeho idempotence bez duplicit zůstávají doloženy v
+[MASTER 02 reportu](MASTER_02_INTEGRATION.md); MASTER 04 importér ani datový model neměnil.
+
+Anonymní get_public_matches() v izolovaném projektu vrátil oba syntetické
+zápasy; schválené kontakty nebyly vypsány. Existující Supabase advisory
+upozornění se týkají dříve přítomných SECURITY DEFINER RPC a informačních
+poznámek k indexům. Nejde o nové pravidlo či změnu DB v této větvi. RLS a Auth
+testy MASTER 03/T035 jsou zdokumentované v odkazovaných reportech; plná izolovaná
+obnova produkční zálohy nebyla v MASTER 04 opakována.
+
+### Migrační historie Preview
+
+Read-only migrace produkčního projektu byly právě ověřeny: přesně 12 položek,
+od 20260831160000_foundation_and_identity po
+20261009210000_f4_restrict_anon_public_columns. Kódový kandidát obsahuje 17
+migračních souborů; pět dalších v pořadí je:
+
+1. 20261128085859_t031_sec_04_consolidated_database_security
+2. 20261201042152_t035_public_matches_resource_bounds
+3. 20261202041307_master02_confirmed_leadership
+4. 20261202123000_master02_historical_standing_snapshots
+5. 20261202170000_master03_correct_confirmed_leadership
+
+Izolovaný Preview má odpovídající názvy všech 17 aplikovaných migrací, ale
+serverové version hodnoty byly automaticky vygenerovány a neodpovídají časovým
+verzím souborů v Git:
+
+| Version v Preview | Odpovídající verze souboru v Git |
+|---|---|
+| 20261204054938 | 20260831160000 |
+| 20261204054939 | 20260831161000 |
+| 20261204054940 | 20260831162000 |
+| 20261204054941 | 20260831163000 |
+| 20261204054942 | 20260831164000 |
+| 20261204054943 | 20260831165000 |
+| 20261204054944 | 20260906190035 |
+| 20261204054945 | 20260928125841 |
+| 20261204054946 | 20260928153205 |
+| 20261204054947 | 20261009120000 |
+| 20261204054949 | 20261009140000 |
+| 20261204054950 | 20261009210000 |
+| 20261204055019 | 20261128085859 |
+| 20261204055021 | 20261201042152 |
+| 20261204055024 | 20261202041307 |
+| 20261204055026 | 20261202123000 |
+| 20261204055028 | 20261202170000 |
+Aktuálně dostupný Supabase CLI nemá SUPABASE_ACCESS_TOKEN ani
+SUPABASE_DB_PASSWORD a projekt není v tomto worktree linknutý; historie se
+proto neopravovala ani přímým SQL. Supabase dokumentuje migration repair jako
+podporovaný způsob opravy historie v
+[oficiálním průvodci](https://supabase.com/docs/guides/deployment/database-migrations).
+
+Před budoucím supabase db push na tomto Preview musí oprávněný operátor nejprve
+přes Supabase CLI označit všechny verze z levého sloupce jako reverted a potom
+všechny verze z pravého sloupce jako applied. Před repair porovnat názvy a
+aplikované pořadí s 17 migračními soubory; následně spustit migration list a
+ověřit, že nedochází k opakovanému DDL. Nepoužívat UPDATE/DELETE přímo na
+supabase_migrations.schema_migrations. Tato odchylka neovlivní běžný
+veřejný web, ale je předpokladem pro reprodukovatelné budoucí db push z tohoto
+Preview. Produkční migrace ani oprava produkční historie nebyla provedena.
+
+Owner-operated postup bez hesla v command history:
+
+    supabase link --project-ref hnfzqzcqydrdgcsobbxd
+    supabase migration repair --linked --status reverted 20261204054938 20261204054939 20261204054940 20261204054941 20261204054942 20261204054943 20261204054944 20261204054945 20261204054946 20261204054947 20261204054949 20261204054950 20261204055019 20261204055021 20261204055024 20261204055026 20261204055028
+    supabase migration repair --linked --status applied 20260831160000 20260831161000 20260831162000 20260831163000 20260831164000 20260831165000 20260906190035 20260928125841 20260928153205 20261009120000 20261009140000 20261009210000 20261128085859 20261201042152 20261202041307 20261202123000 20261202170000
+    supabase migration list --linked
+
+Heslo zadat pouze do bezpečného CLI promptu. Po repair ověřit všech 17 exact
+verzí jako applied a prázdný rozdíl proti souborům v Git.
+
+## Release a rollback runbook pro MASTER 05
+
+Tento postup připravuje kontrolní body; neautorizuje produkční spuštění.
+
+### 1. Baseline a předpoklady
+
+1. Zachytit aktuální přesný main SHA, GitHub CI, Vercel Production/alias mapu
+   a supabase_migrations.schema_migrations; odmítnout neznámou nebo změněnou
+   baseline. MASTER 04 zahájil z e677c242f1d169051bfcced1d0d3c12e0c8d46c4.
+2. Produkční DB read-only výpis má nyní 12 migrací a končí
+   20261009210000_f4_restrict_anon_public_columns. Nepřepisovat tuto historii.
+3. Vercel projekt sparta-sosnova je live=false, SSO je zapnuto pro všechny
+   deploye. Nejnovější Production záznam pro e677c24 je CANCELED. Produkční
+   aliasy nyní zůstávají na dřívějších deploymentech dpl_96RXVcZCXUgZjfnCmK9nRXbWY8bS
+   a dpl_79bpDR6hBVSfT6FUeP6Z3iNFaHsM; před MASTER 05 jejich mapu znovu načíst.
+4. Než se začne s DB změnou, vyřešit nesoulad migrační historie izolovaného
+   Preview přes Supabase CLI a ověřit jej příkazem migration list. Změnu
+   přístupu/autorizace nepřenášet na produkci.
+
+### 2. Obsah, migrace a duplicity
+
+1. Uchovat read-only export produkčního výchozího stavu, verzi schématu, RLS,
+   počty klíčových řádků a kontrolní součty; bez kontaktů, session tokenů a
+   hesel v logu.
+2. Pro kandidáta znovu zkontrolovat změněné migrační soubory. MASTER 04 žádnou
+   produkční migraci nepřidává; CI sekvenčně ověřuje baseline 12 → 14 → 17 a
+   schema snapshoty.
+3. Pokud se v MASTER 05 bude importovat obsah, použít pouze vlastníkem
+   schválený vstup, dry-run, počty, SHA-256 a idempotentní klíče/crosswalk.
+   Opakovat import jen v izolované DB; před zápisem požadovat stejné počty a
+   žádné nové duplicity. Názvy samotné nesloučí hráče.
+4. Produkční zápis ani import neprovádět v rámci tohoto MASTER 04. Historický
+   MASTER 02 import není potvrzením nových aktuálních výsledků.
+
+### 3. Záloha, izolovaný restore a replay
+
+1. Před jakoukoli produkční změnou pořídit novou ověřitelnou zálohu a role/ACL
+   výpis. Starší T031-RB-10 důkaz PASS_WITH_SCOPE_LIMITS se nesmí vydávat za
+   čerstvou zálohu.
+2. Obnovit zálohu do nové izolované instance bez veřejných portů a bez přístupu
+   k produkční síti. Zachovat existující volumes a zálohy.
+3. Porovnat očekávaný katalog, tabulky, sekvence, constrainty, počty a
+   deterministické fingerprinty; přehrát pouze schválené migrace z baseline 12
+   až do kandidáta 17. Ověřit i snapshotový návrat přesně na produkční
+   baseline.
+4. Spustit DB lint, pgTAP/RLS, reprezentativní anon/authenticated/service-role
+   přístupy a smoke existujících RPC. Testovací Auth identity musí být
+   syntetická. Archivní produkční snapshot historicky neobsahoval objekty
+   Storage; jejich bajtová obnova z tohoto důvodu není prokázána a musí být
+   ověřena novou zálohou, pokud se mezitím Storage používá.
+5. Sečíst a porovnat Storage metadata/objekty, Auth identity a policy. Rozdíl
+   ACL/Auth/Storage je STOP, nikoli důvod k ruční opravě v produkci.
+
+Historické T031/T035 izolované obnovy a jejich limity jsou uvedeny v
+[T031 backup runbooku](T031_REMOTE_BACKUP_RUNBOOK.md),
+[T031 recovery evidence](T031_RECOVERY_GITHUB_ACTIONS.md),
+[T035 integračním runbooku](T035_FINAL_INTEGRATION_RUNBOOK.md) a
+[MASTER 03 reportu](MASTER_03_PUBLIC_WEB.md). Jsou to syntetické/archivní
+důkazy; žádný z nich sám o sobě nedokládá současný stav produkce.
+
+### 4. CI, Preview, nasazení a smoke
+
+1. Kandidát musí být jediný přesný SHA na PR; před merge ověřit base, head,
+  všechna required CI / verify check jména a PASS, ruční diff review a
+  výslovné schválení vlastníka. SKIP/CANCELED se nepovažuje za PASS.
+2. Protected Vercel Preview musí být READY na stejném SHA, chráněná SSO a
+  připojena jen k izolovanému Supabase Preview. Potvrdit veřejné stránky,
+  syntetický/approved obsah, chyby prohlížeče, klávesnici, overflow,
+  accessibility a noindex odložených sekcí.
+3. Před merge znovu ověřit, že Git deployment z main je vypnutý a změna
+  pouze zakazuje main. Po merge načíst nový Production deployment a aliases;
+  jakýkoli nový READY Production build nebo změněný alias je incident/STOP.
+4. Po autorizovaném nasazení MASTER 05 provést read-only smoke navigace,
+  veřejných kontaktů bez logování hodnot, partnerů, soupisky, zápasů a 404;
+  ověřit error/log monitoring a veřejnou dostupnost bez zveřejnění administračních
+  tras.
+5. Při chybě zastavit další DB/write kroky, zaznamenat přesný SHA, čas, chybovou
+  trasu a provider deployment ID, bez osobních údajů či secrets.
+
+GitHub enforcement zůstává samostatný nesplněný požadavek; ruční kontrola
+diffu a explicitní approval jsou bezpečnostní kroky, nikoli náhrada účinného
+branch protection. Bezplatná bezpečná varianta je ponechat soukromý repozitář,
+neprovádět merge bez vlastníka, používat PR a exact-head CI a před finálním
+merge ověřit všechny podmínky. Placený upgrade nebo zveřejnění repozitáře se
+neprovádí.
+
+### 5. Kritéria rollbacku
+
+- Kód: při chybě funkčnosti nebo přístupnosti použít Vercel rollback na přesný
+  předchozí READY deployment; ověřit aktuální aliasy a po rollbacku provést
+  smoke. MASTER 04 ani tento runbook nepřiřazuje produkční alias.
+- Databáze: preferovat novou opravnou migraci, pokud zachová kompatibilitu.
+  Návrat zálohou připustit pouze při poškození nebo ztrátě dat a po odděleném
+  schválení vlastníka. Obnovu provést do izolovaného targetu a ověřit ještě
+  před jakýmkoli přepnutím provozu.
+- STOP/rollback vyvolává nečekané chování Auth, RLS, Storage, duplicitní import,
+  chybějící či nadbytečný obsah, selhání kritické veřejné trasy, 5xx trend,
+  únik soukromých dat, nesoulad migrací nebo nečekaný alias/Production deploy.
+- Zachovat logy, CI běhy, migrační seznamy a auditní odkazy. Nikdy neprovádět
+  force push, hard reset produkce ani ruční editaci migrační historie.
+
+## Upravené soubory
+
+- Homepage: components/homepage/homepage-content.tsx,
+  components/homepage/homepage-content.module.css,
+  features/homepage/homepage-data.ts.
+- Veřejné rozhraní: components/layout/public-shell.module.css,
+  components/matches/matches-content.module.css,
+  components/players/players-content.tsx,
+  components/players/players-content.module.css,
+  app/(public)/hraci/(index)/page.tsx, features/players/players-seo.ts.
+- Testy: tests/components/homepage-content.test.tsx,
+  tests/components/players-content.test.tsx, tests/unit/homepage-data.test.ts,
+  tests/unit/homepage-page.test.tsx, tests/unit/players-seo.test.ts,
+  tests/e2e/club-contact.spec.ts, tests/e2e/homepage.spec.ts,
+  tests/e2e/players.spec.ts; tests/e2e/master03-visual-review.spec.ts byla
+  přejmenována na tests/e2e/master04-visual-review.spec.ts.
+- Release a evidence: vercel.json, CURRENT_STATE.md, docs/TICKETS.md,
+  docs/MASTER_04_RELEASE_READINESS.md,
+  supabase/fixtures/master04_visual_review_synthetic.sql,
+  artifacts/master04/visual-audit.json,
+  artifacts/master04/performance-audit.json a 28 souborů
+  artifacts/master04/screenshots/.
+- Žádná Supabase migrace nebyla přidána. Nebyl změněn původní checkout,
+  produkční DB, produkční Vercel deployment, produkční alias ani env secret.
+
+## Přehled kontrol
+
+Změněné produktové/testovací soubory a artefakty jsou uvedeny v PR. Nové soubory
+jsou tento report, screenshoty a audity v artifacts/master04/ a syntetický SQL
+fixture v supabase/fixtures/. Žádný nový soubor pod supabase/migrations/.
+
+### Kód, build a security
+
+- format:check PASS; JSON audit artefakty byly před kontrolou formátovány.
+- lint PASS.
+- typecheck PASS.
+- Vitest: 59 souborů PASS / 1 SKIP; 436 testů PASS / 6 SKIP.
+- build PASS na Next.js 16.4.6 s CI hodnotou SITE_URL a prázdnou veřejnou
+  Supabase konfigurací. Build bez SITE_URL nejprve správně selhal validací
+  povinné konfigurace; opakovaný CI ekvivalent prošel.
+- Playwright E2E: 54 PASS / 6 SKIP; SKIP jsou admin scénáře bez testovacího
+  přihlášení.
+- security:dependencies PASS, 0 produkčních zranitelností.
+- security:secrets PASS.
+- git diff --check PASS.
+
+### Vizuální, DB a release kontroly
+
+- Produkční vizuální Playwright: 1/1 PASS; 76 status vzorků / 19 tras /
+  čtyři viewporty / 0 vizuálních nálezů / 0 chyb stránky; výkonová evidence je
+  lokální a není produkční telemetry.
+- Izolovaný DB Preview má 17 migračních názvů, správný aplikační postup a
+  populovaný veřejný obsah; anonymní RPC vrátilo dva výslovně syntetické zápasy.
+  Jeho migration version ledger neodpovídá verzím souborů a vyžaduje CLI repair.
+- Produkční baseline byla pouze čtena: 12 migračních verzí do
+  20261009210000; Vercel latest main Production record je CANCELED na e677c24,
+  live=false, SSO all; stabilní aliasy zůstaly na dřívějších deploymentech.
+- GitHub branch-protection zápis skončil 403 kvůli plánu. Žádné ochrany,
+  tarif, viditelnost repozitáře ani pravidla nebyly změněny.
+
+Integrace do main, exact-head GitHub CI, Vercel Preview finálního SHA,
+zachování větve, ověření Vercel main suppression po merge a post-merge CI jsou
+dosud čekající brány.
+
+## Další krok
+
+Dokončit finální lokální quality gate, commitnout a pushnout pouze tuto větev,
+otevřít PR proti main, ověřit exact-head CI a vytvořit protected Vercel Preview
+na přesném SHA. Po merge ověřit CI, nový main SHA, Vercel Production suppression
+a zachování větví. Stav MASTER 04 zůstane otevřený, dokud nebude doloženo, že
+branch protection je účinné nebo neplacený blokátor je přijat jako výjimka,
+a dokud bude srovnána migrace historie Preview.

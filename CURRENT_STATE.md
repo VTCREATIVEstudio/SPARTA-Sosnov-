@@ -1,5 +1,42 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
+## MASTER 04 — vizuální QA a předprodukční připravenost (4. 12. 2026)
+
+**Stav: IN PROGRESS / READY K INTEGRACI S OMEZENÍMI.** Kandidát vychází z přesného
+main SHA e677c242f1d169051bfcced1d0d3c12e0c8d46c4 ve větvi
+codex/master-04-release-readiness. Implementace, screenshoty a kompletní lokální
+E2E jsou připraveny; release/rollback report je docs/MASTER_04_RELEASE_READINESS.md.
+
+Vizuální audit pokrývá 19 tras × 320/390/768/1440 px, 76 vzorků, 28 screenshotů,
+0 vizuálních nálezů a 0 chyb stránky. Playwright: 54 PASS / 6 SKIP; přeskočené
+jsou administrátorské průtoky bez testovacího přihlášení. Soupiska je stránkovaná
+po 12. Odložené novinky, galerie a tabulka/statistiky nebyly nově publikovány.
+
+Izolovaný Supabase Preview je ACTIVE_HEALTHY v organizaci VT CREATIVE studio
+Official s potvrzenou cenou $0. Obsahuje schválenou soupisku/partnery/vedení a
+výslovně syntetické QA zápasy; žádná produkční data se nekopírovala. Jeho 17
+aplikovaných migration názvů odpovídá zdrojům, ale serverové version hodnoty
+MCP vytvořil jako nové časové značky místo originálních verzí. Nepoužívat
+db push, dokud oprávněný operátor neopraví historii podporovaným Supabase CLI
+migration repair; žádné přímé SQL metadata zápisy.
+
+Aktuální read-only produkční Supabase migration list má 12 přesných verzí a
+končí 20261009210000_f4_restrict_anon_public_columns. Aktuální Vercel projekt
+je live=false, SSO je enabled pro all deploys a Production záznam na e677c24 je
+CANCELED; aliasy zůstaly na předchozích nasazeních. vercel.json nově zakazuje
+Git deployment z main; ověřit po merge, že žádný produkční build/alias nevznikl.
+
+GitHub odmítá účinné branch protection / required checks pro soukromý repozitář
+bez placeného tarifu (403: upgrade na Pro nebo zveřejnění). Tarif se nezměnil.
+Ruční diff review a exact-head CI nejsou účinnou ochranou. Cílové volby ani
+bezplatné alternativy se nebudou vydávat za enforce.
+
+Další kroky: dokončit format/lint/typecheck/unit/build/security gate; commit,
+push a PR; exact-head CI a chráněná Vercel Preview na finálním SHA; ručně
+zkontrolovat diff a zachování větve; po autorizovaném squash merge ověřit finální
+SHA a post-merge CI. Poté aktualizovat tento stav přes následný PR. Produkce a
+MASTER 05 jsou mimo rozsah.
+
 ## MASTER 03 — veřejný web a správa obsahu (3. 12. 2026)
 
 **Stav: DOKONČENO · implementace, exact-head CI, protected Preview, squash merge a post-merge CI

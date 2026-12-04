@@ -37,7 +37,10 @@
 }
 
 .groupHeading {
+  border-block-end: var(--border-width) solid var(--color-border-default);
+  color: var(--color-text-primary);
   margin: 0;
+  padding-block-end: var(--space-3);
 }
 
 .grid {
@@ -54,6 +57,7 @@
 }
 
 .card {
+  border-inline-start: var(--border-width-strong) solid var(--color-brand-gold);
   display: grid;
   gap: var(--space-4);
 }
@@ -134,7 +138,59 @@
   margin-bottom: 0;
 }
 
+@media (max-width: 47.999rem) {
+  .groups,
+  .teamGroup {
+    gap: var(--space-3);
+  }
+
+  .grid,
+  .membershipList {
+    gap: var(--space-3);
+  }
+
+  .card {
+    align-items: start;
+    column-gap: var(--space-3);
+    grid-template-areas:
+      "photo name"
+      "photo teams"
+      "photo link";
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    padding: var(--space-3);
+    row-gap: var(--space-1);
+  }
+
+  .card > .photo {
+    aspect-ratio: 4 / 5;
+    grid-area: photo;
+    max-inline-size: 3.25rem;
+  }
+
+  .card > h3 {
+    align-self: end;
+    grid-area: name;
+    overflow-wrap: anywhere;
+  }
+
+  .teamList {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-small);
+    grid-area: teams;
+    overflow-wrap: anywhere;
+  }
+
+  .link {
+    grid-area: link;
+    min-block-size: var(--touch-target-min);
+  }
+}
+
 @media (min-width: 48rem) {
+  .grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  }
+
   .detailHeader {
     align-items: start;
     grid-template-columns: minmax(0, 1fr) auto;

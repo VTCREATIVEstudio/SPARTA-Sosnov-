@@ -22,7 +22,6 @@ vi.mock("@/lib/env", () => ({
 }));
 
 const homepageData: HomepageData = {
-  articles: { data: [], status: "ready" },
   events: { data: [], status: "ready" },
   latestResult: { data: null, status: "ready" },
   nextMatch: { data: null, status: "ready" },
