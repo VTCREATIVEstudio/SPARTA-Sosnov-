@@ -18,9 +18,9 @@
   background:
     linear-gradient(
       90deg,
-      color-mix(in srgb, var(--color-brand-black) 96%, transparent) 0%,
-      color-mix(in srgb, var(--color-brand-black) 72%, transparent) 48%,
-      color-mix(in srgb, var(--color-brand-black) 22%, transparent) 100%
+      color-mix(in srgb, var(--color-brand-black) 98%, transparent) 0%,
+      color-mix(in srgb, var(--color-brand-black) 78%, transparent) 46%,
+      color-mix(in srgb, var(--color-brand-black) 28%, transparent) 100%
     ),
     linear-gradient(
       0deg,
@@ -50,6 +50,16 @@
   flex-direction: column;
   gap: var(--space-6);
   max-inline-size: 46rem;
+  position: relative;
+}
+
+.heroCopy::before {
+  background: var(--color-brand-gold);
+  content: "";
+  inline-size: clamp(2.5rem, 5vw, 4rem);
+  block-size: var(--border-width-strong);
+  inset-block-start: calc(-1 * var(--space-6));
+  position: absolute;
 }
 
 .heroIdentity {
@@ -167,6 +177,15 @@
 .sectionHeading {
   display: grid;
   gap: var(--space-2);
+  padding-block-end: var(--space-3);
+  position: relative;
+}
+
+.sectionHeading::after {
+  background: color-mix(in srgb, var(--color-brand-gold) 72%, transparent);
+  content: "";
+  inline-size: 3rem;
+  block-size: var(--border-width);
 }
 
 .matchGrid,
@@ -203,6 +222,7 @@
   gap: var(--space-4);
   min-inline-size: 0;
   padding: var(--space-6);
+  border-inline-start: var(--border-width-strong) solid var(--color-brand-gold);
   transition:
     border-color var(--motion-duration-standard) var(--motion-easing-standard),
     transform var(--motion-duration-standard) var(--motion-easing-standard),
@@ -309,9 +329,10 @@
 }
 
 .identitySection {
-  background: var(--color-brand-gold);
-  color: var(--color-text-inverse);
-  padding-block: var(--space-12);
+  background: var(--color-surface-primary);
+  border-block-start: var(--border-width-strong) solid var(--color-brand-gold);
+  color: var(--color-text-primary);
+  padding-block: clamp(var(--space-12), 7vw, var(--space-20));
 }
 
 .unavailableSection {
@@ -325,7 +346,7 @@
 }
 
 .identityContent .eyebrow {
-  color: var(--color-text-inverse);
+  color: var(--color-brand-gold);
 }
 
 .identityMark {
@@ -372,12 +393,18 @@ a.partnerCard:focus-visible {
   }
 
   .matchGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .cardGrid,
   .partnerGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 80rem) {
+  .matchGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

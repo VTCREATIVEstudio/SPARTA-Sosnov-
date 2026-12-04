@@ -28,9 +28,18 @@ test("club and contact expose verified content, navigation and canonical URLs", 
     );
     await expect(page.locator("link[rel='preload'][as='image']")).toHaveCount(0);
   }
-  // The repository seed deliberately has no contact values; production data is separate.
-  await expect(page.getByText("Kontaktní údaje zatím nejsou zveřejněny")).toBeVisible();
-  await expect(page.locator("form, a[href^='tel:']")).toHaveCount(0);
+  const contactCards = page.locator('main [class*="contactCard"]');
+  if ((await contactCards.count()) === 0) {
+    await expect(page.getByText("Kontaktní údaje zatím nejsou zveřejněny")).toBeVisible();
+    await expect(page.locator("form, main a[href^='tel:'], main a[href^='mailto:']")).toHaveCount(
+      0,
+    );
+  } else {
+    await expect(contactCards.first()).toBeVisible();
+    await expect(
+      page.locator('main [class*="contactCard"] address, main [class*="contactCard"] a'),
+    ).not.toHaveCount(0);
+  }
   await page.getByRole("main").getByRole("link", { name: "O klubu", exact: true }).click();
   await expect(page).toHaveURL("/klub");
   await expect(page.getByText("Založeno 1965", { exact: true })).toBeVisible();

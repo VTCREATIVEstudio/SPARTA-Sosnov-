@@ -25,8 +25,10 @@
 }
 
 .header {
-  background: var(--color-surface-canvas);
-  border-block-end: var(--border-width) solid var(--color-border-default);
+  background: color-mix(in srgb, var(--color-surface-canvas) 96%, transparent);
+  border-block-end: var(--border-width) solid
+    color-mix(in srgb, var(--color-brand-gold) 38%, transparent);
+  backdrop-filter: blur(0.75rem);
   inset-block-start: 0;
   position: sticky;
   z-index: var(--z-header);
@@ -147,7 +149,7 @@
 
 .footer {
   background: var(--color-surface-primary);
-  border-block-start: var(--border-width) solid var(--color-border-default);
+  border-block-start: var(--border-width-strong) solid var(--color-brand-gold);
   padding-block: var(--space-8);
 }
 
@@ -160,6 +162,8 @@
 
 .footerIdentity {
   font-weight: 700;
+  letter-spacing: var(--letter-spacing-label);
+  text-transform: uppercase;
 }
 
 .footerMeta {

@@ -47,7 +47,6 @@ const partnerTier = {
 } as const;
 
 const baseData: HomepageData = {
-  articles: { data: [], status: "ready" },
   events: { data: [], status: "ready" },
   latestResult: { data: null, status: "ready" },
   nextMatch: { data: null, status: "ready" },
@@ -196,91 +195,5 @@ describe("veřejná homepage", () => {
         .getAllByRole("link", { name: "Detail zápasu SPARTA Sosnová A – Soupeř FC" })
         .map((link) => link.getAttribute("href")),
     ).toEqual(["/zapasy/nasledujici-zapas", "/zapasy/posledni-vysledek"]);
-  });
-
-  it("izoluje chybu novinek a zachová ostatní dostupné sekce", () => {
-    const data: HomepageData = {
-      ...baseData,
-      articles: {
-        error: { code: "DATA_ACCESS_FAILED", message: "Data se nepodařilo načíst." },
-        status: "error",
-      },
-    };
-
-    render(<HomepageContent data={data} />);
-
-    expect(screen.queryByRole("heading", { name: "Novinky" })).not.toBeInTheDocument();
-    expect(screen.queryByText("Novinky se nepodařilo načíst")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { level: 2, name: "TJ Sparta Sosnová" }),
-    ).toBeInTheDocument();
-  });
-
-  it("vykreslí validní public cover a zachová kartu bez coveru bez náhradního obrázku", () => {
-    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test_fixture";
-
-    const data: HomepageData = {
-      ...baseData,
-      articles: {
-        data: [
-          {
-            category: {
-              name: "A-tým",
-              slug: "a-tym",
-            },
-            cover: {
-              altText: "Hráči při večerním tréninku",
-              height: 900,
-              mimeType: "image/webp",
-              objectPath: "articles/vecerni trenink.webp",
-              width: 1600,
-            },
-            excerpt: "Krátké shrnutí klubové novinky.",
-            publishedAt: "2026-09-06T18:00:00.000Z",
-            slug: "vecerni-trenink",
-            title: "Večerní trénink A-týmu",
-          },
-          {
-            category: {
-              name: "Klub",
-              slug: "klub",
-            },
-            cover: null,
-            excerpt: "Druhá ověřená klubová zpráva.",
-            publishedAt: "2026-09-05T18:00:00.000Z",
-            slug: "zprava-bez-coveru",
-            title: "Zpráva bez coveru",
-          },
-        ],
-        status: "ready",
-      },
-    };
-
-    render(<HomepageContent data={data} />);
-
-    const coverCard = screen
-      .getByRole("heading", { level: 3, name: "Večerní trénink A-týmu" })
-      .closest("article");
-    const noCoverCard = screen
-      .getByRole("heading", { level: 3, name: "Zpráva bez coveru" })
-      .closest("article");
-
-    expect(coverCard).not.toBeNull();
-    expect(noCoverCard).not.toBeNull();
-    expect(
-      within(coverCard as HTMLElement).getByRole("img", {
-        name: "Hráči při večerním tréninku",
-      }),
-    ).toHaveAttribute(
-      "src",
-      "https://example.supabase.co/storage/v1/object/public/club-public/articles/vecerni%20trenink.webp",
-    );
-    expect(within(coverCard as HTMLElement).getByRole("img")).toHaveAttribute("loading", "lazy");
-    expect(within(coverCard as HTMLElement).getByRole("img")).toHaveAttribute(
-      "sizes",
-      "(min-width: 48rem) 33vw, 100vw",
-    );
-    expect(within(noCoverCard as HTMLElement).queryByRole("img")).not.toBeInTheDocument();
   });
 });

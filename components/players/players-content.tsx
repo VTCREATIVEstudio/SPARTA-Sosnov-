@@ -5,12 +5,15 @@ import type { ReactNode } from "react";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/feedback";
 import { Container, Section, Stack } from "@/components/ui/layout-primitives";
+import { Pagination } from "@/components/ui/pagination";
 import type { PublicPlayerDto } from "@/data-access/players";
 import { getPublicMediaUrl } from "@/features/media/public-media";
 import type { PublicPlayerState, PublicPlayersState } from "@/features/players/players-data";
 import { getPlayerPositionLabel } from "@/features/teams/teams-presentation";
 
 import styles from "./players-content.module.css";
+
+const playersPerPage = 12;
 
 function PlayerPhoto({ player }: { player: PublicPlayerDto }) {
   const { photo } = player;
@@ -77,10 +80,21 @@ export function PlayersLoading({ detail = false }: { detail?: boolean }) {
   );
 }
 
-export function PlayersContent({ state }: { state: PublicPlayersState }) {
+export function PlayersContent({
+  currentPage = 1,
+  state,
+}: {
+  currentPage?: number | null;
+  state: PublicPlayersState;
+}) {
+  const totalPages = state.status === "ready" ? Math.ceil(state.data.length / playersPerPage) : 0;
+  const pagePlayers =
+    state.status === "ready" && currentPage && currentPage <= totalPages
+      ? state.data.slice((currentPage - 1) * playersPerPage, currentPage * playersPerPage)
+      : [];
   const teamGroups =
     state.status === "ready"
-      ? state.data
+      ? pagePlayers
           .reduce<
             {
               key: string;
@@ -130,6 +144,26 @@ export function PlayersContent({ state }: { state: PublicPlayersState }) {
           title="Žádný hráč není zveřejněn"
           message="Aktuální hráče zde najdete po jejich zveřejnění."
         />
+      ) : currentPage === null ? (
+        <ErrorState
+          title="Číslo strany není platné"
+          message="Otevřete soupisku znovu od první strany."
+          action={
+            <Link className={styles.link} href="/hraci">
+              Soupiska hráčů
+            </Link>
+          }
+        />
+      ) : currentPage > totalPages ? (
+        <EmptyState
+          title="Tato strana soupisky není dostupná"
+          message="Vyberte dostupnou stranu nebo se vraťte na začátek soupisky."
+          action={
+            <Link className={styles.link} href="/hraci">
+              První strana
+            </Link>
+          }
+        />
       ) : (
         <div className={styles.groups}>
           {teamGroups.map((group) => (
@@ -174,6 +208,12 @@ export function PlayersContent({ state }: { state: PublicPlayersState }) {
               </ul>
             </section>
           ))}
+          <Pagination
+            currentPage={currentPage}
+            getHref={(page) => (page === 1 ? "/hraci" : `/hraci?page=${page}`)}
+            label="Stránkování soupisky hráčů"
+            totalPages={totalPages}
+          />
         </div>
       )}
     </PlayersPageFrame>

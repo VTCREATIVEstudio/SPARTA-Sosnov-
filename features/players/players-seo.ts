@@ -21,15 +21,17 @@ function openGraph(title: string, description: string, canonical: string, siteUr
   };
 }
 
-export function createPlayersMetadata(state: PublicPlayersState, siteUrl: URL): Metadata {
+export function createPlayersMetadata(state: PublicPlayersState, siteUrl: URL, page = 1): Metadata {
   const title = "Hráči | SPARTA Sosnová";
   const description = "Aktuální zveřejnění hráči fotbalového klubu SPARTA Sosnová.";
-  const canonical = new URL("/hraci", siteUrl).toString();
+  const canonical = new URL(page > 1 ? `/hraci?page=${page}` : "/hraci", siteUrl).toString();
+  const totalPages = state.status === "ready" ? Math.ceil(state.data.length / 12) : 0;
+  const pageIsAvailable = Number.isSafeInteger(page) && page > 0 && page <= totalPages;
   return {
     title: { absolute: title },
     description,
     alternates: { canonical },
-    robots: { index: state.status === "ready" && state.data.length > 0, follow: true },
+    robots: { index: state.status === "ready" && pageIsAvailable, follow: true },
     openGraph: openGraph(title, description, canonical, siteUrl),
   };
 }

@@ -30,7 +30,6 @@ function page<T>(items: readonly T[]): PaginatedResult<T> {
 
 function createReaders(): HomepageDataReaders {
   return {
-    getArticles: vi.fn().mockResolvedValue(page([])),
     getEvents: vi.fn().mockResolvedValue(page([])),
     getMatches: vi.fn().mockResolvedValue(page([])),
     getPartners: vi.fn().mockResolvedValue(page([])),
@@ -58,12 +57,6 @@ describe("homepage datová orchestrace", () => {
       status: "played",
       to: now,
     });
-    expect(readers.getArticles).toHaveBeenCalledWith({
-      page: 1,
-      pageSize: 3,
-      sortDirection: "desc",
-      to: now,
-    });
     expect(readers.getEvents).toHaveBeenCalledWith({
       from: now,
       page: 1,
@@ -76,20 +69,20 @@ describe("homepage datová orchestrace", () => {
     expect(result.siteSettings).toEqual(siteSettings);
   });
 
-  it("izoluje chybu jedné obsahové domény", async () => {
+  it("izoluje chybu jedné obsahové domény bez závislosti na odložených novinkách", async () => {
     const readers = createReaders();
-    vi.mocked(readers.getArticles).mockRejectedValue(
+    vi.mocked(readers.getEvents).mockRejectedValue(
       new ApplicationError("DATA_ACCESS_FAILED", "Data se nepodařilo načíst."),
     );
 
     const result = await getHomepageDataAt(now, readers);
 
-    expect(result.articles).toEqual({
+    expect(result.events).toEqual({
       error: { code: "DATA_ACCESS_FAILED", message: "Data se nepodařilo načíst." },
       status: "error",
     });
-    expect(result.events).toEqual({ data: [], status: "ready" });
     expect(result.partners).toEqual({ data: [], status: "ready" });
+    expect(result).not.toHaveProperty("articles");
   });
 
   it("ponechá chybějící globální nastavení jako kritickou route chybu", async () => {

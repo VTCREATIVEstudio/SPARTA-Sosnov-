@@ -98,6 +98,38 @@ describe("players content", () => {
     ).toBeInTheDocument();
   });
 
+  it("paginates unique player profiles without merging equal display names", () => {
+    const sameNamePlayers = [
+      ...Array.from({ length: 11 }, (_, index) => ({
+        ...publicPlayer,
+        slug: `test-player-${index + 1}`,
+        displayName: `Test Player ${index + 1}`,
+      })),
+      { ...publicPlayer, slug: "zdenek-sames-8", displayName: "Zdeněk Sameš" },
+      { ...publicPlayer, slug: "zdenek-sames-22", displayName: "Zdeněk Sameš" },
+    ];
+
+    const firstPage = render(
+      <PlayersContent currentPage={1} state={{ status: "ready", data: sameNamePlayers }} />,
+    );
+    expect(
+      within(firstPage.container).getByRole("link", { name: "Profil hráče Zdeněk Sameš" }),
+    ).toHaveAttribute("href", "/hraci/zdenek-sames-8");
+    firstPage.unmount();
+
+    const secondPage = render(
+      <PlayersContent currentPage={2} state={{ status: "ready", data: sameNamePlayers }} />,
+    );
+    expect(
+      within(secondPage.container).getByRole("link", { name: "Profil hráče Zdeněk Sameš" }),
+    ).toHaveAttribute("href", "/hraci/zdenek-sames-22");
+    expect(
+      within(secondPage.container).getByRole("navigation", {
+        name: "Stránkování soupisky hráčů",
+      }),
+    ).toHaveTextContent("Strana 2 z 2");
+  });
+
   it("replaces the decorative silhouette with an accessible public photo", () => {
     const { container } = render(
       <PlayerDetailContent

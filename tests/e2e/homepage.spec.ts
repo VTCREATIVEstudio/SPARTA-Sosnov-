@@ -13,7 +13,14 @@ test("renders the public homepage without empty widgets and with partners", asyn
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Domů" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("link", { name: "Poznat klub" })).toHaveAttribute("href", "/klub");
-  for (const name of ["Aktuálně", "Novinky", "Klubové události"]) {
+  const hasSyntheticMatchFixture = process.env.MASTER04_REQUIRE_MATCH_QA_FIXTURE === "true";
+  if (hasSyntheticMatchFixture) {
+    await expect(page.getByRole("heading", { name: "Aktuálně", exact: true })).toBeVisible();
+    await expect(page.getByText(/SYNTHETICKÝ TEST MASTER 04/u).first()).toBeVisible();
+  }
+  for (const name of hasSyntheticMatchFixture
+    ? ["Novinky", "Klubové události"]
+    : ["Aktuálně", "Novinky", "Klubové události"]) {
     await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(0);
   }
 
@@ -35,9 +42,21 @@ test("renders the public homepage without empty widgets and with partners", asyn
   const internalLinks = await page
     .locator("a[href^='/'], a[href^='#']")
     .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-  expect(new Set(internalLinks)).toEqual(
-    new Set(["/", "/klub", "/kontakt", "/tymy", "/zapasy", "/partneri", "/hraci", "#main-content"]),
-  );
+  const expectedInternalLinks = new Set([
+    "/",
+    "/klub",
+    "/kontakt",
+    "/tymy",
+    "/zapasy",
+    "/partneri",
+    "/hraci",
+    "#main-content",
+  ]);
+  if (hasSyntheticMatchFixture) {
+    expectedInternalLinks.add("/zapasy/master04-visual-qa-result");
+    expectedInternalLinks.add("/zapasy/master04-visual-qa-scheduled");
+  }
+  expect(new Set(internalLinks)).toEqual(expectedInternalLinks);
 });
 
 test("exposes indexable homepage SEO and blocks internal routes", async ({ page, request }) => {
@@ -78,12 +97,19 @@ test("exposes indexable homepage SEO and blocks internal routes", async ({ page,
   await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", /noindex/);
 });
 
-test("keeps the matches route available with an honest unpopulated state", async ({ page }) => {
+test("keeps the matches route honest in empty and synthetic populated states", async ({ page }) => {
   expect((await page.goto("/zapasy"))?.status()).toBe(200);
-  await expect(page.getByText("Další termín není zveřejněn")).toBeVisible();
-  await expect(page.getByText("Výsledek není k dispozici")).toBeVisible();
-  await expect(page.locator("main article")).toHaveCount(0);
-  await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "noindex, follow");
+  await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
+  if (process.env.MASTER04_REQUIRE_MATCH_QA_FIXTURE === "true") {
+    await expect(page.getByText(/SYNTHETICKÝ TEST MASTER 04/u).first()).toBeVisible();
+    await expect(page.locator("main li > article")).toHaveCount(2);
+    await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "index, follow");
+  } else {
+    await expect(page.getByText("Další termín není zveřejněn")).toBeVisible();
+    await expect(page.getByText("Výsledek není k dispozici")).toBeVisible();
+    await expect(page.locator("main article")).toHaveCount(0);
+    await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "noindex, follow");
+  }
 });
 
 test("preloads only the homepage hero image", async ({ page }) => {

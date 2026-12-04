@@ -33,4 +33,21 @@ describe("players SEO", () => {
       index: false,
     });
   });
+
+  it("uses a page-specific canonical and only indexes available roster pages", () => {
+    const players = Array.from({ length: 13 }, (_, index) => ({
+      ...publicPlayer,
+      slug: `player-${index + 1}`,
+    }));
+
+    expect(createPlayersMetadata({ status: "ready", data: players }, siteUrl, 2)).toMatchObject({
+      alternates: { canonical: "https://sparta.example/hraci?page=2" },
+      robots: { index: true },
+    });
+    expect(
+      createPlayersMetadata({ status: "ready", data: players }, siteUrl, 3).robots,
+    ).toMatchObject({
+      index: false,
+    });
+  });
 });

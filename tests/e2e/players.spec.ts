@@ -6,12 +6,22 @@ test("players list and detail show current verified identity and SEO", async ({
 }) => {
   expect((await page.goto("/hraci"))?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1, name: "Hráči" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Profil hráče Michal Podroužek" })).toBeVisible();
   await expect(page.locator("link[rel='canonical']")).toHaveAttribute(
     "href",
     "http://127.0.0.1:3000/hraci",
   );
-  await page.getByRole("link", { name: "Profil hráče Michal Podroužek" }).click();
+
+  const michalProfileLink = page.getByRole("link", { name: "Profil hráče Michal Podroužek" });
+  for (let pageNumber = 1; pageNumber <= 4; pageNumber += 1) {
+    if (await michalProfileLink.isVisible().catch(() => false)) break;
+    const nextPage = page
+      .getByRole("navigation", { name: "Stránkování soupisky hráčů" })
+      .getByRole("link", { name: "Další" });
+    if (!(await nextPage.isVisible().catch(() => false))) break;
+    await nextPage.click();
+  }
+  await expect(michalProfileLink).toBeVisible();
+  await michalProfileLink.click();
   await expect(page).toHaveURL("/hraci/michal-podrouzek");
   await expect(page.getByRole("heading", { level: 1, name: "Michal Podroužek" })).toBeVisible();
   await expect(page.getByText("Číslo dresu 11")).toBeVisible();
@@ -32,6 +42,41 @@ test("players list and detail show current verified identity and SEO", async ({
   expect(sitemap).toContain("<loc>http://127.0.0.1:3000/hraci</loc>");
   expect(sitemap).toContain("<loc>http://127.0.0.1:3000/hraci/michal-podrouzek</loc>");
   expect(sitemap).not.toContain("/hraci/neexistujici-hrac");
+});
+
+test("roster pages keep duplicate display names as separate player profiles", async ({ page }) => {
+  const profilePaths: string[] = [];
+
+  for (const route of ["/hraci", "/hraci?page=2", "/hraci?page=3"]) {
+    await page.goto(route);
+    const paths = await page
+      .locator('a[href^="/hraci/"]')
+      .evaluateAll((anchors) => anchors.map((anchor) => (anchor as HTMLAnchorElement).pathname));
+    profilePaths.push(...paths.filter((path) => path !== "/hraci/"));
+  }
+
+  expect(profilePaths).toContain("/hraci/zdenek-sames-8");
+  expect(profilePaths).toContain("/hraci/zdenek-sames-22");
+  expect(profilePaths.filter((profilePath) => profilePath.includes("zdenek-sames"))).toHaveLength(
+    2,
+  );
+});
+
+test("roster pagination is server navigable and indexes each available page", async ({ page }) => {
+  await page.goto("/hraci");
+  const nextPage = page
+    .getByRole("navigation", { name: "Stránkování soupisky hráčů" })
+    .getByRole("link", { name: "Další" });
+  await expect(nextPage).toBeVisible();
+  await nextPage.click();
+
+  await expect(page).toHaveURL("/hraci?page=2");
+  await expect(page.locator("link[rel='canonical']")).toHaveAttribute(
+    "href",
+    "http://127.0.0.1:3000/hraci?page=2",
+  );
+  await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "index, follow");
+  await expect(page.getByRole("navigation", { name: "Stránkování soupisky hráčů" })).toBeVisible();
 });
 
 test("unknown and invalid players return 404", async ({ page, request }) => {
@@ -69,11 +114,12 @@ test("keyboard navigation reaches player detail from its contextual list link on
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/hraci");
-  const link = page.getByRole("link", { name: "Profil hráče Michal Podroužek" });
+  const link = page.getByRole("link", { name: /^Profil hráče / }).first();
   await expect(link).toBeVisible();
+  const href = await link.getAttribute("href");
   await link.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL("/hraci/michal-podrouzek");
+  await expect(page).toHaveURL(href!);
   await expect(page.locator('header a[href="/hraci"]')).toHaveAttribute("aria-current", "page");
 });
 
@@ -86,9 +132,8 @@ test("player list allows long uninterrupted names to wrap on mobile", async ({ p
       has: page.getByRole("heading", { level: 1, name: "Hráči" }),
     });
     await expect(playersPage).toHaveCSS("overflow-wrap", "anywhere");
-    const playerCard = page.locator("article").filter({
-      has: page.getByRole("link", { name: "Profil hráče Michal Podroužek" }),
-    });
+    const playerLink = page.getByRole("link", { name: /^Profil hráče / }).first();
+    const playerCard = playerLink.locator("xpath=..");
     const longNameWraps = await playerCard.evaluate((card) => {
       const probe = card.cloneNode(true) as HTMLElement;
       const heading = probe.querySelector("h3");
@@ -121,7 +166,7 @@ test("player profile and team links meet the touch target minimum on mobile", as
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/hraci");
-    const profileLink = page.getByRole("link", { name: "Profil hráče Michal Podroužek" });
+    const profileLink = page.getByRole("link", { name: /^Profil hráče / }).first();
     const profileBox = await profileLink.boundingBox();
     expect(profileBox?.height).toBeGreaterThanOrEqual(44);
 

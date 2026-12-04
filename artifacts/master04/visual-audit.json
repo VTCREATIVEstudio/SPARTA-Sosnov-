@@ -1,0 +1,408 @@
+{
+  "issues": [],
+  "pageErrors": [],
+  "routeResults": [
+    {
+      "route": "/",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/klub",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/tymy",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/tymy/a-tym",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/hraci",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/hraci?page=2",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/hraci/pavel-bily",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/zapasy",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/zapasy/master04-visual-qa-result",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/zapasy/2026-27-kolo-2",
+      "status": 404,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/zapasy/archiv",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/partneri",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/kontakt",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/tabulka",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/statistiky",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/novinky",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/galerie",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/robots.txt",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/sitemap.xml",
+      "status": 200,
+      "viewport": "mobile-320"
+    },
+    {
+      "route": "/",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/klub",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/tymy",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/tymy/a-tym",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/hraci",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/hraci?page=2",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/hraci/pavel-bily",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/zapasy",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/zapasy/master04-visual-qa-result",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/zapasy/2026-27-kolo-2",
+      "status": 404,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/zapasy/archiv",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/partneri",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/kontakt",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/tabulka",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/statistiky",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/novinky",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/galerie",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/robots.txt",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/sitemap.xml",
+      "status": 200,
+      "viewport": "mobile-390"
+    },
+    {
+      "route": "/",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/klub",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/tymy",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/tymy/a-tym",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/hraci",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/hraci?page=2",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/hraci/pavel-bily",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/zapasy",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/zapasy/master04-visual-qa-result",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/zapasy/2026-27-kolo-2",
+      "status": 404,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/zapasy/archiv",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/partneri",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/kontakt",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/tabulka",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/statistiky",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/novinky",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/galerie",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/robots.txt",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/sitemap.xml",
+      "status": 200,
+      "viewport": "tablet-768"
+    },
+    {
+      "route": "/",
+      "status": 200,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/klub",
+      "status": 200,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/tymy",
+      "status": 200,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/tymy/a-tym",
+      "status": 200,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/hraci",
+      "status": 200,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/hraci?page=2",
+      "status": 200,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/hraci/pavel-bily",
+      "status": 200,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/zapasy",
+      "status": 200,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/zapasy/master04-visual-qa-result",
+      "status": 200,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/zapasy/2026-27-kolo-2",
+      "status": 404,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/zapasy/archiv",
+      "status": 200,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/partneri",
+      "status": 200,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/kontakt",
+      "status": 200,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/tabulka",
+      "status": 200,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/statistiky",
+      "status": 200,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/novinky",
+      "status": 200,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/galerie",
+      "status": 200,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/robots.txt",
+      "status": 200,
+      "viewport": "desktop-1440"
+    },
+    {
+      "route": "/sitemap.xml",
+      "status": 200,
+      "viewport": "desktop-1440"
+    }
+  ],
+  "viewports": [
+    {
+      "height": 844,
+      "name": "mobile-320",
+      "width": 320
+    },
+    {
+      "height": 844,
+      "name": "mobile-390",
+      "width": 390
+    },
+    {
+      "height": 1024,
+      "name": "tablet-768",
+      "width": 768
+    },
+    {
+      "height": 900,
+      "name": "desktop-1440",
+      "width": 1440
+    }
+  ]
+}

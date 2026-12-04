@@ -17,6 +17,14 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 
 ## Registr
 
+### MASTER 04 — IN PROGRESS
+
+- **Cíl:** dokončit černozlatý veřejný design, opravy responzivity a předprodukční release/rollback podklady.
+- **Rozsah:** design a veřejné stránky, kompaktní stránkovaná soupiska, tabletové zápasy, kontakty/partnerství/identity, responzivní/accessibility/performance screenshoty, oddělený schválený Preview a přesný PR/CI/merge proces.
+- **Akceptace:** 320/390/768/1440 QA, keyboard/reduced motion/noindex/data states, screenshot evidence, lokální test/build/security PASS, populated SSO-protected Vercel Preview na finálním SHA, exact-head CI, safe merge a post-merge CI. Produkce ani MASTER 05 se nemění.
+- **Kontroly:** format, lint, typecheck, unit, build, E2E, dependency/secret scan; izolované migrační replay/RLS/recovery evidence; Vercel Preview, GitHub PR checks a post-merge status.
+- **Stav:** implementace a lokální E2E jsou připraveny. Report: [MASTER 04 release readiness](MASTER_04_RELEASE_READINESS.md). Otevřené předprodukční limity: GitHub enforcement je blokován placeným tarifem; Supabase Preview migration versions mají nesoulad a vyžadují podporované CLI repair před budoucím db push. Exact-head CI/Preview/merge/post-merge ještě čekají.
+
 ### MASTER 02 — DONE
 
 - **Cíl:** importovat schválený historický balíček a bezpečně propojit administraci, DB a veřejný web.
