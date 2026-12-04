@@ -214,6 +214,11 @@ Linux/WASM byly zachovány z původního lockfile.
 Čistý npm ci po úpravě dokončil instalaci a úplný audit se změnou lockfile hlásí
 0 zranitelností. npm audit --omit=dev také hlásí 0. Lokálně prošly
 format:check, lint, typecheck, 436 unit testů, dependency audit a secret scan.
-Build, E2E, DB/RLS, Storage a platformní Linux npm ci čekají na exact-head CI.
-Toto je oprava existujících vývojových závislostí, nikoli nová dependency nebo
-runtime změna.
+Exact-head CI běh [#47368255249](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47368255249)
+skončilo SUCCESS; oba syntetické DB/Auth/Storage recovery joby v běhu
+[#47368255103](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47368255103)
+také PASS. Post-merge CI na main SHA 501a21c skončilo SUCCESS pod ID
+[#47370930043](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47370930043).
+Supabase Preview workflow check byl SKIPPED, nikoli PASS; úplná hostovaná
+recovery a Auth/Storage/RLS zůstávají NOT VERIFIED. Toto je oprava existujících
+vývojových závislostí, nikoli nová dependency nebo runtime změna.

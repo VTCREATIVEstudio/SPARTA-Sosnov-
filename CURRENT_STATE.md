@@ -2,7 +2,54 @@
 
 ## MASTER 04 — vizuální QA a předprodukční připravenost (4. 12. 2026)
 
-### Aktuální checkpoint po PR #88
+### Aktuální checkpoint po PR #89
+
+PR [#89](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/89) bylo
+squash-merged 4. 12. 2026 jako main SHA
+`501a21ca5f77ff90e623dcb1ed94447aac2ad551`. Přesný PR HEAD
+`08c1c9ec04113a95918977756df40ee9710a528a` má exact-head CI
+[#47368255249](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47368255249)
+SUCCESS; oba syntetické recovery joby v běhu
+[#47368255103](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47368255103)
+také PASS. Post-merge CI
+[#47370930043](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47370930043)
+skončilo SUCCESS na přesném main SHA 501a21c. Diff byl ručně zkontrolován,
+`reviewDecision` zůstalo prázdné a squash merge krylo výslovné oprávnění
+vlastníka. Větev zůstala zachována.
+
+PR měnilo pouze CURRENT_STATE.md, docs/DEPENDENCY_DECISIONS.md,
+docs/MASTER_04_RELEASE_READINESS.md, docs/TICKETS.md a package-lock.json.
+Lockfile opravil vývojové cross-spawn na 7.1.2 a ws na 8.23.1 bez změny
+package.json nebo produkčních dependencies. Lokálně po čistém npm ci prošly
+format:check, lint, typecheck, 436 unit testů, úplný npm audit,
+security:dependencies a security:secrets.
+
+Před sloučením PR byl kandidát 08c1c9e ověřen chráněným Vercel Preview
+[dpl_69MRAu1YRxAAm3qC3ZLTmwijpZwP](https://sparta-sosnova-jwij9pahx-vaclav2.vercel.app)
+vytvořeným přes CLI: stav READY, `target=null`, Vercel Authentication
+aktivní, metadata commit SHA odpovídají kandidátu. Chráněné `/`, `/zapasy`,
+`/partneri` a `/hraci?page=2` vrátily HTTP 200, ale stránka hráčů zobrazila
+„Hráči jsou dočasně nedostupní“ a neměla profily. Tento deployment není důkaz
+naplněného Preview. Git-source nasazení z větve, pokus přes Vercel API a
+redeploy předchozího Git-connected Preview byly CANCELED kvůli Ignored Build
+Step; tyto stavy nejsou PASS. Dřívější naplněný
+Preview dpl_C47vc9rT7vP9Vgak1WevVfYqGJPg zůstává na starším SHA d70b3c7
+a jeho stránka 2 má 12 profilů. Aplikační kód se od bf6c8dc nezměnil, ale
+požadovaný populated Preview na kandidátním SHA zůstává NOT VERIFIED.
+
+Po merge se změnil pouze main commit SHA; Production deployment, aliasy,
+databáze, prostředí a zálohy nebyly měněny. Automatické Vercel Git nasazení
+z main zůstává vypnuté v `vercel.json`.
+
+MASTER 04 zůstává IN PROGRESS. Izolovaný Supabase Preview
+`hnfzqzcqydrdgcsobbxd` je ACTIVE_HEALTHY v organizaci VT CREATIVE studio
+Official za $0/měsíc, ale 17/17 hosted migration version hodnot se liší od
+lokálních verzí a Supabase CLI vrací 403 na migration endpoint. Úplná
+Auth/Storage/RLS recovery není ověřena. GitHub branch protection/rulesets
+vrací 403 pro private/free; ruční review a CI nejsou enforcement.
+Produkce se nemění a MASTER 05 není zahájen.
+
+### Historický checkpoint po PR #88
 
 Dokumentační PR [#88](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/88)
 byl squash-merged do main jako d70b3c7eb47c6ea65cfa1687987a9efdac9aa9e1.

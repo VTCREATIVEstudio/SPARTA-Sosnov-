@@ -752,7 +752,7 @@ GitHub enforcement zůstává nevynucený; zachovat soukromý repozitář, PR, p
 CI a explicitní owner approval jako dokumentovanou ruční kompenzaci, nikoli
 enforcement. MASTER 04 zůstává IN PROGRESS a MASTER 05 není zahájen.
 
-## Aktuální další krok po PR #88
+## Historický další krok po PR #88
 
 Dokumentační PR #88 a post-merge CI jsou SUCCESS na main SHA
 d70b3c7eb47c6ea65cfa1687987a9efdac9aa9e1; chráněný naplněný Preview
@@ -772,3 +772,89 @@ Branch protection zůstává nevynucená kvůli 403 tarifu. Soukromý repozitá�
 bezplatný plán se nemění; ruční kontrola není enforcement. Toto omezení a
 varianty jsou zdokumentované v části release runbooku. Podmínky produkčního
 release, samotný deploy a MASTER 05 zůstávají mimo tento goal.
+
+## Aktuální checkpoint po PR #89 — main SHA 501a21c
+
+PR [#89](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/89) bylo
+squash-merged 4. 12. 2026 do main jako
+`501a21ca5f77ff90e623dcb1ed94447aac2ad551`; přesný kandidátní HEAD byl
+`08c1c9ec04113a95918977756df40ee9710a528a`. Exact-head CI
+[#47368255249](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47368255249)
+skončilo SUCCESS. Oba syntetické DB/Auth/Storage recovery joby v běhu
+[#47368255103](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47368255103)
+skončily PASS. Post-merge CI
+[#47370930043](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47370930043)
+skončilo SUCCESS na přesném main SHA 501a21c. PR změnilo pouze CURRENT_STATE.md,
+docs/DEPENDENCY_DECISIONS.md, tento report, docs/TICKETS.md a package-lock.json.
+Formální `reviewDecision` bylo prázdné; diff byl ručně zkontrolován, merge
+krylo výslovné oprávnění vlastníka a větev zůstala zachována.
+
+Lockfile opravuje development-only cross-spawn 7.0.6 na 7.1.2 a ws 8.21.3
+na 8.23.1 podle upstream advisory. `package.json`, přímé dependencies a
+produkční runtime se nemění. Čisté `npm ci`, úplný `npm audit`, produkční audit,
+format:check, lint, typecheck, 436 unit testů a secret scan prošly lokálně.
+Exact-head CI ověřilo kandidát; runbook ani databázové migrace se touto PR
+neměnily.
+
+### Preview na přesném PR HEAD 08c1c9e
+
+Chráněný Vercel Preview
+[dpl_69MRAu1YRxAAm3qC3ZLTmwijpZwP](https://sparta-sosnova-jwij9pahx-vaclav2.vercel.app)
+byl vytvořen z čistého kandidátního worktree přes CLI. Je `READY`, `target=null`,
+Vercel Authentication je zapnutá a deployment metadata uvádějí přesný SHA
+`08c1c9ec04113a95918977756df40ee9710a528a`. Autorizované chráněné fetch `/`,
+`/zapasy`, `/partneri` a `/hraci?page=2` vrátily HTTP 200. Stránka hráčů však
+zobrazila „Hráči jsou dočasně nedostupní“ a neměla žádné profilové odkazy.
+Příčina tohoto fallbacku z CLI deploymentu není potvrzena; deployment proto
+není PASS pro populated Preview.
+
+Pokus o Git-source Preview z větve `codex/master-04-final-preview` a následný
+Vercel API pokus oba skončily `CANCELED` kvůli Ignored Build Step. Tyto stavy
+nepovažuji za build ani Preview PASS. Naplněný chráněný Preview
+[dpl_C47vc9rT7vP9Vgak1WevVfYqGJPg](https://sparta-sosnova-5jgezd6p1-vaclav2.vercel.app)
+zůstává READY na starším main SHA d70b3c7 a na stránce 2 vykreslil 12 profilů.
+A redeploy tohoto Git-connected deploymentu s `withLatestCommit=true` vybral
+přesný kandidátní SHA 08c1c9e, ale také skončil `CANCELED` kvůli stejnému
+Ignored Build Step; šlo o deployment
+[dpl_4Hu7p1nBVz9vKgRx9iHxSJR92VyS](https://vercel.com/vaclav2/sparta-sosnova/4Hu7p1nBVz9vKgRx9iHxSJR92VyS)
+s `target=null`. Projektová pravidla ani Production se neměnily.
+Aplikační kód obou checkpointů je stejný jako visual QA baseline bf6c8dc;
+28 screenshotů a 76 route/viewport vzorků proto dokumentují tento kódový
+baseline, ale nejsou populated Preview důkazem pro přesný PR #89 SHA. `main`
+automatický Vercel Git deployment zůstává vypnutý a Production target, aliasy
+ani deploymenty nebyly měněny.
+
+Strojový [vizuální audit](../artifacts/master04/visual-audit.json) obsahuje
+76 vzorků na 19 trasách a čtyřech viewportech 320/390/768/1440; má 0 issues
+a 0 page errors. Uložených je 28 screenshotů. Ručně jsem zkontroloval
+[tabletové zápasy](../artifacts/master04/screenshots/public-matches-tablet-768.jpg)
+bez překrytí skóre, [mobilní soupisku strany 2](../artifacts/master04/screenshots/public-players-page-2-mobile-320.jpg)
+s kompaktními kartami a stránkováním a [černozlatou homepage](../artifacts/master04/screenshots/public-home-desktop-1440.jpg).
+[Performance audit](../artifacts/master04/performance-audit.json) obsahuje
+čtyři lokální Chromium vzorky s CLS 0; nejde o produkční RUM/Core Web Vitals.
+
+### Post-merge a neuzavřené release gate
+
+Post-merge CI run #47370930043 skončilo SUCCESS na main SHA `501a21c`.
+Vercel Git check v PR byl uveden jako
+PASS, ale Vercel deployment byl CANCELED; Supabase Preview check byl SKIPPED.
+Ani jeden stav není PASS pro naplněný Preview či recovery.
+
+Izolovaný Supabase Preview `hnfzqzcqydrdgcsobbxd` je ACTIVE_HEALTHY v
+organizaci VT CREATIVE studio Official na free plánu za $0/měsíc. Projekt
+obsahuje schválený klubový obsah a dva syntetické QA zápasy; Production data
+nebyla kopírována. Všech 34 veřejných tabulek má RLS, Storage buckety mají
+0 objektů. Názvy 17 hosted migrací odpovídají lokálním souborům, ale všech
+17 hosted `version` hodnot se liší. Supabase CLI 3.5.0 vrací na migration
+endpointu `DbConfigLoginRoleStatusError` 403; nebyly spuštěny `migration repair`,
+`db push` ani SQL zápis. Úplná aktuální Auth/Storage/RLS obnova a replay z
+ověřené zálohy zůstávají NOT VERIFIED. Před dalším Preview `db push` je nutné
+získat oprávněný CLI přístup, read-only ověřit skutečné schéma i ledger a
+teprve potom provést podporovaný `migration repair` a izolovaný restore/replay.
+
+GitHub branch protection i rulesets vracejí 403 pro private/free. Repo zůstává
+soukromé a bezplatné; plán ani viditelnost se neměnily. Ruční review, exact-head
+CI a výslovné owner approval jsou dokumentovaná kompenzace, nikoli enforcement.
+MASTER 04 proto zůstává IN PROGRESS. Produkční baseline, release/rollback
+runbook a owner-gated recovery zůstávají přípravou; žádný Production deploy se
+neprovedl a MASTER 05 není zahájen.
