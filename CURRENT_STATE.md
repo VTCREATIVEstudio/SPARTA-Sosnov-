@@ -8,7 +8,9 @@ Follow-up PR #78 opravil čekání E2E testu po stránkování a byl squash-merg
 do main jako `915b0584d43bd0964917c5e111f32e28b45875c2`. Dokumentační PR #79
 byl squash-merged jako `c6e3b6b97183fe856e879cc0a57b6dbad042927a`; následný
 PR #80 byl pouze dokumentační a posunul main na
-`df910b883a05ce233590adb41e843ba6d02c663f`. Produktový kandidát se nezměnil.
+`df910b883a05ce233590adb41e843ba6d02c663f`; následný PR #81 byl také pouze
+dokumentační a sloučil se jako `439ee8975cde03a6c006e1850ed5c151616a44e8`.
+Produktový kandidát se nezměnil.
 Detail a limity jsou v [reportu MASTER 04](docs/MASTER_04_RELEASE_READINESS.md).
 
 Vizuální audit pokrývá 19 tras × 320/390/768/1440 px, 76 vzorků, 28 screenshotů,
@@ -30,7 +32,7 @@ přímé SQL metadata zápisy jsou zakázané.
 Produkční Supabase byl čten pouze read-only: 12 přesných verzí končí
 `20261009210000_f4_restrict_anon_public_columns`. Vercel Preview
 `dpl_A4TyyH55AFMpmBEpgzZ6xYCJiWD7` zůstává READY na produktovém kandidátu
-`0b8aca8` za SSO. Read-only dotaz pro aktuální main SHA `df910b8` vrátil nula
+`0b8aca8` za SSO. Read-only dotaz po PR #81 pro main SHA `439ee89` vrátil nula
 deploymentů. Projekt je `live=false`; poslední Production záznam na e677c24
 zůstává CANCELED a stabilní aliasy zůstaly na předchozích nasazeních.
 `vercel.json` zakazuje Git deployment z main.
@@ -54,6 +56,13 @@ přesném main SHA `df910b883a05ce233590adb41e843ba6d02c663f` skončily SUCCESS
 byl CANCELED kvůli Ignored Build Step a Supabase Preview check SKIPPED;
 Vercel Preview Comments byl PASS. Vercel query pro merge SHA vrátilo nula
 deploymentů.
+
+PR #81 byl pouze dokumentační. Exact-head CI #47310486455 na HEAD
+`6c83f3e9f4054db82186996e69aa2d6b37116a29` i post-merge CI #47311885956 na
+přesném main SHA `439ee8975cde03a6c006e1850ed5c151616a44e8` skončily SUCCESS
+(54 E2E PASS / 6 admin SKIP); T035 kontroly byly SKIPPED. Vercel check
+deployment byl CANCELED kvůli Ignored Build Step a Supabase Preview check
+SKIPPED. Read-only Vercel query pro merge SHA vrátilo nula deploymentů.
 
 GitHub API odmítlo nastavit branch protection / required checks pro soukromý
 repozitář bez placeného tarifu (403: upgrade na Pro nebo zveřejnění). Tarif ani
