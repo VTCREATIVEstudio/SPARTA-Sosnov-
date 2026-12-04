@@ -32,9 +32,9 @@ update administrace → izolovaná DB → veřejný web. Přesný slug už exist
 proto nebyl vytvářen duplikát.
 
 Po obou uložení administrace zobrazila `saved-audit-warning`. Read-only Vercel
-metadata ukázala, že Preview má pouze `NEXT_PUBLIC_SUPABASE_URL` a
-`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; serverový `SUPABASE_SECRET_KEY` existuje
-jen v Production. Kód auditní cesty vyžaduje tento klíč a zachytí jeho chybu
+metadata ukázala, že mezi Supabase proměnnými pro Preview jsou pouze
+`NEXT_PUBLIC_SUPABASE_URL` a `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; serverový
+`SUPABASE_SECRET_KEY` existuje jen v Production. Kód auditní cesty vyžaduje tento klíč a zachytí jeho chybu
 po úspěšném DB RPC zápisu. Chybí tedy auditní záznam; audit se neoznačuje jako
 PASS. Produkční klíč nesmí být kopírován do Preview.
 

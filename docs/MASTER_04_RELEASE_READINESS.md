@@ -54,7 +54,7 @@ update existujícího syntetického záznamu. Přímý SQL INSERT použit nebyl.
 
 Obě uložení skončila na `/admin/players?notice=saved-audit-warning`; UI výslovně
 hlásilo, že změna byla uložena, ale auditní záznam se nepodařilo potvrdit.
-Read-only kontrola zjistila, že Preview má pouze veřejné proměnné
+Read-only kontrola zjistila, že mezi Supabase proměnnými pro Preview jsou jen
 `NEXT_PUBLIC_SUPABASE_URL` a `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, zatímco
 `SUPABASE_SECRET_KEY` je nastaven jen pro Production. Kód `finishMutation()`
 chytá výjimku z `writeAuditEntry()` a vrátí tento warning; auditní zapisovač
@@ -84,7 +84,10 @@ indexů), syntetický Auth signup/sign-in a RLS sondy. Storage API upload,
 download/hash a cleanup syntetického objektu proběhly v oddělené disposable
 clone; původní záloha obsahuje 0 Storage objektů. Úplná replay parity vlastníků
 a ACL nebyla dosažena: Supabase chráněný event trigger odmítl přehrání role.
-Artefakt proto zůstává `PASS_WITH_SCOPE_LIMITS`, nikoli úplná recovery PASS.
+Při Storage smoke se po spuštění služby změnily tři předchozí hashe
+`storage.migrations` (ID 2, 62, 65) pouze v disposable clone; žádná ruční
+oprava ani nové řádky se neprovedly a clone bylo odstraněno. Artefakt proto
+zůstává `PASS_WITH_SCOPE_LIMITS`, nikoli úplná recovery PASS.
 
 Vlastník výslovně přijal nedostupnost branch protection/required checks pro
 soukromý repozitář na současném tarifu jako **ACCEPTED LIMITATION**, nikoli
