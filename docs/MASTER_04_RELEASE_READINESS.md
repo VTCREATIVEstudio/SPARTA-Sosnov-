@@ -41,10 +41,66 @@ obsah pocházejí z aplikace a izolované databáze.
   soukromý. Manuální kontrola není vydávána za vynucenou ochranu.
 - Vercel projekt je nyní live=false, SSO chrání všechny deploye a poslední
   záznam Production pro přesný main SHA e677c24 je CANCELED. vercel.json
-  výslovně zakazuje Git deployment z main; praktické chování se musí potvrdit
-  po merge read-only stavem Vercel. Vercel popisuje per-branch
+  výslovně zakazuje Git deployment z main; po merge na c749c13 nebyl ve Vercel
+  nalezen deployment pro přesný main SHA. Vercel popisuje per-branch
   git.deploymentEnabled v
   https://vercel.com/docs/project-configuration/git-configuration.
+
+## Merge a post-merge evidence
+
+- PR [#77](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/77) měl
+  base e677c242f1d169051bfcced1d0d3c12e0c8d46c4 a kandidátní HEAD
+  0b8aca8385d868809122ab27c4e122768d229e1e. Exact-head
+  [CI run 47286219624](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47286219624)
+  skončil SUCCESS; required verify a Vercel check byly PASS. Supabase Preview
+  GitHub check byl SKIPPING; datově naplněný Supabase projekt se ověřoval
+  samostatně.
+- Chráněná Vercel Preview
+  [dpl_A4TyyH55AFMpmBEpgzZ6xYCJiWD7](https://sparta-sosnova-aoe5ncify-vaclav2.vercel.app)
+  je READY pro větev codex/master-04-release-readiness a přesný HEAD 0b8aca8.
+  Alias je
+  https://sparta-sosnova-git-codex-master-04-release-readiness-vaclav2.vercel.app;
+  deployment nemá Production target. SSO ochrana projektu platí pro všechny
+  deploye. Vercel authorized fetch vrátil HTTP 200 na homepage. Build pokračoval přes jednorázové
+  commandForIgnoringBuildStep="exit 1" nastavení konkrétního deploymentu;
+  projektové Ignore Build Step nebylo změněno.
+- Ruční diff review neodhalil blokující nález. GitHub reviewDecision byl
+  prázdný (žádný formální review záznam); merge krylo výslovné oprávnění
+  vlastníka v této konverzaci. Repository delete_branch_on_merge=false;
+  vzdálená větev zůstala zachována na 0b8aca8.
+- PR #77 byl squash-merged do main SHA
+  c749c135e057f12f407903e157ebb9f91c49edcc. Post-merge
+  [CI run 47287792685](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47287792685)
+  skončil SUCCESS na přesném SHA c749c135e057f12f407903e157ebb9f91c49edcc.
+  Formát, lint, typecheck, unit/component, dependency/secret kontroly, build,
+  migrační replay, DB lint/advisors, RLS, Storage smoke a 54 E2E scénářů PASS.
+  Šest admin E2E SKIPPED bez testovacích přihlašovacích údajů; dvě podmíněné
+  T035 kontroly byly SKIPPED podle workflow guardu. Tyto položky se nepočítají
+  jako PASS.
+- Read-only Vercel query pro větev main a SHA c749c13 vrátilo nula
+  deploymentů. Projekt je live=false, SSO enabled=true/deploymentType=all.
+  Poslední Production záznam zůstává CANCELED na původním SHA e677c24.
+  Produkční aliasy zůstaly na dřívějších READY deploymentech:
+  dpl_96RXVcZCXUgZjfnCmK9nRXbWY8bS a dpl_79bpDR6hBVSfT6FUeP6Z3iNFaHsM.
+- V PR checks byl Vercel Preview Comments PASS; šest administrátorských
+  Playwright scénářů bylo SKIP bez testovacích přihlašovacích údajů. V PR CI
+  byly dvě podmíněné T035 kontroly SKIPPED, protože detekce nenašla relevantní
+  změny T035. V post-merge push CI byly tyto PR-only kontroly SKIPPED podle
+  trigger guardu. Žádné z přeskočení není vykazováno jako PASS.
+- Následný status/test PR [#78](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/78)
+  na HEAD cf01a3e zachytil jeden E2E timeout při odkazu na profil po prokliku
+  stránkování. Test nečekal na změnu URL po odkazu Další a mohl během
+  navigace pracovat se starým DOM. Oprava přidává explicitní čekání na cílovou
+  stránku po každém kroku. Cílený Playwright test po opravě prošel 1/1 při
+  read-only připojení k izolovanému Supabase Preview. Exact-head CI
+  [47291601777](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47291601777)
+  na opraveném commitu be8d0bf skončilo SUCCESS: 54 E2E PASS / 6 admin SKIP.
+  Vercel check PR #78 skončil „Canceled by Ignored Build Step“ a Supabase
+  Preview check byl SKIPPED; tyto stavy nejsou PASS. Vercel Preview Comments
+  check byl PASS. Původní neúspěšný běh
+  [47289230871](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47289230871)
+  zůstává v historii a není označen jako PASS. Aktualizace tohoto reportu
+  vyžaduje nové ověření exact-head CI před merge.
 
 ## Změny implementace
 
@@ -346,15 +402,17 @@ fixture v supabase/fixtures/. Žádný nový soubor pod supabase/migrations/.
 - GitHub branch-protection zápis skončil 403 kvůli plánu. Žádné ochrany,
   tarif, viditelnost repozitáře ani pravidla nebyly změněny.
 
-Integrace do main, exact-head GitHub CI, Vercel Preview finálního SHA,
-zachování větve, ověření Vercel main suppression po merge a post-merge CI jsou
-dosud čekající brány.
+Merge a pre-merge exact-head CI/Preview i post-merge CI jsou dokončené.
+Nezávislé otevřené limity jsou GitHub enforcement a srovnání Supabase Preview
+migration ledgeru.
 
 ## Další krok
 
-Dokončit finální lokální quality gate, commitnout a pushnout pouze tuto větev,
-otevřít PR proti main, ověřit exact-head CI a vytvořit protected Vercel Preview
-na přesném SHA. Po merge ověřit CI, nový main SHA, Vercel Production suppression
-a zachování větví. Stav MASTER 04 zůstane otevřený, dokud nebude doloženo, že
-branch protection je účinné nebo neplacený blokátor je přijat jako výjimka,
-a dokud bude srovnána migrace historie Preview.
+Po exact-head CI finálního dokumentačního commitu dokončit squash merge
+follow-up PR #78 a ověřit post-merge CI. Před dalším db push na
+izolovaném Preview musí oprávněný operátor použít podporovaný
+Supabase CLI migration repair a ověřit přesné verze pomocí migration list.
+Branch protection zůstává nevynucené; bezplatná bezpečná varianta je ponechat
+repozitář soukromý, zachovat PR/CI/explicitní owner approval a přesně dokumentovat,
+že tyto kroky nejsou vynucenou ochranou. MASTER 04 zůstává IN PROGRESS a
+MASTER 05 není zahájen.
