@@ -12,7 +12,10 @@ odhalilo přechodný překryv starého a nového canonical metadata při klients
 navigaci na stránce hráčů. Opravné PR #83 změnilo E2E kontrolu na reload cílové
 stránky a ověření serverového canonical; squash-merge commit / kódový baseline
 je `bf6c8dc280b5da456739de4c5ee77482a0300370`. Exact-head CI #47318761258 i
-post-merge CI #47322560535 skončily SUCCESS na přesných SHA.
+post-merge CI #47322560535 skončily SUCCESS na přesných SHA. Dokumentační
+PR #84 byl squash-merged jako main checkpoint `f03ebfc264fecf2b3e76059f2d0e23f639f0d492`;
+exact-head CI #47325701963 i post-merge CI #47327028831 skončily SUCCESS na
+přesných SHA. Kódový baseline zůstává `bf6c8dc`.
 Detail a limity jsou v [reportu MASTER 04](docs/MASTER_04_RELEASE_READINESS.md).
 
 Vizuální audit pokrývá 19 tras × 320/390/768/1440 px, 76 vzorků, 28 screenshotů,
@@ -32,16 +35,20 @@ opravy ledgeru podporovaným `supabase migration repair` nepoužívat `db push`;
 přímé SQL metadata zápisy jsou zakázané.
 
 Produkční Supabase byl čten pouze read-only: 12 přesných verzí končí
-`20261009210000_f4_restrict_anon_public_columns`. Chráněný Vercel Preview
-`dpl_B7Xsc82VH9RbmRzfKtKuVhP2hF6N` je READY na přesném kódovém main SHA
-`bf6c8dc280b5da456739de4c5ee77482a0300370` přes neprodukční větev
-`codex/master-04-final-preview`; jeho alias je
+`20261009210000_f4_restrict_anon_public_columns`.
+
+Po PR #84 je doložen dokumentační main checkpoint
+`f03ebfc264fecf2b3e76059f2d0e23f639f0d492`. Read-only Vercel query pro tento
+SHA našel automatický Git deployment ve stavu CANCELED s `target=null` a
+samostatný ručně vytvořený chráněný Preview
+`dpl_5JhpRvqJEoCinRfdAAQMS8ujSPyD`, READY na přesném SHA, také bez Production
+targetu. Větev je `codex/master-04-final-preview`; deployment URL:
+`https://sparta-sosnova-es0c87g3a-vaclav2.vercel.app`; branch alias:
 `https://sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app`.
-Deployment má `target=null`, projekt je `live=false` a SSO ochrana platí pro
-všechny deploye. Autorizovaný fetch `/hraci?page=2` vrátil HTTP 200, jeden
-canonical odkaz a 12 profilových odkazů. Read-only dotaz pro main SHA vrátil
-nula deploymentů; `vercel.json` zakazuje Git deployment z main. Produkční
-aliasy a deployment nebyly změněny.
+Projekt je `live=false`, SSO `enabled=true/deploymentType=all`. Chráněný fetch
+`/hraci?page=2` vrátil HTTP 200, jeden canonical a 12 profilových odkazů.
+Automatický Vercel check byl CANCELED a Supabase Preview check SKIPPED;
+žádný z nich není PASS. Produkční aliasy ani deployment nebyly změněny.
 
 Původní PR #77 exact-head CI #47286219624 a post-merge CI #47287792685
 skončily SUCCESS. PR #78 bylo sloučeno do main SHA `915b058` po exact-head CI
@@ -89,7 +96,7 @@ testů, dependency/secret checks, build, DB lint/advisors, RLS a Storage smoke
 prošly; E2E mělo 54 PASS / 6 admin SKIP. GitHub check Supabase Preview byl
 SKIPPED, Vercel check a Preview Comments byly PASS.
 
-Finální chráněný Preview
+Preview doložený po kódovém PR #83
 [#dpl_B7Xsc82VH9RbmRzfKtKuVhP2hF6N](https://sparta-sosnova-rmba730m5-vaclav2.vercel.app)
 je READY na přesném SHA `bf6c8dc280b5da456739de4c5ee77482a0300370`, na větvi
 `codex/master-04-final-preview`, bez Production targetu; project SSO je
@@ -97,6 +104,25 @@ je READY na přesném SHA `bf6c8dc280b5da456739de4c5ee77482a0300370`, na větvi
 `/hraci?page=2` vrátil HTTP 200, právě jeden canonical pro stránku 2 a 12
 hráčských profilových odkazů. Read-only dotaz na Vercel pro SHA main vrátil
 nula deploymentů. Vzdálené větve PR #83 i finální Preview zůstaly zachované.
+
+Dokumentační PR [#84](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/84)
+byl squash-merged jako main checkpoint `f03ebfc264fecf2b3e76059f2d0e23f639f0d492`.
+Exact-head CI
+[#47325701963](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47325701963)
+i post-merge CI
+[#47327028831](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47327028831)
+skončily SUCCESS; E2E mělo 54 PASS / 6 administrátorských SKIP. GitHub Vercel
+check byl Canceled by Ignored Build Step a Supabase Preview check SKIPPED;
+ani jedno není PASS.
+
+Finální chráněný ručně vytvořený Preview
+[#dpl_5JhpRvqJEoCinRfdAAQMS8ujSPyD](https://sparta-sosnova-es0c87g3a-vaclav2.vercel.app)
+je READY na přesném SHA přes větev `codex/master-04-final-preview` s aliasem
+[`sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app`](https://sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app).
+Deployment má `target=null`, SSO `enabled=true/deploymentType=all` a projekt
+`live=false`. Chráněný fetch `/hraci?page=2` vrátil HTTP 200, jeden canonical
+a 12 profilových odkazů. Automatický Git deployment byl CANCELED bez Production
+targetu; produkční aliasy zůstaly beze změny.
 
 GitHub API odmítlo nastavit branch protection / required checks pro soukromý
 repozitář bez placeného tarifu (403: upgrade na Pro nebo zveřejnění). Tarif ani
