@@ -238,9 +238,10 @@ Auth settings endpoint vrátil HTTP 200. Všech 34 tabulek v `public` má RLS
 zapnuté. Buckety `club-public` (public) a `club-originals` (private) existují,
 ale oba mají 0 Storage objektů. To nedokládá plný Auth login ani obnovu bajtů.
 Všech 17 názvů aplikovaných migrací odpovídá zdrojovým souborům, avšak remote
-`version` ledger používá jiné časové hodnoty. Supabase CLI `migration list` a
-oprávněná oprava stále končí 403; ledger nebyl změněn a přímé SQL metadata
-zápisy nebyly použity. Full recovery/Auth/Storage/RLS acceptance zůstává NOT
+`version` ledger používá jiné časové hodnoty. Supabase CLI `migration list`
+stále končí 403, proto podporovaná `migration repair` nebyla bezpečně spuštěna.
+Ledger nebyl změněn a přímé SQL metadata zápisy nebyly použity. Full
+recovery/Auth/Storage/RLS acceptance zůstává NOT
 VERIFIED. GitHub branch protection pro soukromý repozitář zůstává nedostupné bez
 placeného tarifu. MASTER 04 proto zůstává IN PROGRESS.
 

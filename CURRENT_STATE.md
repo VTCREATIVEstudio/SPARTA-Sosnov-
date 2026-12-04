@@ -20,8 +20,9 @@ Preview branch-scoped Supabase URL odpovídá oddělenému projektu
 vrátil HTTP 200; všech 34 veřejných tabulek má RLS a žádná ji nemá vypnutou.
 Storage má public `club-public` a private `club-originals`, oba bez objektů;
 úplná Auth login ani obnova Storage bajtů proto nejsou ověřeny. Všech 17 názvů
-migrací odpovídá zdrojům, ale remote version ledger se liší a CLI oprava zůstává
-blokována 403. GitHub enforcement pro soukromý repozitář zůstává nedostupný bez
+migrací odpovídá zdrojům, ale remote version ledger se liší. CLI `migration list`
+stále vrací 403, takže podporovaná `migration repair` nebyla bezpečně spuštěna.
+GitHub enforcement pro soukromý repozitář zůstává nedostupný bez
 placeného tarifu. MASTER 04 je stále IN PROGRESS; produkce a MASTER 05 se nemění.
 
 **Stav: IN PROGRESS / PO MERGE S OTEVŘENÝMI PROVOZNÍMI GATE.** Implementace
