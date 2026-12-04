@@ -1,6 +1,6 @@
 # MASTER 04 — vizuální QA a předprodukční připravenost
 
-**Stav: IN PROGRESS / OWNER CLOSEOUT PENDING**
+**Stav: IN PROGRESS / PREVIEW AUDIT-KEY + SCHEMA-LEDGER CLOSEOUT PENDING**
 
 **Výchozí main při zahájení:** e677c242f1d169051bfcced1d0d3c12e0c8d46c4
 **Ověřený kódový main SHA po opravném PR #83:** bf6c8dc280b5da456739de4c5ee77482a0300370
@@ -30,49 +30,68 @@ je SUCCESS na přesném SHA.
 
 Finální chráněné Vercel Preview
 [dpl_GyV9LZS3eETiaMA8tSvqPavjNXvj](https://sparta-sosnova-1wokxinwq-vaclav2.vercel.app)
-je READY na SHA 31a879651981f47b8764c93c9c0e77a745923d1e. Vytvořeno z přesného
-git archive přes CLI s Preview environment; Vercel Authentication je zapnuté,
-deployment nemá alias ani production URL. Projekt zůstává live=false, SSO
-enabled=true/all, main Git deployment je vypnutý a Ignored Build Step je
-obnoven na exit 0. Aktuálně evidované projektové domény jsou
-sparta-sosnova-vaclav2.vercel.app a
-sparta-sosnova-git-codex-t031-net-02-vaclav2.vercel.app. Stabilní produkční
-aliasy sparta-sosnova.vercel.app a sparta-sosnova-vaclav2.vercel.app aktuálně
-míří na starší deployment sparta-sosnova-p0r3ty05e-vaclav2.vercel.app; nový
-Preview má prázdné pole alias.
+je READY na SHA 31a879651981f47b8764c93c9c0e77a745923d1e, `target=null`, zdroj
+CLI a bez aliasu. Chráněná aplikace používá izolovaný Supabase Preview
+`hnfzqzcqydrdgcsobbxd`; deployment protection zůstává zapnutá pro všechny
+deploye. Projekt je `live=false`, main Git deployment je vypnutý a Ignored
+Build Step zůstává na exit 0. Preview nevyvolal automatické produkční nasazení;
+produkční aliasy a deploymenty nebyly změněny.
 
-Vercel dokumentuje CLI deployment bez production cíle jako Preview v
-[přehledu environmentů](https://vercel.com/docs/deployments/environments).
+V existující Edge relaci se syntetický účet `sports_admin` přihlásil do
+`/admin/players`. V izolované DB již existoval jediný publikovaný hráč
+`MASTER04 QA` se slugem `master04-qa-20261204-e2e`, vytvořený dříve přes
+administrační formulář (2026-12-04 21:14:39.524534 UTC), nikoli SQL INSERT.
+Protože přesný slug již byl obsazen, žádný druhý hráč se stejným slugem
+nevznikl.
 
-Chráněný smoke vrátil HTTP 200 na /, /hraci?page=2 (12 profilových odkazů),
-/zapasy (3 zápasové odkazy), /partneri, /tabulka a /admin/login. /admin nyní
-vrací 307 na /admin/login. Aplikační flow s přihlášeným syntetickým účtem
-zůstává pending: last_sign_in_at bylo při posledním ověření NULL. Vlastník má
-po přihlášení vytvořit hráče se slugem master04-qa-20261204-e2e a ověřit jej
-na veřejné soupisce.
+Na právě ověřeném chráněném Preview SHA `31a879651981f47b8764c93c9c0e77a745923d1e`
+administrace uložila změnu členství testovacího hráče `97 → 96`. Read-only
+SELECT v Supabase potvrdil číslo 96 a veřejný profil zobrazil číslo 96.
+Následné obnovení `96 → 97` proběhlo opět přes administraci; Supabase SELECT
+potvrdil jednu aktivní membership s číslem 97 a veřejný profil zobrazil číslo
+97. Tím je doložen datový průtok administrace → izolovaná DB → veřejný web pro
+update existujícího syntetického záznamu. Přímý SQL INSERT použit nebyl.
 
-Supabase Preview hnfzqzcqydrdgcsobbxd je ACTIVE_HEALTHY. Read-only SQL ověřilo
-17/17 vzdálených názvů a uložených těl SQL migrací proti lokálním souborům;
-po normalizaci pouze koncových whitespace odpovídají jejich délky a MD5
-kontrolní součty. Hodnoty version se liší, proto nebyl proveden migration
-repair ani db push. Přímý schema diff proti izolovanému shadow replayu a
-podporované srovnání ledgeru přes CLI čekají na owner-side použití DB URI
-v lokálním terminálu.
+Obě uložení skončila na `/admin/players?notice=saved-audit-warning`; UI výslovně
+hlásilo, že změna byla uložena, ale auditní záznam se nepodařilo potvrdit.
+Read-only kontrola zjistila, že Preview má pouze veřejné proměnné
+`NEXT_PUBLIC_SUPABASE_URL` a `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, zatímco
+`SUPABASE_SECRET_KEY` je nastaven jen pro Production. Kód `finishMutation()`
+chytá výjimku z `writeAuditEntry()` a vrátí tento warning; auditní zapisovač
+vytváří admin klienta, který vyžaduje `SUPABASE_SECRET_KEY`. To vysvětluje
+warning, nikoli chybu Auth session, RPC či RLS. Preview-only klíč izolovaného
+Supabase projektu chybí. Produkční secret se do Preview nesmí kopírovat.
+Auditing tak zatím není PASS a pro nový auditovaný zápis je nutný samostatný
+Preview secret a opakované ověření.
 
-Aktuální recovery artefakt
-P:\MASTER04-RECOVERY-20261204-9134a00bc9\recovery-verification.json má stav
+Vzdálený Supabase ledger má 17 názvů migrací odpovídajících lokálním souborům;
+read-only kontrola dříve ověřila shodu uložených SQL těl po normalizaci
+koncového whitespace. Všech 17 hosted `version` ID se liší od lokálních
+timestampů. `supabase projects list` v přihlášeném lokálním CLI ukazuje jen dva
+jiné neaktivní projekty v jiné organizaci a neobsahuje `hnfzqzcqydrdgcsobbxd`.
+Nedostatečné CLI oprávnění/identita je odvozená pravděpodobná příčina 403;
+providerem nebyla potvrzena přesnější příčina. Nejde o potvrzenou aplikační
+RLS chybu. Remote schema diff a srovnání ledgeru proto nejsou doloženy.
+Nespouštěl se `migration repair`, `db push` ani přímý zápis do ledgeru.
+
+Recovery artefakt
+`P:\MASTER04-RECOVERY-20261204-9134a00bc9\recovery-verification.json` má stav
 PASS_WITH_SCOPE_LIMITS, restore exit 0 a SHA-256
-0C7A91574F6DF00E792823F17BF5F51CCA8657FB0C7C07EF596E7ADC670EF49A. Potvrzuje
-izolovaný DB restore, RLS sondy, syntetický Auth a Storage API smoke. Obnova
-vlastníků/ACL není úplná kvůli chráněnému Supabase event triggeru; zdrojová
-záloha obsahuje 0 Storage objektů, jejich bajtovou obnovu proto nedokládá.
+`0C7A91574F6DF00E792823F17BF5F51CCA8657FB0C7C07EF596E7ADC670EF49A`.
+Potvrzuje `pg_restore --exit-on-error --no-owner` s návratovým kódem 0,
+izolovaný DB replay (73 tabulek, 57 s RLS, 26 s FORCE RLS, 0 nevalidních
+indexů), syntetický Auth signup/sign-in a RLS sondy. Storage API upload,
+download/hash a cleanup syntetického objektu proběhly v oddělené disposable
+clone; původní záloha obsahuje 0 Storage objektů. Úplná replay parity vlastníků
+a ACL nebyla dosažena: Supabase chráněný event trigger odmítl přehrání role.
+Artefakt proto zůstává `PASS_WITH_SCOPE_LIMITS`, nikoli úplná recovery PASS.
 
 Vlastník výslovně přijal nedostupnost branch protection/required checks pro
-soukromý repozitář na současném tarifu jako ACCEPTED LIMITATION, nikoli PASS.
-Repozitář zůstává soukromý, tarif se nemění a procesní exact-head CI, review a
-merge gate zůstává zachován. MASTER 04 je stále IN PROGRESS do dokončení
-owner-side přihlášení/admin CRUD a schema diff/ledger closeoutu. Produkce ani
-MASTER 05 se nemění.
+soukromý repozitář na současném tarifu jako **ACCEPTED LIMITATION**, nikoli
+PASS. Repo zůstává soukromé, tarif se nemění a exact-head CI, ruční review a
+merge gate zůstávají povinné. MASTER 04 zůstává IN PROGRESS do read-only schema
+diffu a bezpečného reconciliation ledgeru s oprávněným CLI přístupem a
+dokončení zbývajícího recovery scope. Produkce ani MASTER 05 se nemění.
 
 ## Historický checkpoint po PR #90
 

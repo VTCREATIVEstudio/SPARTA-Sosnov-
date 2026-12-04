@@ -15,29 +15,50 @@ je SUCCESS na stejném SHA.
 
 Chráněné Vercel Preview
 [dpl_GyV9LZS3eETiaMA8tSvqPavjNXvj](https://sparta-sosnova-1wokxinwq-vaclav2.vercel.app)
-je READY na finálním SHA. Vercel CLI ho označilo jako Preview; Deployment
-Protection používá Vercel Authentication. Deployment nemá alias ani produkční
-URL; projekt zůstává live=false, SSO enabled=true/all, main Git deployment je
-vypnutý a Ignored Build Step exit 0. Chráněné /, /hraci?page=2 (12 hráčů),
-/zapasy, /partneri, /tabulka a /admin/login vrátily HTTP 200; /admin přesměruje
-na /admin/login. Přihlášený admin CRUD průtok ještě čeká na owner-side login
-syntetického účtu a zápis hráče se slugem master04-qa-20261204-e2e.
+je READY na přesném SHA 31a879651981f47b8764c93c9c0e77a745923d1e, `target=null`,
+zdroj CLI, bez aliasu. Preview používá izolovaný Supabase projekt
+`hnfzqzcqydrdgcsobbxd`; SSO zůstává zapnuté pro všechny deploymenty, `live=false`,
+main Git deployment je vypnutý a Ignored Build Step je obnoven na exit 0.
+Produkční aliasy ani deploymenty nebyly změněny.
 
-Supabase Preview hnfzqzcqydrdgcsobbxd je ACTIVE_HEALTHY. Read-only SQL ověřilo
-17/17 shodných migračních názvů a uložených SQL těl vůči lokálním souborům po
-odstranění koncového whitespace. Hosted version hodnoty se liší; skutečný
-schema diff a oprava migration ledgeru nebyly provedeny. Vyžadují přímé lokální
-DB URI z Dashboardu; žádné URI ani heslo není v chatu. Recovery
-P:\MASTER04-RECOVERY-20261204-9134a00bc9\recovery-verification.json má
-PASS_WITH_SCOPE_LIMITS; ověřil izolovaný restore, Auth, RLS a syntetický
-Storage API smoke. Obnova ACL/owner parity byla zastavena chráněným event
-triggerem a zdrojová záloha neobsahuje Storage objekty.
+V existující přihlášené relaci syntetického účtu `sports_admin` načetla
+administrace `/admin/players` hráče `master04-qa-20261204-e2e`. Záznam byl
+vytvořen dříve přes administrační formulář (2026-12-04 21:14:39.524534 UTC),
+ne přes SQL INSERT. Na finálním Preview administrace změnila jeho číslo dresu
+97 → 96; read-only Supabase SELECT i veřejný profil ukázaly 96. Obnovení 96 →
+97 proběhlo stejnou cestou a závěrečný SELECT i veřejný profil ukazují 97,
+SPARTA Sosnová A, sezonu 2026/27 a brankářskou pozici. Jde o ověřený průtok
+update administrace → izolovaná DB → veřejný web. Přesný slug už existoval,
+proto nebyl vytvářen duplikát.
+
+Po obou uložení administrace zobrazila `saved-audit-warning`. Read-only Vercel
+metadata ukázala, že Preview má pouze `NEXT_PUBLIC_SUPABASE_URL` a
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; serverový `SUPABASE_SECRET_KEY` existuje
+jen v Production. Kód auditní cesty vyžaduje tento klíč a zachytí jeho chybu
+po úspěšném DB RPC zápisu. Chybí tedy auditní záznam; audit se neoznačuje jako
+PASS. Produkční klíč nesmí být kopírován do Preview.
+
+Supabase Preview je ACTIVE_HEALTHY. Vzdálený ledger obsahuje 17 názvů
+odpovídajících lokálním migracím; předchozí read-only kontrola našla shodu
+uložených SQL těl po normalizaci koncového whitespace. Všech 17 hodnot
+`version` se však liší od lokálních timestampů. Čerstvé `supabase projects list`
+v přihlášeném CLI zobrazilo jen dva jiné neaktivní projekty v jiné organizaci;
+Preview `hnfzqzcqydrdgcsobbxd` v této CLI identitě chybí. Nedostatečný CLI
+přístup je pravděpodobná, ne providerem potvrzená příčina předchozího 403.
+Remote schema diff a podporovaný migration repair proto zůstávají neověřené; nebyl proveden
+`migration repair`, `db push` ani SQL zápis do migration ledgeru.
+
+Recovery `P:\MASTER04-RECOVERY-20261204-9134a00bc9\recovery-verification.json`
+má stav PASS_WITH_SCOPE_LIMITS: izolovaný restore, syntetický Auth, RLS sondy a
+Storage API smoke prošly. Obnova ACL/owner parity byla zastavena chráněným
+event triggerem a zdrojová záloha neobsahuje Storage objekty, takže jejich
+bajtovou obnovu nedokládá.
 
 GitHub private/free omezení branch protection/required checks je vlastníkem
-přijato jako ACCEPTED LIMITATION, nikoli PASS. Repo zůstává soukromé a tarif se
-nemění; zachovat exact-head CI, review a merge gate. MASTER 04 zůstává
-IN PROGRESS do login/admin CRUD a schema diff/ledger closeoutu. Produkce ani
-MASTER 05 se nemění.
+přijato jako **ACCEPTED LIMITATION**, nikoli PASS. Repo zůstává soukromé a tarif
+se nemění; exact-head CI, ruční review a merge gate zůstávají povinné. MASTER 04
+je IN PROGRESS pouze do uzavření izolovaného schema diff/migration ledgeru a
+recovery scope gate. Produkce ani MASTER 05 se nemění.
 
 ### Historický checkpoint po PR #90
 
