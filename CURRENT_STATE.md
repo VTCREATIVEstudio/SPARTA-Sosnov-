@@ -2,7 +2,33 @@
 
 ## MASTER 04 — vizuální QA a předprodukční připravenost (4. 12. 2026)
 
-### Aktuální checkpoint po PR #89
+### Aktuální checkpoint po PR #90
+
+Dokumentační PR [#90](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/90)
+bylo squash-merged do `main` 4. 12. 2026 jako SHA
+`fd29ab205fe2310967c4d0cfe293fb820420e3f9`. Exact-head CI
+[#47374583870](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47374583870)
+prošlo na HEAD `7847eaa9c63c2de1dc3d479e67300c07121053e5`; post-merge CI
+[#47376386680](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47376386680)
+skončilo SUCCESS na přesném main SHA. CI dokončilo format, lint, typecheck,
+unit/component, dependency a secret kontroly, buildy, migrační replay, DB
+lint/advisors, RLS/Storage smoke, veřejné E2E, Preview-origin/indexing smoke a
+syntetický PostgREST kontrakt: 54 testů PASS a 6 SKIPPED. Podmíněné T035
+performance/anon kroky nebyly relevantní a zůstaly SKIPPED. PR měnilo pouze
+CURRENT_STATE.md, docs/MASTER_04_RELEASE_READINESS.md a docs/TICKETS.md;
+větev `codex/master-04-final-closeout` zůstala zachována.
+
+Nepodařilo se doložit naplněný chráněný Vercel Preview na přesném kandidátním
+SHA: jednorázový chráněný deployment byl READY, ale hráči zobrazili fallback
+a 0 profilů; Git-source/API/redeploy pokusy skončily CANCELED kvůli Ignored
+Build Step. Naplněný Preview zůstává na starším SHA. Izolovaný Supabase Preview
+je ACTIVE_HEALTHY za $0, ale hosted migration versions se liší a CLI endpoint
+vrací 403; úplná Auth/Storage/recovery ověření nejsou PASS. GitHub branch
+protection/rulesets vrací 403 pro private/free, takže ruční proces není
+vynucená ochrana. MASTER 04 zůstává IN PROGRESS; Production ani MASTER 05 se
+nemění.
+
+### Historický checkpoint po PR #89
 
 PR [#89](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/89) bylo
 squash-merged 4. 12. 2026 jako main SHA

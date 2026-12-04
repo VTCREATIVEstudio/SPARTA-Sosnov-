@@ -17,6 +17,39 @@ mockup jsou podklady, nikoli zdroj klubových faktů. Výchozí vizuál použív
 schválené klubové logo, existující hero a anonymní siluety. Fakta a veřejný
 obsah pocházejí z aplikace a izolované databáze.
 
+## Aktuální checkpoint po PR #90
+
+Dokumentační PR [#90](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/90)
+bylo squash-merged 4. 12. 2026 do `main` jako
+`fd29ab205fe2310967c4d0cfe293fb820420e3f9`. PR HEAD byl
+`7847eaa9c63c2de1dc3d479e67300c07121053e5`; exact-head CI
+[#47374583870](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47374583870)
+i post-merge CI
+[#47376386680](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47376386680)
+skončily SUCCESS na přesných SHA. Post-merge běh dokončil 54 testů PASS a
+6 SKIPPED, včetně veřejných E2E, Preview-origin/indexing smoke a syntetického
+PostgREST kontraktu. Podmíněné T035 anon/performance kontroly zůstaly SKIPPED.
+PR #90 měnilo pouze `CURRENT_STATE.md`, tento report a `docs/TICKETS.md`;
+větev zůstala zachována.
+
+Obsahové a vizuální QA důkazy jsou ve screenshotové sadě a v
+[strojovém vizuálním auditu](../artifacts/master04/visual-audit.json): 76
+vzorků pro 19 tras a viewporty 320/390/768/1440, 0 issues a 0 page errors.
+Ručně kontrolované [tabletové zápasy](../artifacts/master04/screenshots/public-matches-tablet-768.jpg),
+[mobilní soupiska](../artifacts/master04/screenshots/public-players-page-2-mobile-320.jpg)
+a [desktop homepage](../artifacts/master04/screenshots/public-home-desktop-1440.jpg)
+potvrzují layout baseline. Tyto screenshoty zachycují nezměněný aplikační
+baseline `bf6c8dc`; nejsou důkazem populated Preview pro kandidátní SHA.
+
+Pro přesný kandidát nebyl získán naplněný chráněný Vercel Preview: deployment
+z CLI byl chráněný a READY, ale `/hraci?page=2` zobrazilo fallback s 0 profily;
+Git-source/API/redeploy skončily CANCELED kvůli Ignored Build Step. Izolovaný
+Supabase Preview je ACTIVE_HEALTHY za $0, ale 17 hosted migration version
+hodnot se liší a migration endpoint vrací 403. Úplná Auth/Storage/RLS recovery
+zůstává NOT VERIFIED. GitHub branch protection/rulesets není možné na private
+repo v aktuálním free plánu vynutit (API 403); ruční kontroly nejsou enforcement.
+MASTER 04 proto zůstává IN PROGRESS. Produkce ani MASTER 05 se nemění.
+
 ## Souhrn
 
 - Veřejné rozhraní sjednocuje černou, bílou a zlatou identitu; zachovává
@@ -773,7 +806,7 @@ bezplatný plán se nemění; ruční kontrola není enforcement. Toto omezení 
 varianty jsou zdokumentované v části release runbooku. Podmínky produkčního
 release, samotný deploy a MASTER 05 zůstávají mimo tento goal.
 
-## Aktuální checkpoint po PR #89 — main SHA 501a21c
+## Historický checkpoint po PR #89 — main SHA 501a21c
 
 PR [#89](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/89) bylo
 squash-merged 4. 12. 2026 do main jako
