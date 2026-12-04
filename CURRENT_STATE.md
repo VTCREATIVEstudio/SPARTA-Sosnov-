@@ -2,10 +2,11 @@
 
 ## MASTER 04 — vizuální QA a předprodukční připravenost (4. 12. 2026)
 
-**Stav: IN PROGRESS / READY K INTEGRACI S OMEZENÍMI.** Kandidát vychází z přesného
-main SHA e677c242f1d169051bfcced1d0d3c12e0c8d46c4 ve větvi
-codex/master-04-release-readiness. Implementace, screenshoty a kompletní lokální
-E2E jsou připraveny; release/rollback report je docs/MASTER_04_RELEASE_READINESS.md.
+**Stav: IN PROGRESS / PO MERGE S OMEZENÍMI.** MASTER 04 code PR #77 byl po
+ověření přesných SHA squash-merged 4. 12. 2026. Kandidát HEAD byl
+0b8aca8385d868809122ab27c4e122768d229e1e; merge commit na main je
+c749c135e057f12f407903e157ebb9f91c49edcc. Detail a zbylé limity jsou v
+docs/MASTER_04_RELEASE_READINESS.md.
 
 Vizuální audit pokrývá 19 tras × 320/390/768/1440 px, 76 vzorků, 28 screenshotů,
 0 vizuálních nálezů a 0 chyb stránky. Playwright: 54 PASS / 6 SKIP; přeskočené
@@ -21,21 +22,28 @@ db push, dokud oprávněný operátor neopraví historii podporovaným Supabase 
 migration repair; žádné přímé SQL metadata zápisy.
 
 Aktuální read-only produkční Supabase migration list má 12 přesných verzí a
-končí 20261009210000_f4_restrict_anon_public_columns. Aktuální Vercel projekt
-je live=false, SSO je enabled pro all deploys a Production záznam na e677c24 je
-CANCELED; aliasy zůstaly na předchozích nasazeních. vercel.json nově zakazuje
-Git deployment z main; ověřit po merge, že žádný produkční build/alias nevznikl.
+končí 20261009210000_f4_restrict_anon_public_columns. Vercel Preview
+dpl_A4TyyH55AFMpmBEpgzZ6xYCJiWD7 je READY na kandidátním SHA za SSO all.
+Projekt zůstává live=false; pro merge SHA c749c13 nebyl vytvořen žádný Vercel
+deployment. Poslední Production záznam na e677c24 zůstává CANCELED a stabilní
+aliasy zůstaly na předchozích nasazeních. vercel.json zakazuje Git deployment
+z main.
+
+Pre-merge exact-head CI #47286219624 na 0b8aca8 i post-merge CI #47287792685
+na přesném merge SHA c749c13 skončila SUCCESS. Hlavní implementační merge,
+ochráněné Preview a Vercel suppression main jsou ověřené. MASTER 04 zůstává
+otevřený kvůli provozním limitům popsaným níže.
 
 GitHub odmítá účinné branch protection / required checks pro soukromý repozitář
 bez placeného tarifu (403: upgrade na Pro nebo zveřejnění). Tarif se nezměnil.
 Ruční diff review a exact-head CI nejsou účinnou ochranou. Cílové volby ani
 bezplatné alternativy se nebudou vydávat za enforce.
 
-Další kroky: dokončit format/lint/typecheck/unit/build/security gate; commit,
-push a PR; exact-head CI a chráněná Vercel Preview na finálním SHA; ručně
-zkontrolovat diff a zachování větve; po autorizovaném squash merge ověřit finální
-SHA a post-merge CI. Poté aktualizovat tento stav přes následný PR. Produkce a
-MASTER 05 jsou mimo rozsah.
+Další kroky: publikovat aktualizaci stavu/reportu přes dokumentační PR. Před
+jakýmkoli budoucím db push musí oprávněný operátor srovnat migration ledger
+izolovaného Preview podporovaným Supabase CLI repair.
+Branch protection zůstává bezplatně nevynucené; žádný placený upgrade ani
+zveřejnění repozitáře se neprovede. Produkce a MASTER 05 jsou mimo rozsah.
 
 ## MASTER 03 — veřejný web a správa obsahu (3. 12. 2026)
 
