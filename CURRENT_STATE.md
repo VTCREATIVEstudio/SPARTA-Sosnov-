@@ -1,64 +1,72 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
-## MASTER 04 — vizuální QA a předprodukční připravenost (4. 12. 2026)
+## MASTER 04 — vizuální QA a předprodukční připravenost (5. 12. 2026)
 
-### Aktuální checkpoint po PR #92
+### Aktuální closeout checkpoint před merge PR #93
 
-PR [#92](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/92) opravilo
-nepřihlášený admin stav při chybějící Supabase session. PR HEAD
-cdc37a573f8548b29d3e6ede8714863951d8c277 měl exact-head CI
-[#47408192769](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47408192769)
-SUCCESS. Squash merge vytvořil main SHA
-31a879651981f47b8764c93c9c0e77a745923d1e; post-merge CI
-[#47413014724](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47413014724)
-je SUCCESS na stejném SHA.
+Main zůstává `31a879651981f47b8764c93c9c0e77a745923d1e`. PR #93 je otevřený
+na větvi `codex/master04-final-evidence-31a879`. Kódový checkpoint HEAD
+`dbbdc3a943bf6475e43c3ad5271bf002b41b3e18` má exact-head CI
+[#47446128116](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47446128116)
+SUCCESS (45 kroků, bez selhání). Tato dokumentační aktualizace musí před merge
+získat vlastní exact-head CI PASS. Pull request je stále draft; ruční review/
+merge gate zbývá. Jeho Vercel status check nepředstavuje Preview PASS: vlastní
+deployment byl CANCELED.
 
-Chráněné Vercel Preview
+Chráněné naplněné Preview
 [dpl_GyV9LZS3eETiaMA8tSvqPavjNXvj](https://sparta-sosnova-1wokxinwq-vaclav2.vercel.app)
-je READY na přesném SHA 31a879651981f47b8764c93c9c0e77a745923d1e, `target=null`,
-zdroj CLI, bez aliasu. Preview používá izolovaný Supabase projekt
-`hnfzqzcqydrdgcsobbxd`; SSO zůstává zapnuté pro všechny deploymenty, `live=false`,
-main Git deployment je vypnutý a Ignored Build Step je obnoven na exit 0.
-Produkční aliasy ani deploymenty nebyly změněny.
+je READY na SHA `31a879651981f47b8764c93c9c0e77a745923d1e`, `target=null`, bez
+aliasu a se SSO pro všechny deploymenty. Preview používá izolovaný Supabase
+projekt `hnfzqzcqydrdgcsobbxd`. Projekt zůstává `live=false`, main Git deployment
+je vypnutý a Ignored Build Step je exit 0. Produkční aliasy, proměnné a
+deploymenty nebyly změněny. Po merge PR #93 je nutné vytvořit a ověřit nové
+chráněné naplněné Preview na finálním main SHA.
 
-V existující přihlášené relaci syntetického účtu `sports_admin` načetla
-administrace `/admin/players` hráče `master04-qa-20261204-e2e`. Záznam byl
-vytvořen dříve přes administrační formulář (2026-12-04 21:14:39.524534 UTC),
-ne přes SQL INSERT. Na finálním Preview administrace změnila jeho číslo dresu
-97 → 96; read-only Supabase SELECT i veřejný profil ukázaly 96. Obnovení 96 →
-97 proběhlo stejnou cestou a závěrečný SELECT i veřejný profil ukazují 97,
-SPARTA Sosnová A, sezonu 2026/27 a brankářskou pozici. Jde o ověřený průtok
-update administrace → izolovaná DB → veřejný web. Přesný slug už existoval,
-proto nebyl vytvářen duplikát.
+V existující přihlášené relaci `sports_admin` zobrazuje `/admin/players`
+hráče se slugem `master04-qa-20261204-e2e`; veřejný profil stejného hráče
+zobrazuje jméno `MASTER04 QA`, tým SPARTA Sosnová A, sezonu 2026/27, pozici
+brankáře a číslo 97. Hráč vznikl přes administrační formulář
+(2026-12-04 21:14:39.524534 UTC), nikoli SQL INSERT. Přesný slug už existoval,
+proto nebyl vytvářen duplikát. Předchozí save/restore 97 → 96 → 97 z administrace
+je potvrzen read-only Supabase SELECT a veřejnou stránkou; průtok administrace →
+izolovaná DB → web prošel.
 
-Po obou uložení administrace zobrazila `saved-audit-warning`. Read-only Vercel
-metadata ukázala, že mezi Supabase proměnnými pro Preview jsou pouze
-`NEXT_PUBLIC_SUPABASE_URL` a `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; serverový
-`SUPABASE_SECRET_KEY` existuje jen v Production. Kód auditní cesty vyžaduje tento klíč a zachytí jeho chybu
-po úspěšném DB RPC zápisu. Chybí tedy auditní záznam; audit se neoznačuje jako
-PASS. Produkční klíč nesmí být kopírován do Preview.
+Obě uložení zobrazila `saved-audit-warning`: Preview postrádá vlastní
+`SUPABASE_SECRET_KEY`, potřebný auditní zapisovač. DB změna byla potvrzena,
+auditní událost však ne a audit není PASS. `SUPABASE_SECRET_KEY` z Production se
+nesmí kopírovat do Preview.
 
-Supabase Preview je ACTIVE_HEALTHY. Vzdálený ledger obsahuje 17 názvů
-odpovídajících lokálním migracím; předchozí read-only kontrola našla shodu
-uložených SQL těl po normalizaci koncového whitespace. Všech 17 hodnot
-`version` se však liší od lokálních timestampů. Čerstvé `supabase projects list`
-v přihlášeném CLI zobrazilo jen dva jiné neaktivní projekty v jiné organizaci;
-Preview `hnfzqzcqydrdgcsobbxd` v této CLI identitě chybí. Nedostatečný CLI
-přístup je pravděpodobná, ne providerem potvrzená příčina předchozího 403.
-Remote schema diff a podporovaný migration repair proto zůstávají neověřené; nebyl proveden
-`migration repair`, `db push` ani SQL zápis do migration ledgeru.
+Supabase Preview je `ACTIVE_HEALTHY`. Read-only porovnání artifactu z CI
+[#47446128116](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47446128116)
+potvrdilo shodu lokálního replayu 17 migrací a vzdáleného schématu pro tabulky,
+sloupce, constraints, indexy, policies, triggers, functions, views, types,
+schema/column/default ACL a konfiguraci Storage bucketů. Jediný rozdíl je
+`relation_acl` na `storage.buckets` a `storage.objects`: Preview má pro
+`anon`/`authenticated` přísnější práva než lokální replay, zatímco
+`supabase_storage_admin` má grantable ACL. Zbývajících 36/38 ACL záznamů se
+shoduje; kategorie aplikace nevykazují drift. Preview verze 17 záznamů v ledgeru
+jsou přegenerovaná ID, nikoli lokální verze. Žádná neprovedená migrace nebyla
+označena jako aplikovaná; `migration repair`, `db push` ani přímý SQL zápis do
+ledgeru se neprovedly.
+
+V přihlášeném CLI `supabase projects list` projekt
+`hnfzqzcqydrdgcsobbxd` stále neukazuje; přesný důvod dřívějšího 403 zůstává
+nepotvrzený. Podporované srovnání/reconciliation ledgeru proto vyžaduje
+owner-side CLI připojení k izolovanému Preview.
 
 Recovery `P:\MASTER04-RECOVERY-20261204-9134a00bc9\recovery-verification.json`
-má stav PASS_WITH_SCOPE_LIMITS: izolovaný restore, syntetický Auth, RLS sondy a
-Storage API smoke prošly. Obnova ACL/owner parity byla zastavena chráněným
-event triggerem a zdrojová záloha neobsahuje Storage objekty, takže jejich
-bajtovou obnovu nedokládá.
+zůstává `PASS_WITH_SCOPE_LIMITS`, SHA-256
+`0C7A91574F6DF00E792823F17BF5F51CCA8657FB0C7C07EF596E7ADC670EF49A`. Izolovaný
+restore, syntetický Auth, RLS a Storage API smoke prošly; owner/ACL replay
+zablokoval Supabase event trigger a originální záloha neobsahuje Storage
+objekty, proto jejich bajtová obnova zůstává neověřená.
 
-GitHub private/free omezení branch protection/required checks je vlastníkem
-přijato jako **ACCEPTED LIMITATION**, nikoli PASS. Repo zůstává soukromé a tarif
-se nemění; exact-head CI, ruční review a merge gate zůstávají povinné. MASTER 04
-je IN PROGRESS pouze do uzavření izolovaného schema diff/migration ledgeru a
-recovery scope gate. Produkce ani MASTER 05 se nemění.
+Vlastník přijal nedostupnost branch protection/required checks na současném
+GitHub tarifu jako **ACCEPTED LIMITATION**, nikoli PASS. Repo zůstává soukromé,
+tarif se nemění; exact-head CI, ruční review a merge gate zůstávají povinné.
+MASTER 04 je stále IN PROGRESS do opravy ledgeru, nastavení odděleného
+Preview auditního klíče, přesného post-merge Preview a zbývající recovery scope.
+Produkce ani MASTER 05 se nemění.
 
 ### Historický checkpoint po PR #90
 
