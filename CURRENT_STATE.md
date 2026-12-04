@@ -5,9 +5,10 @@
 **Stav: IN PROGRESS / PO MERGE S OMEZENÍMI.** Implementace PR #77 byla
 squash-merged do main jako `c749c135e057f12f407903e157ebb9f91c49edcc`.
 Follow-up PR #78 opravil čekání E2E testu po stránkování a byl squash-merged
-do main jako `915b0584d43bd0964917c5e111f32e28b45875c2`. Následný dokumentační
-PR #79 byl squash-merged do aktuálního main SHA
-`c6e3b6b97183fe856e879cc0a57b6dbad042927a`; produktový kandidát se nezměnil.
+do main jako `915b0584d43bd0964917c5e111f32e28b45875c2`. Dokumentační PR #79
+byl squash-merged jako `c6e3b6b97183fe856e879cc0a57b6dbad042927a`; následný
+PR #80 byl pouze dokumentační a posunul main na
+`df910b883a05ce233590adb41e843ba6d02c663f`. Produktový kandidát se nezměnil.
 Detail a limity jsou v [reportu MASTER 04](docs/MASTER_04_RELEASE_READINESS.md).
 
 Vizuální audit pokrývá 19 tras × 320/390/768/1440 px, 76 vzorků, 28 screenshotů,
@@ -19,15 +20,17 @@ Izolovaný Supabase Preview je ACTIVE_HEALTHY v organizaci VT CREATIVE studio
 Official s potvrzenou cenou $0. Obsahuje schválenou soupisku/partnery/vedení a
 výslovně syntetické QA zápasy; žádná produkční data se nekopírovala. Všech 17
 migračních názvů odpovídá zdrojům, ale Preview version ledger používá jiné
-časové značky. `supabase migration list --project-ref hnfzqzcqydrdgcsobbxd`
-selhalo 403: účet nemá potřebná oprávnění k endpointu. Do získání Preview CLI
-přístupu a opravy ledgeru podporovaným `supabase migration repair` nepoužívat
-`db push`; přímé SQL metadata zápisy jsou zakázané.
+časové značky. CLI v2.118.0 příkazem `supabase migration list --project-ref
+hnfzqzcqydrdgcsobbxd` i CLI v3.5.0 příkazem `migration list
+--remote=hnfzqzcqydrdgcsobbxd` vrací 403 `DbConfigLoginRoleStatusError`:
+účet nemá potřebná oprávnění k endpointu. Do získání Preview CLI přístupu a
+opravy ledgeru podporovaným `supabase migration repair` nepoužívat `db push`;
+přímé SQL metadata zápisy jsou zakázané.
 
 Produkční Supabase byl čten pouze read-only: 12 přesných verzí končí
 `20261009210000_f4_restrict_anon_public_columns`. Vercel Preview
 `dpl_A4TyyH55AFMpmBEpgzZ6xYCJiWD7` zůstává READY na produktovém kandidátu
-`0b8aca8` za SSO. Read-only dotaz pro aktuální main SHA `c6e3b6b` vrátil nula
+`0b8aca8` za SSO. Read-only dotaz pro aktuální main SHA `df910b8` vrátil nula
 deploymentů. Projekt je `live=false`; poslední Production záznam na e677c24
 zůstává CANCELED a stabilní aliasy zůstaly na předchozích nasazeních.
 `vercel.json` zakazuje Git deployment z main.
@@ -43,6 +46,14 @@ přesném main SHA `c6e3b6b97183fe856e879cc0a57b6dbad042927a` skončily SUCCESS
 CANCELED kvůli Ignored Build Step a Supabase Preview check SKIPPED; tyto stavy
 se nepočítají jako PASS. Vercel Preview Comments byl PASS. Původní neúspěšný
 E2E běh #47289230871 zůstává evidován.
+
+PR #80 byl také pouze dokumentační. Exact-head CI #47305367586 na HEAD
+`3bebfced962cf44a854f45c0920b07c33069de50` a post-merge CI #47307328285 na
+přesném main SHA `df910b883a05ce233590adb41e843ba6d02c663f` skončily SUCCESS
+(54 E2E PASS / 6 admin SKIP). T035 kontroly byly SKIPPED. Vercel build check
+byl CANCELED kvůli Ignored Build Step a Supabase Preview check SKIPPED;
+Vercel Preview Comments byl PASS. Vercel query pro merge SHA vrátilo nula
+deploymentů.
 
 GitHub API odmítlo nastavit branch protection / required checks pro soukromý
 repozitář bez placeného tarifu (403: upgrade na Pro nebo zveřejnění). Tarif ani
