@@ -2,57 +2,53 @@
 
 ## MASTER 04 — vizuální QA a předprodukční připravenost (4. 12. 2026)
 
-**Stav: IN PROGRESS / PO MERGE S OMEZENÍMI.** MASTER 04 code PR #77 byl po
-ověření přesných SHA squash-merged 4. 12. 2026. Kandidát HEAD byl
-0b8aca8385d868809122ab27c4e122768d229e1e; merge commit na main je
-c749c135e057f12f407903e157ebb9f91c49edcc. Detail a zbylé limity jsou v
-docs/MASTER_04_RELEASE_READINESS.md.
+**Stav: IN PROGRESS / PO MERGE S OMEZENÍMI.** Implementace PR #77 byla
+squash-merged do main jako `c749c135e057f12f407903e157ebb9f91c49edcc`.
+Follow-up PR #78 opravil čekání E2E testu po stránkování a byl squash-merged
+jako aktuální main SHA `915b0584d43bd0964917c5e111f32e28b45875c2`. Detail a
+limity jsou v [reportu MASTER 04](docs/MASTER_04_RELEASE_READINESS.md).
 
 Vizuální audit pokrývá 19 tras × 320/390/768/1440 px, 76 vzorků, 28 screenshotů,
-0 vizuálních nálezů a 0 chyb stránky. Playwright: 54 PASS / 6 SKIP; přeskočené
-jsou administrátorské průtoky bez testovacího přihlášení. Soupiska je stránkovaná
-po 12. Odložené novinky, galerie a tabulka/statistiky nebyly nově publikovány.
+0 vizuálních nálezů a 0 chyb stránky. E2E má 54 PASS / 6 SKIP; přeskočené jsou
+administrátorské průtoky bez testovacího přihlášení. Soupiska je stránkovaná po
+12. Odložené novinky, galerie a tabulka/statistiky nebyly nově publikovány.
 
 Izolovaný Supabase Preview je ACTIVE_HEALTHY v organizaci VT CREATIVE studio
 Official s potvrzenou cenou $0. Obsahuje schválenou soupisku/partnery/vedení a
-výslovně syntetické QA zápasy; žádná produkční data se nekopírovala. Jeho 17
-aplikovaných migration názvů odpovídá zdrojům, ale serverové version hodnoty
-MCP vytvořil jako nové časové značky místo originálních verzí. Nepoužívat
-db push, dokud oprávněný operátor neopraví historii podporovaným Supabase CLI
-migration repair; žádné přímé SQL metadata zápisy.
+výslovně syntetické QA zápasy; žádná produkční data se nekopírovala. Všech 17
+migračních názvů odpovídá zdrojům, ale Preview version ledger používá jiné
+časové značky. `supabase migration list --project-ref hnfzqzcqydrdgcsobbxd`
+selhalo 403: účet nemá potřebná oprávnění k endpointu. Do získání Preview CLI
+přístupu a opravy ledgeru podporovaným `supabase migration repair` nepoužívat
+`db push`; přímé SQL metadata zápisy jsou zakázané.
 
-Aktuální read-only produkční Supabase migration list má 12 přesných verzí a
-končí 20261009210000_f4_restrict_anon_public_columns. Vercel Preview
-dpl_A4TyyH55AFMpmBEpgzZ6xYCJiWD7 je READY na kandidátním SHA za SSO all.
-Projekt zůstává live=false; pro merge SHA c749c13 nebyl vytvořen žádný Vercel
-deployment. Poslední Production záznam na e677c24 zůstává CANCELED a stabilní
-aliasy zůstaly na předchozích nasazeních. vercel.json zakazuje Git deployment
-z main.
+Produkční Supabase byl čten pouze read-only: 12 přesných verzí končí
+`20261009210000_f4_restrict_anon_public_columns`. Vercel Preview
+`dpl_A4TyyH55AFMpmBEpgzZ6xYCJiWD7` zůstává READY na produktovém kandidátu
+`0b8aca8` za SSO. Read-only dotaz pro aktuální main SHA `915b058` vrátil nula
+deploymentů. Projekt je `live=false`; poslední Production záznam na e677c24
+zůstává CANCELED a stabilní aliasy zůstaly na předchozích nasazeních.
+`vercel.json` zakazuje Git deployment z main.
 
-Pre-merge exact-head CI #47286219624 na 0b8aca8 i post-merge CI #47287792685
-na přesném merge SHA c749c13 skončila SUCCESS. Hlavní implementační merge,
-ochráněné Preview a Vercel suppression main jsou ověřené. MASTER 04 zůstává
-otevřený kvůli provozním limitům popsaným níže.
+Původní PR #77 exact-head CI #47286219624 a post-merge CI #47287792685
+skončily SUCCESS. PR #78 bylo sloučeno do main SHA `915b058` po exact-head CI
+#47293378560 na HEAD `d546d63` se stavem SUCCESS; 54 E2E PASS / 6 admin SKIP.
+Post-merge CI #47294718115 na přesném SHA `915b058` také skončilo SUCCESS.
+Vercel check PR #78 byl CANCELED („Canceled by Ignored Build Step“) a Supabase
+Preview check SKIPPED; ani jedno se nepočítá jako PASS. Vercel Preview Comments
+byl PASS. Původní neúspěšný E2E běh #47289230871 zůstává evidován.
 
-Dokumentační/testovací follow-up PR #78 na HEAD be8d0bf našel a opravil
-chybějící čekání na URL po stránkování v jednom E2E testu. Cílený Playwright
-průchod byl 1/1 PASS proti read-only izolovanému Preview; exact-head CI
-#47291601777 skončilo SUCCESS (54 E2E PASS / 6 admin SKIP). Vercel check PR #78
-skončil „Canceled by Ignored Build Step“ a Supabase Preview check byl SKIPPED;
-ani jedno není vykazováno jako PASS. Zůstává zaznamenaný i původní neúspěšný
-CI běh #47289230871 a jeho oprava.
+GitHub API odmítlo nastavit branch protection / required checks pro soukromý
+repozitář bez placeného tarifu (403: upgrade na Pro nebo zveřejnění). Tarif ani
+viditelnost repozitáře se nezměnily. PR, přesné CI a explicitní owner approval
+jsou ruční kompenzační proces, nikoli vynucená ochrana.
 
-GitHub odmítá účinné branch protection / required checks pro soukromý repozitář
-bez placeného tarifu (403: upgrade na Pro nebo zveřejnění). Tarif se nezměnil.
-Ruční diff review a exact-head CI nejsou účinnou ochranou. Cílové volby ani
-bezplatné alternativy se nebudou vydávat za enforce.
-
-Další kroky: po ověření CI na finálním dokumentačním commitu sloučit follow-up
-PR #78 a ověřit post-merge CI. Před jakýmkoli budoucím db push musí oprávněný
-operátor srovnat migration ledger izolovaného Preview podporovaným Supabase
-CLI repair.
-Branch protection zůstává bezplatně nevynucené; žádný placený upgrade ani
-zveřejnění repozitáře se neprovede. Produkce a MASTER 05 jsou mimo rozsah.
+Další krok: oprávněný operátor musí přihlásit Supabase CLI identitou s právy k
+Preview endpointu, bezpečně zadat DB heslo pouze do CLI promptu, srovnat 17
+verzí přes `migration repair` a ověřit celý ledger příkazem `migration list`.
+Do té doby žádný `db push`. GitHub enforcement zůstává nevynucený; bezplatná
+varianta je zachovat soukromý repozitář a přesně uvádět ruční PR/CI/approval
+proces. Produkce, placený upgrade/zveřejnění a MASTER 05 jsou mimo rozsah.
 
 ## MASTER 03 — veřejný web a správa obsahu (3. 12. 2026)
 
