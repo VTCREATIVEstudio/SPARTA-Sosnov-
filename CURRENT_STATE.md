@@ -5,8 +5,10 @@
 **Stav: IN PROGRESS / PO MERGE S OMEZENÍMI.** Implementace PR #77 byla
 squash-merged do main jako `c749c135e057f12f407903e157ebb9f91c49edcc`.
 Follow-up PR #78 opravil čekání E2E testu po stránkování a byl squash-merged
-jako aktuální main SHA `915b0584d43bd0964917c5e111f32e28b45875c2`. Detail a
-limity jsou v [reportu MASTER 04](docs/MASTER_04_RELEASE_READINESS.md).
+do main jako `915b0584d43bd0964917c5e111f32e28b45875c2`. Následný dokumentační
+PR #79 byl squash-merged do aktuálního main SHA
+`c6e3b6b97183fe856e879cc0a57b6dbad042927a`; produktový kandidát se nezměnil.
+Detail a limity jsou v [reportu MASTER 04](docs/MASTER_04_RELEASE_READINESS.md).
 
 Vizuální audit pokrývá 19 tras × 320/390/768/1440 px, 76 vzorků, 28 screenshotů,
 0 vizuálních nálezů a 0 chyb stránky. E2E má 54 PASS / 6 SKIP; přeskočené jsou
@@ -25,7 +27,7 @@ přístupu a opravy ledgeru podporovaným `supabase migration repair` nepoužív
 Produkční Supabase byl čten pouze read-only: 12 přesných verzí končí
 `20261009210000_f4_restrict_anon_public_columns`. Vercel Preview
 `dpl_A4TyyH55AFMpmBEpgzZ6xYCJiWD7` zůstává READY na produktovém kandidátu
-`0b8aca8` za SSO. Read-only dotaz pro aktuální main SHA `915b058` vrátil nula
+`0b8aca8` za SSO. Read-only dotaz pro aktuální main SHA `c6e3b6b` vrátil nula
 deploymentů. Projekt je `live=false`; poslední Production záznam na e677c24
 zůstává CANCELED a stabilní aliasy zůstaly na předchozích nasazeních.
 `vercel.json` zakazuje Git deployment z main.
@@ -34,9 +36,13 @@ Původní PR #77 exact-head CI #47286219624 a post-merge CI #47287792685
 skončily SUCCESS. PR #78 bylo sloučeno do main SHA `915b058` po exact-head CI
 #47293378560 na HEAD `d546d63` se stavem SUCCESS; 54 E2E PASS / 6 admin SKIP.
 Post-merge CI #47294718115 na přesném SHA `915b058` také skončilo SUCCESS.
-Vercel check PR #78 byl CANCELED („Canceled by Ignored Build Step“) a Supabase
-Preview check SKIPPED; ani jedno se nepočítá jako PASS. Vercel Preview Comments
-byl PASS. Původní neúspěšný E2E běh #47289230871 zůstává evidován.
+PR #79 byl pouze dokumentační; jeho exact-head CI #47299986584 na
+`e79e90982c80340393442fb93df87b2b8dfece97` a post-merge CI #47301553896 na
+přesném main SHA `c6e3b6b97183fe856e879cc0a57b6dbad042927a` skončily SUCCESS
+(54 E2E PASS / 6 admin SKIP). T035 kontroly byly SKIPPED, Vercel check byl
+CANCELED kvůli Ignored Build Step a Supabase Preview check SKIPPED; tyto stavy
+se nepočítají jako PASS. Vercel Preview Comments byl PASS. Původní neúspěšný
+E2E běh #47289230871 zůstává evidován.
 
 GitHub API odmítlo nastavit branch protection / required checks pro soukromý
 repozitář bez placeného tarifu (403: upgrade na Pro nebo zveřejnění). Tarif ani
