@@ -2,6 +2,29 @@
 
 ## MASTER 04 — vizuální QA a předprodukční připravenost (4. 12. 2026)
 
+### Aktuální checkpoint po PR #85
+
+Dokumentační PR #85 posunulo main na `22f3203eff73111720c625838e808dd38fd03471`.
+Exact-head CI #47332820572 a post-merge CI #47334564558 skončily SUCCESS na
+příslušných přesných SHA. Chráněný Vercel Preview
+[`dpl_6QgRj2Px4Gwdpdj7gmxo61eG65cb`](https://sparta-sosnova-3vz0ezbhd-vaclav2.vercel.app)
+je READY na SHA `22f3203`; branch alias je
+[`sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app`](https://sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app).
+`target=null`, projekt `live=false`, SSO `enabled=true/all`. Chráněný aliasový
+fetch `/hraci?page=2` vrátil HTTP 200, jeden canonical a 12 profilových odkazů.
+Vercel Git check zůstal CANCELED kvůli Ignored Build Step; Supabase GitHub check
+SKIPPED. Tyto stavy nejsou vydávány za PASS.
+
+Preview branch-scoped Supabase URL odpovídá oddělenému projektu
+`hnfzqzcqydrdgcsobbxd`, stav `ACTIVE_HEALTHY`, cena $0. Auth settings endpoint
+vrátil HTTP 200; všech 34 veřejných tabulek má RLS a žádná ji nemá vypnutou.
+Storage má public `club-public` a private `club-originals`, oba bez objektů;
+úplná Auth login ani obnova Storage bajtů proto nejsou ověřeny. Všech 17 názvů
+migrací odpovídá zdrojům, ale remote version ledger se liší. CLI `migration list`
+stále vrací 403, takže podporovaná `migration repair` nebyla bezpečně spuštěna.
+GitHub enforcement pro soukromý repozitář zůstává nedostupný bez
+placeného tarifu. MASTER 04 je stále IN PROGRESS; produkce a MASTER 05 se nemění.
+
 **Stav: IN PROGRESS / PO MERGE S OTEVŘENÝMI PROVOZNÍMI GATE.** Implementace
 PR #77 byla squash-merged do main jako `c749c135e057f12f407903e157ebb9f91c49edcc`.
 Následné PR #78 opravilo čekání E2E po stránkování

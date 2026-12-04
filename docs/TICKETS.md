@@ -27,6 +27,8 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
   Chráněný Preview `dpl_5JhpRvqJEoCinRfdAAQMS8ujSPyD` je READY na tomto SHA, `target=null`, SSO `enabled=true/all`; autorizovaný HTTP 200 na `/hraci?page=2` měl jeden canonical a 12 profilových odkazů. Vercel Git check byl CANCELED by Ignored Build Step a Supabase Preview check SKIPPED; nejde o PASS. `vercel.json` vypíná main Git deployment; automatický Vercel záznam na `f03ebfc` byl CANCELED bez Production targetu, `live=false`.
   MASTER 04 zůstává IN PROGRESS: GitHub enforcement není dostupný bez placeného tarifu; Supabase CLI v2.118.0 i v3.5.0 vrací 403 pro migration list, ledger potřebuje `migration repair` a úplná izolovaná recovery/Auth/Storage/RLS verifikace je NOT VERIFIED. Před dalším Preview `db push` je nutné srovnat a ověřit ledger. Produkce ani MASTER 05 se nemění. Detail: [MASTER 04 release readiness](MASTER_04_RELEASE_READINESS.md).
 
+- **Aktuální checkpoint po PR #85:** main `22f3203eff73111720c625838e808dd38fd03471`; exact-head CI #47332820572 i post-merge CI #47334564558 SUCCESS. Chráněný Preview `dpl_6QgRj2Px4Gwdpdj7gmxo61eG65cb` READY na tomto SHA, `target=null`, SSO `enabled=true/all`, branch alias `/hraci?page=2` HTTP 200, jeden canonical, 12 profilových odkazů. Preview používá schválenou izolovanou DB `hnfzqzcqydrdgcsobbxd`; Auth settings 200, 34/34 veřejných tabulek s RLS, public/private Storage buckety bez objektů. Migration ledger a full recovery/Auth/Storage ověření zůstávají NOT VERIFIED; GitHub protection stále blokována tarifem. Detail: [MASTER 04 release readiness](MASTER_04_RELEASE_READINESS.md).
+
 ### MASTER 02 — DONE
 
 - **Cíl:** importovat schválený historický balíček a bezpečně propojit administraci, DB a veřejný web.

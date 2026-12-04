@@ -207,6 +207,44 @@ vrátil HTTP 200, přesně jeden canonical a 12 odkazů na hráče. Automatický
 main Git deployment záznam byl CANCELED a nevytvořil Production target;
 produkční aliasy zůstaly beze změny.
 
+## Dokumentační closeout PR #85 a Preview na main SHA 22f3203
+
+Dokumentační PR [#85](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/85)
+byl squash-merged do main jako `22f3203eff73111720c625838e808dd38fd03471`.
+Exact-head CI
+[#47332820572](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47332820572)
+skončilo SUCCESS na kandidátním SHA; post-merge CI
+[#47334564558](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47334564558)
+skončilo SUCCESS na přesném main SHA `22f3203eff73111720c625838e808dd38fd03471`.
+
+Protected Preview
+[`dpl_6QgRj2Px4Gwdpdj7gmxo61eG65cb`](https://sparta-sosnova-3vz0ezbhd-vaclav2.vercel.app)
+je READY pro `codex/master-04-final-preview` a přesný SHA `22f3203`. Branch alias
+je
+[`sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app`](https://sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app).
+Deployment má `target=null`, projekt `live=false` a SSO
+`enabled=true/deploymentType=all`. Chráněný `vercel curl` přes branch alias na
+`/hraci?page=2` vrátil HTTP 200, přesně jeden canonical a 12 profilových odkazů.
+Vercel GitHub check zůstal CANCELED kvůli Ignored Build Step a Supabase Preview
+check SKIPPED; ruční Vercel API Git build s jednorázovým
+`commandForIgnoringBuildStep="false"` změnil pouze nastavení tohoto deploymentu.
+Projektové Ignore Build Step se neměnilo. Produkční domény a aliasy zůstaly beze
+změny.
+
+Preview branch-scoped Supabase URL odpovídá izolovanému projektu
+`hnfzqzcqydrdgcsobbxd` v organizaci VT CREATIVE studio Official; jeho stav je
+`ACTIVE_HEALTHY` a cena je $0. Read-only `get_issues` nevrátil kritická issue;
+Auth settings endpoint vrátil HTTP 200. Všech 34 tabulek v `public` má RLS
+zapnuté. Buckety `club-public` (public) a `club-originals` (private) existují,
+ale oba mají 0 Storage objektů. To nedokládá plný Auth login ani obnovu bajtů.
+Všech 17 názvů aplikovaných migrací odpovídá zdrojovým souborům, avšak remote
+`version` ledger používá jiné časové hodnoty. Supabase CLI `migration list`
+stále končí 403, proto podporovaná `migration repair` nebyla bezpečně spuštěna.
+Ledger nebyl změněn a přímé SQL metadata zápisy nebyly použity. Full
+recovery/Auth/Storage/RLS acceptance zůstává NOT
+VERIFIED. GitHub branch protection pro soukromý repozitář zůstává nedostupné bez
+placeného tarifu. MASTER 04 proto zůstává IN PROGRESS.
+
 ## Změny implementace
 
 | Oblast | Změna a dopad |
