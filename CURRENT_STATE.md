@@ -30,8 +30,9 @@ vytvořeným přes CLI: stav READY, `target=null`, Vercel Authentication
 aktivní, metadata commit SHA odpovídají kandidátu. Chráněné `/`, `/zapasy`,
 `/partneri` a `/hraci?page=2` vrátily HTTP 200, ale stránka hráčů zobrazila
 „Hráči jsou dočasně nedostupní“ a neměla profily. Tento deployment není důkaz
-naplněného Preview. Git-source nasazení z větve a pokus přes Vercel API byly
-CANCELED kvůli Ignored Build Step; tyto stavy nejsou PASS. Dřívější naplněný
+naplněného Preview. Git-source nasazení z větve, pokus přes Vercel API a
+redeploy předchozího Git-connected Preview byly CANCELED kvůli Ignored Build
+Step; tyto stavy nejsou PASS. Dřívější naplněný
 Preview dpl_C47vc9rT7vP9Vgak1WevVfYqGJPg zůstává na starším SHA d70b3c7
 a jeho stránka 2 má 12 profilů. Aplikační kód se od bf6c8dc nezměnil, ale
 požadovaný populated Preview na kandidátním SHA zůstává NOT VERIFIED.

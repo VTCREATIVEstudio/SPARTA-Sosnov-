@@ -813,6 +813,11 @@ Vercel API pokus oba skončily `CANCELED` kvůli Ignored Build Step. Tyto stavy
 nepovažuji za build ani Preview PASS. Naplněný chráněný Preview
 [dpl_C47vc9rT7vP9Vgak1WevVfYqGJPg](https://sparta-sosnova-5jgezd6p1-vaclav2.vercel.app)
 zůstává READY na starším main SHA d70b3c7 a na stránce 2 vykreslil 12 profilů.
+A redeploy tohoto Git-connected deploymentu s `withLatestCommit=true` vybral
+přesný kandidátní SHA 08c1c9e, ale také skončil `CANCELED` kvůli stejnému
+Ignored Build Step; šlo o deployment
+[dpl_4Hu7p1nBVz9vKgRx9iHxSJR92VyS](https://vercel.com/vaclav2/sparta-sosnova/4Hu7p1nBVz9vKgRx9iHxSJR92VyS)
+s `target=null`. Projektová pravidla ani Production se neměnily.
 Aplikační kód obou checkpointů je stejný jako visual QA baseline bf6c8dc;
 28 screenshotů a 76 route/viewport vzorků proto dokumentují tento kódový
 baseline, ale nejsou populated Preview důkazem pro přesný PR #89 SHA. `main`
