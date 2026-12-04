@@ -5,10 +5,10 @@
 **Výchozí main při zahájení:** e677c242f1d169051bfcced1d0d3c12e0c8d46c4
 **Ověřený kódový main SHA po opravném PR #83:** bf6c8dc280b5da456739de4c5ee77482a0300370
 **Historický dokumentační main checkpoint po PR #84:** f03ebfc264fecf2b3e76059f2d0e23f639f0d492
-**Aktuální aplikační kódový checkpoint po PR #87:** dd9df259fb01b2ac916b909650a5363b3e70297f (PR #87 byl dokumentační)
+**Aktuální aplikační kódový checkpoint po PR #88:** d70b3c7eb47c6ea65cfa1687987a9efdac9aa9e1 (PR #88 byl dokumentační; aplikační kód se od PR #83 nezměnil)
 **Produktový kandidát:** PR #77, SHA 0b8aca8385d868809122ab27c4e122768d229e1e
 
-**Pracovní větev:** codex/master-04-release-readiness
+**Aktualizační větev:** codex/master-04-pr88-checkpoint
 **Produkční spuštění:** mimo tento úkol; patří do MASTER 05.
 
 Tento report navazuje na MASTER 03 a používá přiložený
@@ -281,7 +281,7 @@ GitHub branch-protection API vrací 403 s požadavkem na GitHub Pro nebo veřejn
 viditelnost. Repo zůstává soukromé; tarif ani viditelnost se neměnily. MASTER 04
 zůstává IN PROGRESS; produkce a MASTER 05 se nemění.
 
-## Dokumentační closeout PR #87 a Preview na main SHA dd9df259
+## Historický checkpoint po PR #87 a Preview na main SHA dd9df259
 
 Dokumentační PR [#87](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/87)
 byl squash-merged do main jako
@@ -331,6 +331,67 @@ GitHub požaduje Pro nebo veřejnou viditelnost. Repo zůstává private a tarif
 nemění. PR + přesná CI + explicitní owner approval je bezpečná ruční
 kompenzace, nikoli vynucený check. MASTER 04 proto zůstává IN PROGRESS.
 
+## Aktuální checkpoint po PR #88 — main SHA d70b3c7
+
+Dokumentační PR [#88](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/88)
+byl squash-merged do main na SHA
+d70b3c7eb47c6ea65cfa1687987a9efdac9aa9e1. Přesný PR HEAD byl
+eaeada156b0cdd97cc9d40dbc28ca2f4a1366e56; exact-head CI
+[#47357803339](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47357803339)
+a post-merge CI
+[#47359489560](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47359489560)
+skončily SUCCESS na přesných kandidátních a merge SHA. PR změnilo pouze tento
+report, CURRENT_STATE.md a docs/TICKETS.md. Formální reviewDecision bylo
+prázdné; diff byl ručně zkontrolován, merge krylo výslovné oprávnění vlastníka
+a vzdálená větev zůstala zachována. PR #84–#88 byla dokumentační; produktový
+kódový baseline zůstává bf6c8dc280b5da456739de4c5ee77482a0300370.
+
+Chráněný Vercel Preview
+[dpl_C47vc9rT7vP9Vgak1WevVfYqGJPg](https://sparta-sosnova-5jgezd6p1-vaclav2.vercel.app)
+je READY na přesném main SHA d70b3c7, přes větev
+codex/master-04-final-preview. Alias je
+[sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app](https://sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app).
+Deployment metadata potvrzují target=null, projekt live=false, SSO
+enabled=true/deploymentType=all. Autorizované fetch /, /zapasy, /partneri
+a /hraci?page=2 vrátily HTTP 200; stránka 2 má jediný canonical a 12
+profilových odkazů. Homepage vykreslila hero a obsah bez unavailable fallbacku.
+Preview obsahuje syntetické QA zápasy a neobsahuje kopii produkční databáze.
+Produkční deploymenty ani aliasy se nezměnily; vercel.json nadále vypíná
+automatické Git nasazení z main.
+
+Post-merge CI PASS zahrnuje format, lint, typecheck, unit/component testy,
+dependency audit, secret scan, buildy, migrační replay, DB lint/advisors,
+DB/RLS testy, Storage smoke a veřejné E2E. Podmíněné T035 anon/PostgREST a
+performance kroky byly SKIPPED kvůli absenci relevantních změn; šest admin E2E
+bylo SKIPPED bez testovacích přihlašovacích údajů. Tyto stavy nejsou PASS.
+
+CI artefakt t029-preview-visual z kontrolovaného PR běhu pochází z
+Preview-origin/no-env E2E. Jeho Playwright test očekává záměrný fallback
+„Data webu jsou dočasně nedostupná“ a snímá statické testovací prostředí; tento
+artefakt není důkazem naplněného designu. Vizuální QA je doloženo samostatnými
+28 screenshoty a 76 route/viewport vzorky v artifacts/master04/. Vykreslený app
+kód se od jejich baseline bf6c8dc nezměnil. Finální d70 Preview má samostatný
+chráněný HTTP smoke popsaný výše.
+
+Read-only stav izolovaného Supabase Preview
+hnfzqzcqydrdgcsobbxd: projekt ACTIVE_HEALTHY, organizace
+VT CREATIVE studio Official, free plán a cena $0/měsíc; 34/34 veřejných
+tabulek má RLS a oba Storage buckety mají 0 objektů. Databáze obsahuje schválený
+klubový obsah a dva syntetické QA zápasy, nikoli produkční kopii. Názvy všech
+17 hosted migrací odpovídají lokálním souborům, ale všech 17 hosted version
+hodnot se liší. Supabase CLI 3.5.0 vrací z migration endpointu
+DbConfigLoginRoleStatusError 403. Nebyl spuštěn migration repair, db push
+ani přímý SQL zápis. Úplná recovery, Auth login/obnova a Storage byte restore
+zůstávají NOT VERIFIED.
+
+Read-only dotazy pro GitHub branch protection a rulesets vrací 403:
+v soukromém repozitáři vyžaduje GitHub Pro nebo veřejnou viditelnost. Nebyl
+změněn tarif, viditelnost repozitáře ani pravidla. Ruční review, exact-head CI
+a owner approval zůstávají procesní kompenzací, nikoli enforcement. Při
+zachování soukromí a limitu bez placených služeb není dostupná bezpečná změna,
+která by toto omezení vynutila; jiné varianty vyžadují samostatné rozhodnutí
+vlastníka.
+
 ## Změny implementace
 
 | Oblast | Změna a dopad |
@@ -340,6 +401,7 @@ kompenzace, nikoli vynucený check. MASTER 04 proto zůstává IN PROGRESS.
 | Hráči | Serverové stránkování po 12, stabilní odkazy na profil, validace stránkovacího parametru a noindex pro neplatnou či neexistující stránku. Mobil používá kompaktní horizontální kartu a siluetu. |
 | Shell | Veřejná navigace a patička používají klidnější tmavý povrch a jemný zlatý okraj. |
 | Vercel | Git deployment z main je vypnut v repozitářovém vercel.json. Preview větev zůstává povolena. |
+| Vývojové závislosti | Lockfile aktualizuje tranzitivní cross-spawn na 7.1.2 a ws na 8.23.1 podle opravených upstream verzí; bez změny package.json, nové dependency nebo runtime. Úplný audit po čistém npm ci má 0 zranitelností. |
 | QA | Testy pokrývají odstranění novinek z homepage, stránkování, duplicitní zobrazovaná jména, dlouhé názvy, odkazy z klávesnice, rozměry dotykových cílů a naplněný syntetický stav zápasů. |
 
 Nebyla přidána produkční závislost, databázová migrace, nová funkce ani změna
@@ -388,6 +450,14 @@ testovací soutěž MASTER 04“. Jsou používány pro měření délky názvů
 o klubové výsledky ani rozpis. Novinky, galerie a tabulka/statistiky zůstávají
 mimo hlavní navigaci a sitemap s noindex/empty/unavailable chováním dle MASTER
 03. Jejich nový obsah nebyl publikován.
+
+CI artefakt t029-preview-visual z PR běhu pochází z Preview-origin/no-env E2E.
+Jeho test výslovně očekává fallback „Data webu jsou dočasně nedostupná“ a
+snímá statické testovací prostředí. Tento artefakt není důkazem naplněného
+designu. Naplněné vizuální QA je oddělené: 28 výše uvedených screenshotů a
+76 route/viewport vzorků ze samostatného harnessu. Chráněný naplněný Preview
+se kontroluje zvláštním SSO HTTP smoke. App kód se mezi vizuálním baseline
+bf6c8dc a d70 nezměnil.
 
 ## Datová a bezpečnostní baseline
 
@@ -596,6 +666,7 @@ neprovádí.
   tests/e2e/club-contact.spec.ts, tests/e2e/homepage.spec.ts,
   tests/e2e/players.spec.ts; tests/e2e/master03-visual-review.spec.ts byla
   přejmenována na tests/e2e/master04-visual-review.spec.ts.
+- Security follow-up: package-lock.json a docs/DEPENDENCY_DECISIONS.md; pouze tranzitivní development dependencies, bez změny package.json.
 - Release a evidence: vercel.json, CURRENT_STATE.md, docs/TICKETS.md,
   docs/MASTER_04_RELEASE_READINESS.md,
   supabase/fixtures/master04_visual_review_synthetic.sql,
@@ -622,7 +693,7 @@ fixture v supabase/fixtures/. Žádný nový soubor pod supabase/migrations/.
   povinné konfigurace; opakovaný CI ekvivalent prošel.
 - Playwright E2E: 54 PASS / 6 SKIP; SKIP jsou admin scénáře bez testovacího
   přihlášení.
-- security:dependencies PASS, 0 produkčních zranitelností.
+- Aktuální lockfile security check po čistém npm ci: úplný npm audit 0; npm run security:dependencies 0 produkčních zranitelností. Exact-head Linux CI build a E2E ještě ověří platformní instalaci.
 - security:secrets PASS.
 - git diff --check PASS.
 
@@ -665,7 +736,7 @@ nevynucená: bezplatná bezpečná varianta je ponechat repozitář soukromý a
 zachovat PR, přesné CI a explicitní owner approval jako ruční kompenzaci,
 nikoli enforce. MASTER 04 zůstává IN PROGRESS a MASTER 05 není zahájen.
 
-## Aktuální další krok po PR #87
+## Historický další krok po PR #87
 
 PR #87 a post-merge CI jsou SUCCESS na main SHA
 `dd9df259fb01b2ac916b909650a5363b3e70297f`. Preview
@@ -680,3 +751,24 @@ Následuje úplný izolovaný restore/replay a samostatná Auth/Storage/RLS kont
 GitHub enforcement zůstává nevynucený; zachovat soukromý repozitář, PR, přesné
 CI a explicitní owner approval jako dokumentovanou ruční kompenzaci, nikoli
 enforcement. MASTER 04 zůstává IN PROGRESS a MASTER 05 není zahájen.
+
+## Aktuální další krok po PR #88
+
+Dokumentační PR #88 a post-merge CI jsou SUCCESS na main SHA
+d70b3c7eb47c6ea65cfa1687987a9efdac9aa9e1; chráněný naplněný Preview
+dpl_C47vc9rT7vP9Vgak1WevVfYqGJPg je READY na témže SHA. Produkční DB,
+deployment, aliasy, secrets a zálohy nebyly měněny. MASTER 05 nebyl zahájen.
+
+MASTER 04 zůstává IN PROGRESS, protože release/recovery gate je NOT VERIFIED:
+Supabase Preview migration endpoint vrací 403, 17/17 hosted version hodnot se
+liší od souborových verzí a úplná izolovaná Auth/Storage/RLS obnova není
+doložena. Před jakýmkoli Preview db push je nutné získat oprávněný CLI
+přístup, read-only ověřit skutečné schéma a ledger a teprve poté použít
+podporovaný migration repair; žádné přímé SQL ani produkční migrace. Dále
+provést izolovaný restore/replay z ověřené zálohy s Auth/Storage/RLS kontrolami.
+Historický T031-RB-10 PASS_WITH_SCOPE_LIMITS není plná ani čerstvá recovery.
+
+Branch protection zůstává nevynucená kvůli 403 tarifu. Soukromý repozitář a
+bezplatný plán se nemění; ruční kontrola není enforcement. Toto omezení a
+varianty jsou zdokumentované v části release runbooku. Podmínky produkčního
+release, samotný deploy a MASTER 05 zůstávají mimo tento goal.
