@@ -2,7 +2,44 @@
 
 ## MASTER 04 — vizuální QA a předprodukční připravenost (4. 12. 2026)
 
-### Aktuální checkpoint po PR #90
+### Aktuální checkpoint po PR #92
+
+PR [#92](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/92) opravilo
+nepřihlášený admin stav při chybějící Supabase session. PR HEAD
+cdc37a573f8548b29d3e6ede8714863951d8c277 měl exact-head CI
+[#47408192769](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47408192769)
+SUCCESS. Squash merge vytvořil main SHA
+31a879651981f47b8764c93c9c0e77a745923d1e; post-merge CI
+[#47413014724](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47413014724)
+je SUCCESS na stejném SHA.
+
+Chráněné Vercel Preview
+[dpl_GyV9LZS3eETiaMA8tSvqPavjNXvj](https://sparta-sosnova-1wokxinwq-vaclav2.vercel.app)
+je READY na finálním SHA. Vercel CLI ho označilo jako Preview; Deployment
+Protection používá Vercel Authentication. Deployment nemá alias ani produkční
+URL; projekt zůstává live=false, SSO enabled=true/all, main Git deployment je
+vypnutý a Ignored Build Step exit 0. Chráněné /, /hraci?page=2 (12 hráčů),
+/zapasy, /partneri, /tabulka a /admin/login vrátily HTTP 200; /admin přesměruje
+na /admin/login. Přihlášený admin CRUD průtok ještě čeká na owner-side login
+syntetického účtu a zápis hráče se slugem master04-qa-20261204-e2e.
+
+Supabase Preview hnfzqzcqydrdgcsobbxd je ACTIVE_HEALTHY. Read-only SQL ověřilo
+17/17 shodných migračních názvů a uložených SQL těl vůči lokálním souborům po
+odstranění koncového whitespace. Hosted version hodnoty se liší; skutečný
+schema diff a oprava migration ledgeru nebyly provedeny. Vyžadují přímé lokální
+DB URI z Dashboardu; žádné URI ani heslo není v chatu. Recovery
+P:\MASTER04-RECOVERY-20261204-9134a00bc9\recovery-verification.json má
+PASS_WITH_SCOPE_LIMITS; ověřil izolovaný restore, Auth, RLS a syntetický
+Storage API smoke. Obnova ACL/owner parity byla zastavena chráněným event
+triggerem a zdrojová záloha neobsahuje Storage objekty.
+
+GitHub private/free omezení branch protection/required checks je vlastníkem
+přijato jako ACCEPTED LIMITATION, nikoli PASS. Repo zůstává soukromé a tarif se
+nemění; zachovat exact-head CI, review a merge gate. MASTER 04 zůstává
+IN PROGRESS do login/admin CRUD a schema diff/ledger closeoutu. Produkce ani
+MASTER 05 se nemění.
+
+### Historický checkpoint po PR #90
 
 Dokumentační PR [#90](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/90)
 bylo squash-merged do `main` 4. 12. 2026 jako SHA
