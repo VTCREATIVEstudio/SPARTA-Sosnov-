@@ -197,3 +197,23 @@ Windows regenerace odstranila dva volitelné `@emnapi` záznamy potřebné pro
 Linux `npm ci`; oba záznamy jsou zachovány z původního validního lockfile a
 nový přesný CI běh je nutný. Tato revize nahrazuje dřívější odklad minimatch
 opravy v rámci T031-DEP-01; merge nadále vyžaduje owner review.
+
+### MASTER 04 follow-up — vývojové advisories cross-spawn/ws — 4. 12. 2026
+
+Lokální úplný npm audit po čistém npm ci nad main d70b3c7 nově zachytil
+development-only cross-spawn 7.0.6 (přes ESLint) a ws 8.21.3 (přes jsdom).
+GitHub Reviewed advisories uvádějí opravené verze cross-spawn 7.1.0 a ws
+8.23.0: [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m),
+[GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh),
+[GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
+Kompatibilní npm audit fix --package-lock-only aktualizoval existující tranzitivní
+balíčky na cross-spawn 7.1.2 a ws 8.23.1 bez --force; package.json, přímé a
+produkční dependencies se nemění. Dva validní volitelné @emnapi záznamy pro
+Linux/WASM byly zachovány z původního lockfile.
+
+Čistý npm ci po úpravě dokončil instalaci a úplný audit se změnou lockfile hlásí
+0 zranitelností. npm audit --omit=dev také hlásí 0. Lokálně prošly
+format:check, lint, typecheck, 436 unit testů, dependency audit a secret scan.
+Build, E2E, DB/RLS, Storage a platformní Linux npm ci čekají na exact-head CI.
+Toto je oprava existujících vývojových závislostí, nikoli nová dependency nebo
+runtime změna.
