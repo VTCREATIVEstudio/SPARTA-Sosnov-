@@ -234,7 +234,7 @@ jobs:
           path: |
             ${{ runner.temp }}/t029-schema-snapshots/baseline-12.json
             ${{ runner.temp }}/t029-schema-snapshots/baseline-14.json
-            ${{ runner.temp }}/t029-schema-snapshots/candidate-16.json
+            ${{ runner.temp }}/t029-schema-snapshots/candidate-17.json
           retention-days: 1
 
       - name: Storage public and private access smoke
