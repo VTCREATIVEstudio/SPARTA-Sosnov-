@@ -87,6 +87,15 @@ obsah pocházejí z aplikace a izolované databáze.
   byly dvě podmíněné T035 kontroly SKIPPED, protože detekce nenašla relevantní
   změny T035. V post-merge push CI byly tyto PR-only kontroly SKIPPED podle
   trigger guardu. Žádné z přeskočení není vykazováno jako PASS.
+- Následný status/test PR [#78](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/78)
+  na HEAD cf01a3e zachytil jeden E2E timeout při odkazu na profil po prokliku
+  stránkování. Test nečekal na změnu URL po odkazu Další a mohl během
+  navigace pracovat se starým DOM. Oprava přidává explicitní čekání na cílovou
+  stránku po každém kroku. Cílený Playwright test po opravě prošel 1/1 při
+  read-only připojení k izolovanému Supabase Preview. Nový exact-head CI běh
+  opraveného commitu ještě čeká; původní neúspěšný běh
+  [47289230871](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47289230871)
+  zůstává v historii a není označen jako PASS.
 
 ## Změny implementace
 
@@ -394,8 +403,8 @@ migration ledgeru.
 
 ## Další krok
 
-Po dokončení post-merge CI aktualizovat stav přes dokumentační PR. Před dalším
-db push na izolovaném Preview musí oprávněný operátor použít podporovaný
+Dokončit exact-head CI a squash merge follow-up PR #78. Před dalším db push na
+izolovaném Preview musí oprávněný operátor použít podporovaný
 Supabase CLI migration repair a ověřit přesné verze pomocí migration list.
 Branch protection zůstává nevynucené; bezplatná bezpečná varianta je ponechat
 repozitář soukromý, zachovat PR/CI/explicitní owner approval a přesně dokumentovat,

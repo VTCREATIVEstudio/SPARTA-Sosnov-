@@ -19,6 +19,7 @@ test("players list and detail show current verified identity and SEO", async ({
       .getByRole("link", { name: "Další" });
     if (!(await nextPage.isVisible().catch(() => false))) break;
     await nextPage.click();
+    await expect(page).toHaveURL("/hraci?page=" + (pageNumber + 1));
   }
   await expect(michalProfileLink).toBeVisible();
   await michalProfileLink.click();
