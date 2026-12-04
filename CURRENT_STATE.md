@@ -2,7 +2,55 @@
 
 ## MASTER 04 — vizuální QA a předprodukční připravenost (4. 12. 2026)
 
-### Aktuální checkpoint po PR #86
+### Aktuální checkpoint po PR #87
+
+Dokumentační PR [#87](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/87)
+byl squash-merged do main jako `dd9df259fb01b2ac916b909650a5363b3e70297f`.
+Exact-head CI
+[#47349338266](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47349338266)
+skončilo SUCCESS na kandidátním SHA
+`533f3a0c9ba788f5d0413967580a4f00add6b252`; post-merge CI
+[#47351466971](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47351466971)
+skončilo SUCCESS na přesném main SHA `dd9df259fb01b2ac916b909650a5363b3e70297f`.
+PR měnilo pouze `CURRENT_STATE.md`, `docs/MASTER_04_RELEASE_READINESS.md`
+a `docs/TICKETS.md`. Formální `reviewDecision` bylo prázdné; před merge
+proběhl ruční diff review a merge byl kryt výslovným oprávněním vlastníka.
+
+Chráněný Vercel Preview
+[dpl_D8Y8DQwAwGfYcUz68aua9vgpHWH3](https://sparta-sosnova-2zpnmo1s3-vaclav2.vercel.app)
+je READY na přesném SHA `dd9df259…` přes větev
+`codex/master-04-final-preview`. Alias je
+[sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app](https://sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app).
+Deployment má `target=null`, projekt `live=false` a SSO
+`enabled=true/deploymentType=all`. Chráněné fetch `/`, `/zapasy`, `/partneri`
+a `/hraci?page=2` vrátily HTTP 200; stránka 2 má jeden canonical a 12 odkazů
+na hráče. Vercel automatické Git nasazení z `main` zůstává vypnuté v
+`vercel.json`; produkční aliasy zůstaly přiřazené původním deploymentům.
+
+Post-merge CI prošlo formátováním, lintem, typecheckem, unit/component testy,
+dependency a secret kontrolami, buildy, migračním replayem, DB lintem/advisory,
+DB/RLS testy, Storage smoke a veřejnými E2E. Podmíněné T035 anon/PostgREST a
+performance kroky byly SKIPPED kvůli absenci relevantních změn; šest admin E2E
+zůstává SKIPPED bez testovacích přihlašovacích údajů. SKIP se nevykazuje jako
+PASS.
+
+Izolovaný Supabase Preview `hnfzqzcqydrdgcsobbxd` zůstává ACTIVE_HEALTHY v
+free organizaci s cenou $0/měsíc. Preview environment proměnné jsou omezené na
+větev `codex/master-04-final-preview`; databáze obsahuje schválený klubový obsah
+a dva syntetické QA zápasy, bez kopie produkčních dat. Všech 34 veřejných
+tabulek má RLS a oba Storage buckety mají 0 objektů. Všech 17 migračních názvů
+odpovídá souborům, ale všech 17 hosted `version` hodnot se liší. Supabase CLI
+3.5.0 vrací pro migration endpoint `DbConfigLoginRoleStatusError` 403;
+`migration repair` ani `db push` nebyly spuštěny. Úplná Auth/Storage/recovery
+verifikace zůstává NOT VERIFIED.
+
+GitHub branch protection i rulesets vracejí 403 s požadavkem na GitHub Pro
+nebo veřejnou viditelnost. Repo zůstává soukromé; tarif ani viditelnost se
+neměnily. Ruční PR, exact-head CI a explicitní owner approval jsou pouze
+dokumentovanou kompenzací, nikoli vynucenou ochranou. MASTER 04 zůstává
+IN PROGRESS; produkce a MASTER 05 se nemění.
+
+### Historický checkpoint po PR #86
 
 Dokumentační PR [#86](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/86)
 byl squash-merged do main jako 78fdac9bb432150b856fd8ac12d317630fbacbaf.
