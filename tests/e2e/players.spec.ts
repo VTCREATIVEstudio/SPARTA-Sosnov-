@@ -72,10 +72,12 @@ test("roster pagination is server navigable and indexes each available page", as
   await nextPage.click();
 
   await expect(page).toHaveURL("/hraci?page=2");
-  await expect(page.locator("link[rel='canonical']")).toHaveAttribute(
-    "href",
-    "http://127.0.0.1:3000/hraci?page=2",
-  );
+  await page.reload();
+
+  const pageTwoCanonicalUrl = "http://127.0.0.1:3000/hraci?page=2";
+  const canonical = page.locator("link[rel='canonical']");
+  await expect(canonical).toHaveCount(1);
+  await expect(canonical).toHaveAttribute("href", pageTwoCanonicalUrl);
   await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "index, follow");
   await expect(page.getByRole("navigation", { name: "Stránkování soupisky hráčů" })).toBeVisible();
 });
