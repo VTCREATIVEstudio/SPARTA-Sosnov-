@@ -245,6 +245,41 @@ recovery/Auth/Storage/RLS acceptance zůstává NOT
 VERIFIED. GitHub branch protection pro soukromý repozitář zůstává nedostupné bez
 placeného tarifu. MASTER 04 proto zůstává IN PROGRESS.
 
+## Dokumentační closeout PR #86 a Preview na main SHA 78fdac9
+
+Dokumentační PR [#86](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/86)
+byl squash-merged do main jako 78fdac9bb432150b856fd8ac12d317630fbacbaf.
+Exact-head CI
+[#47340465465](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47340465465)
+skončilo SUCCESS na kandidátním SHA; post-merge CI
+[#47342494047](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47342494047)
+skončilo SUCCESS na přesném main SHA.
+
+Protected Vercel Preview
+[dpl_DuTe4FWL9X7SmaxLvAeVsH1YA9UD](https://sparta-sosnova-6emj7mlff-vaclav2.vercel.app)
+je READY na stejném SHA přes větev codex/master-04-final-preview. Branch alias
+je
+[sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app](https://sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app).
+Deployment má target=null, projekt live=false a SSO enabled=true/all. Chráněný
+fetch /hraci?page=2 vrátil HTTP 200, jeden canonical a 12 odkazů na hráče.
+Build vznikl Git-source API s jednorázovým commandForIgnoringBuildStep=false;
+projektové nastavení Ignore Build Step ani produkční aliasy se neměnily.
+Automatický Vercel Git check zůstal CANCELED a Supabase Preview check SKIPPED;
+tyto stavy nejsou PASS.
+
+Supabase Preview hnfzqzcqydrdgcsobbxd je ACTIVE_HEALTHY. Read-only issue check
+nevrátil critical findings; z 34 veřejných tabulek má RLS všech 34. Storage
+buckety club-public/public a club-originals/private mají oba 0 objektů. Supabase
+MCP aktuálně uvádí 17/17 shodných migračních názvů, ale všech 17 hosted version
+hodnot se liší od verzí lokálních souborů. CLI 3.5.0 s explicitním
+--remote=hnfzqzcqydrdgcsobbxd vrací DbConfigLoginRoleStatusError 403.
+Migration repair ani db push nebyly spuštěny; úplná Auth/Storage/recovery
+verifikace zůstává NOT VERIFIED.
+
+GitHub branch-protection API vrací 403 s požadavkem na GitHub Pro nebo veřejnou
+viditelnost. Repo zůstává soukromé; tarif ani viditelnost se neměnily. MASTER 04
+zůstává IN PROGRESS; produkce a MASTER 05 se nemění.
+
 ## Změny implementace
 
 | Oblast | Změna a dopad |
@@ -562,7 +597,7 @@ dpl_5JhpRvqJEoCinRfdAAQMS8ujSPyD je READY a ověřen na stejném SHA. Nezávisl�
 otevřené limity jsou GitHub enforcement, oprávněný Supabase CLI přístup,
 migration ledger repair a úplná izolovaná recovery/Auth/Storage/RLS verifikace.
 
-## Další krok
+## Historický další krok po PR #84
 
 Na dokumentačním checkpointu po PR #84 je main SHA `f03ebfc264fecf2b3e76059f2d0e23f639f0d492`;
 post-merge CI #47327028831 je SUCCESS. Chráněný Preview
@@ -578,3 +613,18 @@ restore/replay a Auth/Storage/RLS kontroly. GitHub branch protection zůstává
 nevynucená: bezplatná bezpečná varianta je ponechat repozitář soukromý a
 zachovat PR, přesné CI a explicitní owner approval jako ruční kompenzaci,
 nikoli enforce. MASTER 04 zůstává IN PROGRESS a MASTER 05 není zahájen.
+
+## Aktuální další krok po PR #86
+
+PR #86 a post-merge CI jsou SUCCESS na main SHA
+78fdac9bb432150b856fd8ac12d317630fbacbaf. Preview dpl_DuTe4FWL9X7SmaxLvAeVsH1YA9UD
+je READY na stejném SHA a chráněný /hraci?page=2 vrací HTTP 200, jeden canonical
+a 12 profilových odkazů. Výsledek neautorizuje produkční nasazení.
+
+Před jakýmkoli dalším db push musí oprávněný Supabase operátor obnovit přístup
+CLI účtu, ověřit migration list --remote=hnfzqzcqydrdgcsobbxd, zkontrolovat
+skutečný stav schématu a teprve poté provést podporovaný migration repair.
+Následuje úplný izolovaný restore/replay a samostatná Auth/Storage/RLS kontrola.
+GitHub enforcement zůstává nevynucený; zachovat soukromý repozitář, PR, přesné
+CI a explicitní owner approval jako dokumentovanou ruční kompenzaci, nikoli
+enforcement. MASTER 04 zůstává IN PROGRESS a MASTER 05 není zahájen.
