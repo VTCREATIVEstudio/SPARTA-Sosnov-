@@ -16,7 +16,11 @@ export async function getAdminCapabilityAccess(capabilityKey: string): Promise<A
   const supabase = await createSupabaseServerClient();
   const { data: userData, error: userError } = await supabase.auth.getUser();
 
-  if (userError) return { status: "unavailable" };
+  if (userError) {
+    return userError.name === "AuthSessionMissingError"
+      ? { status: "unauthenticated" }
+      : { status: "unavailable" };
+  }
   if (!userData.user) return { status: "unauthenticated" };
 
   const userId = userData.user.id;
