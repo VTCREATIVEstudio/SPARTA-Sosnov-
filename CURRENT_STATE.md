@@ -2,7 +2,40 @@
 
 ## MASTER 04 — vizuální QA a předprodukční připravenost (4. 12. 2026)
 
-### Aktuální checkpoint po PR #85
+### Aktuální checkpoint po PR #86
+
+Dokumentační PR [#86](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/86)
+byl squash-merged do main jako 78fdac9bb432150b856fd8ac12d317630fbacbaf.
+Exact-head CI
+[#47340465465](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47340465465)
+i post-merge CI
+[#47342494047](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47342494047)
+skončily SUCCESS na přesných SHA.
+
+Protected Vercel Preview
+[dpl_DuTe4FWL9X7SmaxLvAeVsH1YA9UD](https://sparta-sosnova-6emj7mlff-vaclav2.vercel.app)
+je READY na stejném SHA přes větev codex/master-04-final-preview. Branch alias
+je
+[sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app](https://sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app).
+Deployment má target=null, projekt live=false a SSO enabled=true/all. Chráněný
+fetch /hraci?page=2 vrátil HTTP 200, jeden canonical a 12 odkazů na hráče.
+Automatický Vercel Git check zůstal CANCELED kvůli Ignored Build Step; tento
+stav není PASS. Projektové nastavení ani produkční aliasy se neměnily.
+
+Izolovaný Supabase Preview hnfzqzcqydrdgcsobbxd je ACTIVE_HEALTHY. Read-only
+dotaz potvrzuje 34/34 veřejných tabulek s RLS, critical issue check je čistý a
+Storage buckety club-public/public a club-originals/private mají oba 0 objektů.
+Supabase MCP vrací všech 17 lokálních názvů migrací, ale všech 17 hosted version
+hodnot se liší od verzí zdrojových souborů. CLI 3.5.0 s explicitním
+--remote=hnfzqzcqydrdgcsobbxd vrací DbConfigLoginRoleStatusError 403; migration
+repair ani db push nebyly spuštěny. Úplná Auth/Storage/recovery verifikace
+zůstává NOT VERIFIED.
+
+GitHub branch-protection API aktuálně vrací 403 s požadavkem na GitHub Pro nebo
+veřejnou viditelnost. Repo zůstává soukromé; tarif ani viditelnost se neměnily.
+MASTER 04 zůstává IN PROGRESS; produkce a MASTER 05 se nemění.
+
+### Historický checkpoint po PR #85
 
 Dokumentační PR #85 posunulo main na `22f3203eff73111720c625838e808dd38fd03471`.
 Exact-head CI #47332820572 a post-merge CI #47334564558 skončily SUCCESS na
