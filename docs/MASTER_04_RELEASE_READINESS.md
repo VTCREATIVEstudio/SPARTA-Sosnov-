@@ -4,6 +4,7 @@
 
 **Výchozí main při zahájení:** e677c242f1d169051bfcced1d0d3c12e0c8d46c4
 **Ověřený kódový main SHA po opravném PR #83:** bf6c8dc280b5da456739de4c5ee77482a0300370
+**Dokumentační main checkpoint po PR #84:** f03ebfc264fecf2b3e76059f2d0e23f639f0d492
 **Produktový kandidát:** PR #77, SHA 0b8aca8385d868809122ab27c4e122768d229e1e
 
 **Pracovní větev:** codex/master-04-release-readiness
@@ -43,17 +44,16 @@ obsah pocházejí z aplikace a izolované databáze.
   vynutit bez placeného tarifu. GitHub API vrátilo 403 s požadavkem na upgrade
   na Pro nebo zveřejnění repozitáře. Tarif se neměnil a repozitář zůstává
   soukromý. Manuální kontrola není vydávána za vynucenou ochranu.
-- Vercel projekt je nyní live=false, SSO chrání všechny deploye a poslední
-  záznam Production pro přesný main SHA e677c24 je CANCELED. `vercel.json` zakazuje
-  Git deployment z main. Read-only dotazy pro dřívější merge SHAs i konečný main
-  SHA `bf6c8dc` vracely nula deploymentů; výjimkou je explicitně vytvořený
-  neprodukční Preview na branch `codex/master-04-final-preview` (detail níže).
-  Vercel popisuje per-branch
-  git.deploymentEnabled v
+- `vercel.json` vypíná Git deployment z main. Po dokumentačním PR #84 zůstal
+  projekt `live=false` a SSO chrání všechny deploye. Read-only Vercel query pro
+  přesný main SHA `f03ebfc264fecf2b3e76059f2d0e23f639f0d492` našel automatický
+  Git záznam ve stavu CANCELED s `target=null` a samostatný ručně vytvořený
+  chráněný Preview `dpl_5JhpRvqJEoCinRfdAAQMS8ujSPyD`, READY na přesném SHA,
+  také bez Production targetu. Alias a smoke jsou doloženy níže. Zrušený
+  automatický check se nevykazuje jako PASS. Historické Vercel dotazy pro
+  předchozí merge SHAs jsou v části merge evidence.
+  Vercel popisuje per-branch `git.deploymentEnabled` v
   https://vercel.com/docs/project-configuration/git-configuration.
-  Po dokumentačních PR #79–#82 vrátil read-only dotaz nula deploymentů pro main
-  SHA c6e3b6b, df910b8, 439ee89 a 0570c89; po PR #83 vrátil nula deploymentů
-  pro main SHA `bf6c8dc`.
 
 ## Merge a post-merge evidence
 
@@ -183,6 +183,29 @@ obsah pocházejí z aplikace a izolované databáze.
   a SSO ochranu `enabled=true/deploymentType=all`. Autorizovaný chráněný fetch
   `/hraci?page=2` vrátil HTTP 200, jediný canonical s očekávaným page-2 URL a
   12 profilových odkazů. Remote větve PR #83 a Preview zůstaly zachovány.
+
+## Dokumentační closeout PR #84
+
+PR [#84](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/84) byl
+dokumentační a squash-merged do main jako `f03ebfc264fecf2b3e76059f2d0e23f639f0d492`.
+Jeho exact-head CI
+[#47325701963](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47325701963)
+skončilo SUCCESS na `e457a690abb8b66e1a7d1343b504c54ac05aa35a`; post-merge CI
+[#47327028831](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47327028831)
+skončilo SUCCESS na přesném main SHA `f03ebfc264fecf2b3e76059f2d0e23f639f0d492`.
+E2E mělo 54 PASS / 6 administrátorských SKIP. GitHub Vercel check byl
+Canceled by Ignored Build Step a Supabase Preview check SKIPPED; ani jedno
+není vydáváno za PASS.
+
+Chráněný ručně vytvořený Preview
+[`dpl_5JhpRvqJEoCinRfdAAQMS8ujSPyD`](https://sparta-sosnova-es0c87g3a-vaclav2.vercel.app)
+je READY na stejném SHA přes větev `codex/master-04-final-preview`; jeho alias je
+[`sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app`](https://sparta-sosnova-git-codex-master-04-final-preview-vaclav2.vercel.app).
+Deployment má `target=null`; projekt má `live=false` a SSO
+`enabled=true/deploymentType=all`. Chráněný `vercel curl` na `/hraci?page=2`
+vrátil HTTP 200, přesně jeden canonical a 12 odkazů na hráče. Automatický
+main Git deployment záznam byl CANCELED a nevytvořil Production target;
+produkční aliasy zůstaly beze změny.
 
 ## Změny implementace
 
@@ -493,17 +516,23 @@ fixture v supabase/fixtures/. Žádný nový soubor pod supabase/migrations/.
 - GitHub branch-protection zápis skončil 403 kvůli plánu. Žádné ochrany,
   tarif, viditelnost repozitáře ani pravidla nebyly změněny.
 
-Produktové změny PR #77, opravy testů PR #78 a #83 a dokumentační PR #79–#82
-jsou sloučené. Post-merge CI #47322560535 na kódovém main `bf6c8dc` je
-SUCCESS; protected Preview je READY a ověřen na stejném SHA. Nezávislé otevřené
-limity jsou GitHub enforcement, oprávněný Supabase CLI přístup, migration
-ledger repair a úplná izolovaná recovery/Auth/Storage/RLS verifikace.
+Produktové změny PR #77, opravy testů PR #78 a #83 a dokumentační PR #79–#84
+jsou sloučené. Poslední kódový baseline zůstává `bf6c8dc`; PR #84 přidal
+finální dokumentační checkpoint `f03ebfc264fecf2b3e76059f2d0e23f639f0d492`.
+Jeho exact-head CI #47325701963 a post-merge CI #47327028831 jsou SUCCESS; protected Preview
+dpl_5JhpRvqJEoCinRfdAAQMS8ujSPyD je READY a ověřen na stejném SHA. Nezávislé
+otevřené limity jsou GitHub enforcement, oprávněný Supabase CLI přístup,
+migration ledger repair a úplná izolovaná recovery/Auth/Storage/RLS verifikace.
 
 ## Další krok
 
-PR #83 je sloučen a post-merge CI #47322560535 na přesném kódovém main SHA
-`bf6c8dc` je PASS. Vercel query pro main vrátilo nula deploymentů; nezávislý
-Preview `dpl_B7Xsc82VH9RbmRzfKtKuVhP2hF6N` je READY na stejném SHA, chráněný SSO.
+Na dokumentačním checkpointu po PR #84 je main SHA `f03ebfc264fecf2b3e76059f2d0e23f639f0d492`;
+post-merge CI #47327028831 je SUCCESS. Chráněný Preview
+`dpl_5JhpRvqJEoCinRfdAAQMS8ujSPyD` je READY na tomto SHA, `target=null`, SSO
+je zapnuto pro všechny deploye a `/hraci?page=2` vrátil HTTP 200, jeden
+canonical a 12 profilových odkazů. Automatický Git deployment byl CANCELED;
+tento stav není PASS a Production target nevznikl.
+
 Před jakýmkoli dalším `db push` na izolovaném Preview musí oprávněný operátor
 obnovit Supabase CLI přístup, srovnat 17 verzí podporovaným `migration repair`
 a ověřit je přes `migration list`; následně samostatně dokončit úplný izolovaný
