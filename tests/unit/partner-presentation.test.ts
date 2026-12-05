@@ -52,6 +52,23 @@ describe("homepage partnerský adapter", () => {
         tier,
         websiteUrl: "https://example.com",
       },
+      {
+        description: null,
+        displayOrder: 50,
+        id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        logo: {
+          altText: "Syntetické partnerské logo",
+          height: 320,
+          id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+          mimeType: "image/webp",
+          objectPath: "assets/ffffffff-ffff-4fff-8fff-ffffffffffff/public.webp",
+          width: 640,
+        },
+        name: "Dynamický partner",
+        slug: "dynamicky-partner",
+        tier,
+        websiteUrl: null,
+      },
     ]);
 
     expect(result.map((partner) => partner.slug)).toEqual([
@@ -59,18 +76,21 @@ describe("homepage partnerský adapter", () => {
       "obec-sosnova",
       "vt-creative-studio",
       "neznamy-partner",
+      "dynamicky-partner",
     ]);
     expect(result.map((partner) => partner.websiteUrl)).toEqual([
       "https://neautoritativni.example",
       null,
       "https://nepovoleny-odkaz.example",
       "https://example.com",
+      null,
     ]);
     expect(result.map((partner) => partner.logoPath)).toEqual([
       "/partners/avej-vending.svg",
       "/partners/obec-sosnova.svg",
       "/partners/vt-creative.svg",
       "/partners/partner-placeholder.svg",
+      "/api/media/public/ffffffff-ffff-4fff-8fff-ffffffffffff",
     ]);
   });
 });

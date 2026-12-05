@@ -113,7 +113,8 @@ export async function summarizeAdminMediaReferences(
       .in("image_media_id", [...mediaIds]),
     adminClient
       .from("site_settings")
-      .select("id, favicon_media_id")
+      .select("favicon_media_id")
+      .eq("singleton", true)
       .in("favicon_media_id", [...mediaIds]),
     adminClient
       .from("homepage_versions")

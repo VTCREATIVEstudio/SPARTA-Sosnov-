@@ -107,11 +107,11 @@ test("ADMIN FINAL: mobile homepage media draft, publish, archive and restore rea
     return payload.asset.id;
   };
 
-  // A correctly labelled but corrupt image must fail byte decoding before it can enter Storage.
+  // A PNG signature with an invalid body must fail decoding before it can enter Storage.
   await desktopPanel.getByLabel("Soubor JPEG, PNG nebo WebP").setInputFiles({
     name: `admin-final-${suffix}-invalid.png`,
     mimeType: "image/png",
-    buffer: Buffer.from("not an image"),
+    buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
   });
   await desktopPanel.getByLabel("Alternativní text").fill("Neplatný syntetický soubor");
   await desktopPanel.getByLabel("Zdroj a provenience").fill(`Izolovaný E2E ${suffix}`);
