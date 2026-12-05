@@ -127,20 +127,10 @@ export default async function AdminMatchesPage({
           <h2 id="match-create-title">Přidat zápas</h2>
           <p>
             Zvolte doloženou vazbu týmu a soutěžní edice. Čas se ukládá jako místní čas
-            Europe/Prague.
+            Europe/Prague. Interní adresu zápasu vytvoří systém.
           </p>
           <form action={createMatch} className={styles.moduleForm}>
             <div className={styles.moduleGrid}>
-              <div className={styles.field}>
-                <label htmlFor="match-create-slug">Interní slug</label>
-                <input
-                  id="match-create-slug"
-                  maxLength={100}
-                  name="slug"
-                  pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-                  required
-                />
-              </div>
               <div className={styles.field}>
                 <label htmlFor="match-create-opponent">Soupeř</label>
                 <select id="match-create-opponent" name="opponentId" required>

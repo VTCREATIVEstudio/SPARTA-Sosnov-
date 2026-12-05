@@ -515,7 +515,6 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     await page.goto("/admin/matches");
 
     const id = suffix();
-    const slug = `admin-final-synthetic-match-${id}`;
     const opponentSelect = page.getByLabel("Soupeř", { exact: true });
     const opponentValues = await opponentSelect
       .locator("option")
@@ -523,16 +522,17 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
         options.map((option) => (option as HTMLOptionElement).value).filter(Boolean),
       );
     expect(opponentValues.length, "CI seed musí obsahovat soupeře").toBeGreaterThan(0);
+    const publicNote = `ADMIN FINAL synthetic match ${id}`;
     const competitionEntry = `${seed.teamSeasonId}|${seed.competitionEditionId}`;
     await expect(
       page.locator(`select[name="competitionEntry"] option[value="${competitionEntry}"]`),
     ).toHaveCount(1);
-    await page.getByLabel("Interní slug").fill(slug);
     await opponentSelect.selectOption(opponentValues[0]!);
     await page.getByLabel("Tým, sezona a soutěž").selectOption(competitionEntry);
     await page.getByLabel("Výkop · místní čas").fill("2030-01-03T13:00");
     await page.getByLabel("Stav").first().selectOption("scheduled");
     await page.getByLabel("Veřejná viditelnost").first().selectOption("no");
+    await page.getByLabel("Veřejná poznámka").fill(publicNote);
     await fillEvidence(page.locator("section[aria-labelledby='match-create-title'] form"), id);
     await page.getByRole("button", { name: "Vytvořit zápas" }).click();
     await expectSaved(page);
@@ -541,11 +541,13 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     const match = resultData(
       await service
         .from("matches")
-        .select("id, status, is_public, is_archived, home_score, away_score, team_season_id")
-        .eq("slug", slug)
+        .select("id, slug, status, is_public, is_archived, home_score, away_score, team_season_id")
+        .eq("team_season_id", seed.teamSeasonId)
+        .eq("public_note", publicNote)
         .single(),
       "Syntetický zápas se neuložil",
     );
+    const slug = match.slug;
     expect(match).toMatchObject({
       status: "scheduled",
       is_public: false,

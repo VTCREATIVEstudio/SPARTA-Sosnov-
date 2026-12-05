@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -351,7 +352,6 @@ function validateMatchScores(
 
 const createMatchSchema = z
   .object({
-    slug,
     competitionEntry: z.string().regex(/^[0-9a-f-]{36}\|[0-9a-f-]{36}$/iu),
     opponentId: uuid,
     kickoffLocal: localDateTime,
@@ -370,7 +370,6 @@ export async function createMatch(formData: FormData) {
   await requireAdminCapability("sports.manage");
   const parsed = createMatchSchema.safeParse(
     fields(formData, [
-      "slug",
       "competitionEntry",
       "opponentId",
       "kickoffLocal",
@@ -392,9 +391,12 @@ export async function createMatch(formData: FormData) {
     fail("/admin/matches", "invalid");
   }
 
+  const generatedSlug = slug.parse(
+    `zapas-${parsed.data.kickoffLocal.slice(0, 10)}-${randomUUID()}`,
+  );
   const supabase = await createSupabaseServerClient();
   const { data: matchId, error } = await supabase.rpc("admin_create_match_for_edition", {
-    p_slug: parsed.data.slug,
+    p_slug: generatedSlug,
     p_team_season_id: validatedTeamSeasonId.data,
     p_competition_edition_id: validatedCompetitionEditionId.data,
     p_opponent_id: parsed.data.opponentId,
@@ -409,7 +411,7 @@ export async function createMatch(formData: FormData) {
   if (error || !matchId) fail("/admin/matches");
   await finishMutation("/admin/matches", "match", "create", matchId, {
     sourceReference: parsed.data.sourceReference,
-    slug: parsed.data.slug,
+    slug: generatedSlug,
   });
 }
 
