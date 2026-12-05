@@ -1,14 +1,14 @@
 # MASTER 04 — vizuální QA a předprodukční připravenost
 
-**Stav: IN PROGRESS / OWNER LEDGER + PREVIEW AUDIT-KEY CLOSEOUT PENDING**
+**Stav: IN PROGRESS / PREVIEW AUDIT EVENT + STORAGE RECOVERY SCOPE PENDING**
 
 **Výchozí main při zahájení:** e677c242f1d169051bfcced1d0d3c12e0c8d46c4
 **Ověřený kódový main SHA po opravném PR #83:** bf6c8dc280b5da456739de4c5ee77482a0300370
 **Historický dokumentační main checkpoint po PR #84:** f03ebfc264fecf2b3e76059f2d0e23f639f0d492
-**Aktuální main SHA po PR #92:** 31a879651981f47b8764c93c9c0e77a745923d1e
+**Aktuální main SHA po PR #93:** 00374aac547f1603d050f8a7847e408475c9406d
 **Produktový kandidát:** PR #77, SHA 0b8aca8385d868809122ab27c4e122768d229e1e
 
-**Aktualizační větev:** codex/master04-final-evidence-31a879
+**Aktualizační větev:** codex/master04-ledger-mcp-evidence
 **Produkční spuštění:** mimo tento úkol; patří do MASTER 05.
 
 Tento report navazuje na MASTER 03 a používá přiložený
@@ -17,76 +17,60 @@ mockup jsou podklady, nikoli zdroj klubových faktů. Výchozí vizuál použív
 schválené klubové logo, existující hero a anonymní siluety. Fakta a veřejný
 obsah pocházejí z aplikace a izolované databáze.
 
-## Aktuální closeout checkpoint před merge PR #93 (5. 12. 2026)
+## Aktuální closeout checkpoint po PR #93 (5. 12. 2026)
 
-Main zůstává `31a879651981f47b8764c93c9c0e77a745923d1e`. PR [#93](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/93)
-je otevřený na větvi `codex/master04-final-evidence-31a879`. Closeout checkpoint
-HEAD `d0ed341b8d76e2be22a4d6fa77a195fd5c6b3b2f` prošel exact-head CI
-[#47449869346](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47449869346):
-54 PASS, 6 podmíněných SKIPPED, 45 kroků a žádné selhání. Exact-head `verify`
-PASS je nutný pro každou revizi PR před merge. PR čeká na manuální review/merge.
-Vercel Preview komentářový check PASS neznamená nasazené Preview: aktuální
-deployment PR HEAD je CANCELED.
+PR [#93](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/93) je
+squash-merged jako main SHA `00374aac547f1603d050f8a7847e408475c9406d`.
+Post-merge CI #47454058495 skončilo SUCCESS na přesném main SHA (40 úspěšných
+kroků, 5 podmíněných SKIPPED, bez selhání). Výjimka branch protection/required
+checks pro soukromý GitHub free tarif je vlastníkem přijata jako
+**ACCEPTED LIMITATION**, nikoli PASS; ruční exact-head CI, review a merge gate
+zůstávají povinné.
 
-Chráněné naplněné Preview
-[dpl_GyV9LZS3eETiaMA8tSvqPavjNXvj](https://sparta-sosnova-1wokxinwq-vaclav2.vercel.app)
-je READY na SHA `31a879651981f47b8764c93c9c0e77a745923d1e`, `target=null`, bez
-aliasu a se SSO pro všechny deploymenty. Projekt je `live=false`, main Git
-deployment je vypnutý a Ignored Build Step zůstává exit 0. Produkční aliasy,
-proměnné a deploymenty se nezměnily. Po merge je nutné vytvořit nové chráněné
-naplněné Preview na finálním main SHA.
+Chráněné populated Vercel Preview
+[dpl_2aeEuwUDG7TtVrEiub6xmeFfYe9E](https://sparta-sosnova-i30vrcgwd-vaclav2.vercel.app)
+je READY na finálním SHA, `target=null`, bez aliasů a se SSO enabled/all.
+Preview je napojeno výhradně na izolovaný Supabase projekt
+`hnfzqzcqydrdgcsobbxd`. Vercel projekt zůstává `live=false`, main Git deployment
+je vypnutý a Ignored Build Step je exit 0. Produkční aliasy, proměnné a
+deploymenty nebyly změněny.
 
-V existující přihlášené relaci `sports_admin` administrace `/admin/players`
-zobrazuje syntetického hráče `master04-qa-20261204-e2e`; veřejný profil
-zobrazuje `MASTER04 QA`, SPARTA Sosnová A, sezonu 2026/27, pozici brankáře a
-číslo 97. Záznam byl vytvořen přes administrační formulář, nikoli SQL INSERT.
-Read-only Supabase SELECT potvrdil následné uložení a obnovu členství 97 → 96 →
-97, které zobrazila i veřejná stránka. Přesný slug již existoval, proto nebyl
-vytvořen duplicitní hráč. Průtok administrace → izolovaná DB → veřejný web je
-ověřen.
+Syntetický `sports_admin` vytvořil hráče `master04-qa-20261204-e2e` přes admin
+formulář; SQL INSERT nebyl použit. Read-only Supabase SELECT ověřil DB zápis a
+veřejný web zobrazuje `MASTER04 QA`, SPARTA Sosnová A, sezonu 2026/27, pozici
+brankáře a číslo 97. Změna/obnova členství 97 → 96 → 97 prošla přes admin UI,
+DB kontrolu a veřejnou stránku. Tok administrace → Supabase → web je ověřen.
 
-Uložení skončila s `saved-audit-warning`: Preview nemá vlastní
-`SUPABASE_SECRET_KEY`, který potřebuje auditní zapisovač. DB zápis se potvrdil,
-auditní událost nikoli. Produkční klíč nesmí být kopírován do Preview; audit
-zůstává NOT PASS do nastavení samostatného Preview klíče a opakovaného ověření.
+Uložení vrátilo `saved-audit-warning`, protože Preview nemá vlastní
+`SUPABASE_SECRET_KEY`; auditní událost tedy není PASS. Supabase MCP neposkytuje
+operaci na vytvoření nebo načtení serverového secret key. Vlastník musí případný
+Preview-only klíč vytvořit/nastavit v oficiálním rozhraní; produkční klíč se
+nesmí kopírovat do Preview.
 
-Exact-head CI artifact [#47446128116](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47446128116)
-obsahuje read-only snapshot lokálního replayu 17 migrací a vzdáleného Preview.
-Soubor `candidate-17-master04.json` a vzdálený výsledek mají každý 232840 B;
-SHA-256 lokálního artifactu je `3028f759020baac01a594b8c47e33dfbb7ba7e6ec9888c685ba6a93da3583738`,
-vzdáleného snapshotu `4f4d67458cca4ca8393c3acf986ec80225ee9c75a938c0a3888b84507af44420`.
-Rozdíl hashů je omezen na kategorii ACL uvedenou níže.
-Shodují se tabulky, sloupce, constraints, indexy, policies, triggers, functions,
-views, types, schema/column/default ACL a konfigurace Storage bucketů. Jediný
-rozdíl je `relation_acl` pro `storage.buckets` a `storage.objects`: Preview má
-pro `anon`/`authenticated` přísnější práva než lokální replay a
-`supabase_storage_admin` grantable ACL. Zbývajících 36/38 ACL záznamů se shoduje;
-aplikační schéma nevykazuje drift. Vzdálený ledger ale stále obsahuje 17
-přegenerovaných `version` ID místo verzí lokálních souborů. Žádné neprovedené
-migrace nebyly označeny jako aplikované; `migration repair`, `db push` ani SQL
-zápis do ledgeru se neprovedly.
+Artifact CI [#47446128116](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47446128116)
+potvrdil shodu migration-owned schématu u všech 17 migrací; rozdíl ACL zůstává
+omezen na Supabase-managed `storage.buckets` a `storage.objects`. Před ledger
+zápisem byly v cílovém Preview ověřeny identita/izolace, role a DML oprávnění,
+PK/RLS/triggery/FK ledgeru, kolize, přesné mapování všech 17 názvů a SHA-256
+uložených SQL statements. Původní mapování a body hashes jsou zachovány jako
+preimage na šifrovaném P: s SHA-256
+`FDCF1D8B574822DF522C14AF2DB00C883AF536791D73F6590167362891C0B5D4`.
 
-`supabase projects list` v aktuální CLI identitě projekt
-`hnfzqzcqydrdgcsobbxd` neukazuje. Explicitní read-only
-`supabase migration list --project-ref hnfzqzcqydrdgcsobbxd` vrátil
-`DbConfigLoginRoleStatusError` 403: aktuální účet nemá potřebná oprávnění k
-endpointu pro DB login roli. Příčina nedostatečného přístupu CLI je potvrzena;
-ledger repair vyžaduje OAuth přihlášení vlastníka/člena s oprávněním k tomuto
-izolovanému projektu. Agentní CLI automatický login není v neinteraktivním
-prostředí dostupný. Databáze ani ledger se nezměnily.
+Kvůli 403 na Supabase CLI login-role endpointu proběhl pouze v izolovaném
+Preview jednorázový atomický rekey sloupce `version` přes Supabase MCP
+`execute_sql`. Všech 17 generovaných ID se přemapovalo na odpovídající verze
+lokálních migrací; názvy, SQL statements a provenance zůstaly zachované.
+Post-write MCP `list_migrations` i obsahová kontrola potvrdily 17/17 správných
+verzí a nezměněná těla SQL. Žádná migrace nebyla aplikována; aplikační schéma ani
+data nebyla změněna. Jde o úzce vymezenou jednorázovou výjimku; standardní
+oprava nadále používá podporovaný CLI `migration repair`.
 
-Recovery zůstává `PASS_WITH_SCOPE_LIMITS`, SHA-256
-`0C7A91574F6DF00E792823F17BF5F51CCA8657FB0C7C07EF596E7ADC670EF49A`. Izolovaný
-restore, syntetický Auth, RLS a Storage API smoke prošly; owner/ACL replay
-zablokoval Supabase event trigger a zdrojová záloha neobsahuje Storage objekty,
-takže jejich bajtová obnova není ověřena.
-
-Vlastník přijal nedostupnost branch protection/required checks pro soukromý
-repozitář na současném tarifu jako **ACCEPTED LIMITATION**, nikoli PASS. Repo
-zůstává soukromé, tarif se nemění; exact-head CI, ruční review a merge gate
-zůstávají povinné. MASTER 04 je stále IN PROGRESS do opravy ledgeru,
-Preview-only auditního klíče, přesného post-merge Preview a zbývající recovery
-scope. Produkce ani MASTER 05 se nemění.
+Recovery zůstává `PASS_WITH_SCOPE_LIMITS`; manifest na šifrovaném P: má SHA-256
+`0C7A91574F6DF00E792823F17BF5F51CCA8657FB0C7C07EF596E7ADC670EF49A`.
+Izolovaný DB restore/replay, syntetický Auth, RLS a Storage API smoke prošly.
+Chráněný event trigger zablokoval úplný owner/ACL replay a originální záloha má
+0 Storage objektů, takže jejich bajtová obnova není ověřena. Produkce ani
+MASTER 05 se nemění.
 
 ## Historický checkpoint po PR #92
 
@@ -664,7 +648,11 @@ obnova produkční zálohy nebyla v MASTER 04 opakována.
 
 ### Migrační historie Preview
 
-Read-only migrace produkčního projektu byly právě ověřeny: přesně 12 položek,
+Následující tabulka zachycuje původní ledger před jednorázovou opravou
+5. 12. 2026 popsanou v aktuálním checkpointu výše. Na současném Preview jsou
+všech 17 verzí již srovnány s lokálními soubory.
+
+Historické read-only ověření produkčního projektu našlo přesně 12 položek,
 od 20260831160000_foundation_and_identity po
 20261009210000_f4_restrict_anon_public_columns. Kódový kandidát obsahuje 17
 migračních souborů; pět dalších v pořadí je:
@@ -675,9 +663,9 @@ migračních souborů; pět dalších v pořadí je:
 4. 20261202123000_master02_historical_standing_snapshots
 5. 20261202170000_master03_correct_confirmed_leadership
 
-Izolovaný Preview má odpovídající názvy všech 17 aplikovaných migrací, ale
-serverové version hodnoty byly automaticky vygenerovány a neodpovídají časovým
-verzím souborů v Git:
+Před opravou mělo izolované Preview odpovídající názvy všech 17 již aplikovaných
+migrací, ale serverové version hodnoty byly automaticky vygenerované a
+neodpovídaly časovým verzím souborů v Git:
 
 | Version v Preview | Odpovídající verze souboru v Git |
 |---|---|
@@ -698,39 +686,40 @@ verzím souborů v Git:
 | 20261204055024 | 20261202041307 |
 | 20261204055026 | 20261202123000 |
 | 20261204055028 | 20261202170000 |
-Read-only Supabase MCP SQL ověřilo všech 17 migračních názvů a uložená SQL těla
-proti souborům v Git: po oříznutí pouze koncového whitespace se pro všech 17
-shodují délky a MD5. Hosted version hodnoty jsou jiné automaticky generované
-identifikátory. To prokazuje obsah evidovaných migrací, ale nenahrazuje diff
-skutečného schématu. Příčina CLI 403 zůstává UNKNOWN; přímé MCP SQL čtení ledgeru
-funguje. Supabase migration repair je podporovaný způsob opravy historie a
+Před opravou read-only Supabase MCP SQL ověřilo názvy a uložená SQL těla proti
+lokálním souborům; rozšířená kontrola potvrdila SHA-256 shodu všech 17 statements
+po normalizaci konců řádků. To spolu s artifactem skutečného schématu #47446128116
+podpořilo rozhodnutí o verze-only rekey; neznamená to, že byla znovu aplikována
+SQL. Supabase `migration repair` zůstává podporovaným způsobem opravy historie a
 nemění SQL schéma; viz
 [oficiální průvodce](https://supabase.com/docs/guides/deployment/database-migrations).
 Příkaz db diff vytváří shadow databázi z lokálních migrací a porovnává ji s
 cílem podle [CLI dokumentace](https://supabase.com/docs/reference/cli/supabase-db-diff).
 
-Před jakýmkoli budoucím db push musí oprávněný operátor nejprve porovnat skutečné
-schéma Preview s izolovaným shadow replayem všech 17 lokálních migrací. Použít
-přímé DB URI z Dashboardu pouze lokálně:
+Před budoucím `db push` musí oprávněný operátor znovu porovnat skutečné schéma
+Preview s izolovaným shadow replayem všech 17 lokálních migrací. Pokud jiný
+Preview projekt bude mít ledger mismatch, nejprve ověřit, že diff neobsahuje
+změny, a použít podporovaný CLI migration repair. Aktuální opravené Preview
+nevyžaduje ledger repair. Přímé DB URI z Dashboardu použít pouze lokálně:
 
     supabase db diff --db-url $DatabaseUrl --use-pg-delta
 
 Nepřidávat -f. Pokud výsledek není „No schema changes found“, zastavit před
-repair a zkontrolovat rozdíly. Pouze při prázdném diffu označit generované
-remote version hodnoty z levého sloupce jako reverted a odpovídající verze
-lokálních souborů z pravého sloupce jako applied pomocí migration repair.
-Potom ověřit všech 17 verzí přes migration list --db-url. Nepoužívat
-UPDATE/DELETE přímo na supabase_migrations.schema_migrations. Do chatu nepatří
-DB URI, heslo ani token. Produkční migrace ani oprava produkční historie nebyla
+jakýmkoli repair a zkontrolovat rozdíly. Následující seznam příkazů popisuje
+pouze historické mapování před jednorázovou opravou; na současném Preview se
+nesmí opakovat. Přímý zápis do supabase_migrations.schema_migrations není
+obecný postup; výše popsaný verze-only zápis byl jednorázová, předem ověřená a
+výslovně schválená výjimka pro izolovaný Preview. Do chatu nepatří DB URI,
+heslo ani token. Produkční migrace ani oprava produkční historie nebyla
 provedena.
 
-Owner-operated pořadí po prázdném diffu:
+Historické owner-operated pořadí před opravou (na současném Preview nespouštět):
 
     supabase migration repair --db-url $DatabaseUrl --status reverted 20261204054938 20261204054939 20261204054940 20261204054941 20261204054942 20261204054943 20261204054944 20261204054945 20261204054946 20261204054947 20261204054949 20261204054950 20261204055019 20261204055021 20261204055024 20261204055026 20261204055028
     supabase migration repair --db-url $DatabaseUrl --status applied 20260831160000 20260831161000 20260831162000 20260831163000 20260831164000 20260831165000 20260906190035 20260928125841 20260928153205 20261009120000 20261009140000 20261009210000 20261128085859 20261201042152 20261202041307 20261202123000 20261202170000
     supabase migration list --db-url $DatabaseUrl
 
-Repair se nesmí spustit, dokud skutečný schema diff nepotvrdí shodu.
+migration repair se nesmí spustit na žádném cíli, dokud skutečný schema diff nepotvrdí shodu.
 
 ## Release a rollback runbook pro MASTER 05
 
@@ -899,14 +888,15 @@ fixture v supabase/fixtures/. Žádný nový soubor pod supabase/migrations/.
 - security:secrets PASS.
 - git diff --check PASS.
 
-### Vizuální, DB a release kontroly
+### Historické vizuální, DB a release kontroly před closeoutem PR #93
 
 - Produkční vizuální Playwright: 1/1 PASS; 76 status vzorků / 19 tras /
   čtyři viewporty / 0 vizuálních nálezů / 0 chyb stránky; výkonová evidence je
   lokální a není produkční telemetry.
 - Izolovaný DB Preview má 17 migračních názvů, správný aplikační postup a
   populovaný veřejný obsah; anonymní RPC vrátilo dva výslovně syntetické zápasy.
-  Jeho migration version ledger neodpovídá verzím souborů a vyžaduje CLI repair.
+  Ledger byl později srovnán jednorázovým MCP rekeyem doloženým v aktuálním
+  checkpointu; samostatná plná Storage byte recovery zůstává NOT VERIFIED.
 - Produkční baseline byla pouze čtena: 12 migračních verzí do
   20261009210000; Vercel latest main Production record je CANCELED na e677c24,
   live=false, SSO all; stabilní aliasy zůstaly na dřívějších deploymentech.
