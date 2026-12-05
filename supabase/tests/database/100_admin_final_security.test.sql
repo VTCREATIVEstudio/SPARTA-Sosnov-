@@ -10,7 +10,7 @@ values
   ('e5000000-0000-4000-8000-000000000003', 'admin-final-content@example.invalid', '{"display_name":"Synthetic Content"}');
 
 insert into public.user_roles (user_id, role_id)
-select users.id, roles.id
+select users.user_id, roles.id
 from (values
   ('e5000000-0000-4000-8000-000000000001'::uuid, 'super_admin'::text),
   ('e5000000-0000-4000-8000-000000000002'::uuid, 'super_admin'::text),

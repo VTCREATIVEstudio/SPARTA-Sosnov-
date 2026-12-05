@@ -96,7 +96,7 @@ select ok(has_table_privilege('anon', 'public.players', 'SELECT'), 'anon má Dat
 select ok(not has_table_privilege('anon', 'public.profiles', 'SELECT'), 'anon nemá Data API přístup k profilům');
 select ok(has_table_privilege('authenticated', 'public.matches', 'INSERT'), 'authenticated má Data API grant před RLS');
 select ok(not has_table_privilege('anon', 'public.matches', 'INSERT'), 'anon nemá zápisový grant na zápasy');
-select ok(has_table_privilege('service_role', 'public.audit_log', 'INSERT'), 'service role může serverově zapisovat audit');
+select ok(not has_table_privilege('service_role', 'public.audit_log', 'INSERT'), 'service role nemůže obejít auditovaný trigger přímým zápisem');
 select ok(
   not has_schema_privilege('anon', 'private', 'USAGE'),
   'anon nemá přístup do private schematu'
