@@ -5,6 +5,7 @@ import sharp, { type Metadata } from "sharp";
 import { z } from "zod";
 
 import { getAdminCapabilityAccess } from "@/features/admin/admin-access";
+import { isSameOriginRequest } from "@/features/admin/is-same-origin-request";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -51,7 +52,7 @@ type StorageObject = Readonly<{
 export async function POST(request: Request) {
   const access = await getAdminCapabilityAccess("media.manage");
   if (access.status !== "allowed") return accessFailure(access.status);
-  if (!isSameOrigin(request))
+  if (!isSameOriginRequest(request))
     return problem(403, "origin", "Požadavek musí pocházet z této stránky.");
 
   const contentType = request.headers.get("content-type") ?? "";
@@ -699,14 +700,6 @@ async function readBoundedBody(request: Request, limit: number) {
     offset += chunk.byteLength;
   }
   return body;
-}
-
-function isSameOrigin(request: Request) {
-  const requestOrigin = new URL(request.url).origin;
-  const origin = request.headers.get("origin");
-  if (!origin || origin !== requestOrigin) return false;
-  const fetchSite = request.headers.get("sec-fetch-site");
-  return fetchSite === null || fetchSite === "same-origin";
 }
 
 function accessFailure(status: "unauthenticated" | "forbidden" | "unavailable") {
