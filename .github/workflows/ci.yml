@@ -334,6 +334,7 @@ jobs:
         id: responsive_visual
         env:
           MASTER04_CAPTURE_SCREENSHOTS: "true"
+          PLAYWRIGHT_SERVER_MODE: production
         run: >-
           npx playwright test --workers=1 tests/e2e/master04-visual-review.spec.ts
           --grep "MASTER 04: responsive public and admin route review"

@@ -65,6 +65,10 @@ function resultData<T>(
   return result.data;
 }
 
+async function expectStatusMessage(page: Page, message: string) {
+  await expect(page.getByRole("status").filter({ hasText: message })).toBeVisible();
+}
+
 test("ADMIN FINAL: mobile homepage media draft, publish, archive and restore reaches public web", async ({
   page,
 }) => {
@@ -162,7 +166,7 @@ test("ADMIN FINAL: mobile homepage media draft, publish, archive and restore rea
   await page.getByLabel("Hlavní titulek").fill(firstTitle);
   await page.getByLabel("Úvodní text").fill(`Bezpečné syntetické ověření ${suffix}.`);
   await page.getByRole("button", { name: "Vytvořit koncept" }).click();
-  await expect(page.getByRole("status")).toContainText("Koncept homepage byl uložen.");
+  await expectStatusMessage(page, "Koncept homepage byl uložen.");
   const draftId = await service
     .from("homepage_versions")
     .select("id, desktop_media_id, mobile_media_id, version_status")
@@ -196,9 +200,7 @@ test("ADMIN FINAL: mobile homepage media draft, publish, archive and restore rea
 
   await page.getByLabel("Potvrzuji atomické zveřejnění této verze na homepage.").check();
   await page.getByRole("button", { name: "Publikovat koncept" }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "Nová verze homepage byla atomicky publikována.",
-  );
+  await expectStatusMessage(page, "Nová verze homepage byla atomicky publikována.");
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: firstTitle })).toBeVisible();
   const publicPicture = page.locator("main picture");
@@ -229,12 +231,10 @@ test("ADMIN FINAL: mobile homepage media draft, publish, archive and restore rea
   await page.getByLabel("Hlavní titulek").fill(secondTitle);
   await page.getByLabel("Úvodní text").fill(`Druhá bezpečná verze ${suffix}.`);
   await page.getByRole("button", { name: "Vytvořit koncept" }).click();
-  await expect(page.getByRole("status")).toContainText("Koncept homepage byl uložen.");
+  await expectStatusMessage(page, "Koncept homepage byl uložen.");
   await page.getByLabel("Potvrzuji atomické zveřejnění této verze na homepage.").check();
   await page.getByRole("button", { name: "Publikovat koncept" }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "Nová verze homepage byla atomicky publikována.",
-  );
+  await expectStatusMessage(page, "Nová verze homepage byla atomicky publikována.");
   const archivedVersion = await service
     .from("homepage_versions")
     .select("id, version_status")
@@ -261,9 +261,7 @@ test("ADMIN FINAL: mobile homepage media draft, publish, archive and restore rea
     .filter({ hasText: firstTitle })
     .getByRole("button", { name: "Obnovit jako nový koncept" })
     .click();
-  await expect(page.getByRole("status")).toContainText(
-    "Historická verze byla zkopírována do nového konceptu.",
-  );
+  await expectStatusMessage(page, "Historická verze byla zkopírována do nového konceptu.");
   const restored = await service
     .from("homepage_versions")
     .select("id, title, version_status, restored_from_id")
@@ -341,9 +339,7 @@ test("ADMIN FINAL: unverified media stays private and can be archived on mobile"
   await expect(archiveConfirmation).toBeEnabled();
   await archiveConfirmation.check();
   await assetCard.getByRole("button", { name: "Archivovat médium" }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "Médium bylo archivováno. Soubory zůstávají zachovány.",
-  );
+  await expectStatusMessage(page, "Médium bylo archivováno. Soubory zůstávají zachovány.");
   const archivedAsset = await service
     .from("media_assets")
     .select("status")
@@ -374,7 +370,7 @@ test("ADMIN FINAL: super admin invite, role and deactivate/reactivate workflows 
     await page.getByLabel("E-mailová adresa").fill(inviteEmail);
     await page.getByLabel("Počáteční role").selectOption("content_admin");
     await page.getByRole("button", { name: "Odeslat pozvánku" }).click();
-    await expect(page.getByRole("status")).toContainText("Pozvánka byla odeslána");
+    await expectStatusMessage(page, "Pozvánka byla odeslána");
 
     const { data: invitedUsers, error: inviteLookupError } = await service.auth.admin.listUsers({
       page: 1,
@@ -418,12 +414,12 @@ test("ADMIN FINAL: super admin invite, role and deactivate/reactivate workflows 
     const filteredAccount = page.locator("article").filter({ hasText: inviteEmail });
     await filteredAccount.getByLabel("Přiřadit existující roli").selectOption("sports_admin");
     await filteredAccount.getByRole("button", { name: "Přiřadit roli" }).click();
-    await expect(page.getByRole("status")).toContainText("Role byla změněna");
+    await expectStatusMessage(page, "Role byla změněna");
     await expect(
       page.getByRole("button", { name: "Odebrat roli Sportovní administrátor" }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Odebrat roli Sportovní administrátor" }).click();
-    await expect(page.getByRole("status")).toContainText("Role byla změněna");
+    await expectStatusMessage(page, "Role byla změněna");
 
     const accountBeforeDeactivation = page.locator("article").filter({ hasText: inviteEmail });
     await accountBeforeDeactivation.locator("summary", { hasText: "Deaktivovat účet" }).click();
@@ -431,9 +427,7 @@ test("ADMIN FINAL: super admin invite, role and deactivate/reactivate workflows 
       .getByLabel("Pro potvrzení napište DEAKTIVOVAT")
       .fill("DEAKTIVOVAT");
     await accountBeforeDeactivation.getByRole("button", { name: "Deaktivovat účet" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Aplikační profil a Auth stav byly změněny",
-    );
+    await expectStatusMessage(page, "Aplikační profil a Auth stav byly změněny");
 
     const profileAfterDeactivation = await service
       .from("profiles")
@@ -461,9 +455,7 @@ test("ADMIN FINAL: super admin invite, role and deactivate/reactivate workflows 
 
     const deactivatedAccount = page.locator("article").filter({ hasText: inviteEmail });
     await deactivatedAccount.getByRole("button", { name: "Znovu aktivovat účet" }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Aplikační profil a Auth stav byly změněny",
-    );
+    await expectStatusMessage(page, "Aplikační profil a Auth stav byly změněny");
     // Both operations use the same notice. Wait for this activation workflow so
     // the profile read cannot race the previous deactivation status message.
     await expect

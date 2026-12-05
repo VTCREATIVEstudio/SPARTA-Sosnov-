@@ -402,7 +402,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     const updatedName = `${name} upravený`;
     await page.goto(`/admin/players?teamSeason=${seed.teamSeasonId}&status=all`);
     const createForm = page.locator("section[aria-labelledby='roster-create-title'] form");
-    await createForm.getByLabel("Jméno").fill("Synthetic");
+    await createForm.getByLabel("Jméno", { exact: true }).fill("Synthetic");
     await createForm.getByLabel("Příjmení").fill(`E2E ${id}`);
     await createForm.getByLabel("Veřejné jméno").fill(name);
     await createForm.getByLabel("Interní slug").fill(slug);
@@ -459,7 +459,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
       `/admin/players?teamSeason=${seed.teamSeasonId}&q=${encodeURIComponent(name)}&status=all`,
     );
     const namedPlayerForm = formWithHiddenValue(page, "membershipId", membership.id);
-    await namedPlayerForm.getByLabel("Jméno").fill(updatedName);
+    await namedPlayerForm.getByLabel("Jméno", { exact: true }).fill(updatedName);
     await fillEvidence(namedPlayerForm, id);
     await namedPlayerForm.getByRole("button", { name: "Uložit hráče" }).click();
     await expectSaved(page);
