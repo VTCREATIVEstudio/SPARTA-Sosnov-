@@ -5,7 +5,7 @@
 **Výchozí main při zahájení:** e677c242f1d169051bfcced1d0d3c12e0c8d46c4
 **Ověřený kódový main SHA po opravném PR #83:** bf6c8dc280b5da456739de4c5ee77482a0300370
 **Historický dokumentační main checkpoint po PR #84:** f03ebfc264fecf2b3e76059f2d0e23f639f0d492
-**Aktuální main SHA po PR #93:** 00374aac547f1603d050f8a7847e408475c9406d
+**Ověřený main checkpoint po PR #94:** 552984ce452cdb0e6ee0d524380bdd9b119b1d22
 **Produktový kandidát:** PR #77, SHA 0b8aca8385d868809122ab27c4e122768d229e1e
 
 **Aktualizační větev:** codex/master04-ledger-mcp-evidence
@@ -17,29 +17,32 @@ mockup jsou podklady, nikoli zdroj klubových faktů. Výchozí vizuál použív
 schválené klubové logo, existující hero a anonymní siluety. Fakta a veřejný
 obsah pocházejí z aplikace a izolované databáze.
 
-## Aktuální closeout checkpoint po PR #93 (5. 12. 2026)
+## Ověřený closeout checkpoint po PR #94 (5. 12. 2026)
 
-PR [#93](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/93) je
-squash-merged jako main SHA `00374aac547f1603d050f8a7847e408475c9406d`.
-Post-merge CI #47454058495 skončilo SUCCESS na přesném main SHA (40 úspěšných
-kroků, 5 podmíněných SKIPPED, bez selhání). Výjimka branch protection/required
-checks pro soukromý GitHub free tarif je vlastníkem přijata jako
-**ACCEPTED LIMITATION**, nikoli PASS; ruční exact-head CI, review a merge gate
-zůstávají povinné.
+PR [#94](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/94) je
+squash-merged jako main SHA `552984ce452cdb0e6ee0d524380bdd9b119b1d22`;
+změnil pouze dokumentaci. Exact-head CI #47476523442 i post-merge CI
+#47477698020 skončily SUCCESS na přesných SHA. Výjimka branch
+protection/required checks pro soukromý GitHub free tarif je vlastníkem přijata
+jako **ACCEPTED LIMITATION**, nikoli PASS; ruční exact-head CI, review a merge
+gate zůstávají povinné.
 
-Chráněné populated Vercel Preview
-[dpl_2aeEuwUDG7TtVrEiub6xmeFfYe9E](https://sparta-sosnova-i30vrcgwd-vaclav2.vercel.app)
-je READY na finálním SHA, `target=null`, bez aliasů a se SSO enabled/all.
+Nový chráněný populated Vercel Preview
+[`dpl_GfotPCEM6i7YQXbYANb8SRjAJTwN`](https://sparta-sosnova-fu3kzb7jm-vaclav2.vercel.app)
+je READY na tomto main SHA, `target=null`, bez aliasu a s Vercel Authentication.
 Preview je napojeno výhradně na izolovaný Supabase projekt
-`hnfzqzcqydrdgcsobbxd`. Vercel projekt zůstává `live=false`, main Git deployment
-je vypnutý a Ignored Build Step je exit 0. Produkční aliasy, proměnné a
-deploymenty nebyly změněny.
+`hnfzqzcqydrdgcsobbxd`. Vercel projekt zůstává `live=false`, SSO je enabled/all,
+main Git deployment je vypnutý a Ignored Build Step je exit 0. Veřejná stránka
+`/hraci/master04-qa-20261204-e2e` vrací HTTP 200 s titulkem `MASTER04 QA`;
+read-only SELECT potvrzuje jediný řádek v Preview DB. Deployment použil pouze
+deployment-scoped veřejné Supabase proměnné; projektové proměnné, aliasy a
+produkční deploymenty se nezměnily.
 
 Syntetický `sports_admin` vytvořil hráče `master04-qa-20261204-e2e` přes admin
-formulář; SQL INSERT nebyl použit. Read-only Supabase SELECT ověřil DB zápis a
-veřejný web zobrazuje `MASTER04 QA`, SPARTA Sosnová A, sezonu 2026/27, pozici
-brankáře a číslo 97. Změna/obnova členství 97 → 96 → 97 prošla přes admin UI,
-DB kontrolu a veřejnou stránku. Tok administrace → Supabase → web je ověřen.
+formulář na code-equivalentním SHA `00374aac547f1603d050f8a7847e408475c9406d`;
+PR #94 obsahoval jen dokumentační změny. SQL INSERT nebyl použit.
+Read-only Supabase SELECT a veřejná stránka ověřily tok administrace → DB → web.
+Změna/obnova členství 97 → 96 → 97 prošla přes admin UI, DB a web.
 
 Uložení vrátilo `saved-audit-warning`, protože Preview nemá vlastní
 `SUPABASE_SECRET_KEY`; auditní událost tedy není PASS. Supabase MCP neposkytuje

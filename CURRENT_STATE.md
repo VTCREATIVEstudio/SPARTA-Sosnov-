@@ -2,35 +2,40 @@
 
 ## MASTER 04 — vizuální QA a předprodukční připravenost (5. 12. 2026)
 
-### Aktuální closeout checkpoint po PR #93
+### Ověřený closeout checkpoint po PR #94 (5. 12. 2026)
 
-Main je `00374aac547f1603d050f8a7847e408475c9406d`; PR #93 je squash-merged.
-Post-merge CI #47454058495 proběhlo na přesném main SHA a skončilo SUCCESS: 40
-úspěšných kroků, 5 podmíněných SKIPPED a bez selhání. Výjimka GitHub branch
-protection/required checks na soukromém free tarifu je vlastníkem přijata jako
-**ACCEPTED LIMITATION**, nikoli PASS. Ruční exact-head CI, review a merge gate
-zůstávají povinné.
+PR #94 je squash-merged; jeho main SHA je
+`552984ce452cdb0e6ee0d524380bdd9b119b1d22` a změnil pouze dokumentaci.
+Exact-head CI #47476523442 a post-merge CI #47477698020 skončily SUCCESS na
+odpovídajících SHA. Nedostupnost branch protection/required checks na soukromém
+free tarifu je vlastníkem přijata jako **ACCEPTED LIMITATION**, nikoli PASS;
+exact-head CI, ruční review a merge gate zůstávají povinné.
 
-Chráněné naplněné Preview
-[dpl_2aeEuwUDG7TtVrEiub6xmeFfYe9E](https://sparta-sosnova-i30vrcgwd-vaclav2.vercel.app)
-je READY na přesném SHA `00374aac547f1603d050f8a7847e408475c9406d`,
-`target=null`, bez aliasů a se SSO pro všechny deploymenty. Používá izolovanou
-Supabase databázi `hnfzqzcqydrdgcsobbxd`. Vercel projekt zůstává `live=false`,
-main Git deployment je vypnutý a Ignored Build Step je exit 0. Produkční
-aliasy, proměnné a deploymenty se nezměnily.
+Pro tento SHA bylo vytvořeno nové chráněné populated Preview
+[`dpl_GfotPCEM6i7YQXbYANb8SRjAJTwN`](https://sparta-sosnova-fu3kzb7jm-vaclav2.vercel.app).
+Deployment je READY, `target=null`, bez aliasu a s Vercel Authentication. Vercel
+projekt zůstává `live=false`, SSO je zapnuto pro všechny deploymenty, main Git
+deployment je vypnutý a Ignored Build Step je exit 0. Preview používá izolovaný
+Supabase projekt `hnfzqzcqydrdgcsobbxd`. Veřejná stránka
+`/hraci/master04-qa-20261204-e2e` vrací HTTP 200 s titulkem `MASTER04 QA`;
+read-only SELECT potvrzuje jeden řádek se slugem. Nasazení použilo pouze
+deployment-scoped `NEXT_PUBLIC_SUPABASE_URL` a
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` z ověřeného Preview branch scope.
+Projektové proměnné, aliasy ani produkční deploymenty se nezměnily; produkční a
+service-role klíč nebyl použit.
 
 Syntetický účet `sports_admin` vytvořil hráče `master04-qa-20261204-e2e` přes
-administrační formulář; nepoužil se SQL INSERT. Read-only Supabase ověření
-potvrdilo uložení do izolované DB a veřejná stránka zobrazuje `MASTER04 QA`,
-SPARTA Sosnová A, sezonu 2026/27, pozici brankáře a číslo 97. Admin save/restore
-členství 97 → 96 → 97 bylo ověřeno přes UI, read-only DB kontrolu a web. Tok
-administrace → Supabase → veřejný web je ověřen.
+administrační formulář na code-equivalentním SHA
+`00374aac547f1603d050f8a7847e408475c9406d`; PR #94 obsahoval pouze dokumentační
+změny. SQL INSERT nebyl použit. Read-only DB kontrola a veřejná stránka ověřily
+tok administrace → Supabase → veřejný web. Změna/obnova členství 97 → 96 → 97
+prošla přes UI, DB a web.
 
 Admin save vrátil `saved-audit-warning`: Preview nemá svůj `SUPABASE_SECRET_KEY`,
 proto auditní událost není doložena a auditní brána není PASS. Supabase MCP
 nenabízí vytvoření ani načtení serverového secret key. Produkční klíč se nesmí
-přenést do Preview; případná konfigurace musí použít samostatný Preview secret
-v oficiálním Supabase/Vercel rozhraní.
+přenést do Preview; případná konfigurace musí použít nový Preview-only secret
+nastavený vlastníkem v oficiálním Supabase/Vercel rozhraní.
 
 Migration-owned schéma Preview odpovídá lokálnímu replayu 17 migrací podle
 artifactu CI #47446128116; jediný rozdíl v ACL se týká Supabase-managed
