@@ -17,17 +17,18 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 
 ## Registr
 
-### ADMIN-FINAL — IN PROGRESS
+### ADMIN-FINAL — BLOCKED
 
 - **Cíl:** dokončit pouze vlastníkem výslovně schválený rozsah ADMIN FINAL na základě MASTER 04 SHA `4afe573bbbcac0817100da89483ba44294ef1ffb`.
 - **Rozsah:** admin UI 01–15 dle `SPARTA_ADMIN_FINAL_DESIGN_v1.0` a §8; hledání/filtry/paginace stávajících CRUD; homepage/media workflow; D02/D03; relevantní Auth/RLS/Storage/RED TEAM opravy. Aktuality/galerie, další týmová struktura, FAČR, AI/editor/carousel a restore UI zůstávají mimo rozsah.
 - **Akceptace:** kompletní matice a brány v [ADMIN FINAL plán a akceptace](ADMIN_FINAL_PLAN_AND_ACCEPTANCE.md); izolované syntetické ověření, exact-head CI, ruční review, chráněné populated Preview, podmíněný squash merge, post-merge CI a Preview výsledného SHA. Výsledek SKIPPED není PASS.
 - **Bezpečnostní rozhodnutí:** tímto Goalem jsou výslovně schváleny D02 (archivace pro běžné role; hard delete pouze Super s `hard-delete.execute`, referenční kontrolou a potvrzením), D03 (povinný atomický append-only audit) a správa účtů pouze Super Adminem.
 - **Omezení:** žádné produkční zápisy/deploy, změny záloh ani původního checkoutu. Owner/ACL/Storage-bajty recovery z MASTER 04 zůstávají otevřenou předrelease branou; GitHub private/free omezení je ACCEPTED LIMITATION.
-- **Kontroly:** lokálně PASS format:check, lint, typecheck, unit/component (436 passed, 6 skipped), security:dependencies (0 zranitelností), security:secrets, build se syntetickým SITE_URL a git diff --check; Playwright discovery našel 65 testů. CI runtime, migrační replay, DB lint/advisors/pgTAP, E2E, WCAG/screenshoty a Preview zůstávají PENDING; SKIPPED není PASS.
-- **Nezávislé review:** statická security kontrola a QA nezjistily v rozsahu kandidáta P0/P1. P2 hrany pro nejisté Auth pozvání, schvalování médií, přímé SQL DELETE/TRUNCATE service_role a audit insert/update/delete/truncate jsou zapracované; runtime ověření ještě chybí.
-- **Další krok:** otevřít PR po lokálních kontrolách; přesný head musí projít CI a protected populated Preview před ručním review a podmíněným squash merge. Větev ponechat.
-- **Stav:** PLANNING dokončen na čisté větvi `codex/admin-final`; implementace a všechny release brány jsou IN PROGRESS.
+- **Kontroly:** exact-head CI [#47548711436](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47548711436) PASS na HEAD `947bc47878658f2e1193954828dcdb61047d50c0`; format/lint/typecheck/build/security, 449 unit/component PASS a 6 environmentálních skipů, replay 12→14→18, DB lint/advisors/RLS, Storage private smoke, T035 benchmark, 145 responsive/a11y výsledků bez auditních problémů, veřejné E2E a ADMIN FINAL 11/11 PASS. Syntetická recovery [#47548711322](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47548711322) PASS se scope limity.
+- **Nezávislé review:** statická security kontrola a QA nezjistily v rozsahu kandidáta otevřený P0/P1. Opravy Auth pozvání, schvalování médií, přímých SQL DELETE/TRUNCATE a append-only auditu jsou kryté runtime CI.
+- **Otevřené brány:** Vercel deployment pro exact HEAD je CANCELED kvůli Ignored Build Step; Supabase Preview je SKIPPED. Chráněný naplněný Preview, owner/ACL + Storage-bajty recovery evidence, ruční owner review a navazující merge/post-merge/finální Preview zůstávají NOT DONE. Owner recovery z MASTER 04 zůstává PASS_WITH_SCOPE_LIMITS. Tarifní GitHub omezení branch protection je ACCEPTED LIMITATION, ne PASS.
+- **Další krok / požadavek:** vlastník připraví chráněný naplněný Preview přesně pro kandidáta s Preview-only serverovým klíčem a ověřitelným owner/ACL + Storage-bajty restore evidence; secrets se neposílají do chatu. Po obnovení této brány pokračovat k review PR #96. Větev ponechat.
+- **Stav:** implementace a exact-head CI jsou PASS; ticket BLOCKED pouze na předrelease Preview/recovery a vlastnickém review. MASTER 05 se nezahajuje.
 
 ### MASTER 04 — IN PROGRESS
 

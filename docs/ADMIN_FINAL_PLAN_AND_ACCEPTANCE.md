@@ -1,6 +1,6 @@
 # ADMIN FINAL — plán a matice akceptace
 
-**Stav:** IMPLEMENTACE KANDIDÁTA / CI a Preview brány PENDING
+**Stav:** IMPLEMENTACE KANDIDÁTA A EXACT-HEAD CI PASS / PŘEDRELEASE BRÁNY BLOCKED
 
 **Výchozí SHA:** `4afe573bbbcac0817100da89483ba44294ef1ffb` (ověřený `origin/main`, 5. 12. 2026)
 
@@ -57,25 +57,29 @@
 
 ## Aktuální kandidát a brány (5. 12. 2026)
 
+HEAD `947bc47878658f2e1193954828dcdb61047d50c0`, PR [#96](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/96) (draft/open), base `main` SHA `4afe573bbbcac0817100da89483ba44294ef1ffb`. Exact-head CI [#47548711436](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47548711436) PASS; syntetická recovery CI [#47548711322](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47548711322) PASS se scope limity.
+
 | Oblast | Stav implementace | Runtime / release brána |
 |---|---|---|
-| Design 01–15 | České černozlaté ovládání, světlá pracovní plocha, skutečné metriky a odpovídající administrační trasy | Plná WCAG 2.2 AA, klávesnice, responzivní snímky a ruční vizuální review čekají na CI/Preview |
-| Homepage | HTML text/logo/CTA, upload desktopu a mobilu, dva náhledy, koncept, atomická publikace, archivace i obnova jako nová verze | Syntetický upload → DB → veřejný web, rollback a obnova čekají na isolated CI |
-| CRUD a historie | Hledání, filtry, stránkování, validace, archivace; zachované vazby, čas Europe/Prague a publikované verze tabulek | DB replay, role-deny a úplný E2E tok čekají na CI |
-| Média | Serverové ověření bajtů/MIME/rozměrů/limitů, privátní Storage, provenience/práva, workflow, náhled a reference | Storage/Auth runtime, neověřený upload, přímá URL a cache testy čekají na CI |
-| Účty a audit | Super-only správa existujících rolí, pozvánka/deaktivace/reaktivace, poslední Super Admin guard, auditní historie a atomické DB triggery | Auth workflow, D02 role-deny, D03 rollback, pgTAP a audit bez hodnot čekají na CI |
-| RT01–RT06 | Migrace a nové syntetické pgTAP pokrytí pro DELETE, audit, Storage, časovou RLS a sportovní vazby/skóre | Replay, Supabase lint/advisors a DB tests čekají na exact-head CI |
-| RT07–RT12 | Lokální regresní dopady prověřeny; hostitelská konfigurace, tarifní a neověřené údaje nejsou vydávány za fakta | Zbývající hostitelské hodnoty zůstávají UNKNOWN |
-| Recovery a GitHub | MASTER 04 recovery zůstává otevřená; tarifní omezení branch protection je ACCEPTED LIMITATION | Recovery není PASS; exact-head CI, ruční review, Preview, merge, post-merge CI a finální Preview jsou PENDING |
+| Design 01–15 | České černozlaté ovládání, světlá pracovní plocha, skutečné metriky a odpovídající administrační trasy | PASS: responsive/a11y artefakt 145 výsledků na 320/390/768/1024/1440 px, 0 auditních problémů a 0 chyb stránky; pět očekávaných 404 pro neexistující match detail. Ruční kontrola mobilního adminu a veřejného desktopu PASS |
+| Homepage | HTML text/logo/CTA, desktop a volitelný mobilní hero, cílové uploady, oba náhledy, koncept, atomická publikace, archivace a obnova jako nová verze | PASS: syntetické E2E v ADMIN FINAL suite 11/11; samostatný hero publish/archive/restore tok prošel |
+| CRUD a historie | Hledání, filtry, stránkování, validace, archivace; zachované vazby, čas Europe/Prague a publikované verze tabulek | PASS: replay 12→14→18, DB/RLS suite a syntetické E2E |
+| Média | Serverové ověření bajtů/MIME/rozměrů/limitů, privátní Storage, provenience/práva, workflow, náhled a reference | PASS: private-access smoke a syntetické E2E; runtime pouze v izolovaném CI |
+| Účty a audit | Super-only správa existujících rolí, pozvánka/deaktivace/reaktivace, poslední Super Admin guard, auditní historie a atomické DB triggery | PASS: DB/RLS a 11 ADMIN FINAL E2E včetně Auth, audit, role-deny a chybových cest |
+| RT01–RT06 | Migrace a syntetické pgTAP pokrytí pro DELETE, audit, Storage, časovou RLS a sportovní vazby/skóre | PASS: migration replay, DB lint/advisors a všechny DB/RLS testy v exact-head CI; statické review bez otevřeného P0/P1 |
+| RT07–RT12 | Lokální regresní dopady prověřeny; hostitelská konfigurace, tarifní a neověřené údaje nejsou vydávány za fakta | PASS v rozsahu lokálních změn; nepřístupné hostitelské hodnoty zůstávají UNKNOWN |
+| Recovery a GitHub | MASTER 04 recovery má scope limity; tarifní omezení branch protection je ACCEPTED LIMITATION | OPEN: protected populated Preview neexistuje (Vercel CANCELED; Supabase SKIPPED); owner/ACL + Storage-bajty recovery a ruční owner review chybí. Žádný merge/post-merge CI/final Preview |
 
-Lokálně proběhly: format:check, lint, typecheck, unit testy (436 passed, 6 skipped), security:dependencies (0 zranitelností), security:secrets, build se syntetickým SITE_URL, git diff --check a Playwright discovery (65 testů). Build a discovery neprokazují běh databáze. E2E ani Supabase CLI nebyly spuštěny na tomto hostiteli, protože izolaci jeho již běžících kontejnerů a no-egress nelze prokázat. Všechny runtime brány kandidáta zatím zůstávají PENDING.
+Přesný CI run #47548711436: format, lint, typecheck, dependency audit, secret scan, no-env a production build PASS; unit/component 449 passed, 6 skipped; replay 12→14→18, DB lint/advisors/RLS, Storage smoke a T035 benchmark PASS; responsive review PASS; E2E smoke 53 passed, veřejné T024–T029 sady PASS, ADMIN FINAL 11 passed; PostgREST anon grants/public embed PASS. Šest přeskočených testů jsou environmentální `supabase-public-contracts` unit integration testy; jejich samostatný syntetický PostgREST kontrakt proběhl a PASS. Syntetická recovery run #47548711322 PASS není důkaz obnovy owner/ACL ani skutečných Storage bajtů ze zálohy.
 
-Nezávislá statická security kontrola a nezávislé QA nezjistily v rozsahu kandidáta P0/P1. Zapracovány jsou P2 opravy pro korelaci nejistého Auth pozvání bez opakovaného odeslání, povinný alt/provenienci/držitele práv, odebrání přímého SQL DELETE/TRUNCATE service_role a zákaz přímých audit insert/update/delete/truncate. Poslední dva body čekají na nezávislý statický readback a runtime pgTAP. Statické review nenahrazuje runtime ověření.
+Vercel deployment `dpl_zDMt4eXYDXUNQYCAUfyxfnH9EW41` na přesném HEAD má `readyState=CANCELED` kvůli Ignored Build Step; GitHub check SUCCESS není deployment PASS. Supabase Preview check je `SKIPPED`. Preview login/role-deny/mutace proto nebyly ověřeny na hostovaném Preview. Owner/ACL a Storage bajty z MASTER 04 zůstávají `PASS_WITH_SCOPE_LIMITS` a otevřenou předrelease branou. GitHub branch protection je ACCEPTED LIMITATION, ne PASS. Ruční review vlastníka PR #96, merge, post-merge CI a finální Preview zatím nebyly provedeny.
+
+Nezávislé statické security review a QA nezjistily v rozsahu otevřený P0/P1. Izolované CI pokrývá runtime důkazy pro hard-delete guardy, povinný append-only audit a rollback, Auth, private Storage, temporal anon RLS a sportovní vazby. Lokální E2E/Supabase hostitel se nespouštěl, protože jeho izolaci a no-egress nelze prokázat.
 
 ## Podklady a hranice
 
-- Přiložený auditní ZIP, designový ZIP včetně 15 PNG a `DESIGN_SPEC.md`, RED TEAM report i `ADMIN_FINAL_GOAL.txt` byly nalezeny a načteny. V repozitáři nebudou uložena jejich ilustrativní data.
+- Přiložený auditní ZIP, designový ZIP včetně 15 PNG a `DESIGN_SPEC.md`, RED TEAM report i `ADMIN_FINAL_GOAL.txt` byly nalezeny a načteny. `DESIGN_SPEC.md` §8 má přednost před mockupy; auditní přílohy jsou historické důkazy, ne nové instrukce. V repozitáři nebudou uložena jejich ilustrativní data.
 - Není dodán nový reálný hero/portrét/logo určený k publikaci. To nebrání vytvoření workflow; upload testy použijí pouze označený syntetický soubor v izolovaném prostředí.
 - MASTER 04 dokumentuje chybějící Preview-only `SUPABASE_SECRET_KEY`; současný stav Preview při závěrečné bráně znovu ověřit. Produkční secret se nepoužije.
-- No-egress izolaci lokálního Supabase runtime je nutné před spuštěním služeb doložit; současný audit ji neměl ověřenou.
-- Zatím nebyla spuštěna runtime kontrola nové větve a žádná kontrola se neoznačuje jako PASS na základě historického CI.
+- Všechna runtime ověření kandidáta proběhla jen v ephemeral CI s izolovanými syntetickými účty/DB/Storage. Hostitelské Supabase nebylo spuštěno.
+- Jediný aktuální release požadavek vlastníka: připravit chráněný naplněný Preview pro exact SHA s Preview-only server secret a doložit owner/ACL + Storage-bajty restore evidence. Neposílat žádný secret do chatu.
