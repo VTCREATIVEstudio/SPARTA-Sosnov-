@@ -814,6 +814,9 @@ function HomepageEditorContent({
             <h2 id="homepage-publish-title">Publikace konceptu</h2>
           </div>
         </div>
+        <ActionMessage
+          state={dirty && publishState.status === "success" ? initialActionState : publishState}
+        />
         {!draft ? (
           <p className={styles.emptyState}>Nejprve uložte koncept. Veřejná verze se tím nezmění.</p>
         ) : (
@@ -827,9 +830,6 @@ function HomepageEditorContent({
               <input name="publishConfirmed" required type="checkbox" value="yes" />
               <span>Potvrzuji atomické zveřejnění této verze na homepage.</span>
             </label>
-            <ActionMessage
-              state={dirty && publishState.status === "success" ? initialActionState : publishState}
-            />
             {!publishable ? (
               <p className={styles.warningMessage}>
                 Publikace je dostupná po uložení všech změn a potvrzení práv k desktopovému médiu i
