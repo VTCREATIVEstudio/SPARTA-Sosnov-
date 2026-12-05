@@ -15,6 +15,7 @@ import {
   prepareRestoreTarget,
   restoreInDependencyOrder,
   restoreWithTemporaryDefaultAcl,
+  classifyRecoveryCommandFailure,
   missingLocalStatusFields,
   formatLocalServiceSummary,
   formatApiTransportFailure,
@@ -501,6 +502,18 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
 
     expect(summary).toBe("kong:exited/unhealthy/exit-1");
     expect(summary).not.toContain("synthetic-secret");
+  });
+
+  it("classifies recovery command failures without returning their output", () => {
+    expect(
+      classifyRecoveryCommandFailure(
+        "Error: port is already allocated for secret=synthetic-secret",
+      ),
+    ).toBe("port-conflict");
+    expect(classifyRecoveryCommandFailure("Supabase startup failed for project=synthetic")).toBe(
+      "unclassified-command-output",
+    );
+    expect(classifyRecoveryCommandFailure("", "ETIMEDOUT")).toBe("spawn-etimedout");
   });
 
   it("restarts only stopped target services and never restarts the restored database", () => {

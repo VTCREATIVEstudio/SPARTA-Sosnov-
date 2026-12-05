@@ -19,6 +19,7 @@ import {
   buildAuthDumpArgs,
   prepareRestoreTarget,
   restoreInDependencyOrder,
+  classifyRecoveryCommandFailure,
   missingLocalStatusFields,
   formatLocalServiceSummary,
   stoppedNonDatabaseContainers,
@@ -181,8 +182,13 @@ function run(command, args, options = {}) {
     timeout: options.timeout ?? 300000,
   });
   const label = options.label || command;
-  if (result.error || result.status !== 0)
-    throw new Error(label + " failed; exit=" + String(result.status));
+  if (result.error || result.status !== 0) {
+    const category = classifyRecoveryCommandFailure(
+      [result.stderr, result.stdout].filter(Boolean).join("\n"),
+      result.error?.code,
+    );
+    throw new Error(label + " failed; exit=" + String(result.status) + "; diagnostic=" + category);
+  }
   return result.stdout || "";
 }
 
@@ -1340,6 +1346,7 @@ async function main() {
     "start",
     "--exclude",
     "studio,mailpit,realtime,edge-runtime,logflare,vector,postgres-meta,supavisor",
+    "--debug",
   ];
   try {
     cli(sourceProject, startArgs, "source Supabase startup");
