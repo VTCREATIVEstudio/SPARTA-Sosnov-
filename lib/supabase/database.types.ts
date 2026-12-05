@@ -725,6 +725,20 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "matches_competition_season_fkey";
+            columns: ["competition_edition_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "competition_editions";
+            referencedColumns: ["id", "season_id"];
+          },
+          {
+            foreignKeyName: "matches_competition_participant_fkey";
+            columns: ["competition_edition_id", "team_season_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "competition_team_entries";
+            referencedColumns: ["competition_edition_id", "team_season_id", "season_id"];
+          },
+          {
             foreignKeyName: "matches_import_batch_id_fkey";
             columns: ["import_batch_id"];
             isOneToOne: false;
@@ -744,6 +758,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "team_seasons";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "matches_team_season_fkey";
+            columns: ["team_season_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "team_seasons";
+            referencedColumns: ["id", "season_id"];
           },
           {
             foreignKeyName: "matches_venue_id_fkey";
@@ -1511,6 +1532,20 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "standing_entries_edition_season_fkey";
+            columns: ["competition_edition_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "competition_editions";
+            referencedColumns: ["id", "season_id"];
+          },
+          {
+            foreignKeyName: "standing_entries_competition_participant_fkey";
+            columns: ["competition_edition_id", "team_season_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "competition_team_entries";
+            referencedColumns: ["competition_edition_id", "team_season_id", "season_id"];
+          },
+          {
             foreignKeyName: "standing_entries_opponent_id_fkey";
             columns: ["opponent_id"];
             isOneToOne: false;
@@ -1530,6 +1565,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "team_seasons";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "standing_entries_team_season_fkey";
+            columns: ["team_season_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "team_seasons";
+            referencedColumns: ["id", "season_id"];
           },
         ];
       };
@@ -1582,6 +1624,20 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "standing_crosswalk_edition_season_fkey";
+            columns: ["competition_edition_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "competition_editions";
+            referencedColumns: ["id", "season_id"];
+          },
+          {
+            foreignKeyName: "standing_crosswalk_competition_participant_fkey";
+            columns: ["competition_edition_id", "team_season_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "competition_team_entries";
+            referencedColumns: ["competition_edition_id", "team_season_id", "season_id"];
+          },
+          {
             foreignKeyName: "standing_participant_crosswalk_opponent_id_fkey";
             columns: ["opponent_id"];
             isOneToOne: false;
@@ -1594,6 +1650,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "team_seasons";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "standing_crosswalk_team_season_fkey";
+            columns: ["team_season_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "team_seasons";
+            referencedColumns: ["id", "season_id"];
           },
         ];
       };
