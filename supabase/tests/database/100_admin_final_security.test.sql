@@ -80,9 +80,8 @@ select ok(
       'role_capabilities', 'user_roles', 'data_import_batches', 'standing_snapshots',
       'standing_participant_crosswalk', 'homepage_versions', 'admin_external_workflows'
     ]::text[]) as application_tables(table_name)
-    where has_table_privilege(
-      'service_role', format('public.%I', table_name), 'DELETE'
-    )
+    where has_table_privilege('service_role', format('public.%I', table_name), 'DELETE')
+      or has_table_privilege('service_role', format('public.%I', table_name), 'TRUNCATE')
   )
   and not has_table_privilege('service_role', 'public.audit_log', 'INSERT')
   and not has_table_privilege('service_role', 'public.audit_log', 'UPDATE')
@@ -158,6 +157,11 @@ select throws_ok(
   $$delete from public.players where id = 'e5100000-0000-4000-8000-000000000001'$$,
   '42501', null,
   'service role cannot bypass the guarded hard-delete RPC with direct SQL'
+);
+select throws_ok(
+  $$truncate table public.players$$,
+  '42501', null,
+  'service role cannot bypass hard-delete or audit with direct TRUNCATE'
 );
 select throws_ok(
   $$insert into public.audit_log (resource_type, action)

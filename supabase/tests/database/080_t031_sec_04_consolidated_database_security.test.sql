@@ -60,7 +60,12 @@ expected(role_name, name, privilege, allowed) as (
   left join update_allow u on u.name = t.name
   left join delete_allow d on d.name = t.name
   union all
-  select 'service_role', t.name, p.privilege, true
+  select 'service_role', t.name, p.privilege,
+    case
+      when t.name = 'audit_log' and p.privilege in ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE') then false
+      when p.privilege in ('DELETE', 'TRUNCATE') then false
+      else true
+    end
   from app_tables t cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'),
     ('TRUNCATE'), ('REFERENCES'), ('TRIGGER'), ('MAINTAIN')) p(privilege)
 ), actual as (
@@ -72,7 +77,7 @@ expected(role_name, name, privilege, allowed) as (
   from expected e
 )
 select is((select count(*)::integer from actual where allowed is distinct from granted), 0,
-  'anon, authenticated and service_role match the explicit table privilege matrix');
+  'anon, authenticated and service_role match the final ADMIN FINAL table privilege matrix');
 
 select is((select count(*)::integer from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relname = any(array[

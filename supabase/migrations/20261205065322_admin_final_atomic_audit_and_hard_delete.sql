@@ -1609,7 +1609,8 @@ grant execute on function public.admin_hard_delete_record(text, uuid, text) to a
 -- service_role is a trusted server credential, but application routes must use
 -- the authenticated, capability-checked hard-delete RPC. Keep broad server
 -- reads/writes where existing workflows need them while removing direct SQL
--- DELETE from every application entity, including durable external workflows.
+-- DELETE and TRUNCATE from every application entity, including durable
+-- external workflows. TRUNCATE bypasses row-level policies and audit triggers.
 do $$
 declare table_name text;
 begin
@@ -1624,7 +1625,7 @@ begin
     'standing_participant_crosswalk', 'homepage_versions', 'admin_external_workflows'
   ]
   loop
-    execute format('revoke delete on public.%I from service_role', table_name);
+    execute format('revoke delete, truncate on public.%I from service_role', table_name);
   end loop;
 end;
 $$;

@@ -25,7 +25,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 - **Bezpečnostní rozhodnutí:** tímto Goalem jsou výslovně schváleny D02 (archivace pro běžné role; hard delete pouze Super s `hard-delete.execute`, referenční kontrolou a potvrzením), D03 (povinný atomický append-only audit) a správa účtů pouze Super Adminem.
 - **Omezení:** žádné produkční zápisy/deploy, změny záloh ani původního checkoutu. Owner/ACL/Storage-bajty recovery z MASTER 04 zůstávají otevřenou předrelease branou; GitHub private/free omezení je ACCEPTED LIMITATION.
 - **Kontroly:** lokálně PASS format:check, lint, typecheck, unit/component (436 passed, 6 skipped), security:dependencies (0 zranitelností), security:secrets, build se syntetickým SITE_URL a git diff --check; Playwright discovery našel 65 testů. CI runtime, migrační replay, DB lint/advisors/pgTAP, E2E, WCAG/screenshoty a Preview zůstávají PENDING; SKIPPED není PASS.
-- **Nezávislé review:** statická security kontrola a QA nezjistily v rozsahu kandidáta P0/P1. P2 hrany pro nejisté Auth pozvání, schvalování médií, přímé SQL DELETE service_role a audit insert/update/delete/truncate jsou zapracované nebo právě ověřované; runtime ověření ještě chybí.
+- **Nezávislé review:** statická security kontrola a QA nezjistily v rozsahu kandidáta P0/P1. P2 hrany pro nejisté Auth pozvání, schvalování médií, přímé SQL DELETE/TRUNCATE service_role a audit insert/update/delete/truncate jsou zapracované; runtime ověření ještě chybí.
 - **Další krok:** otevřít PR po lokálních kontrolách; přesný head musí projít CI a protected populated Preview před ručním review a podmíněným squash merge. Větev ponechat.
 - **Stav:** PLANNING dokončen na čisté větvi `codex/admin-final`; implementace a všechny release brány jsou IN PROGRESS.
 

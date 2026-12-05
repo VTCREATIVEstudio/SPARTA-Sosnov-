@@ -47,8 +47,8 @@
 | 11 — média | Metadata existují; admin upload/knihovna chybí; bucket policy dovoluje přímý veřejný přístup | Private originál, serverová validace a normalizace, provenance/práva, ref-check, řízené zveřejnění a revokace URL/cache | OPEN |
 | 12 — účty/role | UI chybí; stávající role/capability model je autoritativní | Super-only invite/deaktivace/přiřazení existujících rolí, bez eskalace a bez ztráty posledního Super Admina | OPEN |
 | 13 — auditní historie | `audit.read` existuje, historie UI chybí | Append-only, stránkovaná a filtrovatelná historie; bez citlivých hodnot; read-only | OPEN |
-| D02 / RT01 | DELETE RLS dovoluje doménové capability a privilegovaný service_role měl přímé DELETE granty | Běžné role archivují; hard delete jen Super + `hard-delete.execute`, vazby a výslovné potvrzení; authenticated RLS/API i přímý service_role SQL DELETE jsou omezené; reference se kontrolují | OPEN |
-| D03 / RT06 | Audit je samostatný best-effort zápis; service_role mohl vkládat/mazat/truncate audit | Audit ve stejné DB transakci; auditní chyba rollback; přímé povolené DB zápisy také auditované; service_role nemá přímý INSERT/UPDATE/DELETE/TRUNCATE; žádný úspěšný warning | OPEN |
+| D02 / RT01 | DELETE RLS dovoluje doménové capability a privilegovaný service_role měl přímé DELETE/TRUNCATE granty | Běžné role archivují; hard delete jen Super + `hard-delete.execute`, vazby a výslovné potvrzení; authenticated RLS/API i přímé service_role SQL DELETE/TRUNCATE jsou omezené; reference se kontrolují | OPEN |
+| D03 / RT06 | Audit je samostatný best-effort zápis; service_role mohl vkládat/mazat/truncate audit a truncate aplikačních tabulek obchází row audity | Audit ve stejné DB transakci; auditní chyba rollback; přímé povolené DB zápisy také auditované; service_role nemá přímý INSERT/UPDATE/DELETE/TRUNCATE na audit_log ani DELETE/TRUNCATE na aplikačních tabulkách; žádný úspěšný warning | OPEN |
 | RT02 — Storage | Public bucket obchází metadata a dovoluje nevalidované uploady | Žádná cesta k přímému publikování; neověřené soubory v private storage; práva a validace se vynucují při uploadu, publikaci i obnově | OPEN |
 | RT03 — anon časová RLS | Policies ignorují `starts_on`/`ends_on` | Anon uvidí jen vztahy platné k datu v `Europe/Prague`; ostatní role beze změny | OPEN |
 | RT04–05 — integrita sportu | FK neprokazují soutěžní účast; poločasy mohou být neúplné/nemožné | Přímý zápis odmítne nesoulad sezon/účastí, jednostranné poločasy a HT skóre nad FT | OPEN |
@@ -70,7 +70,7 @@
 
 Lokálně proběhly: format:check, lint, typecheck, unit testy (436 passed, 6 skipped), security:dependencies (0 zranitelností), security:secrets, build se syntetickým SITE_URL, git diff --check a Playwright discovery (65 testů). Build a discovery neprokazují běh databáze. E2E ani Supabase CLI nebyly spuštěny na tomto hostiteli, protože izolaci jeho již běžících kontejnerů a no-egress nelze prokázat. Všechny runtime brány kandidáta zatím zůstávají PENDING.
 
-Nezávislá statická security kontrola a nezávislé QA nezjistily v rozsahu kandidáta P0/P1. Zapracovány jsou P2 opravy pro korelaci nejistého Auth pozvání bez opakovaného odeslání, povinný alt/provenienci/držitele práv, odebrání přímého SQL DELETE service_role a zákaz přímých audit insert/update/delete/truncate. Poslední dva body čekají na nezávislý statický readback a runtime pgTAP. Statické review nenahrazuje runtime ověření.
+Nezávislá statická security kontrola a nezávislé QA nezjistily v rozsahu kandidáta P0/P1. Zapracovány jsou P2 opravy pro korelaci nejistého Auth pozvání bez opakovaného odeslání, povinný alt/provenienci/držitele práv, odebrání přímého SQL DELETE/TRUNCATE service_role a zákaz přímých audit insert/update/delete/truncate. Poslední dva body čekají na nezávislý statický readback a runtime pgTAP. Statické review nenahrazuje runtime ověření.
 
 ## Podklady a hranice
 

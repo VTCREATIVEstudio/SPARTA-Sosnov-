@@ -6,7 +6,7 @@ Kandidát se připravuje ve větvi codex/admin-final, založené z přesného or
 
 Lokálně prošly format:check, lint, typecheck, unit/component (436 passed, 6 skipped), security:dependencies (0 zranitelností), security:secrets, build se syntetickým SITE_URL a git diff --check. Playwright nalezl 65 testů; test discovery není E2E PASS. Supabase migrační replay, DB lint/advisors, pgTAP, Auth/Storage, nové E2E, axe/screenshoty, protected populated Preview, exact-head CI a finální Preview jsou PENDING.
 
-Nezávislá statická security kontrola a QA nezjistily v rozsahu kandidáta P0/P1. Opraveny jsou dvě aplikační P2 hrany: nejistý výsledek pozvánky se bezpečně koreluje workflow ID bez opakovaného odeslání; databáze/UI vyžadují neprázdný alt a při schválení také potvrzenou provenienci a držitele práv. Dodatečné statické review P2 odhalilo přímé `service_role` SQL DELETE a zápis/TRUNCATE auditu; forward-only migrace nyní tyto privilegia odebírá a pgTAP je pokrývá. Runtime důkaz zatím chybí.
+Nezávislá statická security kontrola a QA nezjistily v rozsahu kandidáta P0/P1. Opraveny jsou dvě aplikační P2 hrany: nejistý výsledek pozvánky se bezpečně koreluje workflow ID bez opakovaného odeslání; databáze/UI vyžadují neprázdný alt a při schválení také potvrzenou provenienci a držitele práv. Dodatečné statické review odhalilo přímý `service_role` SQL DELETE/TRUNCATE a zápis/TRUNCATE auditu; forward-only migrace nyní tyto privilegia odebírá a pgTAP je pokrývá. Runtime důkaz zatím chybí.
 
 Supabase CLI nebyl spuštěn na hostiteli: oddělení jeho aktivních kontejnerů a no-egress nejsou ověřeny. E2E účet, media i DB runtime budou syntetické výhradně v ephemeral CI. GitHub private/free omezení branch protection zůstává ACCEPTED LIMITATION, nikdy PASS.
 
