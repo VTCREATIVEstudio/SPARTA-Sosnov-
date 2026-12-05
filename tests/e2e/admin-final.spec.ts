@@ -464,6 +464,20 @@ test("ADMIN FINAL: super admin invite, role and deactivate/reactivate workflows 
     await expect(page.getByRole("status")).toContainText(
       "Aplikační profil a Auth stav byly změněny",
     );
+    // Both operations use the same notice. Wait for this activation workflow so
+    // the profile read cannot race the previous deactivation status message.
+    await expect
+      .poll(async () => {
+        const workflow = await service
+          .from("admin_external_workflows")
+          .select("state")
+          .eq("operation_type", "auth_activate")
+          .eq("entity_id", userId)
+          .maybeSingle();
+        if (workflow.error) return `error:${workflow.error.code}`;
+        return workflow.data?.state ?? "missing";
+      })
+      .toBe("completed");
     const profileAfterReactivation = await service
       .from("profiles")
       .select("is_active")
