@@ -189,7 +189,7 @@ function run(command, args, options = {}) {
       [result.stderr, result.stdout].filter(Boolean).join("\n"),
       result.error?.code,
     );
-    const output = /supabase startup|restart supabase/iu.test(label)
+    const output = /supabase startup|restart supabase|migration/iu.test(label)
       ? summarizeRecoveryFailureOutput([result.stderr, result.stdout].filter(Boolean).join("\n"))
       : "";
     throw new Error(
