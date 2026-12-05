@@ -134,7 +134,11 @@ export default async function AdminHistoryPage({
                 <p aria-live="polite" className={styles.moduleNotice}>
                   Zobrazeno {result.items.length} z {result.total} záznamů.
                 </p>
-                <div className={styles.tableScroller}>
+                <div
+                  aria-label="Posuvná tabulka historie administrace"
+                  className={styles.tableScroller}
+                  tabIndex={0}
+                >
                   <table className={styles.dataTable}>
                     <caption>Změny v administraci</caption>
                     <thead>
