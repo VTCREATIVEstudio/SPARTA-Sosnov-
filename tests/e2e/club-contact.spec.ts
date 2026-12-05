@@ -88,6 +88,7 @@ test("keyboard navigation reaches contact on mobile and respects reduced motion"
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/klub");
+  await page.waitForLoadState("networkidle");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Přeskočit na hlavní obsah" })).toBeFocused();
   await page.keyboard.press("Tab");
