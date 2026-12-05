@@ -923,7 +923,9 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
       ).contact as Record<string, unknown>;
       expect(stored).toMatchObject(synthetic);
       await page.goto("/kontakt");
-      await expect(page.getByText(synthetic.city, { exact: true })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Adresa" })).toContainText(
+        `${synthetic.postalCode} ${synthetic.city}`,
+      );
       await expect(page.getByRole("link", { name: synthetic.email })).toHaveAttribute(
         "href",
         `mailto:${synthetic.email}`,
