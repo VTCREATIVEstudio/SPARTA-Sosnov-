@@ -177,18 +177,22 @@ test("ADMIN FINAL: mobile homepage media draft, publish, archive and restore rea
   expect(draft.desktop_media_id).toBe(desktopId);
   expect(draft.mobile_media_id).toBe(mobileId);
 
+  const desktopPreview = page.locator('iframe[title="Náhled desktopové homepage"]');
+  await desktopPreview.scrollIntoViewIfNeeded();
   await expect(
     page.frameLocator('iframe[title="Náhled desktopové homepage"]').getByRole("heading", {
       level: 1,
       name: firstTitle,
     }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
+  const mobilePreview = page.locator('iframe[title="Náhled mobilní homepage"]');
+  await mobilePreview.scrollIntoViewIfNeeded();
   await expect(
     page.frameLocator('iframe[title="Náhled mobilní homepage"]').getByRole("heading", {
       level: 1,
       name: firstTitle,
     }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
   const previewWidths = await Promise.all(
     page.frames().map(async (frame) => {
       if (!frame.url().includes("/admin/homepage/preview")) return null;

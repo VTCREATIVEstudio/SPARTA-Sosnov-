@@ -391,6 +391,7 @@ export default async function AdminStandingsPage({
                                         );
                                       })}
                                     </div>
+                                    <EvidenceReferenceField id={`standing-${entry.id}-source`} />
                                     <div className={styles.moduleActions}>
                                       <button className={styles.primaryButton} type="submit">
                                         Uložit řádek
