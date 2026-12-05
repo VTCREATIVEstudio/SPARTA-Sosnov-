@@ -145,6 +145,7 @@ test("renders an unknown public path in the public shell", async ({ page }) => {
 test("supports skip link and mobile menu on the homepage", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await page.waitForLoadState("networkidle");
 
   await page.keyboard.press("Tab");
   const skipLink = page.getByRole("link", { name: "Přeskočit na hlavní obsah" });
@@ -155,6 +156,7 @@ test("supports skip link and mobile menu on the homepage", async ({ page }) => {
   const toggle = page.getByRole("button", { name: "Otevřít hlavní navigaci" });
   await toggle.focus();
   await page.keyboard.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("link", { name: "Domů" })).toBeFocused();
   const navigation = page.getByRole("navigation", { name: "Hlavní navigace" });
   await expect(navigation.getByRole("link")).toHaveText([
