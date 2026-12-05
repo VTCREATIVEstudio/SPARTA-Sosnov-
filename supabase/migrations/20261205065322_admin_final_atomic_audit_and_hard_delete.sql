@@ -925,9 +925,9 @@ drop policy if exists media_admin_update on public.media_assets;
 drop policy if exists media_admin_delete on public.media_assets;
 revoke insert, update on public.media_assets from authenticated;
 
--- Storage is private. Direct authenticated uploads/overwrites are disabled;
--- the validated server workflow is the only application writer. Anonymous
--- reads use private-bucket RLS and require an approved, live media reference.
+-- Storage is private. Client writes are disabled by the RLS boundary; Supabase
+-- may retain platform-managed table grants. The validated server workflow uses service_role;
+-- anonymous reads use private-bucket RLS and approved, live media references.
 update storage.buckets
 set public = false,
     file_size_limit = 26214400,
@@ -947,7 +947,6 @@ drop policy if exists storage_media_admin_insert on storage.objects;
 drop policy if exists storage_media_admin_update on storage.objects;
 drop policy if exists storage_media_admin_delete on storage.objects;
 drop policy if exists storage_media_hard_delete on storage.objects;
-revoke insert, update, delete on storage.objects from public, anon, authenticated;
 
 create or replace function public.admin_register_media_asset(
   p_id uuid,

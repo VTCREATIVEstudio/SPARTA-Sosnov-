@@ -96,39 +96,16 @@ select ok(
   and has_table_privilege('service_role', 'public.admin_external_workflows', 'UPDATE'),
   'external workflow rows are writable only by the server service role'
 );
-do $$
-declare
-  object_acl text;
-  anon_role_tree text;
-  authenticated_role_tree text;
-begin
-  select coalesce(string_agg(coalesce(grantee.rolname, 'PUBLIC') || ':' || acl.privilege_type, ', '), '<none>')
-  into object_acl
-  from pg_class c
-  cross join lateral aclexplode(c.relacl) acl
-  left join pg_roles grantee on grantee.oid = acl.grantee
-  where c.oid = 'storage.objects'::regclass;
-
-  select string_agg(r.rolname, ', ' order by r.rolname)
-  into anon_role_tree
-  from pg_roles r
-  where pg_has_role('anon', r.oid, 'USAGE');
-
-  select string_agg(r.rolname, ', ' order by r.rolname)
-  into authenticated_role_tree
-  from pg_roles r
-  where pg_has_role('authenticated', r.oid, 'USAGE');
-
-  raise notice 'storage.objects ACL=%; anon role tree=%; authenticated role tree=%',
-    object_acl, anon_role_tree, authenticated_role_tree;
-end;
-$$;
-select ok(not has_table_privilege('anon', 'storage.objects', 'INSERT'), 'anon cannot upload Storage objects directly');
-select ok(not has_table_privilege('anon', 'storage.objects', 'UPDATE'), 'anon cannot replace Storage objects directly');
-select ok(not has_table_privilege('anon', 'storage.objects', 'DELETE'), 'anon cannot delete Storage objects directly');
-select ok(not has_table_privilege('authenticated', 'storage.objects', 'INSERT'), 'authenticated cannot upload Storage objects directly');
-select ok(not has_table_privilege('authenticated', 'storage.objects', 'UPDATE'), 'authenticated cannot replace Storage objects directly');
-select ok(not has_table_privilege('authenticated', 'storage.objects', 'DELETE'), 'authenticated cannot delete Storage objects directly');
+select ok(
+  (select relrowsecurity from pg_class where oid = 'storage.objects'::regclass)
+  and not exists (
+    select 1 from pg_policies
+    where schemaname = 'storage' and tablename = 'objects'
+      and cmd in ('INSERT', 'UPDATE', 'DELETE', 'ALL')
+      and roles && array['public', 'anon', 'authenticated']::name[]
+  ),
+  'Storage writes are fail-closed for API roles through RLS'
+);
 select ok(
   has_function_privilege('authenticated', 'public.admin_hard_delete_record(text,uuid,text)', 'EXECUTE')
   and not has_function_privilege('anon', 'public.admin_hard_delete_record(text,uuid,text)', 'EXECUTE'),
@@ -156,12 +133,28 @@ select ok(
   'content, homepage versions, and external workflows have transaction-coupled audit triggers'
 );
 
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+set local role anon;
+select throws_ok(
+  $$insert into storage.objects (bucket_id, name)
+    values ('club-originals', 'admin-final-synthetic/anon-upload-denied')$$,
+  '42501', null,
+  'anonymous clients cannot upload Storage objects directly'
+);
+reset role;
+
 select set_config(
   'request.jwt.claims',
   '{"sub":"e5000000-0000-4000-8000-000000000003","role":"authenticated"}',
   true
 );
 set local role authenticated;
+select throws_ok(
+  $$insert into storage.objects (bucket_id, name)
+    values ('club-originals', 'admin-final-synthetic/content-upload-denied')$$,
+  '42501', null,
+  'content administrators cannot upload Storage objects directly'
+);
 select throws_ok(
   $$delete from public.players where id = 'e5100000-0000-4000-8000-000000000001'$$,
   '42501', null,
