@@ -78,7 +78,7 @@ export default async function AdminMatchesPage({
     supabase
       .from("competition_team_entries")
       .select(
-        "team_season_id, competition_edition_id, team_season:team_seasons!inner(name_override, team:teams!inner(name), season:seasons!inner(name)), edition:competition_editions!inner(display_name)",
+        "team_season_id, competition_edition_id, team_season:team_seasons!competition_team_entries_team_season_fkey!inner(name_override, team:teams!inner(name), season:seasons!inner(name)), edition:competition_editions!competition_team_entries_edition_season_fkey!inner(display_name)",
       )
       .order("team_season_id", { ascending: true }),
     supabase.from("venues").select("id, name").eq("status", "active").order("name"),

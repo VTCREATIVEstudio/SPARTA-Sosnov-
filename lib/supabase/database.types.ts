@@ -309,11 +309,25 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "competition_team_entries_edition_season_fkey";
+            columns: ["competition_edition_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "competition_editions";
+            referencedColumns: ["id", "season_id"];
+          },
+          {
             foreignKeyName: "competition_team_entries_team_season_id_fkey";
             columns: ["team_season_id"];
             isOneToOne: false;
             referencedRelation: "team_seasons";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "competition_team_entries_team_season_fkey";
+            columns: ["team_season_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "team_seasons";
+            referencedColumns: ["id", "season_id"];
           },
         ];
       };
