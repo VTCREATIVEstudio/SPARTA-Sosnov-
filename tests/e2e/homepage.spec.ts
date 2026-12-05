@@ -153,7 +153,7 @@ test("supports skip link and mobile menu on the homepage", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
 
-  const toggle = page.getByRole("button", { name: "Otevřít hlavní navigaci" });
+  const toggle = page.getByRole("button", { name: /^(Otevřít|Zavřít) hlavní navigaci$/u });
   await toggle.focus();
   await page.keyboard.press("Enter");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
