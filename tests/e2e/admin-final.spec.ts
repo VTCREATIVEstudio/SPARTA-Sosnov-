@@ -122,7 +122,14 @@ test("ADMIN FINAL: mobile homepage media draft, publish, archive and restore rea
       response.url().endsWith("/api/admin/media/upload") && response.request().method() === "POST",
   );
   await desktopPanel.getByRole("button", { name: "Nahrát do konceptu" }).click();
-  expect((await rejectedUploadPromise).status()).toBe(400);
+  const rejectedUpload = await rejectedUploadPromise;
+  const rejectedUploadHeaders = await rejectedUpload.request().allHeaders();
+  expect(
+    rejectedUpload.status(),
+    `neplatný soubor: request=${new URL(rejectedUpload.url()).origin}, ` +
+      `page=${new URL(page.url()).origin}, origin=${rejectedUploadHeaders.origin ?? "<missing>"}, ` +
+      `fetch-site=${rejectedUploadHeaders["sec-fetch-site"] ?? "<missing>"}`,
+  ).toBe(400);
   await expect(desktopPanel.getByRole("alert")).toBeVisible();
 
   const desktopId = await uploadHero(desktopPanel, "desktop", await syntheticPng(1280, 560));
@@ -284,7 +291,7 @@ test("ADMIN FINAL: unverified media stays private and can be archived on mobile"
   const altText = `ADMIN FINAL soukromé médium ${suffix}`;
   const uploadForm = page.getByRole("region", { name: "Nahrát hotový obrázek" });
   await uploadForm.getByLabel("Cíl obrázku").selectOption("player_photo");
-  await uploadForm.getByLabel("Soubor").setInputFiles({
+  await uploadForm.getByLabel("Soubor", { exact: true }).setInputFiles({
     name: `admin-final-${suffix}.png`,
     mimeType: "image/png",
     buffer: await syntheticPng(320, 320),
@@ -413,9 +420,9 @@ test("ADMIN FINAL: super admin invite, role and deactivate/reactivate workflows 
     await filteredAccount.getByRole("button", { name: "Přiřadit roli" }).click();
     await expect(page.getByRole("status")).toContainText("Role byla změněna");
     await expect(
-      page.getByRole("button", { name: "Odebrat roli Sportovní správce" }),
+      page.getByRole("button", { name: "Odebrat roli Sportovní administrátor" }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Odebrat roli Sportovní správce" }).click();
+    await page.getByRole("button", { name: "Odebrat roli Sportovní administrátor" }).click();
     await expect(page.getByRole("status")).toContainText("Role byla změněna");
 
     const accountBeforeDeactivation = page.locator("article").filter({ hasText: inviteEmail });

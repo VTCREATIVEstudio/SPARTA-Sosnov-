@@ -101,7 +101,7 @@ async function uploadApprovedMedia(
   await page.goto("/admin/media");
   const form = page.getByRole("region", { name: "Nahrát hotový obrázek" });
   await form.getByLabel("Cíl obrázku").selectOption(target);
-  await form.getByLabel("Soubor").setInputFiles({
+  await form.getByLabel("Soubor", { exact: true }).setInputFiles({
     name: `admin-final-${target}-${detail}.png`,
     mimeType: "image/png",
     buffer: await sharp({
