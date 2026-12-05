@@ -16,6 +16,7 @@ import {
   restoreInDependencyOrder,
   restoreWithTemporaryDefaultAcl,
   classifyRecoveryCommandFailure,
+  summarizeRecoveryFailureOutput,
   missingLocalStatusFields,
   formatLocalServiceSummary,
   formatApiTransportFailure,
@@ -514,6 +515,22 @@ describe("T031 synthetic PostgreSQL restore preparation", () => {
       "unclassified-command-output",
     );
     expect(classifyRecoveryCommandFailure("", "ETIMEDOUT")).toBe("spawn-etimedout");
+  });
+
+  it("redacts credentials, URLs, JWTs, and emails from startup failure summaries", () => {
+    const summary = summarizeRecoveryFailureOutput(
+      "ERROR: startup failed password=synthetic-secret url=https://user:pass@example.test " +
+        "session eyJhbGciOiJIUzI1NiJ9.eyJzdWI.signature tester@example.test",
+    );
+
+    expect(summary).toContain("ERROR: startup failed");
+    expect(summary).toContain("[REDACTED]");
+    expect(summary).toContain("[URL]");
+    expect(summary).toContain("[JWT]");
+    expect(summary).toContain("[EMAIL]");
+    expect(summary).not.toContain("synthetic-secret");
+    expect(summary).not.toContain("tester@example.test");
+    expect(summary).not.toContain("user:pass");
   });
 
   it("restarts only stopped target services and never restarts the restored database", () => {

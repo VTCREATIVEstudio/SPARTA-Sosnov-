@@ -482,6 +482,28 @@ export function classifyRecoveryCommandFailure(output, errorCode = "") {
   return text.trim() ? "unclassified-command-output" : "no-command-output";
 }
 
+export function summarizeRecoveryFailureOutput(output) {
+  const secretField =
+    /((?:password|passwd|secret|token|api[_-]?key|service[_-]?role[_-]?key|anon[_-]?(?:key|token)|jwt[_-]?secret|private[_-]?key|client[_-]?secret|database[_-]?url|db[_-]?url|supabase[_-]?url|authorization)\s*["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/giu;
+  const safeLines = String(output || "")
+    .split(/\r?\n/u)
+    .filter((line) =>
+      /\b(error|failed|fatal|unable|cannot|denied|timed|panic|exception|unhealthy)\b/iu.test(line),
+    )
+    .map((line) =>
+      line
+        .replace(secretField, "$1[REDACTED]")
+        .replace(/\bBearer\s+[^\s,;]+/giu, "Bearer [REDACTED]")
+        .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/gu, "[JWT]")
+        .replace(/(?:postgres(?:ql)?|https?):\/\/[^\s"'<>]+/giu, "[URL]")
+        .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/gu, "[EMAIL]")
+        .replace(/[A-Za-z0-9+/=_-]{48,}/gu, "[OPAQUE_VALUE]"),
+    )
+    .map((line) => line.trim().slice(0, 240))
+    .filter(Boolean);
+  return safeLines.slice(-3).join(" | ");
+}
+
 export function captureFetchError(fetchImplementation, onFailure) {
   return async (...args) => {
     try {

@@ -20,6 +20,7 @@ import {
   prepareRestoreTarget,
   restoreInDependencyOrder,
   classifyRecoveryCommandFailure,
+  summarizeRecoveryFailureOutput,
   missingLocalStatusFields,
   formatLocalServiceSummary,
   stoppedNonDatabaseContainers,
@@ -187,7 +188,17 @@ function run(command, args, options = {}) {
       [result.stderr, result.stdout].filter(Boolean).join("\n"),
       result.error?.code,
     );
-    throw new Error(label + " failed; exit=" + String(result.status) + "; diagnostic=" + category);
+    const output = /supabase startup|restart supabase/iu.test(label)
+      ? summarizeRecoveryFailureOutput([result.stderr, result.stdout].filter(Boolean).join("\n"))
+      : "";
+    throw new Error(
+      label +
+        " failed; exit=" +
+        String(result.status) +
+        "; diagnostic=" +
+        category +
+        (output ? "; details=" + output : ""),
+    );
   }
   return result.stdout || "";
 }
