@@ -1341,7 +1341,19 @@ async function main() {
     "--exclude",
     "studio,mailpit,realtime,edge-runtime,logflare,vector,postgres-meta,supavisor",
   ];
-  cli(sourceProject, startArgs, "source Supabase startup");
+  try {
+    cli(sourceProject, startArgs, "source Supabase startup");
+  } catch (error) {
+    let serviceSummary = "unavailable";
+    try {
+      serviceSummary = getLocalServiceSummary(sourceProject.id) || "no containers found";
+    } catch {
+      // Keep diagnostic failures separate from the startup error.
+    }
+    throw new Error(
+      (error?.message || "source Supabase startup failed") + "; service states: " + serviceSummary,
+    );
+  }
   activeStage = "source network and loopback verification";
   collectTopology(sourceProject);
 
