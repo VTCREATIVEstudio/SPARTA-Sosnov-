@@ -96,6 +96,33 @@ select ok(
   and has_table_privilege('service_role', 'public.admin_external_workflows', 'UPDATE'),
   'external workflow rows are writable only by the server service role'
 );
+do $$
+declare
+  object_acl text;
+  anon_role_tree text;
+  authenticated_role_tree text;
+begin
+  select coalesce(string_agg(coalesce(grantee.rolname, 'PUBLIC') || ':' || acl.privilege_type, ', '), '<none>')
+  into object_acl
+  from pg_class c
+  cross join lateral aclexplode(c.relacl) acl
+  left join pg_roles grantee on grantee.oid = acl.grantee
+  where c.oid = 'storage.objects'::regclass;
+
+  select string_agg(r.rolname, ', ' order by r.rolname)
+  into anon_role_tree
+  from pg_roles r
+  where pg_has_role('anon', r.oid, 'USAGE');
+
+  select string_agg(r.rolname, ', ' order by r.rolname)
+  into authenticated_role_tree
+  from pg_roles r
+  where pg_has_role('authenticated', r.oid, 'USAGE');
+
+  raise notice 'storage.objects ACL=%; anon role tree=%; authenticated role tree=%',
+    object_acl, anon_role_tree, authenticated_role_tree;
+end;
+$$;
 select ok(not has_table_privilege('anon', 'storage.objects', 'INSERT'), 'anon cannot upload Storage objects directly');
 select ok(not has_table_privilege('anon', 'storage.objects', 'UPDATE'), 'anon cannot replace Storage objects directly');
 select ok(not has_table_privilege('anon', 'storage.objects', 'DELETE'), 'anon cannot delete Storage objects directly');
