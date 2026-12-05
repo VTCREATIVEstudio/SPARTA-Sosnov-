@@ -1083,6 +1083,43 @@ function assertAdminFinalDatabaseState(project) {
   );
 }
 
+function assertPublishedStandingRemainsImmutable(project) {
+  let commandError;
+  try {
+    dockerExec(
+      databaseContainer(project.id),
+      [
+        "psql",
+        "-X",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-U",
+        "postgres",
+        "-d",
+        "postgres",
+        "-c",
+        [
+          "begin;",
+          "update public.standing_entries set position = position",
+          "where id = (",
+          "  select se.id from public.standing_entries se",
+          "  join public.standing_snapshots ss on ss.id = se.snapshot_id",
+          "  where ss.is_published limit 1",
+          ");",
+          "rollback;",
+        ].join("\n"),
+      ],
+      { label: "migration probe of published snapshot immutability" },
+    );
+  } catch (error) {
+    commandError = String(error);
+  }
+  assert(
+    commandError?.includes("published standing snapshots are immutable"),
+    "ADMIN FINAL weakened the published standing snapshot immutability guard",
+  );
+}
+
 function syntheticDataSnapshot(project) {
   const migrationColumns = {
     standing_entries: ["snapshot_id", "updated_at"],
@@ -1923,6 +1960,7 @@ async function main() {
     "ADMIN FINAL migration history is missing 20261205065322",
   );
   assertAdminFinalDatabaseState(restoreProject);
+  assertPublishedStandingRemainsImmutable(restoreProject);
   assertEffectivePermissions(restoreProject);
   runRlsProbe(restoreProject, userId);
   const adminFinalApi = api(restoreProject, "verify", {
@@ -1936,10 +1974,25 @@ async function main() {
     adminFinalApi.sha256 === sha256,
     "synthetic identity login or Storage owner/anonymous permission check failed after ADMIN FINAL",
   );
+  const adminBackfillAuditCount = Number(
+    query(
+      restoreProject,
+      [
+        "select count(*) from public.audit_log",
+        "where resource_type in ('competition_team_entries', 'matches', 'standing_entries', 'standing_participant_crosswalk')",
+        "  and action = 'update' and metadata->'changed_columns' ? 'season_id';",
+      ].join("\n"),
+    ),
+  );
+  assert(
+    adminBackfillAuditCount > 0,
+    "ADMIN FINAL season-link backfill did not write transaction-coupled audit rows",
+  );
   const adminFinalData = syntheticDataSnapshot(restoreProject);
   const changedAdminFinalCounts = migratedSyntheticData.flatMap((sourceTable, index) => {
     const migratedTable = adminFinalData[index];
-    return sourceTable.row_count === migratedTable.row_count
+    return sourceTable.table_name === "public.audit_log" ||
+      sourceTable.row_count === migratedTable.row_count
       ? []
       : [
           {
@@ -1955,7 +2008,7 @@ async function main() {
       JSON.stringify(changedAdminFinalCounts),
   );
   console.log(
-    "[ADMIN FINAL] ordered migration replay, service-role DELETE/TRUNCATE denial, append-only audit, and synthetic row preservation=PASS",
+    "[ADMIN FINAL] ordered migration replay, service-role DELETE/TRUNCATE denial, atomic backfill audit, and synthetic row preservation=PASS",
   );
 
   activeStage = "prepare synthetic snapshot rollback";

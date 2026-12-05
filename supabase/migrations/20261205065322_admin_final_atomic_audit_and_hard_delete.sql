@@ -1253,6 +1253,50 @@ before insert or update of competition_edition_id, team_season_id on public.matc
 for each row execute function public.set_linked_competition_season();
 
 alter table public.standing_entries add column season_id uuid;
+-- Historical published rows need this new relational key backfilled once. Keep
+-- their sporting contents immutable and permit only this exact null-to-linked
+-- metadata fill while the surrounding migration transaction is active.
+create or replace function public.guard_published_standing_entry_mutation()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare guarded_snapshot_id uuid;
+begin
+  guarded_snapshot_id := case when tg_op = 'DELETE' then old.snapshot_id else new.snapshot_id end;
+  if exists (
+    select 1 from public.standing_snapshots s
+    where s.id = guarded_snapshot_id and s.is_published
+  ) then
+    if tg_op = 'UPDATE'
+      and old.snapshot_id = new.snapshot_id
+      and old.season_id is null
+      and new.season_id is not null
+      and (to_jsonb(old) - 'season_id') = (to_jsonb(new) - 'season_id')
+      and new.season_id = (
+        select ce.season_id
+        from public.competition_editions ce
+        where ce.id = new.competition_edition_id
+      )
+    then
+      return new;
+    end if;
+    raise exception 'published standing snapshots are immutable; clone the snapshot before editing'
+      using errcode = '55000';
+  end if;
+  if tg_op = 'UPDATE' and exists (
+    select 1 from public.standing_snapshots s
+    where s.id = old.snapshot_id and s.is_published
+  ) then
+    raise exception 'published standing snapshots are immutable; clone the snapshot before editing'
+      using errcode = '55000';
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$$;
+revoke all privileges on function public.guard_published_standing_entry_mutation()
+  from public, anon, authenticated, service_role;
 update public.standing_entries se set season_id = ce.season_id
 from public.competition_editions ce where ce.id = se.competition_edition_id;
 alter table public.standing_entries alter column season_id set not null;
