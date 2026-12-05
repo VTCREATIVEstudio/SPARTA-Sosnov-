@@ -96,15 +96,12 @@ select ok(
   and has_table_privilege('service_role', 'public.admin_external_workflows', 'UPDATE'),
   'external workflow rows are writable only by the server service role'
 );
-select ok(
-  not has_table_privilege('anon', 'storage.objects', 'INSERT')
-  and not has_table_privilege('anon', 'storage.objects', 'UPDATE')
-  and not has_table_privilege('anon', 'storage.objects', 'DELETE')
-  and not has_table_privilege('authenticated', 'storage.objects', 'INSERT')
-  and not has_table_privilege('authenticated', 'storage.objects', 'UPDATE')
-  and not has_table_privilege('authenticated', 'storage.objects', 'DELETE'),
-  'authenticated clients cannot upload, replace, or delete Storage objects directly'
-);
+select ok(not has_table_privilege('anon', 'storage.objects', 'INSERT'), 'anon cannot upload Storage objects directly');
+select ok(not has_table_privilege('anon', 'storage.objects', 'UPDATE'), 'anon cannot replace Storage objects directly');
+select ok(not has_table_privilege('anon', 'storage.objects', 'DELETE'), 'anon cannot delete Storage objects directly');
+select ok(not has_table_privilege('authenticated', 'storage.objects', 'INSERT'), 'authenticated cannot upload Storage objects directly');
+select ok(not has_table_privilege('authenticated', 'storage.objects', 'UPDATE'), 'authenticated cannot replace Storage objects directly');
+select ok(not has_table_privilege('authenticated', 'storage.objects', 'DELETE'), 'authenticated cannot delete Storage objects directly');
 select ok(
   has_function_privilege('authenticated', 'public.admin_hard_delete_record(text,uuid,text)', 'EXECUTE')
   and not has_function_privilege('anon', 'public.admin_hard_delete_record(text,uuid,text)', 'EXECUTE'),
