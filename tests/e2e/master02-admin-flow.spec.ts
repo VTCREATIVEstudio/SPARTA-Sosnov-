@@ -506,7 +506,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
 
     const id = suffix();
     const slug = `admin-final-synthetic-match-${id}`;
-    const opponentSelect = page.getByLabel("Soupeř");
+    const opponentSelect = page.getByLabel("Soupeř", { exact: true });
     const opponentValues = await opponentSelect
       .locator("option")
       .evaluateAll((options) =>

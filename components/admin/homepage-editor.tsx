@@ -500,7 +500,7 @@ export function HomepageEditor(props: Props) {
     valueSignature(initialValues),
   ].join(":");
 
-  return <HomepageEditorContent key={versionKey} {...props} state={readyState} />;
+  return <HomepageEditorContent {...props} state={readyState} versionKey={versionKey} />;
 }
 
 function HomepageEditorContent({
@@ -508,12 +508,20 @@ function HomepageEditorContent({
   saveAction,
   publishAction,
   restoreAction,
-}: Props & Readonly<{ state: Extract<HomepageAdminState, { status: "ready" }> }>) {
+  versionKey,
+}: Props &
+  Readonly<{ state: Extract<HomepageAdminState, { status: "ready" }>; versionKey: string }>) {
   const router = useRouter();
   const readyState = state;
   const initialValues = currentValues(readyState);
   const baseline = valueSignature(initialValues);
-  const [values, setValues] = useState<EditorValues>(() => initialValues);
+  // Keep the action state mounted so success is announced after router.refresh().
+  // A changed server revision supplies fresh values without discarding that notice.
+  const [localEditorState, setLocalEditorState] = useState(() => ({
+    revision: versionKey,
+    values: initialValues,
+  }));
+  const values = localEditorState.revision === versionKey ? localEditorState.values : initialValues;
   const [saveState, saveFormAction, isSaving] = useActionState(saveAction, initialActionState);
   const [publishState, publishFormAction, isPublishing] = useActionState(
     publishAction,
@@ -538,12 +546,19 @@ function HomepageEditorContent({
     (version) => version.id !== draft?.id && version.id !== readyState.published?.id,
   );
 
+  function updateValues(update: (current: EditorValues) => EditorValues) {
+    setLocalEditorState((current) => ({
+      revision: versionKey,
+      values: update(current.revision === versionKey ? current.values : initialValues),
+    }));
+  }
+
   function updateCopy<Key extends keyof HomepageCopy>(key: Key, value: HomepageCopy[Key]) {
-    setValues((current) => ({ ...current, copy: { ...current.copy, [key]: value } }));
+    updateValues((current) => ({ ...current, copy: { ...current.copy, [key]: value } }));
   }
 
   function setUploadedMedia(target: UploadTarget, media: HomepageMedia) {
-    setValues((current) => ({
+    updateValues((current) => ({
       ...current,
       desktopMedia: target === "homepage_hero_desktop" ? media : current.desktopMedia,
       mobileMedia: target === "homepage_hero_mobile" ? media : current.mobileMedia,
@@ -707,7 +722,9 @@ function HomepageEditorContent({
               ) : null}
             </div>
           </div>
-          <ActionMessage state={saveState} />
+          <ActionMessage
+            state={dirty && saveState.status === "success" ? initialActionState : saveState}
+          />
           <div className={styles.actionRow}>
             <button className={styles.primaryButton} disabled={isSaving || !dirty} type="submit">
               {isSaving ? "Ukládám…" : draft ? "Uložit koncept" : "Vytvořit koncept"}
@@ -810,7 +827,9 @@ function HomepageEditorContent({
               <input name="publishConfirmed" required type="checkbox" value="yes" />
               <span>Potvrzuji atomické zveřejnění této verze na homepage.</span>
             </label>
-            <ActionMessage state={publishState} />
+            <ActionMessage
+              state={dirty && publishState.status === "success" ? initialActionState : publishState}
+            />
             {!publishable ? (
               <p className={styles.warningMessage}>
                 Publikace je dostupná po uložení všech změn a potvrzení práv k desktopovému médiu i

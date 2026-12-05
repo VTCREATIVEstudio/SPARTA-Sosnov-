@@ -333,6 +333,7 @@ jobs:
       - name: Responsive screenshots and accessibility review
         id: responsive_visual
         env:
+          MASTER04_CAPTURE_PERFORMANCE: "true"
           MASTER04_CAPTURE_SCREENSHOTS: "true"
           PLAYWRIGHT_SERVER_MODE: production
         run: >-
