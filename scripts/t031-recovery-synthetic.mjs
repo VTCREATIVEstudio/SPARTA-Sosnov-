@@ -1073,11 +1073,12 @@ function assertAdminFinalDatabaseState(project) {
       "  exists (select 1 from pg_trigger where tgrelid='public.matches'::regclass and tgname='matches_audit_mutation' and tgenabled <> 'D'),",
       "  exists (select 1 from pg_trigger where tgrelid='public.homepage_versions'::regclass and tgname='homepage_versions_audit_mutation' and tgenabled <> 'D'),",
       "  exists (select 1 from pg_trigger where tgrelid='public.admin_external_workflows'::regclass and tgname='admin_external_workflows_audit_mutation' and tgenabled <> 'D'),",
-      "  exists (select 1 from pg_trigger where tgrelid='public.audit_log'::regclass and tgname='audit_log_immutable' and tgenabled <> 'D');",
+      "  exists (select 1 from pg_trigger where tgrelid='public.audit_log'::regclass and tgname='audit_log_immutable' and tgenabled <> 'D'),",
+      "  exists (select 1 from pg_trigger where tgrelid='public.standing_entries'::regclass and tgname='standing_entries_set_updated_at' and tgenabled <> 'D');",
     ].join("\n"),
   );
   assert(
-    result === "t|t|t|t|t|t|t|t|t|t|t|t|t|t",
+    result === "t|t|t|t|t|t|t|t|t|t|t|t|t|t|t",
     "ADMIN FINAL migration history, hard-delete boundary, or append-only audit contract failed: " +
       result,
   );

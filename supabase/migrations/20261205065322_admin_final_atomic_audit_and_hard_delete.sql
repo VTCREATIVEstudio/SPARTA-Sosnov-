@@ -1297,8 +1297,10 @@ end;
 $$;
 revoke all privileges on function public.guard_published_standing_entry_mutation()
   from public, anon, authenticated, service_role;
+alter table public.standing_entries disable trigger standing_entries_set_updated_at;
 update public.standing_entries se set season_id = ce.season_id
 from public.competition_editions ce where ce.id = se.competition_edition_id;
+alter table public.standing_entries enable trigger standing_entries_set_updated_at;
 alter table public.standing_entries alter column season_id set not null;
 alter table public.standing_entries alter column season_id set default gen_random_uuid();
 alter table public.standing_entries
