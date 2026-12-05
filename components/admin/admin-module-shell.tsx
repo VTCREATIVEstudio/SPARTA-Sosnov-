@@ -31,6 +31,7 @@ export type AdminNavigationState = Readonly<{
 type AdminNavigationItem = Readonly<{
   href: string;
   label: string;
+  mobileLabel?: string;
   capability: AdminNavigationCapability;
   icon: IconName;
 }>;
@@ -58,6 +59,7 @@ const navigationGroups: readonly AdminNavigationGroup[] = [
       {
         href: "/admin/players",
         label: "Hráči a soupiska",
+        mobileLabel: "Hráči",
         capability: "sports.manage",
         icon: "players",
       },
@@ -414,7 +416,7 @@ function NavigationLink({
   return (
     <Link aria-current={active ? "page" : undefined} className={className} href={item.href}>
       <NavIcon name={item.icon} />
-      <span>{item.label}</span>
+      <span>{mobile ? (item.mobileLabel ?? item.label) : item.label}</span>
     </Link>
   );
 }

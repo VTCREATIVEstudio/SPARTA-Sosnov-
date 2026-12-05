@@ -72,7 +72,11 @@ test("ADMIN FINAL: mobile admin navigation works with keyboard", async ({ page }
   test.skip(process.env.CI !== "true", "E2E se spouštějí pouze v izolovaném CI.");
   expect(isolatedCiRuntime(), "CI musí předat syntetický účet a loopback Supabase.").toBe(true);
   await signIn(page);
+  await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/admin");
+
+  const mobileNavigation = page.getByRole("navigation", { name: "Rychlá navigace" });
+  await expect(mobileNavigation.getByRole("link", { name: "Hráči", exact: true })).toBeVisible();
 
   await page.keyboard.press("Tab");
   const skipLink = page.getByRole("link", { name: "Přeskočit navigaci" });
