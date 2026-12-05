@@ -68,6 +68,29 @@ select ok(
   'authenticated clients have no direct hard-delete privilege on content tables'
 );
 select ok(
+  not exists (
+    select 1
+    from unnest(array[
+      'media_assets', 'seasons', 'teams', 'players', 'staff_members',
+      'competitions', 'opponents', 'venues', 'article_categories', 'partner_tiers',
+      'team_seasons', 'player_team_memberships', 'team_staff_memberships',
+      'competition_editions', 'competition_team_entries', 'matches', 'standing_entries',
+      'club_pages', 'articles', 'galleries', 'gallery_media', 'partners', 'events',
+      'site_settings', 'redirects', 'profiles', 'roles', 'capabilities',
+      'role_capabilities', 'user_roles', 'data_import_batches', 'standing_snapshots',
+      'standing_participant_crosswalk', 'homepage_versions', 'admin_external_workflows'
+    ]::text[]) as application_tables(table_name)
+    where has_table_privilege(
+      'service_role', format('public.%I', table_name), 'DELETE'
+    )
+  )
+  and not has_table_privilege('service_role', 'public.audit_log', 'INSERT')
+  and not has_table_privilege('service_role', 'public.audit_log', 'UPDATE')
+  and not has_table_privilege('service_role', 'public.audit_log', 'DELETE')
+  and not has_table_privilege('service_role', 'public.audit_log', 'TRUNCATE'),
+  'service role cannot directly hard-delete app rows or alter/forge/truncate audit history'
+);
+select ok(
   not has_table_privilege('authenticated', 'public.admin_external_workflows', 'SELECT')
   and not has_table_privilege('authenticated', 'public.admin_external_workflows', 'INSERT')
   and not has_table_privilege('authenticated', 'public.admin_external_workflows', 'UPDATE')
@@ -127,6 +150,25 @@ select throws_ok(
   $$select public.admin_set_user_role('e5000000-0000-4000-8000-000000000003', 'sports_admin', true)$$,
   '42501', null,
   'content administrators cannot assign roles'
+);
+reset role;
+
+set local role service_role;
+select throws_ok(
+  $$delete from public.players where id = 'e5100000-0000-4000-8000-000000000001'$$,
+  '42501', null,
+  'service role cannot bypass the guarded hard-delete RPC with direct SQL'
+);
+select throws_ok(
+  $$insert into public.audit_log (resource_type, action)
+    values ('players', 'DELETE')$$,
+  '42501', null,
+  'service role cannot forge audit rows directly'
+);
+select throws_ok(
+  $$truncate table public.audit_log$$,
+  '42501', null,
+  'service role cannot truncate append-only audit history'
 );
 reset role;
 

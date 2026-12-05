@@ -1606,4 +1606,31 @@ $$;
 revoke all on function public.admin_hard_delete_record(text, uuid, text) from public, anon, authenticated;
 grant execute on function public.admin_hard_delete_record(text, uuid, text) to authenticated;
 
+-- service_role is a trusted server credential, but application routes must use
+-- the authenticated, capability-checked hard-delete RPC. Keep broad server
+-- reads/writes where existing workflows need them while removing direct SQL
+-- DELETE from every application entity, including durable external workflows.
+do $$
+declare table_name text;
+begin
+  foreach table_name in array array[
+    'media_assets', 'seasons', 'teams', 'players', 'staff_members',
+    'competitions', 'opponents', 'venues', 'article_categories', 'partner_tiers',
+    'team_seasons', 'player_team_memberships', 'team_staff_memberships',
+    'competition_editions', 'competition_team_entries', 'matches', 'standing_entries',
+    'club_pages', 'articles', 'galleries', 'gallery_media', 'partners', 'events',
+    'site_settings', 'redirects', 'profiles', 'roles', 'capabilities',
+    'role_capabilities', 'user_roles', 'data_import_batches', 'standing_snapshots',
+    'standing_participant_crosswalk', 'homepage_versions', 'admin_external_workflows'
+  ]
+  loop
+    execute format('revoke delete on public.%I from service_role', table_name);
+  end loop;
+end;
+$$;
+
+-- Audit rows are produced only by transaction-coupled SECURITY DEFINER
+-- triggers. The server API key cannot forge entries, alter history, or TRUNCATE.
+revoke insert, update, delete, truncate on public.audit_log from service_role;
+
 commit;
