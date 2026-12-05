@@ -8,6 +8,12 @@
   position: relative;
 }
 
+.heroPicture {
+  display: block;
+  inset: 0;
+  position: absolute;
+}
+
 .heroImage {
   object-fit: cover;
   object-position: 58% center;

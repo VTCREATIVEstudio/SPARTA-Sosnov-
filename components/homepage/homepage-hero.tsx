@@ -28,7 +28,7 @@ export function HomepageHero({
 }: HomepageHeroProps) {
   return (
     <section aria-labelledby="homepage-title" className={styles.hero}>
-      <picture>
+      <picture className={styles.heroPicture}>
         {mobileImageSrc ? <source media="(max-width: 700px)" srcSet={mobileImageSrc} /> : null}
         <Image
           alt=""
