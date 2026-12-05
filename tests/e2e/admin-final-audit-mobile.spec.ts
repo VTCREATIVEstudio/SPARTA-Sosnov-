@@ -101,3 +101,41 @@ test("ADMIN FINAL: mobile admin navigation works with keyboard", async ({ page }
     true,
   );
 });
+
+test("ADMIN FINAL: record lists stay visible and compact on desktop and mobile", async ({
+  page,
+}) => {
+  test.skip(process.env.CI !== "true", "E2E se spouštějí pouze v izolovaném CI.");
+  expect(isolatedCiRuntime(), "CI musí předat syntetický účet a loopback Supabase.").toBe(true);
+  await signIn(page);
+
+  const recordEditors = [
+    { route: "/admin/players", name: /^Upravit hráče /u, field: "Jméno" },
+    { route: "/admin/partners", name: /^Upravit partnera /u, field: "Název" },
+    { route: "/admin/staff", name: /^Upravit profil /u, field: "Veřejné jméno" },
+    { route: "/admin/staff", name: /^Upravit roli /u, field: /^Role/u },
+  ] as const;
+
+  for (const width of [1440, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+
+    for (const record of recordEditors) {
+      await page.goto(record.route);
+      const editSummary = page.getByRole("button", { name: record.name }).first();
+      await expect(
+        editSummary,
+        `${record.route} musí zobrazit editovatelný záznam na ${width}px`,
+      ).toBeVisible();
+
+      const disclosure = page.locator("details").filter({ has: editSummary }).first();
+      const editor = disclosure.locator("form");
+      await expect(editor).not.toBeVisible();
+      await editSummary.click();
+      await expect(editor.getByLabel(record.field)).toBeVisible();
+      await expect(page.getByRole("button", { name: record.name }).first()).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBe(true);
+    }
+  }
+});
