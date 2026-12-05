@@ -1334,13 +1334,13 @@ async function main() {
 
   activeStage = "source Supabase stack startup and migration initialization";
   sourceProject.startAttempted = true;
-  const startArgs = LOCAL_SYNTHETIC
-    ? [
-        "start",
-        "--exclude",
-        "studio,mailpit,realtime,edge-runtime,logflare,vector,postgres-meta,supavisor",
-      ]
-    : ["start"];
+  // The recovery gate exercises PostgreSQL, Kong, Auth, REST, and Storage only.
+  // Keep unrelated services out of both source and restore startup to reduce CI load.
+  const startArgs = [
+    "start",
+    "--exclude",
+    "studio,mailpit,realtime,edge-runtime,logflare,vector,postgres-meta,supavisor",
+  ];
   cli(sourceProject, startArgs, "source Supabase startup");
   activeStage = "source network and loopback verification";
   collectTopology(sourceProject);
