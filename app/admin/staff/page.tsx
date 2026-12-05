@@ -205,47 +205,48 @@ export default async function AdminStaffPage({
           ) : null}
           <div className={styles.moduleStack}>
             {staff.map((member) => (
-              <form
-                action={updateStaffProfile}
-                className={`${styles.moduleForm} ${styles.mobileDataCard}`}
-                key={member.id}
-              >
-                <input name="id" type="hidden" value={member.id} />
-                <div className={styles.moduleGrid}>
-                  <div className={styles.field}>
-                    <label htmlFor={`staff-name-${member.id}`}>Veřejné jméno</label>
-                    <input
-                      autoComplete="name"
-                      id={`staff-name-${member.id}`}
-                      maxLength={160}
-                      name="displayName"
-                      required
-                      defaultValue={member.display_name}
-                    />
+              <details className={styles.recordDisclosure} key={member.id}>
+                <summary className={styles.recordSummary}>
+                  Upravit profil {member.display_name}
+                </summary>
+                <form action={updateStaffProfile} className={styles.moduleForm}>
+                  <input name="id" type="hidden" value={member.id} />
+                  <div className={styles.moduleGrid}>
+                    <div className={styles.field}>
+                      <label htmlFor={`staff-name-${member.id}`}>Veřejné jméno</label>
+                      <input
+                        autoComplete="name"
+                        id={`staff-name-${member.id}`}
+                        maxLength={160}
+                        name="displayName"
+                        required
+                        defaultValue={member.display_name}
+                      />
+                    </div>
+                    <div className={styles.field}>
+                      <label htmlFor={`staff-status-${member.id}`}>Stav profilu</label>
+                      <select
+                        defaultValue={member.publication_status}
+                        id={`staff-status-${member.id}`}
+                        name="publicationStatus"
+                      >
+                        {profileStatuses.map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <EvidenceReferenceField id={`staff-profile-source-${member.id}`} />
                   </div>
-                  <div className={styles.field}>
-                    <label htmlFor={`staff-status-${member.id}`}>Stav profilu</label>
-                    <select
-                      defaultValue={member.publication_status}
-                      id={`staff-status-${member.id}`}
-                      name="publicationStatus"
-                    >
-                      {profileStatuses.map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
+                  <div className={styles.moduleActions}>
+                    <button className={styles.primaryButton} type="submit">
+                      Uložit profil
+                    </button>
+                    <span className={styles.moduleMeta}>Interní identita: {member.slug}</span>
                   </div>
-                  <EvidenceReferenceField id={`staff-profile-source-${member.id}`} />
-                </div>
-                <div className={styles.moduleActions}>
-                  <button className={styles.primaryButton} type="submit">
-                    Uložit profil
-                  </button>
-                  <span className={styles.moduleMeta}>Interní identita: {member.slug}</span>
-                </div>
-              </form>
+                </form>
+              </details>
             ))}
           </div>
           {!loadFailed && totalStaff > 0 ? (
@@ -328,63 +329,66 @@ export default async function AdminStaffPage({
           <div className={styles.moduleStack}>
             {memberships.map((membership) => {
               const member = staffById.get(membership.staff_member_id);
+              const roleLabel =
+                staffRoles.find(([key]) => key === membership.role_key)?.[1] ?? membership.role_key;
               return (
-                <form
-                  action={updateStaffMembership}
-                  className={`${styles.moduleForm} ${styles.mobileDataCard}`}
-                  key={membership.id}
-                >
-                  <input name="id" type="hidden" value={membership.id} />
-                  <input name="teamSeasonId" type="hidden" value={teamSeasonId} />
-                  <div className={styles.moduleGrid}>
-                    <div className={styles.field}>
-                      <label htmlFor={`staff-role-${membership.id}`}>
-                        Role · {member?.display_name ?? "Neznámá osoba"}
-                      </label>
-                      <select
-                        defaultValue={membership.role_key}
-                        id={`staff-role-${membership.id}`}
-                        name="roleKey"
-                      >
-                        {staffRoles.map(([value, label]) => (
-                          <option key={value} value={value}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
+                <details className={styles.recordDisclosure} key={membership.id}>
+                  <summary className={styles.recordSummary}>
+                    Upravit roli {roleLabel} · {member?.display_name ?? "Neznámá osoba"}
+                  </summary>
+                  <form action={updateStaffMembership} className={styles.moduleForm}>
+                    <input name="id" type="hidden" value={membership.id} />
+                    <input name="teamSeasonId" type="hidden" value={teamSeasonId} />
+                    <div className={styles.moduleGrid}>
+                      <div className={styles.field}>
+                        <label htmlFor={`staff-role-${membership.id}`}>
+                          Role · {member?.display_name ?? "Neznámá osoba"}
+                        </label>
+                        <select
+                          defaultValue={membership.role_key}
+                          id={`staff-role-${membership.id}`}
+                          name="roleKey"
+                        >
+                          {staffRoles.map(([value, label]) => (
+                            <option key={value} value={value}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`staff-order-${membership.id}`}>Pořadí</label>
+                        <input
+                          id={`staff-order-${membership.id}`}
+                          max={9999}
+                          min={0}
+                          name="displayOrder"
+                          type="number"
+                          defaultValue={membership.display_order}
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`staff-membership-status-${membership.id}`}>
+                          Veřejná viditelnost
+                        </label>
+                        <select
+                          defaultValue={membership.status}
+                          id={`staff-membership-status-${membership.id}`}
+                          name="status"
+                        >
+                          <option value="inactive">Neaktivní · skryté</option>
+                          <option value="active">Aktivní</option>
+                        </select>
+                      </div>
+                      <EvidenceReferenceField id={`staff-membership-source-${membership.id}`} />
                     </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`staff-order-${membership.id}`}>Pořadí</label>
-                      <input
-                        id={`staff-order-${membership.id}`}
-                        max={9999}
-                        min={0}
-                        name="displayOrder"
-                        type="number"
-                        defaultValue={membership.display_order}
-                      />
+                    <div className={styles.moduleActions}>
+                      <button className={styles.primaryButton} type="submit">
+                        Uložit roli
+                      </button>
                     </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`staff-membership-status-${membership.id}`}>
-                        Veřejná viditelnost
-                      </label>
-                      <select
-                        defaultValue={membership.status}
-                        id={`staff-membership-status-${membership.id}`}
-                        name="status"
-                      >
-                        <option value="inactive">Neaktivní · skryté</option>
-                        <option value="active">Aktivní</option>
-                      </select>
-                    </div>
-                    <EvidenceReferenceField id={`staff-membership-source-${membership.id}`} />
-                  </div>
-                  <div className={styles.moduleActions}>
-                    <button className={styles.primaryButton} type="submit">
-                      Uložit roli
-                    </button>
-                  </div>
-                </form>
+                  </form>
+                </details>
               );
             })}
           </div>

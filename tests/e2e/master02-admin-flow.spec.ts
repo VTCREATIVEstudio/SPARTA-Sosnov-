@@ -86,6 +86,11 @@ function formWithHiddenValue(page: Page, name: string, value: string) {
   });
 }
 
+async function openRecordEditor(form: Locator) {
+  const disclosure = form.locator("xpath=ancestor::details[1]");
+  if ((await disclosure.count()) > 0) await disclosure.locator("summary").click();
+}
+
 async function assertMobileWidth(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
@@ -352,6 +357,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     await page.goto(`/admin/partners?q=${encodeURIComponent(name)}&status=archived`);
     const partnerForm = formWithHiddenValue(page, "id", partner.id);
     await expect(partnerForm).toHaveCount(1);
+    await openRecordEditor(partnerForm);
     await partnerForm.getByLabel("Stav").selectOption("yes");
     await fillEvidence(partnerForm, id);
     await partnerForm.getByRole("button", { name: "Uložit partnera" }).click();
@@ -373,6 +379,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
 
     await page.goto(`/admin/partners?q=${encodeURIComponent(name)}&status=active`);
     const activePartnerForm = formWithHiddenValue(page, "id", partner.id);
+    await openRecordEditor(activePartnerForm);
     await activePartnerForm.getByLabel("Stav").selectOption("no");
     await fillEvidence(activePartnerForm, id);
     await activePartnerForm.getByRole("button", { name: "Uložit partnera" }).click();
@@ -436,6 +443,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     );
     const playerForm = formWithHiddenValue(page, "membershipId", membership.id);
     await expect(playerForm).toHaveCount(1);
+    await openRecordEditor(playerForm);
     await playerForm.getByLabel("Schválená fotografie").selectOption(photo.id);
     await fillEvidence(playerForm, id);
     await playerForm.getByRole("button", { name: "Uložit hráče" }).click();
@@ -459,6 +467,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
       `/admin/players?teamSeason=${seed.teamSeasonId}&q=${encodeURIComponent(name)}&status=all`,
     );
     const namedPlayerForm = formWithHiddenValue(page, "membershipId", membership.id);
+    await openRecordEditor(namedPlayerForm);
     await namedPlayerForm.getByLabel("Jméno", { exact: true }).fill(updatedName);
     await fillEvidence(namedPlayerForm, id);
     await namedPlayerForm.getByRole("button", { name: "Uložit hráče" }).click();
@@ -473,6 +482,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
       `/admin/players?teamSeason=${seed.teamSeasonId}&q=${encodeURIComponent(updatedName)}&status=all`,
     );
     const updatedMembershipForm = formWithHiddenValue(page, "membershipId", membership.id);
+    await openRecordEditor(updatedMembershipForm);
     await updatedMembershipForm.getByLabel("Stav členství").selectOption("no");
     await fillEvidence(updatedMembershipForm, id);
     await updatedMembershipForm.getByRole("button", { name: "Uložit hráče" }).click();
@@ -762,6 +772,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     await page.goto(`/admin/staff?teamSeason=${seed.teamSeasonId}&q=${encodeURIComponent(name)}`);
     const profileForm = formWithHiddenValue(page, "id", profile.id);
     await expect(profileForm).toHaveCount(1);
+    await openRecordEditor(profileForm);
     await profileForm.getByLabel("Stav profilu").selectOption("published");
     await fillEvidence(profileForm, id);
     await profileForm.getByRole("button", { name: "Uložit profil" }).click();
@@ -804,6 +815,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     );
     const membershipForm = formWithHiddenValue(page, "id", membership.id);
     await expect(membershipForm).toHaveCount(1);
+    await openRecordEditor(membershipForm);
     await membershipForm.getByLabel("Veřejná viditelnost").selectOption("active");
     await fillEvidence(membershipForm, id);
     await membershipForm.getByRole("button", { name: "Uložit roli" }).click();
@@ -825,6 +837,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
       `/admin/staff?teamSeason=${seed.teamSeasonId}&memberQ=${encodeURIComponent(name)}&memberStatus=all`,
     );
     const activeMembershipForm = formWithHiddenValue(page, "id", membership.id);
+    await openRecordEditor(activeMembershipForm);
     await activeMembershipForm.getByLabel("Veřejná viditelnost").selectOption("inactive");
     await fillEvidence(activeMembershipForm, id);
     await activeMembershipForm.getByRole("button", { name: "Uložit roli" }).click();
@@ -844,6 +857,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
 
     await page.goto(`/admin/staff?teamSeason=${seed.teamSeasonId}&q=${encodeURIComponent(name)}`);
     const updatedProfileForm = formWithHiddenValue(page, "id", profile.id);
+    await openRecordEditor(updatedProfileForm);
     await updatedProfileForm.getByLabel("Stav profilu").selectOption("archived");
     await fillEvidence(updatedProfileForm, id);
     await updatedProfileForm.getByRole("button", { name: "Uložit profil" }).click();

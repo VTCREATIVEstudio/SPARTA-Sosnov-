@@ -278,119 +278,124 @@ export default async function AdminPlayersPage({
             {memberships.map((membership) => {
               const player = playersById.get(membership.player_id);
               return (
-                <form
-                  action={updateRosterPlayer}
-                  className={`${styles.moduleForm} ${styles.mobileDataCard}`}
-                  key={membership.id}
-                >
-                  <input name="membershipId" type="hidden" value={membership.id} />
-                  <input name="slug" type="hidden" value={player?.slug ?? ""} />
-                  <div className={styles.moduleGrid}>
-                    <div className={styles.field}>
-                      <label htmlFor={`roster-name-${membership.id}`}>Jméno</label>
-                      <input
-                        id={`roster-name-${membership.id}`}
-                        maxLength={160}
-                        name="displayName"
-                        required
-                        defaultValue={player?.display_name ?? "Neznámý hráč"}
-                      />
+                <details className={styles.recordDisclosure} key={membership.id}>
+                  <summary className={styles.recordSummary}>
+                    Upravit hráče {player?.display_name ?? "Neznámý hráč"}
+                  </summary>
+                  <form action={updateRosterPlayer} className={styles.moduleForm}>
+                    <input name="membershipId" type="hidden" value={membership.id} />
+                    <input name="slug" type="hidden" value={player?.slug ?? ""} />
+                    <div className={styles.moduleGrid}>
+                      <div className={styles.field}>
+                        <label htmlFor={`roster-name-${membership.id}`}>Jméno</label>
+                        <input
+                          id={`roster-name-${membership.id}`}
+                          maxLength={160}
+                          name="displayName"
+                          required
+                          defaultValue={player?.display_name ?? "Neznámý hráč"}
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`roster-jersey-${membership.id}`}>Číslo dresu</label>
+                        <input
+                          id={`roster-jersey-${membership.id}`}
+                          max={99}
+                          min={1}
+                          name="jerseyNumber"
+                          type="number"
+                          defaultValue={membership.jersey_number ?? ""}
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`roster-position-${membership.id}`}>Pozice</label>
+                        <select
+                          id={`roster-position-${membership.id}`}
+                          name="position"
+                          required
+                          defaultValue={membership.position}
+                        >
+                          {positions.map(([value, label]) => (
+                            <option key={value} value={value}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`roster-photo-${membership.id}`}>
+                          Schválená fotografie
+                        </label>
+                        <select
+                          defaultValue={player?.photo_media_id ?? ""}
+                          id={`roster-photo-${membership.id}`}
+                          name="photoMediaId"
+                        >
+                          <option value="">Bez fotografie</option>
+                          {player?.photo_media_id &&
+                          !photoAssets.some((asset) => asset.id === player.photo_media_id) ? (
+                            <option value={player.photo_media_id}>
+                              Stávající médium beze změny
+                            </option>
+                          ) : null}
+                          {photoAssets.map((asset) => (
+                            <option key={asset.id} value={asset.id}>
+                              {asset.alt_text || asset.original_filename}
+                            </option>
+                          ))}
+                        </select>
+                        <span className={styles.moduleMeta}>
+                          K nabídce se dostanou jen aktivní fotografie s potvrzenými právy.{" "}
+                          <Link href="/admin/media">Otevřít knihovnu médií</Link>
+                        </span>
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`roster-order-${membership.id}`}>Pořadí</label>
+                        <input
+                          id={`roster-order-${membership.id}`}
+                          max={9999}
+                          min={0}
+                          name="displayOrder"
+                          required
+                          type="number"
+                          defaultValue={membership.display_order}
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`roster-captain-${membership.id}`}>Kapitán</label>
+                        <select
+                          id={`roster-captain-${membership.id}`}
+                          name="isCaptain"
+                          defaultValue={membership.is_captain ? "yes" : "no"}
+                        >
+                          <option value="no">Ne</option>
+                          <option value="yes">Ano</option>
+                        </select>
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`roster-status-${membership.id}`}>Stav členství</label>
+                        <select
+                          id={`roster-status-${membership.id}`}
+                          name="isActive"
+                          defaultValue={membership.status === "active" ? "yes" : "no"}
+                        >
+                          <option value="yes">Aktivní</option>
+                          <option value="no">Archivovat</option>
+                        </select>
+                      </div>
+                      <EvidenceReferenceField id={`roster-source-${membership.id}`} />
                     </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`roster-jersey-${membership.id}`}>Číslo dresu</label>
-                      <input
-                        id={`roster-jersey-${membership.id}`}
-                        max={99}
-                        min={1}
-                        name="jerseyNumber"
-                        type="number"
-                        defaultValue={membership.jersey_number ?? ""}
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`roster-position-${membership.id}`}>Pozice</label>
-                      <select
-                        id={`roster-position-${membership.id}`}
-                        name="position"
-                        required
-                        defaultValue={membership.position}
-                      >
-                        {positions.map(([value, label]) => (
-                          <option key={value} value={value}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`roster-photo-${membership.id}`}>Schválená fotografie</label>
-                      <select
-                        defaultValue={player?.photo_media_id ?? ""}
-                        id={`roster-photo-${membership.id}`}
-                        name="photoMediaId"
-                      >
-                        <option value="">Bez fotografie</option>
-                        {player?.photo_media_id &&
-                        !photoAssets.some((asset) => asset.id === player.photo_media_id) ? (
-                          <option value={player.photo_media_id}>Stávající médium beze změny</option>
-                        ) : null}
-                        {photoAssets.map((asset) => (
-                          <option key={asset.id} value={asset.id}>
-                            {asset.alt_text || asset.original_filename}
-                          </option>
-                        ))}
-                      </select>
+                    <div className={styles.moduleActions}>
+                      <button className={styles.primaryButton} type="submit">
+                        Uložit hráče
+                      </button>
                       <span className={styles.moduleMeta}>
-                        K nabídce se dostanou jen aktivní fotografie s potvrzenými právy.{" "}
-                        <Link href="/admin/media">Otevřít knihovnu médií</Link>
+                        {player?.slug ?? "slug nedostupný"} · původ importu{" "}
+                        {membership.import_batch_id ?? "neuveden"}
                       </span>
                     </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`roster-order-${membership.id}`}>Pořadí</label>
-                      <input
-                        id={`roster-order-${membership.id}`}
-                        max={9999}
-                        min={0}
-                        name="displayOrder"
-                        required
-                        type="number"
-                        defaultValue={membership.display_order}
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`roster-captain-${membership.id}`}>Kapitán</label>
-                      <select
-                        id={`roster-captain-${membership.id}`}
-                        name="isCaptain"
-                        defaultValue={membership.is_captain ? "yes" : "no"}
-                      >
-                        <option value="no">Ne</option>
-                        <option value="yes">Ano</option>
-                      </select>
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`roster-status-${membership.id}`}>Stav členství</label>
-                      <select
-                        id={`roster-status-${membership.id}`}
-                        name="isActive"
-                        defaultValue={membership.status === "active" ? "yes" : "no"}
-                      >
-                        <option value="yes">Aktivní</option>
-                        <option value="no">Archivovat</option>
-                      </select>
-                    </div>
-                    <EvidenceReferenceField id={`roster-source-${membership.id}`} />
-                  </div>
-                  <div className={styles.moduleActions}>
-                    <button className={styles.primaryButton} type="submit">
-                      Uložit hráče
-                    </button>
-                    <span className={styles.moduleMeta}>
-                      {player?.slug ?? "slug nedostupný"} · původ importu{" "}
-                      {membership.import_batch_id ?? "neuveden"}
-                    </span>
-                  </div>
-                </form>
+                  </form>
+                </details>
               );
             })}
           </div>

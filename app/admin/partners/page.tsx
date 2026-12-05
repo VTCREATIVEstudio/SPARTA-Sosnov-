@@ -128,126 +128,129 @@ export default async function AdminPartnersPage({
           {!loadFailed && partners.length ? (
             <div className={styles.moduleStack}>
               {partners.map((partner) => (
-                <form
-                  action={updatePartner}
-                  className={`${styles.moduleForm} ${styles.mobileDataCard}`}
-                  key={partner.id}
-                >
-                  <input name="id" type="hidden" value={partner.id} />
-                  <div className={styles.moduleGrid}>
-                    <div className={styles.field}>
-                      <label htmlFor={`partner-name-${partner.id}`}>Název</label>
-                      <input
-                        id={`partner-name-${partner.id}`}
-                        maxLength={160}
-                        name="name"
-                        required
-                        defaultValue={partner.name}
-                      />
+                <details className={styles.recordDisclosure} key={partner.id}>
+                  <summary className={styles.recordSummary}>
+                    Upravit partnera {partner.name}
+                  </summary>
+                  <form action={updatePartner} className={styles.moduleForm}>
+                    <input name="id" type="hidden" value={partner.id} />
+                    <div className={styles.moduleGrid}>
+                      <div className={styles.field}>
+                        <label htmlFor={`partner-name-${partner.id}`}>Název</label>
+                        <input
+                          id={`partner-name-${partner.id}`}
+                          maxLength={160}
+                          name="name"
+                          required
+                          defaultValue={partner.name}
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`partner-slug-${partner.id}`}>Interní slug</label>
+                        <input
+                          id={`partner-slug-${partner.id}`}
+                          maxLength={100}
+                          name="slug"
+                          pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                          required
+                          defaultValue={partner.slug}
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`partner-tier-${partner.id}`}>Kategorie</label>
+                        <select
+                          id={`partner-tier-${partner.id}`}
+                          name="tierId"
+                          required
+                          defaultValue={partner.partner_tier_id}
+                        >
+                          {tiers.map((tier) => (
+                            <option key={tier.id} value={tier.id}>
+                              {tier.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`partner-logo-${partner.id}`}>Schválené logo</label>
+                        <select
+                          defaultValue={partner.logo_media_id ?? ""}
+                          id={`partner-logo-${partner.id}`}
+                          name="logoMediaId"
+                        >
+                          <option value="">Bez loga</option>
+                          {partner.logo_media_id &&
+                          !logoAssets.some((asset) => asset.id === partner.logo_media_id) ? (
+                            <option value={partner.logo_media_id}>
+                              Stávající médium beze změny
+                            </option>
+                          ) : null}
+                          {logoAssets.map((asset) => (
+                            <option key={asset.id} value={asset.id}>
+                              {asset.alt_text || asset.original_filename}
+                            </option>
+                          ))}
+                        </select>
+                        <span className={styles.moduleMeta}>
+                          Použít lze aktivní logo s potvrzenými právy.{" "}
+                          <Link href="/admin/media">Otevřít knihovnu médií</Link>
+                        </span>
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`partner-url-${partner.id}`}>Webová adresa HTTPS</label>
+                        <input
+                          id={`partner-url-${partner.id}`}
+                          maxLength={2048}
+                          name="websiteUrl"
+                          placeholder="https://…"
+                          type="url"
+                          defaultValue={partner.website_url ?? ""}
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`partner-order-${partner.id}`}>Pořadí</label>
+                        <input
+                          id={`partner-order-${partner.id}`}
+                          max={9999}
+                          min={0}
+                          name="displayOrder"
+                          required
+                          type="number"
+                          defaultValue={partner.display_order}
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`partner-active-${partner.id}`}>Stav</label>
+                        <select
+                          id={`partner-active-${partner.id}`}
+                          name="isActive"
+                          defaultValue={partner.is_active ? "yes" : "no"}
+                        >
+                          <option value="yes">Aktivní</option>
+                          <option value="no">Archivovaný</option>
+                        </select>
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`partner-description-${partner.id}`}>Popis</label>
+                        <textarea
+                          id={`partner-description-${partner.id}`}
+                          maxLength={1000}
+                          name="description"
+                          defaultValue={partner.description ?? ""}
+                        />
+                      </div>
+                      <EvidenceReferenceField id={`partner-source-${partner.id}`} />
                     </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`partner-slug-${partner.id}`}>Interní slug</label>
-                      <input
-                        id={`partner-slug-${partner.id}`}
-                        maxLength={100}
-                        name="slug"
-                        pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-                        required
-                        defaultValue={partner.slug}
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`partner-tier-${partner.id}`}>Kategorie</label>
-                      <select
-                        id={`partner-tier-${partner.id}`}
-                        name="tierId"
-                        required
-                        defaultValue={partner.partner_tier_id}
-                      >
-                        {tiers.map((tier) => (
-                          <option key={tier.id} value={tier.id}>
-                            {tier.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`partner-logo-${partner.id}`}>Schválené logo</label>
-                      <select
-                        defaultValue={partner.logo_media_id ?? ""}
-                        id={`partner-logo-${partner.id}`}
-                        name="logoMediaId"
-                      >
-                        <option value="">Bez loga</option>
-                        {partner.logo_media_id &&
-                        !logoAssets.some((asset) => asset.id === partner.logo_media_id) ? (
-                          <option value={partner.logo_media_id}>Stávající médium beze změny</option>
-                        ) : null}
-                        {logoAssets.map((asset) => (
-                          <option key={asset.id} value={asset.id}>
-                            {asset.alt_text || asset.original_filename}
-                          </option>
-                        ))}
-                      </select>
+                    <div className={styles.moduleActions}>
+                      <button className={styles.primaryButton} type="submit">
+                        Uložit partnera
+                      </button>
                       <span className={styles.moduleMeta}>
-                        Použít lze aktivní logo s potvrzenými právy.{" "}
-                        <Link href="/admin/media">Otevřít knihovnu médií</Link>
+                        ID {partner.id} · logo se zveřejní pouze u aktivního partnera
                       </span>
                     </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`partner-url-${partner.id}`}>Webová adresa HTTPS</label>
-                      <input
-                        id={`partner-url-${partner.id}`}
-                        maxLength={2048}
-                        name="websiteUrl"
-                        placeholder="https://…"
-                        type="url"
-                        defaultValue={partner.website_url ?? ""}
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`partner-order-${partner.id}`}>Pořadí</label>
-                      <input
-                        id={`partner-order-${partner.id}`}
-                        max={9999}
-                        min={0}
-                        name="displayOrder"
-                        required
-                        type="number"
-                        defaultValue={partner.display_order}
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`partner-active-${partner.id}`}>Stav</label>
-                      <select
-                        id={`partner-active-${partner.id}`}
-                        name="isActive"
-                        defaultValue={partner.is_active ? "yes" : "no"}
-                      >
-                        <option value="yes">Aktivní</option>
-                        <option value="no">Archivovaný</option>
-                      </select>
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`partner-description-${partner.id}`}>Popis</label>
-                      <textarea
-                        id={`partner-description-${partner.id}`}
-                        maxLength={1000}
-                        name="description"
-                        defaultValue={partner.description ?? ""}
-                      />
-                    </div>
-                    <EvidenceReferenceField id={`partner-source-${partner.id}`} />
-                  </div>
-                  <div className={styles.moduleActions}>
-                    <button className={styles.primaryButton} type="submit">
-                      Uložit partnera
-                    </button>
-                    <span className={styles.moduleMeta}>
-                      ID {partner.id} · logo se zveřejní pouze u aktivního partnera
-                    </span>
-                  </div>
-                </form>
+                  </form>
+                </details>
               ))}
             </div>
           ) : null}

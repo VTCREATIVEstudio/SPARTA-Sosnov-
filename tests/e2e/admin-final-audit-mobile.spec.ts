@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const adminEmail = process.env.ADMIN_FINAL_E2E_ADMIN_EMAIL;
 const adminPassword = process.env.ADMIN_FINAL_E2E_ADMIN_PASSWORD;
@@ -22,6 +22,14 @@ async function signIn(page: Page) {
   await page.getByLabel("Heslo").fill(adminPassword ?? "");
   await page.getByRole("button", { name: "Přihlásit se" }).click();
   await expect(page).toHaveURL(/\/admin$/u);
+}
+
+async function fillEvidence(form: Locator, detail: string) {
+  await form.getByLabel("Zdroj potvrzení").fill(`ADMIN FINAL synthetic E2E ${detail}`);
+}
+
+async function expectSaved(page: Page) {
+  await expect(page.getByRole("status")).toContainText("Změny byly uloženy");
 }
 
 test("ADMIN FINAL: mobile audit history is filterable and exposes no changed values", async ({
@@ -109,19 +117,115 @@ test("ADMIN FINAL: record lists stay visible and compact on desktop and mobile",
   expect(isolatedCiRuntime(), "CI musí předat syntetický účet a loopback Supabase.").toBe(true);
   await signIn(page);
 
+  const suffix = randomUUID().replaceAll("-", "").slice(0, 12);
+  const teamSeasonId = "33333333-3333-4333-8333-333333333333";
+  const evidence = `responsive-list-${suffix}`;
+  const playerName = `ADMIN FINAL syntetický hráč ${suffix}`;
+  const playerSlug = `admin-final-list-player-${suffix}`;
+  const partnerName = `ADMIN FINAL syntetický partner ${suffix}`;
+  const partnerSlug = `admin-final-list-partner-${suffix}`;
+  const staffName = `ADMIN FINAL syntetické vedení ${suffix}`;
+  const staffSlug = `admin-final-list-staff-${suffix}`;
+
+  await page.goto(`/admin/players?teamSeason=${teamSeasonId}&status=all`);
+  const playerCreateForm = page.locator("section[aria-labelledby='roster-create-title'] form");
+  await playerCreateForm.getByLabel("Jméno", { exact: true }).fill("Synthetic");
+  await playerCreateForm.getByLabel("Příjmení").fill(`E2E ${suffix}`);
+  await playerCreateForm.getByLabel("Veřejné jméno").fill(playerName);
+  await playerCreateForm.getByLabel("Interní slug").fill(playerSlug);
+  await playerCreateForm.getByLabel("Pozice").selectOption("forward");
+  await fillEvidence(playerCreateForm, evidence);
+  await playerCreateForm.getByRole("button", { name: "Vytvořit hráče" }).click();
+  await expectSaved(page);
+
+  await page.goto("/admin/partners?status=all");
+  const partnerCreateForm = page.locator("section[aria-labelledby='partner-create-title'] form");
+  await partnerCreateForm.getByLabel("Název").fill(partnerName);
+  await partnerCreateForm.getByLabel("Interní slug").fill(partnerSlug);
+  const partnerTier = partnerCreateForm.getByLabel("Kategorie");
+  const partnerTierValues = await partnerTier
+    .locator("option")
+    .evaluateAll((options) =>
+      options.map((option) => (option as HTMLOptionElement).value).filter(Boolean),
+    );
+  expect(
+    partnerTierValues.length,
+    "CI seed musí mít aktivní partnerskou kategorii",
+  ).toBeGreaterThan(0);
+  await partnerTier.selectOption(partnerTierValues[0]!);
+  await partnerCreateForm.getByLabel("Pořadí").fill("9999");
+  await partnerCreateForm.getByLabel("Popis").fill("Syntetický záznam pro responzivní E2E.");
+  await fillEvidence(partnerCreateForm, evidence);
+  await partnerCreateForm.getByRole("button", { name: "Vytvořit partnera" }).click();
+  await expectSaved(page);
+
+  await page.goto(`/admin/staff?teamSeason=${teamSeasonId}`);
+  const staffCreateForm = page.locator("section[aria-labelledby='staff-create-title'] form");
+  await staffCreateForm.getByLabel("Veřejné jméno").fill(staffName);
+  await staffCreateForm.getByLabel("Interní slug").fill(staffSlug);
+  await fillEvidence(staffCreateForm, evidence);
+  await staffCreateForm.getByRole("button", { name: "Vytvořit koncept" }).click();
+  await expectSaved(page);
+
+  await page.goto(
+    `/admin/staff?teamSeason=${teamSeasonId}&q=${encodeURIComponent(staffName)}&profileStatus=all`,
+  );
+  const profileSummary = page.locator("summary").filter({ hasText: `Upravit profil ${staffName}` });
+  await expect(profileSummary).toHaveCount(1);
+  await profileSummary.click();
+  const profileForm = page.locator("details").filter({ has: profileSummary }).locator("form");
+  await profileForm.getByLabel("Stav profilu").selectOption("published");
+  await fillEvidence(profileForm, evidence);
+  await profileForm.getByRole("button", { name: "Uložit profil" }).click();
+  await expectSaved(page);
+
+  await page.goto(`/admin/staff?teamSeason=${teamSeasonId}`);
+  const membershipCreateForm = page.locator(
+    "section[aria-labelledby='staff-membership-create-title'] form",
+  );
+  await membershipCreateForm
+    .getByLabel("Osoba")
+    .selectOption({ label: `${staffName} · ${staffSlug}` });
+  await membershipCreateForm.getByLabel("Role").selectOption("team_manager");
+  await fillEvidence(membershipCreateForm, evidence);
+  await membershipCreateForm.getByRole("button", { name: "Vytvořit skrytou roli" }).click();
+  await expectSaved(page);
+
   const recordEditors = [
-    { route: "/admin/players", name: /^Upravit hráče /u, field: "Jméno" },
-    { route: "/admin/partners", name: /^Upravit partnera /u, field: "Název" },
-    { route: "/admin/staff", name: /^Upravit profil /u, field: "Veřejné jméno" },
-    { route: "/admin/staff", name: /^Upravit roli /u, field: /^Role/u },
+    {
+      route: `/admin/players?teamSeason=${teamSeasonId}&q=${encodeURIComponent(playerName)}&status=all`,
+      name: `Upravit hráče ${playerName}`,
+      field: "Jméno",
+      screenshot: "players",
+    },
+    {
+      route: `/admin/partners?q=${encodeURIComponent(partnerName)}&status=all`,
+      name: `Upravit partnera ${partnerName}`,
+      field: "Název",
+      screenshot: "partners",
+    },
+    {
+      route: `/admin/staff?teamSeason=${teamSeasonId}&q=${encodeURIComponent(staffName)}&profileStatus=all`,
+      name: `Upravit profil ${staffName}`,
+      field: "Veřejné jméno",
+      screenshot: "staff-profile",
+    },
+    {
+      route: `/admin/staff?teamSeason=${teamSeasonId}&memberQ=${encodeURIComponent(staffName)}&memberStatus=all`,
+      name: new RegExp(`^Upravit roli .+ · ${staffName}$`, "u"),
+      field: /^Role/u,
+      screenshot: "staff-membership",
+    },
   ] as const;
 
-  for (const width of [1440, 320]) {
+  for (const width of [1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
 
     for (const record of recordEditors) {
       await page.goto(record.route);
-      const editSummary = page.getByRole("button", { name: record.name }).first();
+      const editSummaries = page.locator("summary").filter({ hasText: record.name });
+      await expect(editSummaries).toHaveCount(1);
+      const editSummary = editSummaries.first();
       await expect(
         editSummary,
         `${record.route} musí zobrazit editovatelný záznam na ${width}px`,
@@ -130,11 +234,27 @@ test("ADMIN FINAL: record lists stay visible and compact on desktop and mobile",
       const disclosure = page.locator("details").filter({ has: editSummary }).first();
       const editor = disclosure.locator("form");
       await expect(editor).not.toBeVisible();
-      await editSummary.click();
-      await expect(editor.getByLabel(record.field)).toBeVisible();
-      await expect(page.getByRole("button", { name: record.name }).first()).toBeVisible();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        `${record.route} nesmí přetékat při zavřeném editoru na ${width}px`,
+      ).toBe(true);
+      await page.screenshot({
+        path: `test-results/admin-final-record-list-${record.screenshot}-${width}.png`,
+        fullPage: true,
+      });
+      await editSummary.focus();
+      await page.keyboard.press("Space");
+      await expect(disclosure).toHaveAttribute("open", "");
+      await expect(editor).toBeVisible();
+      await page.keyboard.press("Space");
+      await expect(disclosure).not.toHaveAttribute("open", "");
+      await expect(editor).not.toBeVisible();
+      await page.keyboard.press("Enter");
+      await expect(editor.getByLabel(record.field)).toBeVisible();
+      await expect(disclosure).toHaveAttribute("open", "");
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        `${record.route} nesmí přetékat při otevřeném editoru na ${width}px`,
       ).toBe(true);
     }
   }
