@@ -97,7 +97,10 @@ select ok(
   'external workflow rows are writable only by the server service role'
 );
 select ok(
-  not has_table_privilege('authenticated', 'storage.objects', 'INSERT')
+  not has_table_privilege('anon', 'storage.objects', 'INSERT')
+  and not has_table_privilege('anon', 'storage.objects', 'UPDATE')
+  and not has_table_privilege('anon', 'storage.objects', 'DELETE')
+  and not has_table_privilege('authenticated', 'storage.objects', 'INSERT')
   and not has_table_privilege('authenticated', 'storage.objects', 'UPDATE')
   and not has_table_privilege('authenticated', 'storage.objects', 'DELETE'),
   'authenticated clients cannot upload, replace, or delete Storage objects directly'

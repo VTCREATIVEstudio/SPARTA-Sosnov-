@@ -946,20 +946,8 @@ using (
 drop policy if exists storage_media_admin_insert on storage.objects;
 drop policy if exists storage_media_admin_update on storage.objects;
 drop policy if exists storage_media_admin_delete on storage.objects;
-create policy storage_media_hard_delete on storage.objects
-for delete to authenticated
-using (
-  bucket_id in ('club-public', 'club-originals')
-  and (select private.has_capability('hard-delete.execute'))
-  and (select private.is_active_super_admin())
-  and not exists (
-    select 1 from public.media_assets m
-    where (m.bucket_id = storage.objects.bucket_id and m.object_path = storage.objects.name)
-       or (storage.objects.bucket_id = 'club-originals' and m.original_object_path = storage.objects.name)
-  )
-);
-revoke insert, update on storage.objects from authenticated;
-revoke delete on storage.objects from authenticated;
+drop policy if exists storage_media_hard_delete on storage.objects;
+revoke insert, update, delete on storage.objects from public, anon, authenticated;
 
 create or replace function public.admin_register_media_asset(
   p_id uuid,
