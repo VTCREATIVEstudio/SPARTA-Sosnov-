@@ -5,13 +5,12 @@
 ### Aktuální closeout checkpoint před merge PR #93
 
 Main zůstává `31a879651981f47b8764c93c9c0e77a745923d1e`. PR #93 je otevřený
-na větvi `codex/master04-final-evidence-31a879`. Kódový checkpoint HEAD
-`dbbdc3a943bf6475e43c3ad5271bf002b41b3e18` má exact-head CI
-[#47446128116](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47446128116)
-SUCCESS (45 kroků, bez selhání). Tato dokumentační aktualizace musí před merge
-získat vlastní exact-head CI PASS. Pull request je stále draft; ruční review/
-merge gate zbývá. Jeho Vercel status check nepředstavuje Preview PASS: vlastní
-deployment byl CANCELED.
+na větvi `codex/master04-final-evidence-31a879`. Closeout checkpoint HEAD
+`d0ed341b8d76e2be22a4d6fa77a195fd5c6b3b2f` prošel exact-head CI
+[#47449869346](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47449869346):
+54 PASS, 6 podmíněných SKIPPED, 45 kroků a žádné selhání. Exact-head `verify`
+PASS je nutný pro každou revizi PR před merge. Ruční review/merge gate zbývá.
+Vercel status check nepředstavuje Preview PASS: vlastní deployment byl CANCELED.
 
 Chráněné naplněné Preview
 [dpl_GyV9LZS3eETiaMA8tSvqPavjNXvj](https://sparta-sosnova-1wokxinwq-vaclav2.vercel.app)
@@ -50,9 +49,13 @@ označena jako aplikovaná; `migration repair`, `db push` ani přímý SQL zápi
 ledgeru se neprovedly.
 
 V přihlášeném CLI `supabase projects list` projekt
-`hnfzqzcqydrdgcsobbxd` stále neukazuje; přesný důvod dřívějšího 403 zůstává
-nepotvrzený. Podporované srovnání/reconciliation ledgeru proto vyžaduje
-owner-side CLI připojení k izolovanému Preview.
+`hnfzqzcqydrdgcsobbxd` neukazuje. Explicitní read-only
+`supabase migration list --project-ref hnfzqzcqydrdgcsobbxd` vrátil
+`DbConfigLoginRoleStatusError` 403: aktuální účet nemá potřebná oprávnění k
+endpointu pro DB login roli. Příčina nedostatečného přístupu CLI je potvrzena;
+ledger repair vyžaduje OAuth přihlášení vlastníka/člena s oprávněním k tomuto
+izolovanému projektu. Agentní CLI automatický login není v neinteraktivním
+prostředí dostupný. Databáze ani ledger se nezměnily.
 
 Recovery `P:\MASTER04-RECOVERY-20261204-9134a00bc9\recovery-verification.json`
 zůstává `PASS_WITH_SCOPE_LIMITS`, SHA-256

@@ -20,11 +20,11 @@ obsah pocházejí z aplikace a izolované databáze.
 ## Aktuální closeout checkpoint před merge PR #93 (5. 12. 2026)
 
 Main zůstává `31a879651981f47b8764c93c9c0e77a745923d1e`. PR [#93](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/93)
-je otevřený na větvi `codex/master04-final-evidence-31a879`. Kódový checkpoint
-HEAD `dbbdc3a943bf6475e43c3ad5271bf002b41b3e18` má exact-head CI
-[#47446128116](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47446128116)
-SUCCESS (45 kroků, bez selhání). Tato dokumentační aktualizace musí před merge
-získat vlastní exact-head CI PASS. PR je draft a čeká na manuální review/merge.
+je otevřený na větvi `codex/master04-final-evidence-31a879`. Closeout checkpoint
+HEAD `d0ed341b8d76e2be22a4d6fa77a195fd5c6b3b2f` prošel exact-head CI
+[#47449869346](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47449869346):
+54 PASS, 6 podmíněných SKIPPED, 45 kroků a žádné selhání. Exact-head `verify`
+PASS je nutný pro každou revizi PR před merge. PR čeká na manuální review/merge.
 Vercel Preview komentářový check PASS neznamená nasazené Preview: aktuální
 deployment PR HEAD je CANCELED.
 
@@ -67,9 +67,13 @@ migrace nebyly označeny jako aplikované; `migration repair`, `db push` ani SQL
 zápis do ledgeru se neprovedly.
 
 `supabase projects list` v aktuální CLI identitě projekt
-`hnfzqzcqydrdgcsobbxd` stále neukazuje; přesná příčina dřívějšího 403 není
-providerem potvrzena. Podporované srovnání/reconciliation ledgeru vyžaduje
-owner-side CLI připojení k izolovanému Preview.
+`hnfzqzcqydrdgcsobbxd` neukazuje. Explicitní read-only
+`supabase migration list --project-ref hnfzqzcqydrdgcsobbxd` vrátil
+`DbConfigLoginRoleStatusError` 403: aktuální účet nemá potřebná oprávnění k
+endpointu pro DB login roli. Příčina nedostatečného přístupu CLI je potvrzena;
+ledger repair vyžaduje OAuth přihlášení vlastníka/člena s oprávněním k tomuto
+izolovanému projektu. Agentní CLI automatický login není v neinteraktivním
+prostředí dostupný. Databáze ani ledger se nezměnily.
 
 Recovery zůstává `PASS_WITH_SCOPE_LIMITS`, SHA-256
 `0C7A91574F6DF00E792823F17BF5F51CCA8657FB0C7C07EF596E7ADC670EF49A`. Izolovaný
