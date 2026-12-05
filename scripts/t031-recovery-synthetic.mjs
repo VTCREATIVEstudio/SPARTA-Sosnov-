@@ -64,6 +64,7 @@ const CANDIDATE_MIGRATIONS = [
   "20261202123000_master02_historical_standing_snapshots.sql",
   "20261202170000_master03_correct_confirmed_leadership.sql",
 ];
+const POST_CANDIDATE_MIGRATIONS = ["20261205065322_admin_final_atomic_audit_and_hard_delete.sql"];
 const SYNTHETIC_DATA_TABLES = [
   "audit_log",
   "redirects",
@@ -291,8 +292,17 @@ function stageCandidateMigrations(project) {
   }
 }
 
+function stagePostCandidateMigrations(project) {
+  for (const migration of POST_CANDIDATE_MIGRATIONS) {
+    copyFileSync(
+      join(PROJECT_ROOT, "supabase", "migrations", migration),
+      join(project.dir, "supabase", "migrations", migration),
+    );
+  }
+}
+
 function removeCandidateMigrations(project) {
-  for (const migration of CANDIDATE_MIGRATIONS) {
+  for (const migration of [...CANDIDATE_MIGRATIONS, ...POST_CANDIDATE_MIGRATIONS]) {
     const path = join(project.dir, "supabase", "migrations", migration);
     if (existsSync(path)) rmSync(path);
   }
@@ -327,7 +337,12 @@ function writeProject(projectId, includeSyntheticMigration = true) {
 
   const baselineMigrations = readdirSync(join(PROJECT_ROOT, "supabase", "migrations"))
     .filter((name) => name.endsWith(".sql"))
-    .filter((name) => name !== BASELINE_SEED_MIGRATION && !CANDIDATE_MIGRATIONS.includes(name))
+    .filter(
+      (name) =>
+        name !== BASELINE_SEED_MIGRATION &&
+        !CANDIDATE_MIGRATIONS.includes(name) &&
+        !POST_CANDIDATE_MIGRATIONS.includes(name),
+    )
     .sort();
   for (const migration of baselineMigrations) {
     copyFileSync(
@@ -994,6 +1009,77 @@ function assertEffectivePermissions(project) {
   assert(
     result === "t|f|t|t|t|t",
     "effective function, test-table, or 2s timeout contract changed after candidate migration",
+  );
+}
+
+function assertAdminFinalDatabaseState(project) {
+  const protectedTables = [
+    "media_assets",
+    "seasons",
+    "teams",
+    "players",
+    "staff_members",
+    "competitions",
+    "opponents",
+    "venues",
+    "article_categories",
+    "partner_tiers",
+    "team_seasons",
+    "player_team_memberships",
+    "team_staff_memberships",
+    "competition_editions",
+    "competition_team_entries",
+    "matches",
+    "standing_entries",
+    "club_pages",
+    "articles",
+    "galleries",
+    "gallery_media",
+    "partners",
+    "events",
+    "site_settings",
+    "redirects",
+    "profiles",
+    "roles",
+    "capabilities",
+    "role_capabilities",
+    "user_roles",
+    "data_import_batches",
+    "standing_snapshots",
+    "standing_participant_crosswalk",
+    "homepage_versions",
+    "admin_external_workflows",
+  ];
+  const tableArray =
+    "array[" + protectedTables.map((table) => "'" + table + "'").join(",") + "]::text[]";
+  const result = query(
+    project,
+    [
+      "select",
+      "  to_regclass('public.admin_external_workflows') is not null,",
+      "  to_regclass('public.homepage_versions') is not null,",
+      "  to_regprocedure('public.admin_hard_delete_record(text,uuid,text)') is not null,",
+      "  has_function_privilege('authenticated', 'public.admin_hard_delete_record(text,uuid,text)', 'EXECUTE'),",
+      "  not has_function_privilege('anon', 'public.admin_hard_delete_record(text,uuid,text)', 'EXECUTE'),",
+      "  not exists (",
+      "    select 1 from unnest(" + tableArray + ") as protected(table_name)",
+      "    where has_table_privilege('service_role', 'public.' || quote_ident(table_name), 'DELETE')",
+      "       or has_table_privilege('service_role', 'public.' || quote_ident(table_name), 'TRUNCATE')",
+      "  ),",
+      "  not has_table_privilege('service_role', 'public.audit_log', 'INSERT'),",
+      "  not has_table_privilege('service_role', 'public.audit_log', 'UPDATE'),",
+      "  not has_table_privilege('service_role', 'public.audit_log', 'DELETE'),",
+      "  not has_table_privilege('service_role', 'public.audit_log', 'TRUNCATE'),",
+      "  exists (select 1 from pg_trigger where tgrelid='public.matches'::regclass and tgname='matches_audit_mutation' and tgenabled <> 'D'),",
+      "  exists (select 1 from pg_trigger where tgrelid='public.homepage_versions'::regclass and tgname='homepage_versions_audit_mutation' and tgenabled <> 'D'),",
+      "  exists (select 1 from pg_trigger where tgrelid='public.admin_external_workflows'::regclass and tgname='admin_external_workflows_audit_mutation' and tgenabled <> 'D'),",
+      "  exists (select 1 from pg_trigger where tgrelid='public.audit_log'::regclass and tgname='audit_log_immutable' and tgenabled <> 'D');",
+    ].join("\n"),
+  );
+  assert(
+    result === "t|t|t|t|t|t|t|t|t|t|t|t|t|t",
+    "ADMIN FINAL migration history, hard-delete boundary, or append-only audit contract failed: " +
+      result,
   );
 }
 
@@ -1826,6 +1912,50 @@ async function main() {
   assertMaster03ContentState(restoreProject);
   console.log(
     "[MASTER 03] corrected public leadership, explicit legacy provenance, RLS/Auth/Storage, and unrelated data preservation=PASS",
+  );
+
+  activeStage = "apply ADMIN FINAL migration after its MASTER 02/03 dependencies";
+  stagePostCandidateMigrations(restoreProject);
+  cli(restoreProject, ["migration", "up", "--local"], "apply ADMIN FINAL migration");
+  const adminFinalSnapshot = snapshotSql(restoreProject);
+  assert(
+    adminFinalSnapshot.migrations.some((migration) => migration.version === "20261205065322"),
+    "ADMIN FINAL migration history is missing 20261205065322",
+  );
+  assertAdminFinalDatabaseState(restoreProject);
+  assertEffectivePermissions(restoreProject);
+  runRlsProbe(restoreProject, userId);
+  const adminFinalApi = api(restoreProject, "verify", {
+    ...restoreRuntime,
+    email,
+    password,
+    userId,
+    storage: { ...storageRecord, bytes: readFileSync(fixturePath).toString("base64") },
+  });
+  assert(
+    adminFinalApi.sha256 === sha256,
+    "synthetic identity login or Storage owner/anonymous permission check failed after ADMIN FINAL",
+  );
+  const adminFinalData = syntheticDataSnapshot(restoreProject);
+  const changedAdminFinalCounts = migratedSyntheticData.flatMap((sourceTable, index) => {
+    const migratedTable = adminFinalData[index];
+    return sourceTable.row_count === migratedTable.row_count
+      ? []
+      : [
+          {
+            table: sourceTable.table_name,
+            beforeRows: sourceTable.row_count,
+            afterRows: migratedTable.row_count,
+          },
+        ];
+  });
+  assert(
+    changedAdminFinalCounts.length === 0,
+    "ADMIN FINAL migration changed synthetic application row counts: " +
+      JSON.stringify(changedAdminFinalCounts),
+  );
+  console.log(
+    "[ADMIN FINAL] ordered migration replay, service-role DELETE/TRUNCATE denial, append-only audit, and synthetic row preservation=PASS",
   );
 
   activeStage = "prepare synthetic snapshot rollback";
