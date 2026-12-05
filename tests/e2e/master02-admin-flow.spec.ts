@@ -637,6 +637,8 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     const firstDraftId = await draftEntryForm.locator('input[name="snapshotId"]').inputValue();
     expect(firstDraftId).toMatch(/^[0-9a-f-]{36}$/iu);
     expect(firstDraftId).not.toBe(standingsSourceId);
+    await draftEntryForm.locator('input[name="played"]').fill("1");
+    await draftEntryForm.locator('input[name="drawn"]').fill("1");
     await draftEntryForm.locator('input[name="points"]').fill("1");
     await fillEvidence(draftEntryForm, suffix());
     await draftEntryForm.getByRole("button", { name: "Uložit řádek" }).click();
@@ -654,9 +656,9 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
       ),
     ).toMatchObject({
       points: 1,
-      played: 0,
+      played: 1,
       won: 0,
-      drawn: 0,
+      drawn: 1,
       lost: 0,
       is_public: true,
     });

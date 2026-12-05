@@ -12,13 +12,6 @@ export function AdminFeedback({ error, notice }: Readonly<{ error?: string; noti
       </p>
     );
   }
-  if (notice === "saved-audit-warning") {
-    return (
-      <p className={styles.moduleError} role="alert">
-        Změna je uložena, ale auditní záznam se nepodařilo potvrdit. Informujte správce systému.
-      </p>
-    );
-  }
   if (notice === "saved") {
     return (
       <p className={styles.moduleNotice} role="status">
