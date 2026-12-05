@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { z } from "zod";
+
 import { AdminFeedback } from "@/components/admin/admin-feedback";
 import { AdminModuleShell } from "@/components/admin/admin-module-shell";
 import { EvidenceReferenceField } from "@/components/admin/evidence-reference-field";
@@ -17,49 +20,88 @@ const positions = [
   ["midfielder", "Záložník"],
   ["forward", "Útočník"],
 ] as const;
+const positionFilter = z
+  .enum(["all", "goalkeeper", "defender", "midfielder", "forward"])
+  .catch("all");
+const membershipFilter = z.enum(["all", "active", "inactive"]).catch("all");
+const searchFilter = z.string().trim().max(100).catch("");
+const pageFilter = z.coerce.number().int().min(1).max(500).catch(1);
+const teamSeasonFilter = z.uuid().catch("");
+const pageSize = 20;
 
 export default async function AdminPlayersPage({
   searchParams,
 }: Readonly<{ searchParams: SearchParams }>) {
   await requireAdminCapability("sports.manage");
   const params = await searchParams;
+  const query = {
+    q: searchFilter.parse(single(params.q)),
+    position: positionFilter.parse(single(params.position)),
+    status: membershipFilter.parse(single(params.status)),
+    teamSeasonId: teamSeasonFilter.parse(single(params.teamSeason)),
+    requestedPage: pageFilter.parse(single(params.page)),
+  };
   const supabase = await createSupabaseServerClient();
   const teamSeasonResult = await supabase
     .from("team_seasons")
-    .select("id, team:teams!inner(slug), season:seasons!inner(slug)")
-    .eq("team.slug", "a-tym")
-    .eq("season.slug", "2026-27")
-    .eq("is_active", true)
-    .maybeSingle();
-
-  const teamSeasonId = teamSeasonResult.data?.id;
-  const [membershipResult, playerResult] = teamSeasonId
-    ? await Promise.all([
-        supabase
-          .from("player_team_memberships")
-          .select(
-            "id, player_id, team_season_id, jersey_number, position, is_captain, display_order, status, import_batch_id",
-          )
-          .eq("team_season_id", teamSeasonId)
-          .order("display_order", { ascending: true })
-          .order("player_id", { ascending: true }),
-        supabase
-          .from("players")
-          .select("id, display_name, slug")
-          .order("display_name", { ascending: true }),
-      ])
-    : [null, null];
-
-  const playersById = new Map((playerResult?.data ?? []).map((player) => [player.id, player]));
-  const memberships = membershipResult?.data ?? [];
-  const loadFailed = Boolean(
-    teamSeasonResult.error || !teamSeasonId || membershipResult?.error || playerResult?.error,
+    .select("id, is_active, team:teams!inner(name), season:seasons!inner(name, is_current)")
+    .order("id", { ascending: true });
+  const mediaAssetsResult = await supabase
+    .from("media_assets")
+    .select("id, original_filename, alt_text")
+    .eq("usage_target", "player_photo")
+    .eq("status", "active")
+    .eq("rights_status", "approved")
+    .order("created_at", { ascending: false })
+    .limit(500);
+  const teamSeasonOptions = (teamSeasonResult.data ?? []).map((teamSeason) => ({
+    id: teamSeason.id,
+    isActive: teamSeason.is_active,
+    isCurrent: teamSeason.season.is_current,
+    label: `${teamSeason.team.name} · ${teamSeason.season.name}${teamSeason.is_active ? "" : " · archivováno"}`,
+  }));
+  const requestedTeamSeason = teamSeasonOptions.find((option) => option.id === query.teamSeasonId);
+  const currentTeamSeasons = teamSeasonOptions.filter(
+    (option) => option.isActive && option.isCurrent,
   );
+  const teamSeasonId =
+    requestedTeamSeason?.id ?? (currentTeamSeasons.length === 1 ? currentTeamSeasons[0]?.id : "");
+  const selectedTeamSeason = teamSeasonOptions.find((option) => option.id === teamSeasonId) ?? null;
+  const loadMemberships = (page: number) => {
+    let request = supabase
+      .from("player_team_memberships")
+      .select(
+        "id, player_id, team_season_id, jersey_number, position, is_captain, display_order, status, import_batch_id, player:players!inner(id, display_name, slug, photo_media_id)",
+        { count: "exact" },
+      )
+      .eq("team_season_id", teamSeasonId ?? "")
+      .order("display_order", { ascending: true })
+      .order("player_id", { ascending: true });
+    if (query.q) request = request.ilike("player.display_name", `%${escapeLike(query.q)}%`);
+    if (query.position !== "all") request = request.eq("position", query.position);
+    if (query.status !== "all") request = request.eq("status", query.status);
+    const from = (page - 1) * pageSize;
+    return request.range(from, from + pageSize - 1);
+  };
+  const initialMembershipResult = teamSeasonId ? await loadMemberships(query.requestedPage) : null;
+  const totalMemberships = initialMembershipResult?.count ?? 0;
+  const pageCount = Math.max(1, Math.ceil(totalMemberships / pageSize));
+  const page = Math.min(query.requestedPage, pageCount);
+  const membershipResult =
+    teamSeasonId && initialMembershipResult && page !== query.requestedPage
+      ? await loadMemberships(page)
+      : initialMembershipResult;
+  const memberships = membershipResult?.data ?? [];
+  const photoAssets = mediaAssetsResult.data ?? [];
+  const playersById = new Map(
+    memberships.map((membership) => [membership.player_id, membership.player]),
+  );
+  const loadFailed = Boolean(teamSeasonResult.error || membershipResult?.error);
 
   return (
     <AdminModuleShell
       title="Soupiska"
-      description="Historická soupiska A-týmu pro sezonu 2026/27. Chybějící fotografie zůstávají jednotnou siluetou na veřejném webu."
+      description="Spravujte hráčské identity a sezonní členství bez sloučení osob se shodným jménem."
     >
       <div className={styles.moduleStack}>
         <AdminFeedback error={first(params.error)} notice={first(params.notice)} />
@@ -68,7 +110,13 @@ export default async function AdminPlayersPage({
             Soupisku se nepodařilo bezpečně načíst.
           </p>
         ) : null}
-        {teamSeasonId ? (
+        {mediaAssetsResult.error ? (
+          <p className={styles.moduleError} role="status">
+            Schválené fotografie se nepodařilo načíst; existující profily lze upravit bez změny
+            připojeného média.
+          </p>
+        ) : null}
+        {selectedTeamSeason?.isActive ? (
           <section aria-labelledby="roster-create-title" className={styles.modulePanel}>
             <h2 id="roster-create-title">Přidat hráče</h2>
             <form action={createRosterPlayer} className={styles.moduleForm}>
@@ -162,16 +210,79 @@ export default async function AdminPlayersPage({
               </div>
             </form>
           </section>
+        ) : selectedTeamSeason ? (
+          <p className={styles.moduleMeta}>
+            Nové členství lze založit jen v aktivní týmové sezoně. Historické členství zůstává
+            přístupné pro kontrolu a archivaci.
+          </p>
         ) : null}
 
         <section aria-labelledby="roster-list-title" className={styles.modulePanel}>
           <h2 id="roster-list-title">Členství v sezoně</h2>
-          {!loadFailed && memberships.length === 0 ? <p>Soupiska zatím nemá žádné hráče.</p> : null}
+          <form action="/admin/players" className={styles.listingToolbar} method="get">
+            <label className={styles.filterControl}>
+              Tým a sezona
+              <select defaultValue={teamSeasonId} name="teamSeason">
+                <option value="">Vyberte tým a sezonu</option>
+                {teamSeasonOptions.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={styles.filterControl}>
+              Hledat hráče
+              <input autoComplete="off" maxLength={100} name="q" defaultValue={query.q} />
+            </label>
+            <label className={styles.filterControl}>
+              Pozice
+              <select name="position" defaultValue={query.position}>
+                <option value="all">Všechny pozice</option>
+                {positions.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={styles.filterControl}>
+              Stav členství
+              <select name="status" defaultValue={query.status}>
+                <option value="all">Všechny stavy</option>
+                <option value="active">Aktivní</option>
+                <option value="inactive">Archivované</option>
+              </select>
+            </label>
+            <button className={styles.secondaryLink} type="submit">
+              Použít filtry
+            </button>
+            <Link className={styles.secondaryLink} href="/admin/players">
+              Zrušit filtry
+            </Link>
+          </form>
+          {!loadFailed && !teamSeasonId ? (
+            <p>
+              Vyberte tým a sezonu. Pokud existuje právě jedna aktivní aktuální soupiska, je
+              předvybrána.
+            </p>
+          ) : null}
+          {!loadFailed && teamSeasonId && totalMemberships === 0 ? (
+            <p>
+              {hasPlayerFilters(query)
+                ? "Filtrům neodpovídají žádná členství."
+                : "Soupiska zatím nemá žádné hráče."}
+            </p>
+          ) : null}
           <div className={styles.moduleStack}>
             {memberships.map((membership) => {
               const player = playersById.get(membership.player_id);
               return (
-                <form action={updateRosterPlayer} className={styles.moduleForm} key={membership.id}>
+                <form
+                  action={updateRosterPlayer}
+                  className={`${styles.moduleForm} ${styles.mobileDataCard}`}
+                  key={membership.id}
+                >
                   <input name="membershipId" type="hidden" value={membership.id} />
                   <input name="slug" type="hidden" value={player?.slug ?? ""} />
                   <div className={styles.moduleGrid}>
@@ -210,6 +321,29 @@ export default async function AdminPlayersPage({
                           </option>
                         ))}
                       </select>
+                    </div>
+                    <div className={styles.field}>
+                      <label htmlFor={`roster-photo-${membership.id}`}>Schválená fotografie</label>
+                      <select
+                        defaultValue={player?.photo_media_id ?? ""}
+                        id={`roster-photo-${membership.id}`}
+                        name="photoMediaId"
+                      >
+                        <option value="">Bez fotografie</option>
+                        {player?.photo_media_id &&
+                        !photoAssets.some((asset) => asset.id === player.photo_media_id) ? (
+                          <option value={player.photo_media_id}>Stávající médium beze změny</option>
+                        ) : null}
+                        {photoAssets.map((asset) => (
+                          <option key={asset.id} value={asset.id}>
+                            {asset.alt_text || asset.original_filename}
+                          </option>
+                        ))}
+                      </select>
+                      <span className={styles.moduleMeta}>
+                        K nabídce se dostanou jen aktivní fotografie s potvrzenými právy.{" "}
+                        <Link href="/admin/media">Otevřít knihovnu médií</Link>
+                      </span>
                     </div>
                     <div className={styles.field}>
                       <label htmlFor={`roster-order-${membership.id}`}>Pořadí</label>
@@ -260,6 +394,23 @@ export default async function AdminPlayersPage({
               );
             })}
           </div>
+          {!loadFailed && totalMemberships > 0 ? (
+            <nav aria-label="Stránkování hráčů" className={styles.pagination}>
+              {page > 1 ? (
+                <Link href={playerPageHref(query, page - 1)}>Předchozí</Link>
+              ) : (
+                <span aria-disabled="true">Předchozí</span>
+              )}
+              <span aria-live="polite">
+                Strana {page} z {pageCount} · {totalMemberships} členství
+              </span>
+              {page < pageCount ? (
+                <Link href={playerPageHref(query, page + 1)}>Další</Link>
+              ) : (
+                <span aria-disabled="true">Další</span>
+              )}
+            </nav>
+          ) : null}
         </section>
       </div>
     </AdminModuleShell>
@@ -268,4 +419,38 @@ export default async function AdminPlayersPage({
 
 function first(value?: string | string[]) {
   return Array.isArray(value) ? value[0] : value;
+}
+
+function single(value: string | string[] | undefined) {
+  return typeof value === "string" ? value : undefined;
+}
+
+function escapeLike(value: string) {
+  return value.replace(/[\\%_]/gu, "");
+}
+
+function hasPlayerFilters(query: {
+  q: string;
+  position: z.infer<typeof positionFilter>;
+  status: z.infer<typeof membershipFilter>;
+}) {
+  return Boolean(query.q) || query.position !== "all" || query.status !== "all";
+}
+
+function playerPageHref(
+  query: {
+    q: string;
+    position: z.infer<typeof positionFilter>;
+    status: z.infer<typeof membershipFilter>;
+    teamSeasonId: string;
+  },
+  page: number,
+) {
+  const params = new URLSearchParams();
+  if (query.q) params.set("q", query.q);
+  if (query.position !== "all") params.set("position", query.position);
+  if (query.status !== "all") params.set("status", query.status);
+  if (query.teamSeasonId) params.set("teamSeason", query.teamSeasonId);
+  params.set("page", String(page));
+  return `/admin/players?${params.toString()}`;
 }

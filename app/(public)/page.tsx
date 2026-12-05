@@ -8,8 +8,10 @@ import {
 import {
   getCachedHomepageData,
   getCachedHomepageSiteSettings,
+  getCachedHomepageVersion,
 } from "@/features/homepage/homepage-cache";
 import type { HomepageData } from "@/features/homepage/homepage-data";
+import type { PublicHomepageVersionDto } from "@/data-access/homepage";
 import {
   createHomepageMetadata,
   createSportsOrganizationJsonLd,
@@ -38,9 +40,11 @@ export default async function Homepage() {
   }
 
   let data: HomepageData | null = null;
+  let heroVersion: PublicHomepageVersionDto | null = null;
 
   try {
     data = await getCachedHomepageData();
+    heroVersion = await getCachedHomepageVersion();
   } catch (error) {
     if (!(error instanceof ApplicationError)) {
       throw error;
@@ -55,7 +59,7 @@ export default async function Homepage() {
 
   return (
     <>
-      <HomepageContent data={data} />
+      <HomepageContent data={data} heroVersion={heroVersion} />
       <script
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
         type="application/ld+json"

@@ -32,15 +32,19 @@ with app_tables(name) as (values
   ('standing_entries'), ('club_pages'), ('galleries'), ('gallery_media'),
   ('partners'), ('events'), ('redirects')
 ), insert_allow(name) as (values
-  ('media_assets'), ('seasons'), ('teams'), ('players'), ('staff_members'),
+  ('seasons'), ('teams'), ('players'), ('staff_members'),
   ('competitions'), ('opponents'), ('venues'), ('article_categories'),
   ('partner_tiers'), ('team_seasons'), ('player_team_memberships'),
   ('team_staff_memberships'), ('competition_editions'),
   ('competition_team_entries'), ('matches'), ('standing_entries'),
   ('club_pages'), ('articles'), ('galleries'), ('gallery_media'), ('partners'),
-  ('events'), ('redirects'), ('roles'), ('capabilities'), ('role_capabilities'), ('user_roles')
-), update_allow(name) as (select name from app_tables where name <> 'audit_log'),
-delete_allow(name) as (select name from app_tables where name not in ('site_settings', 'audit_log')),
+  ('events'), ('redirects')
+), update_allow(name) as (
+  select name from app_tables where name not in (
+    'audit_log', 'media_assets', 'profiles', 'roles', 'capabilities',
+    'role_capabilities', 'user_roles'
+  )
+), delete_allow(name) as (select name from app_tables where false),
 expected(role_name, name, privilege, allowed) as (
   select 'anon', t.name, p.privilege, p.privilege = 'SELECT' and r.name is not null
   from app_tables t cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'),

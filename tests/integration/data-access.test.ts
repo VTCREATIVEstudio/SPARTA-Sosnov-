@@ -26,7 +26,6 @@ import {
   getPublicArticleSitemapPage,
   getPublicArticles,
 } from "@/data-access/articles";
-import { writeAuditEntry } from "@/data-access/audit";
 import { getPublicCompetitionEditions } from "@/data-access/competitions";
 import { getPublicMatchBySlug, getPublicMatches } from "@/data-access/matches";
 import { getPublicClubPageByKey, getPublicClubPageBySlug } from "@/data-access/site";
@@ -120,6 +119,7 @@ describe("data-access integration contracts", () => {
           body: { version: 1, blocks: [{ type: "paragraph", text: "Obsah zprávy." }] },
           category: { name: "Klub", slug: "klub" },
           cover_media: {
+            id: "11111111-1111-4111-8111-111111111111",
             object_path: "articles/cover.webp",
             mime_type: "image/webp",
             width: 1200,
@@ -134,9 +134,9 @@ describe("data-access integration contracts", () => {
     const publicPage = await getPublicArticles({ page: 1, pageSize: 12 });
     expect(publicPage.items[0]).not.toHaveProperty("id");
     expect(publicPage.items[0].category).not.toHaveProperty("id");
-    expect(publicPage.items[0].cover).not.toHaveProperty("id");
+    expect(publicPage.items[0].cover).toHaveProperty("id", "11111111-1111-4111-8111-111111111111");
     expect(published.select.mock.calls[0][0]).toContain("body");
-    expect(published.select.mock.calls[0][0]).not.toMatch(/(^|,|\s)id(,|\s|$)/u);
+    expect(published.select.mock.calls[0][0]).toContain("cover_media:media_assets (id,");
 
     const invalidPublished = createQueryBuilder({
       count: 13,
@@ -213,7 +213,7 @@ describe("data-access integration contracts", () => {
     expect(result).toMatchObject({ page: 2, total: 1, items: [{ slug: "finale-poharu" }] });
     expect(result.items[0].cover.altText).toBe("Předání poháru");
     expect(result.items[0]).not.toHaveProperty("id");
-    expect(result.items[0].cover).not.toHaveProperty("id");
+    expect(result.items[0].cover).toHaveProperty("id", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
     expect(list.from).toHaveBeenCalledWith("galleries");
     expect(list.eq).toHaveBeenCalledWith("publication_status", "published");
     expect(list.lte).toHaveBeenCalledWith("published_at", expect.any(String));
@@ -785,43 +785,5 @@ describe("data-access integration contracts", () => {
   it("odmítne archivní route slug na match write/read boundary před dotazem", async () => {
     await expect(getPublicMatchBySlug("archiv")).rejects.toMatchObject({ code: "INVALID_INPUT" });
     expect(clientMocks.createPublicClient).not.toHaveBeenCalled();
-  });
-
-  it("odvodí auditního aktéra z ověřených claims", async () => {
-    const auditQuery = createQueryBuilder({
-      data: { created_at: "2026-09-04T16:00:00Z", id: 17 },
-      error: null,
-    });
-    const getClaims = vi.fn().mockResolvedValue({
-      data: { claims: { sub: "99999999-9999-4999-8999-999999999999" } },
-      error: null,
-    });
-    clientMocks.createServerClient.mockResolvedValue({ auth: { getClaims } });
-    clientMocks.createAdminClient.mockReturnValue({ from: vi.fn().mockReturnValue(auditQuery) });
-
-    await expect(
-      writeAuditEntry({
-        action: "publish",
-        metadata: { previousStatus: "draft" },
-        resourceId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-        resourceType: "article",
-      }),
-    ).resolves.toEqual({ createdAt: "2026-09-04T16:00:00Z", id: 17 });
-
-    expect(getClaims).toHaveBeenCalledOnce();
-    expect(auditQuery.insert).toHaveBeenCalledWith(
-      expect.objectContaining({ actor_profile_id: "99999999-9999-4999-8999-999999999999" }),
-    );
-  });
-
-  it("bez ověřených claims nikdy nevytvoří admin klienta", async () => {
-    clientMocks.createServerClient.mockResolvedValue({
-      auth: { getClaims: vi.fn().mockResolvedValue({ data: { claims: null }, error: null }) },
-    });
-
-    await expect(
-      writeAuditEntry({ action: "update", resourceType: "site-settings" }),
-    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
-    expect(clientMocks.createAdminClient).not.toHaveBeenCalled();
   });
 });

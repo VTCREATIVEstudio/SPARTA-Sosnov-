@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { getPublicMediaUrl } from "@/features/media/public-media";
+import { getAbsolutePublicMediaUrl } from "@/features/media/public-media";
 
 import type { PublicArticleState, PublicNewsState } from "./articles-data";
 
@@ -62,7 +62,7 @@ export function createArticleMetadata(state: PublicArticleState, siteUrl: URL): 
         article.cover
           ? {
               alt: article.cover.altText?.trim() || article.title,
-              url: getPublicMediaUrl(article.cover.objectPath),
+              url: getAbsolutePublicMediaUrl(article.cover.id),
               ...(article.cover.width && article.cover.height
                 ? { width: article.cover.width, height: article.cover.height }
                 : {}),
@@ -92,7 +92,7 @@ export function createArticleJsonLd(
     datePublished: article.publishedAt,
     description: article.metaDescription?.trim() || article.excerpt,
     headline: article.title,
-    ...(article.cover ? { image: getPublicMediaUrl(article.cover.objectPath) } : {}),
+    ...(article.cover ? { image: getAbsolutePublicMediaUrl(article.cover.id) } : {}),
     mainEntityOfPage: new URL(`/novinky/${encodeURIComponent(article.slug)}`, siteUrl).toString(),
     publisher: { "@type": "SportsOrganization", name: "SPARTA Sosnová" },
   } as const;

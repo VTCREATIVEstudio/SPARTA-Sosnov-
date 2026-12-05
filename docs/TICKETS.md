@@ -17,6 +17,18 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 
 ## Registr
 
+### ADMIN-FINAL — IN PROGRESS
+
+- **Cíl:** dokončit pouze vlastníkem výslovně schválený rozsah ADMIN FINAL na základě MASTER 04 SHA `4afe573bbbcac0817100da89483ba44294ef1ffb`.
+- **Rozsah:** admin UI 01–15 dle `SPARTA_ADMIN_FINAL_DESIGN_v1.0` a §8; hledání/filtry/paginace stávajících CRUD; homepage/media workflow; D02/D03; relevantní Auth/RLS/Storage/RED TEAM opravy. Aktuality/galerie, další týmová struktura, FAČR, AI/editor/carousel a restore UI zůstávají mimo rozsah.
+- **Akceptace:** kompletní matice a brány v [ADMIN FINAL plán a akceptace](ADMIN_FINAL_PLAN_AND_ACCEPTANCE.md); izolované syntetické ověření, exact-head CI, ruční review, chráněné populated Preview, podmíněný squash merge, post-merge CI a Preview výsledného SHA. Výsledek SKIPPED není PASS.
+- **Bezpečnostní rozhodnutí:** tímto Goalem jsou výslovně schváleny D02 (archivace pro běžné role; hard delete pouze Super s `hard-delete.execute`, referenční kontrolou a potvrzením), D03 (povinný atomický append-only audit) a správa účtů pouze Super Adminem.
+- **Omezení:** žádné produkční zápisy/deploy, změny záloh ani původního checkoutu. Owner/ACL/Storage-bajty recovery z MASTER 04 zůstávají otevřenou předrelease branou; GitHub private/free omezení je ACCEPTED LIMITATION.
+- **Kontroly:** lokálně PASS format:check, lint, typecheck, unit/component (436 passed, 6 skipped), security:dependencies (0 zranitelností), security:secrets, build se syntetickým SITE_URL a git diff --check; Playwright discovery našel 65 testů. CI runtime, migrační replay, DB lint/advisors/pgTAP, E2E, WCAG/screenshoty a Preview zůstávají PENDING; SKIPPED není PASS.
+- **Nezávislé review:** statická security kontrola a QA nezjistily v rozsahu kandidáta P0/P1. Dvě P2 opravy jsou zapracované; runtime ověření ještě chybí.
+- **Další krok:** otevřít PR po lokálních kontrolách; přesný head musí projít CI a protected populated Preview před ručním review a podmíněným squash merge. Větev ponechat.
+- **Stav:** PLANNING dokončen na čisté větvi `codex/admin-final`; implementace a všechny release brány jsou IN PROGRESS.
+
 ### MASTER 04 — IN PROGRESS
 
 - **Cíl:** dokončit černozlatý veřejný design, opravy responzivity a předprodukční release/rollback podklady.

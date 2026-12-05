@@ -8,12 +8,14 @@ import { ApplicationError } from "@/lib/application/errors";
 const mocks = vi.hoisted(() => ({
   getHomepageData: vi.fn(),
   getHomepageSiteSettings: vi.fn(),
+  getHomepageVersion: vi.fn(),
   hasPublicEnvironment: vi.fn(),
 }));
 
 vi.mock("@/features/homepage/homepage-cache", () => ({
   getCachedHomepageData: mocks.getHomepageData,
   getCachedHomepageSiteSettings: mocks.getHomepageSiteSettings,
+  getCachedHomepageVersion: mocks.getHomepageVersion,
 }));
 
 vi.mock("@/lib/env", () => ({
@@ -42,6 +44,7 @@ const homepageData: HomepageData = {
 beforeEach(() => {
   mocks.getHomepageData.mockReset().mockResolvedValue(homepageData);
   mocks.getHomepageSiteSettings.mockReset().mockResolvedValue(homepageData.siteSettings);
+  mocks.getHomepageVersion.mockReset().mockResolvedValue(null);
   mocks.hasPublicEnvironment.mockReset();
 });
 

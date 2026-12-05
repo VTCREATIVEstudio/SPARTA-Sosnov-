@@ -24,8 +24,8 @@ function PlayerPhoto({ player }: { player: PublicPlayerDto }) {
           alt={photo.altText?.trim() || `Fotografie hráče ${player.displayName}`}
           fill
           sizes="(min-width: 48rem) 16rem, 100vw"
-          src={getPublicMediaUrl(photo.objectPath)}
-          unoptimized={photo.mimeType === "image/svg+xml"}
+          src={getPublicMediaUrl(photo.id)}
+          unoptimized
         />
       ) : (
         <svg

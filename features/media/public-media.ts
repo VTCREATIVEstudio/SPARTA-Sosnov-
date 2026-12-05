@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { uuidSchema } from "@/lib/application/contracts";
-import { getPublicSupabaseEnvironment } from "@/lib/env";
+import { getSiteUrl } from "@/lib/env";
 
 const publicMediaObjectPathSchema = z
   .string()
@@ -41,13 +41,10 @@ export function toPublicMediaDto(record: z.infer<typeof publicMediaRecordSchema>
   };
 }
 
-export function getPublicMediaUrl(objectPath: PublicMediaDto["objectPath"]) {
-  const { NEXT_PUBLIC_SUPABASE_URL } = getPublicSupabaseEnvironment();
-  const encodedObjectPath = objectPath.split("/").map(encodeURIComponent).join("/");
-  const publicBucketUrl = new URL(
-    "/storage/v1/object/public/club-public/",
-    NEXT_PUBLIC_SUPABASE_URL,
-  );
+export function getPublicMediaUrl(mediaId: PublicMediaDto["id"]) {
+  return `/api/media/public/${uuidSchema.parse(mediaId)}`;
+}
 
-  return new URL(encodedObjectPath, publicBucketUrl).toString();
+export function getAbsolutePublicMediaUrl(mediaId: PublicMediaDto["id"]) {
+  return new URL(getPublicMediaUrl(mediaId), getSiteUrl()).toString();
 }

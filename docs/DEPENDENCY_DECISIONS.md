@@ -16,6 +16,18 @@ Tento seznam zachycuje pouze dependencies přidané pro F1 — Project Foundatio
 
 Významnou novou dependency lze přidat až s aktualizací této tabulky a konkrétním důvodem.
 
+## ADMIN FINAL — ověření a normalizace uploadů médií
+
+| Dependency | Verze | Účel | Proč není nativní alternativa dostačující | Zvážená alternativa | Riziko / kde se používá |
+|---|---:|---|---|---|---|
+| `sharp` | `0.35.5` | Dekódovat skutečný obsah obrázku, ověřit rozměry a orientaci, odstranit vložená metadata a vytvořit normalizovaný WebP pro řízené veřejné použití | MIME hlavička a přípona neprokazují skutečný typ; Node.js nemá dekodér a bezpečný obrazový resizer | Ruční parsování formátů — nepokrývá bezpečně JPEG/PNG/WebP/AVIF ani EXIF; upload originálu beze změny — neověří ani neredukuje obsah | CPU a paměť při dekódování; pouze serverová route `app/api/admin/media/upload/route.ts`, s limitem bajtů a pixelů |
+
+Balíček již byl v uzamčeném stromu tranzitivní; ADMIN FINAL připíná stejnou
+verzi jako přímou produkční dependency, aby route importovala explicitní,
+stabilní runtime kontrakt. Verze se nemění a nová binární verze se nestahuje.
+Výstupní a původní objekty ukládají rozdílné bezpečné cesty; originál zůstává
+v soukromém bucketu.
+
 ## T031-02 — read-only exportní nástroj
 
 | Dependency | Verze | Účel | Proč není nativní alternativa dostačující | Zvážená alternativa | Riziko / kde se používá |

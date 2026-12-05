@@ -41,7 +41,7 @@ export const publicArticleListInputSchema = paginationInputSchema
 const publicArticleCategorySchema = z
   .object({ name: z.string().min(1), slug: slugSchema })
   .strict();
-const publicArticleCoverSchema = publicMediaRecordSchema.omit({ id: true });
+const publicArticleCoverSchema = publicMediaRecordSchema;
 
 const publicArticleListRecordSchema = z
   .object({
@@ -85,7 +85,7 @@ const publicArticleListSelection = `
   published_at,
   body,
   category:article_categories!inner (name, slug),
-  cover_media:media_assets (object_path, mime_type, width, height, alt_text)
+  cover_media:media_assets (id, object_path, mime_type, width, height, alt_text)
 `;
 
 const publicArticleDetailSelection = `
@@ -101,6 +101,7 @@ export type PublicArticleListItemDto = Readonly<{
   cover: Readonly<{
     altText: string | null;
     height: number | null;
+    id: string;
     mimeType: z.infer<typeof publicArticleCoverSchema>["mime_type"];
     objectPath: string;
     width: number | null;
@@ -129,6 +130,7 @@ function toPublicArticleListItemDto(
       ? {
           altText: record.cover_media.alt_text,
           height: record.cover_media.height,
+          id: record.cover_media.id,
           mimeType: record.cover_media.mime_type,
           objectPath: record.cover_media.object_path,
           width: record.cover_media.width,

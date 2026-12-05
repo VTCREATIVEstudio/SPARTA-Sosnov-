@@ -1,5 +1,17 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
+## ADMIN FINAL — kandidát implementace (5. 12. 2026)
+
+Kandidát se připravuje ve větvi codex/admin-final, založené z přesného origin/main SHA 4afe573bbbcac0817100da89483ba44294ef1ffb. Implementace není sloučena. Produkce, zálohy a původní checkout zůstávají nedotčeny.
+
+Lokálně prošly format:check, lint, typecheck, unit/component (436 passed, 6 skipped), security:dependencies (0 zranitelností), security:secrets, build se syntetickým SITE_URL a git diff --check. Playwright nalezl 65 testů; test discovery není E2E PASS. Supabase migrační replay, DB lint/advisors, pgTAP, Auth/Storage, nové E2E, axe/screenshoty, protected populated Preview, exact-head CI a finální Preview jsou PENDING.
+
+Nezávislá statická security kontrola a QA nezjistily v rozsahu kandidáta P0/P1. Opraveny jsou dvě P2 hrany: nejistý výsledek pozvánky se bezpečně koreluje workflow ID bez opakovaného odeslání; databáze/UI vyžadují neprázdný alt a při schválení také potvrzenou provenienci a držitele práv. Runtime důkaz zatím chybí.
+
+Supabase CLI nebyl spuštěn na hostiteli: oddělení jeho aktivních kontejnerů a no-egress nejsou ověřeny. E2E účet, media i DB runtime budou syntetické výhradně v ephemeral CI. GitHub private/free omezení branch protection zůstává ACCEPTED LIMITATION, nikdy PASS.
+
+Owner/ACL a bajty Storage recovery z MASTER 04 zůstávají otevřenou předrelease branou, nikoli PASS. Nový reálný schválený hero, portrét nebo logo nebyly dodány. Aktuální plán a přijetí: docs/ADMIN_FINAL_PLAN_AND_ACCEPTANCE.md; validační a release postup: docs/ADMIN_FINAL_RUNBOOK.md. Další krok je exact-head CI a chráněný populated Preview; MASTER 05 se nezahajuje.
+
 ## MASTER 04 — vizuální QA a předprodukční připravenost (5. 12. 2026)
 
 ### Ověřený closeout checkpoint po PR #94 (5. 12. 2026)

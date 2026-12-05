@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 
 import { signOutAdmin } from "@/app/admin/actions";
 import { getAdminAccess } from "@/features/admin/admin-access";
@@ -17,6 +18,14 @@ export default async function AdminLoginPage() {
   return (
     <main className={styles.loginPage}>
       <section aria-labelledby="admin-login-title" className={styles.loginCard}>
+        <Image
+          alt=""
+          className={styles.loginLogo}
+          height={64}
+          priority
+          src="/brand/logo-sparta-sosnova-positive.svg"
+          width={64}
+        />
         <p className={styles.eyebrow}>SPARTA Sosnová · Administrace</p>
         <h1 className={styles.title} id="admin-login-title">
           Přihlášení do klubu

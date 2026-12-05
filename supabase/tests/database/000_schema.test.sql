@@ -64,8 +64,8 @@ select is(
   'existují oba schválené Storage buckety'
 );
 select ok(
-  (select public from storage.buckets where id = 'club-public'),
-  'club-public veřejně servíruje pouze publikovatelné webové varianty'
+  not (select public from storage.buckets where id = 'club-public'),
+  'club-public zůstává privátní a veřejné soubory servíruje pouze kontrolovaný aplikační endpoint'
 );
 select ok(
   not (select public from storage.buckets where id = 'club-originals'),

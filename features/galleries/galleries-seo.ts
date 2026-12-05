@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { getPublicMediaUrl } from "@/features/media/public-media";
+import { getAbsolutePublicMediaUrl } from "@/features/media/public-media";
 
 import type { PublicGalleriesState, PublicGalleryState } from "./galleries-data";
 
@@ -51,7 +51,7 @@ export function createGalleryMetadata(state: PublicGalleryState, siteUrl: URL): 
       images: [
         {
           alt: photo.altText,
-          url: getPublicMediaUrl(photo.objectPath),
+          url: getAbsolutePublicMediaUrl(photo.id),
           ...(photo.width && photo.height ? { width: photo.width, height: photo.height } : {}),
         },
       ],
@@ -74,7 +74,7 @@ export function createGalleryJsonLd(
     "@context": "https://schema.org",
     "@type": "ImageGallery",
     ...(state.data.description ? { description: state.data.description } : {}),
-    image: state.data.photos.map((photo) => getPublicMediaUrl(photo.objectPath)),
+    image: state.data.photos.map((photo) => getAbsolutePublicMediaUrl(photo.id)),
     mainEntityOfPage: new URL(
       `/galerie/${encodeURIComponent(state.data.slug)}`,
       siteUrl,
