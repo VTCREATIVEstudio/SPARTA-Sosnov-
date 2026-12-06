@@ -528,7 +528,13 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
 
   test("zápas odděluje sportovní stav, veřejnou viditelnost a archivaci", async ({ page }) => {
     await signIn(page);
+    await page.setViewportSize({ width: 320, height: 844 });
     await page.goto("/admin/matches");
+
+    const createDisclosure = page.locator("details[aria-labelledby='match-create-title']");
+    await expect(createDisclosure).not.toHaveAttribute("open");
+    await createDisclosure.locator("summary").click();
+    await expect(createDisclosure).toHaveAttribute("open");
 
     const id = suffix();
     const opponentSelect = page.getByLabel("Soupeř", { exact: true });
@@ -549,7 +555,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     await page.getByLabel("Stav").first().selectOption("scheduled");
     await page.getByLabel("Veřejná viditelnost").first().selectOption("no");
     await page.getByLabel("Veřejná poznámka").fill(publicNote);
-    await fillEvidence(page.locator("section[aria-labelledby='match-create-title'] form"), id);
+    await fillEvidence(page.locator("section[aria-labelledby='match-create-form-title'] form"), id);
     await page.getByRole("button", { name: "Vytvořit zápas" }).click();
     await expectSaved(page);
 
@@ -582,6 +588,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     );
     const matchForm = formWithHiddenValue(page, "slug", slug);
     await expect(matchForm).toHaveCount(1);
+    await openRecordEditor(matchForm);
     await matchForm.getByLabel("Stav").selectOption("played");
     await matchForm.getByLabel("Skóre domácích").fill("2");
     await matchForm.getByLabel("Skóre hostů").fill("1");
@@ -604,6 +611,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
       `/admin/matches?archive=active&visibility=private&teamSeason=${seed.teamSeasonId}`,
     );
     const publicMatchForm = formWithHiddenValue(page, "slug", slug);
+    await openRecordEditor(publicMatchForm);
     await publicMatchForm.getByLabel("Veřejná viditelnost").selectOption("yes");
     await fillEvidence(publicMatchForm, `${id} publish result`);
     await publicMatchForm.getByRole("button", { name: "Uložit zápas" }).click();
@@ -625,9 +633,9 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     await page.goto(
       `/admin/matches?archive=active&visibility=public&teamSeason=${seed.teamSeasonId}`,
     );
-    await formWithHiddenValue(page, "slug", slug)
-      .getByRole("button", { name: "Archivovat zápas" })
-      .click();
+    const activeMatchForm = formWithHiddenValue(page, "slug", slug);
+    await openRecordEditor(activeMatchForm);
+    await activeMatchForm.getByRole("button", { name: "Archivovat zápas" }).click();
     await expectSaved(page);
     expect(
       resultData(

@@ -3,7 +3,7 @@ import styles from "@/app/admin/admin.module.css";
 export function AdminFeedback({ error, notice }: Readonly<{ error?: string; notice?: string }>) {
   if (error) {
     const message =
-      error === "invalid" || error === "player-create-invalid"
+      error === "invalid" || error === "player-create-invalid" || error === "match-create-invalid"
         ? "Zkontrolujte zadané hodnoty a zkuste to znovu."
         : "Změnu se nepodařilo uložit. Zkontrolujte oprávnění a údaje.";
     return (

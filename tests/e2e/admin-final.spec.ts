@@ -364,6 +364,7 @@ test("ADMIN FINAL: super admin invite, role and deactivate/reactivate workflows 
   expect(runtimeAvailable(), "CI musí předat loopback Supabase/Auth/Storage fixture.").toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page);
+  await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/admin/users");
 
   const suffix = randomUUID().slice(0, 8);

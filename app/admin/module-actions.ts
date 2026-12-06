@@ -107,7 +107,13 @@ async function finishMutation(
 
 function fail(
   path: string,
-  reason: "invalid" | "save" | "player-create-invalid" | "player-create-save" = "save",
+  reason:
+    | "invalid"
+    | "save"
+    | "player-create-invalid"
+    | "player-create-save"
+    | "match-create-invalid"
+    | "match-create-save" = "save",
 ): never {
   const separator = path.includes("?") ? "&" : "?";
   redirect(`${path}${separator}error=${reason}`);
@@ -390,13 +396,13 @@ export async function createMatch(formData: FormData) {
       "sourceReference",
     ]),
   );
-  if (!parsed.success) fail("/admin/matches", "invalid");
+  if (!parsed.success) fail("/admin/matches", "match-create-invalid");
 
   const [teamSeasonId, competitionEditionId] = parsed.data.competitionEntry.split("|");
   const validatedTeamSeasonId = uuid.safeParse(teamSeasonId);
   const validatedCompetitionEditionId = uuid.safeParse(competitionEditionId);
   if (!validatedTeamSeasonId.success || !validatedCompetitionEditionId.success) {
-    fail("/admin/matches", "invalid");
+    fail("/admin/matches", "match-create-invalid");
   }
 
   const generatedSlug = slug.parse(
@@ -416,7 +422,7 @@ export async function createMatch(formData: FormData) {
     p_public_note: parsed.data.publicNote,
     p_is_public: parsed.data.isPublic,
   });
-  if (error || !matchId) fail("/admin/matches");
+  if (error || !matchId) fail("/admin/matches", "match-create-save");
   await finishMutation("/admin/matches", "match", "create", matchId, {
     sourceReference: parsed.data.sourceReference,
     slug: generatedSlug,

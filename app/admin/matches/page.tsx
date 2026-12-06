@@ -39,6 +39,8 @@ export default async function AdminMatchesPage({
 }: Readonly<{ searchParams: SearchParams }>) {
   await requireAdminCapability("sports.manage");
   const params = await searchParams;
+  const error = first(params.error);
+  const createMatchError = error === "match-create-invalid" || error === "match-create-save";
   const query = {
     q: searchFilter.parse(single(params.q)),
     status: matchStatusFilter.catch("all").parse(single(params.status)),
@@ -114,110 +116,129 @@ export default async function AdminMatchesPage({
     <AdminModuleShell
       title="Zápasy a výsledky"
       description="Upravujte rozpis a výsledky napříč sezonami. Sportovní stav, veřejná viditelnost a archivace jsou samostatné hodnoty; čas se zadává v pásmu Europe/Prague."
+      pageAction={
+        <details
+          aria-labelledby="match-create-title"
+          className={styles.pageHeaderDisclosure}
+          open={createMatchError}
+        >
+          <summary className={styles.primaryButton}>
+            <span aria-hidden="true">+</span>
+            <span id="match-create-title">Přidat zápas</span>
+          </summary>
+          <section
+            aria-labelledby="match-create-form-title"
+            className={`${styles.modulePanel} ${styles.pageHeaderFormPanel}`}
+          >
+            <h2 id="match-create-form-title">Nový zápas</h2>
+            <p>
+              Zvolte doloženou vazbu týmu a soutěžní edice. Čas se ukládá jako místní čas
+              Europe/Prague. Interní adresu zápasu vytvoří systém.
+            </p>
+            <form action={createMatch} className={styles.moduleForm}>
+              <div className={styles.moduleGrid}>
+                <div className={styles.field}>
+                  <label htmlFor="match-create-opponent">Soupeř</label>
+                  <select id="match-create-opponent" name="opponentId" required>
+                    <option value="">Vyberte soupeře</option>
+                    {opponents.map((opponent) => (
+                      <option key={opponent.id} value={opponent.id}>
+                        {opponent.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="match-create-entry">Tým, sezona a soutěž</label>
+                  <select id="match-create-entry" name="competitionEntry" required>
+                    <option value="">Vyberte soutěžní účast</option>
+                    {competitionEntries.map((entry) => (
+                      <option key={entry.value} value={entry.value}>
+                        {entry.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="match-create-time">Výkop · místní čas</label>
+                  <input
+                    id="match-create-time"
+                    name="kickoffLocal"
+                    required
+                    type="datetime-local"
+                  />
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="match-create-side">Strana Sparty</label>
+                  <select id="match-create-side" name="clubSide">
+                    <option value="home">Domácí</option>
+                    <option value="away">Hosté</option>
+                  </select>
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="match-create-status">Stav</label>
+                  <select id="match-create-status" name="status">
+                    {statuses.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="match-create-visibility">Veřejná viditelnost</label>
+                  <select id="match-create-visibility" name="isPublic" defaultValue="yes">
+                    <option value="yes">Zveřejnit</option>
+                    <option value="no">Skrýt</option>
+                  </select>
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="match-create-home-score">Skóre domácích</label>
+                  <input
+                    id="match-create-home-score"
+                    max={99}
+                    min={0}
+                    name="homeScore"
+                    type="number"
+                  />
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="match-create-away-score">Skóre hostů</label>
+                  <input
+                    id="match-create-away-score"
+                    max={99}
+                    min={0}
+                    name="awayScore"
+                    type="number"
+                  />
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="match-create-note">Veřejná poznámka</label>
+                  <textarea id="match-create-note" maxLength={1000} name="publicNote" />
+                </div>
+                <EvidenceReferenceField id="match-create-source" />
+              </div>
+              <div className={styles.moduleActions}>
+                <button
+                  className={styles.primaryButton}
+                  disabled={!opponents.length || !competitionEntries.length}
+                  type="submit"
+                >
+                  Vytvořit zápas
+                </button>
+              </div>
+            </form>
+          </section>
+        </details>
+      }
     >
       <div className={styles.moduleStack}>
-        <AdminFeedback error={first(params.error)} notice={first(params.notice)} />
+        <AdminFeedback error={error} notice={first(params.notice)} />
         {loadFailed ? (
           <p className={styles.moduleError} role="alert">
             Zápasy se nepodařilo načíst.
           </p>
         ) : null}
-
-        <section aria-labelledby="match-create-title" className={styles.modulePanel}>
-          <h2 id="match-create-title">Přidat zápas</h2>
-          <p>
-            Zvolte doloženou vazbu týmu a soutěžní edice. Čas se ukládá jako místní čas
-            Europe/Prague. Interní adresu zápasu vytvoří systém.
-          </p>
-          <form action={createMatch} className={styles.moduleForm}>
-            <div className={styles.moduleGrid}>
-              <div className={styles.field}>
-                <label htmlFor="match-create-opponent">Soupeř</label>
-                <select id="match-create-opponent" name="opponentId" required>
-                  <option value="">Vyberte soupeře</option>
-                  {opponents.map((opponent) => (
-                    <option key={opponent.id} value={opponent.id}>
-                      {opponent.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="match-create-entry">Tým, sezona a soutěž</label>
-                <select id="match-create-entry" name="competitionEntry" required>
-                  <option value="">Vyberte soutěžní účast</option>
-                  {competitionEntries.map((entry) => (
-                    <option key={entry.value} value={entry.value}>
-                      {entry.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="match-create-time">Výkop · místní čas</label>
-                <input id="match-create-time" name="kickoffLocal" required type="datetime-local" />
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="match-create-side">Strana Sparty</label>
-                <select id="match-create-side" name="clubSide">
-                  <option value="home">Domácí</option>
-                  <option value="away">Hosté</option>
-                </select>
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="match-create-status">Stav</label>
-                <select id="match-create-status" name="status">
-                  {statuses.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="match-create-visibility">Veřejná viditelnost</label>
-                <select id="match-create-visibility" name="isPublic" defaultValue="yes">
-                  <option value="yes">Zveřejnit</option>
-                  <option value="no">Skrýt</option>
-                </select>
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="match-create-home-score">Skóre domácích</label>
-                <input
-                  id="match-create-home-score"
-                  max={99}
-                  min={0}
-                  name="homeScore"
-                  type="number"
-                />
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="match-create-away-score">Skóre hostů</label>
-                <input
-                  id="match-create-away-score"
-                  max={99}
-                  min={0}
-                  name="awayScore"
-                  type="number"
-                />
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="match-create-note">Veřejná poznámka</label>
-                <textarea id="match-create-note" maxLength={1000} name="publicNote" />
-              </div>
-              <EvidenceReferenceField id="match-create-source" />
-            </div>
-            <div className={styles.moduleActions}>
-              <button
-                className={styles.primaryButton}
-                disabled={!opponents.length || !competitionEntries.length}
-                type="submit"
-              >
-                Vytvořit zápas
-              </button>
-            </div>
-          </form>
-        </section>
 
         <section aria-labelledby="match-list-title" className={styles.modulePanel}>
           <h2 id="match-list-title">Rozpis a výsledky</h2>
@@ -293,7 +314,7 @@ export default async function AdminMatchesPage({
           <div className={styles.moduleStack}>
             {matches.map((match) =>
               match.is_archived ? (
-                <article className={`${styles.moduleForm} ${styles.mobileDataCard}`} key={match.id}>
+                <article className={styles.modulePanel} key={match.id}>
                   <h3>
                     {match.team_name_snapshot} – {match.opponent_name_snapshot}
                   </h3>
@@ -315,110 +336,118 @@ export default async function AdminMatchesPage({
                   </form>
                 </article>
               ) : (
-                <form
-                  action={updateMatch}
-                  className={`${styles.moduleForm} ${styles.mobileDataCard}`}
-                  key={match.id}
-                >
-                  <input name="id" type="hidden" value={match.id} />
-                  <input name="slug" type="hidden" value={match.slug} />
-                  <div>
-                    <h3>
-                      {match.club_side === "home"
-                        ? match.team_name_snapshot
-                        : match.opponent_name_snapshot}{" "}
-                      –{" "}
-                      {match.club_side === "home"
-                        ? match.opponent_name_snapshot
-                        : match.team_name_snapshot}
-                    </h3>
-                    <p className={styles.moduleMeta}>
-                      {match.slug} · import {match.import_batch_id ?? "bez importní dávky"}
-                    </p>
-                  </div>
-                  <div className={styles.moduleGrid}>
-                    <div className={styles.field}>
-                      <label htmlFor={`match-time-${match.id}`}>Výkop · Europe/Prague</label>
-                      <input
-                        defaultValue={toLocalInput(match.kickoff_at)}
-                        id={`match-time-${match.id}`}
-                        name="kickoffLocal"
-                        required
-                        type="datetime-local"
-                      />
+                <details className={styles.recordDisclosure} key={match.id}>
+                  <summary className={styles.recordSummary}>
+                    Upravit zápas{" "}
+                    {match.club_side === "home"
+                      ? match.team_name_snapshot
+                      : match.opponent_name_snapshot}{" "}
+                    –{" "}
+                    {match.club_side === "home"
+                      ? match.opponent_name_snapshot
+                      : match.team_name_snapshot}
+                  </summary>
+                  <form action={updateMatch} className={styles.moduleForm}>
+                    <input name="id" type="hidden" value={match.id} />
+                    <input name="slug" type="hidden" value={match.slug} />
+                    <div>
+                      <h3>
+                        {match.club_side === "home"
+                          ? match.team_name_snapshot
+                          : match.opponent_name_snapshot}{" "}
+                        –{" "}
+                        {match.club_side === "home"
+                          ? match.opponent_name_snapshot
+                          : match.team_name_snapshot}
+                      </h3>
+                      <p className={styles.moduleMeta}>
+                        {match.slug} · import {match.import_batch_id ?? "bez importní dávky"}
+                      </p>
                     </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`match-status-${match.id}`}>Stav</label>
-                      <select
-                        defaultValue={match.status}
-                        id={`match-status-${match.id}`}
-                        name="status"
+                    <div className={styles.moduleGrid}>
+                      <div className={styles.field}>
+                        <label htmlFor={`match-time-${match.id}`}>Výkop · Europe/Prague</label>
+                        <input
+                          defaultValue={toLocalInput(match.kickoff_at)}
+                          id={`match-time-${match.id}`}
+                          name="kickoffLocal"
+                          required
+                          type="datetime-local"
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`match-status-${match.id}`}>Stav</label>
+                        <select
+                          defaultValue={match.status}
+                          id={`match-status-${match.id}`}
+                          name="status"
+                        >
+                          {statuses.map(([value, label]) => (
+                            <option key={value} value={value}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`match-home-score-${match.id}`}>Skóre domácích</label>
+                        <input
+                          id={`match-home-score-${match.id}`}
+                          max={99}
+                          min={0}
+                          name="homeScore"
+                          type="number"
+                          defaultValue={match.home_score ?? ""}
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`match-away-score-${match.id}`}>Skóre hostů</label>
+                        <input
+                          id={`match-away-score-${match.id}`}
+                          max={99}
+                          min={0}
+                          name="awayScore"
+                          type="number"
+                          defaultValue={match.away_score ?? ""}
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`match-visible-${match.id}`}>Veřejná viditelnost</label>
+                        <select
+                          id={`match-visible-${match.id}`}
+                          name="isPublic"
+                          defaultValue={match.is_public ? "yes" : "no"}
+                        >
+                          <option value="yes">Zveřejnit</option>
+                          <option value="no">Skrýt</option>
+                        </select>
+                      </div>
+                      <div className={styles.field}>
+                        <label htmlFor={`match-note-${match.id}`}>Veřejná poznámka</label>
+                        <textarea
+                          id={`match-note-${match.id}`}
+                          maxLength={1000}
+                          name="publicNote"
+                          defaultValue={match.public_note ?? ""}
+                        />
+                      </div>
+                      <EvidenceReferenceField id={`match-source-${match.id}`} />
+                    </div>
+                    <div className={styles.moduleActions}>
+                      <button className={styles.primaryButton} type="submit">
+                        Uložit zápas
+                      </button>
+                      <button
+                        className={styles.dangerButton}
+                        formAction={archiveMatch}
+                        formNoValidate
+                        type="submit"
                       >
-                        {statuses.map(([value, label]) => (
-                          <option key={value} value={value}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
+                        Archivovat zápas
+                      </button>
                     </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`match-home-score-${match.id}`}>Skóre domácích</label>
-                      <input
-                        id={`match-home-score-${match.id}`}
-                        max={99}
-                        min={0}
-                        name="homeScore"
-                        type="number"
-                        defaultValue={match.home_score ?? ""}
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`match-away-score-${match.id}`}>Skóre hostů</label>
-                      <input
-                        id={`match-away-score-${match.id}`}
-                        max={99}
-                        min={0}
-                        name="awayScore"
-                        type="number"
-                        defaultValue={match.away_score ?? ""}
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`match-visible-${match.id}`}>Veřejná viditelnost</label>
-                      <select
-                        id={`match-visible-${match.id}`}
-                        name="isPublic"
-                        defaultValue={match.is_public ? "yes" : "no"}
-                      >
-                        <option value="yes">Zveřejnit</option>
-                        <option value="no">Skrýt</option>
-                      </select>
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`match-note-${match.id}`}>Veřejná poznámka</label>
-                      <textarea
-                        id={`match-note-${match.id}`}
-                        maxLength={1000}
-                        name="publicNote"
-                        defaultValue={match.public_note ?? ""}
-                      />
-                    </div>
-                    <EvidenceReferenceField id={`match-source-${match.id}`} />
-                  </div>
-                  <div className={styles.moduleActions}>
-                    <button className={styles.primaryButton} type="submit">
-                      Uložit zápas
-                    </button>
-                    <button
-                      className={styles.dangerButton}
-                      formAction={archiveMatch}
-                      formNoValidate
-                      type="submit"
-                    >
-                      Archivovat zápas
-                    </button>
-                  </div>
-                </form>
+                  </form>
+                </details>
               ),
             )}
           </div>
