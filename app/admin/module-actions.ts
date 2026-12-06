@@ -105,8 +105,12 @@ async function finishMutation(
   redirect(`${path}?notice=saved`);
 }
 
-function fail(path: string, reason: "invalid" | "save" = "save"): never {
-  redirect(`${path}?error=${reason}`);
+function fail(
+  path: string,
+  reason: "invalid" | "save" | "player-create-invalid" | "player-create-save" = "save",
+): never {
+  const separator = path.includes("?") ? "&" : "?";
+  redirect(`${path}${separator}error=${reason}`);
 }
 
 const createPlayerSchema = z
@@ -126,6 +130,10 @@ const createPlayerSchema = z
 
 export async function createRosterPlayer(formData: FormData) {
   await requireAdminCapability("sports.manage");
+  const teamSeasonId = z.uuid().safeParse(formData.get("teamSeasonId"));
+  const createPlayerPath = teamSeasonId.success
+    ? `/admin/players?teamSeason=${teamSeasonId.data}`
+    : "/admin/players";
   const parsed = createPlayerSchema.safeParse(
     fields(formData, [
       "displayName",
@@ -140,7 +148,7 @@ export async function createRosterPlayer(formData: FormData) {
       "sourceReference",
     ]),
   );
-  if (!parsed.success) fail("/admin/players", "invalid");
+  if (!parsed.success) fail(createPlayerPath, "player-create-invalid");
 
   const supabase = await createSupabaseServerClient();
   const { data: membershipId, error } = await supabase.rpc("admin_create_roster_player", {
@@ -154,7 +162,7 @@ export async function createRosterPlayer(formData: FormData) {
     p_display_order: parsed.data.displayOrder,
     p_is_captain: parsed.data.isCaptain,
   });
-  if (error || !membershipId) fail("/admin/players");
+  if (error || !membershipId) fail(createPlayerPath, "player-create-save");
   await finishMutation("/admin/players", "player-membership", "create", membershipId, {
     sourceReference: parsed.data.sourceReference,
     slug: parsed.data.slug,

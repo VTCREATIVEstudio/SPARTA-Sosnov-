@@ -740,6 +740,36 @@
   justify-content: space-between;
   gap: var(--space-5);
   margin-block-end: var(--space-8);
+  position: relative;
+}
+
+.pageHeaderActions {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--space-3);
+}
+
+.pageHeaderDisclosure > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.pageHeaderDisclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pageHeaderDisclosure > summary:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.pageHeaderFormPanel {
+  inset-inline: 0;
+  max-height: calc(100dvh - 8rem);
+  overflow-y: auto;
+  position: absolute;
+  top: calc(100% + var(--space-3));
+  z-index: 20;
 }
 
 .pageHeader h1 {
@@ -1212,7 +1242,19 @@
     flex-direction: column;
   }
 
-  .pageHeader > .publicWebButton {
+  .pageHeaderActions {
+    align-items: stretch;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .pageHeaderActions > .publicWebButton,
+  .pageHeaderActions > .pageHeaderDisclosure {
+    width: 100%;
+  }
+
+  .pageHeaderDisclosure > summary {
+    justify-content: center;
     width: 100%;
   }
 

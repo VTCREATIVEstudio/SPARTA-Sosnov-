@@ -34,6 +34,8 @@ export default async function AdminPlayersPage({
 }: Readonly<{ searchParams: SearchParams }>) {
   await requireAdminCapability("sports.manage");
   const params = await searchParams;
+  const error = first(params.error);
+  const createPlayerError = error === "player-create-invalid" || error === "player-create-save";
   const query = {
     q: searchFilter.parse(single(params.q)),
     position: positionFilter.parse(single(params.position)),
@@ -102,9 +104,123 @@ export default async function AdminPlayersPage({
     <AdminModuleShell
       title="Soupiska"
       description="Spravujte hráčské identity a sezonní členství bez sloučení osob se shodným jménem."
+      pageAction={
+        selectedTeamSeason?.isActive ? (
+          <details
+            aria-labelledby="roster-create-title"
+            className={styles.pageHeaderDisclosure}
+            open={createPlayerError}
+          >
+            <summary className={styles.primaryButton}>
+              <span aria-hidden="true">+</span>
+              <span id="roster-create-title">Přidat hráče</span>
+            </summary>
+            <section
+              aria-labelledby="roster-create-form-title"
+              className={`${styles.modulePanel} ${styles.pageHeaderFormPanel}`}
+            >
+              <h2 id="roster-create-form-title">Nový hráč</h2>
+              {createPlayerError ? <AdminFeedback error={error} /> : null}
+              <form action={createRosterPlayer} className={styles.moduleForm}>
+                <input name="teamSeasonId" type="hidden" value={teamSeasonId} />
+                <div className={styles.moduleGrid}>
+                  <div className={styles.field}>
+                    <label htmlFor="roster-create-name">Jméno</label>
+                    <input
+                      autoComplete="given-name"
+                      id="roster-create-name"
+                      maxLength={80}
+                      name="firstName"
+                      required
+                    />
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="roster-create-last-name">Příjmení</label>
+                    <input
+                      autoComplete="family-name"
+                      id="roster-create-last-name"
+                      maxLength={80}
+                      name="lastName"
+                      required
+                    />
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="roster-create-display-name">Veřejné jméno</label>
+                    <input
+                      autoComplete="name"
+                      id="roster-create-display-name"
+                      maxLength={160}
+                      name="displayName"
+                      required
+                    />
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="roster-create-slug">Interní slug</label>
+                    <input
+                      id="roster-create-slug"
+                      maxLength={100}
+                      name="slug"
+                      pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                      required
+                    />
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="roster-create-jersey">Číslo dresu</label>
+                    <input
+                      id="roster-create-jersey"
+                      max={99}
+                      min={1}
+                      name="jerseyNumber"
+                      type="number"
+                    />
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="roster-create-position">Pozice</label>
+                    <select id="roster-create-position" name="position" required>
+                      {positions.map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="roster-create-order">Pořadí</label>
+                    <input
+                      defaultValue={memberships.length}
+                      id="roster-create-order"
+                      max={9999}
+                      min={0}
+                      name="displayOrder"
+                      required
+                      type="number"
+                    />
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="roster-create-captain">Kapitán</label>
+                    <select id="roster-create-captain" name="isCaptain">
+                      <option value="no">Ne</option>
+                      <option value="yes">Ano</option>
+                    </select>
+                  </div>
+                  <EvidenceReferenceField id="roster-create-source" />
+                </div>
+                <div className={styles.moduleActions}>
+                  <button className={styles.primaryButton} type="submit">
+                    Vytvořit hráče
+                  </button>
+                </div>
+              </form>
+            </section>
+          </details>
+        ) : null
+      }
     >
       <div className={styles.moduleStack}>
-        <AdminFeedback error={first(params.error)} notice={first(params.notice)} />
+        <AdminFeedback
+          error={createPlayerError && selectedTeamSeason?.isActive ? undefined : error}
+          notice={first(params.notice)}
+        />
         {loadFailed ? (
           <p className={styles.moduleError} role="alert">
             Soupisku se nepodařilo bezpečně načíst.
@@ -116,101 +232,7 @@ export default async function AdminPlayersPage({
             připojeného média.
           </p>
         ) : null}
-        {selectedTeamSeason?.isActive ? (
-          <section aria-labelledby="roster-create-title" className={styles.modulePanel}>
-            <h2 id="roster-create-title">Přidat hráče</h2>
-            <form action={createRosterPlayer} className={styles.moduleForm}>
-              <input name="teamSeasonId" type="hidden" value={teamSeasonId} />
-              <div className={styles.moduleGrid}>
-                <div className={styles.field}>
-                  <label htmlFor="roster-create-name">Jméno</label>
-                  <input
-                    autoComplete="given-name"
-                    id="roster-create-name"
-                    maxLength={80}
-                    name="firstName"
-                    required
-                  />
-                </div>
-                <div className={styles.field}>
-                  <label htmlFor="roster-create-last-name">Příjmení</label>
-                  <input
-                    autoComplete="family-name"
-                    id="roster-create-last-name"
-                    maxLength={80}
-                    name="lastName"
-                    required
-                  />
-                </div>
-                <div className={styles.field}>
-                  <label htmlFor="roster-create-display-name">Veřejné jméno</label>
-                  <input
-                    autoComplete="name"
-                    id="roster-create-display-name"
-                    maxLength={160}
-                    name="displayName"
-                    required
-                  />
-                </div>
-                <div className={styles.field}>
-                  <label htmlFor="roster-create-slug">Interní slug</label>
-                  <input
-                    id="roster-create-slug"
-                    maxLength={100}
-                    name="slug"
-                    pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-                    required
-                  />
-                </div>
-                <div className={styles.field}>
-                  <label htmlFor="roster-create-jersey">Číslo dresu</label>
-                  <input
-                    id="roster-create-jersey"
-                    max={99}
-                    min={1}
-                    name="jerseyNumber"
-                    type="number"
-                  />
-                </div>
-                <div className={styles.field}>
-                  <label htmlFor="roster-create-position">Pozice</label>
-                  <select id="roster-create-position" name="position" required>
-                    {positions.map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className={styles.field}>
-                  <label htmlFor="roster-create-order">Pořadí</label>
-                  <input
-                    defaultValue={memberships.length}
-                    id="roster-create-order"
-                    max={9999}
-                    min={0}
-                    name="displayOrder"
-                    required
-                    type="number"
-                  />
-                </div>
-                <div className={styles.field}>
-                  <label htmlFor="roster-create-captain">Kapitán</label>
-                  <select id="roster-create-captain" name="isCaptain">
-                    <option value="no">Ne</option>
-                    <option value="yes">Ano</option>
-                  </select>
-                </div>
-                <EvidenceReferenceField id="roster-create-source" />
-              </div>
-              <div className={styles.moduleActions}>
-                <button className={styles.primaryButton} type="submit">
-                  Vytvořit hráče
-                </button>
-              </div>
-            </form>
-          </section>
-        ) : selectedTeamSeason ? (
+        {!selectedTeamSeason?.isActive && selectedTeamSeason ? (
           <p className={styles.moduleMeta}>
             Nové členství lze založit jen v aktivní týmové sezoně. Historické členství zůstává
             přístupné pro kontrolu a archivaci.

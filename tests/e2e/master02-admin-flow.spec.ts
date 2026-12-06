@@ -407,8 +407,24 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     const slug = `admin-final-synthetic-player-${id}`;
     const name = `ADMIN FINAL synthetic hráč ${id}`;
     const updatedName = `${name} upravený`;
+    await page.setViewportSize({ width: 320, height: 844 });
     await page.goto(`/admin/players?teamSeason=${seed.teamSeasonId}&status=all`);
-    const createForm = page.locator("section[aria-labelledby='roster-create-title'] form");
+    const createDisclosure = page.locator("details[aria-labelledby='roster-create-title']");
+    await expect(createDisclosure).not.toHaveAttribute("open");
+    await createDisclosure.locator("summary").click();
+    const createForm = createDisclosure.locator("form");
+    await createForm.evaluate((form) => form.setAttribute("novalidate", ""));
+    await createForm.getByRole("button", { name: "Vytvořit hráče" }).click();
+    await expect(page).toHaveURL(/error=player-create-invalid/u);
+    await expect(createDisclosure).toHaveAttribute("open", "");
+    await expect(createDisclosure.getByRole("alert")).toContainText(
+      "Zkontrolujte zadané hodnoty a zkuste to znovu.",
+    );
+    await page.screenshot({
+      path: "test-results/admin-final-record-list-player-create-error-320.png",
+      fullPage: true,
+    });
+    await assertMobileWidth(page);
     await createForm.getByLabel("Jméno", { exact: true }).fill("Synthetic");
     await createForm.getByLabel("Příjmení").fill(`E2E ${id}`);
     await createForm.getByLabel("Veřejné jméno").fill(name);

@@ -222,6 +222,7 @@ export async function AdminModuleShell({
   title,
   description,
   children,
+  pageAction,
   activeHref,
   identity,
   navigationState,
@@ -229,6 +230,7 @@ export async function AdminModuleShell({
   title: string;
   description: string;
   children: ReactNode;
+  pageAction?: ReactNode;
   activeHref?: string;
   identity?: string;
   navigationState?: AdminNavigationState;
@@ -341,9 +343,12 @@ export async function AdminModuleShell({
               <h1>{title}</h1>
               <p>{description}</p>
             </div>
-            <Link className={styles.publicWebButton} href="/">
-              Veřejný web
-            </Link>
+            <div className={styles.pageHeaderActions}>
+              {pageAction}
+              <Link className={styles.publicWebButton} href="/">
+                Veřejný web
+              </Link>
+            </div>
           </header>
           <div className={styles.pageContent}>{children}</div>
         </main>
