@@ -128,7 +128,10 @@ test("ADMIN FINAL: record lists stay visible and compact on desktop and mobile",
   const staffSlug = `admin-final-list-staff-${suffix}`;
 
   await page.goto(`/admin/players?teamSeason=${teamSeasonId}&status=all`);
-  const playerCreateForm = page.locator("section[aria-labelledby='roster-create-title'] form");
+  const playerCreateDisclosure = page.locator("details[aria-labelledby='roster-create-title']");
+  await expect(playerCreateDisclosure).not.toHaveAttribute("open");
+  await playerCreateDisclosure.locator("summary").click();
+  const playerCreateForm = playerCreateDisclosure.locator("form");
   await playerCreateForm.getByLabel("Jméno", { exact: true }).fill("Synthetic");
   await playerCreateForm.getByLabel("Příjmení").fill(`E2E ${suffix}`);
   await playerCreateForm.getByLabel("Veřejné jméno").fill(playerName);

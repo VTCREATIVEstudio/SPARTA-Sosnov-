@@ -751,6 +751,7 @@
 
 .pageHeaderDisclosure > summary {
   cursor: pointer;
+  gap: var(--space-2);
   list-style: none;
 }
 
