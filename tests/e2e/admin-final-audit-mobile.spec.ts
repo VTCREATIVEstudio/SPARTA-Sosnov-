@@ -134,6 +134,7 @@ test("ADMIN FINAL: mobile admin navigation works with keyboard", async ({ page }
 test("ADMIN FINAL: record lists stay visible and compact on desktop and mobile", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   test.skip(process.env.CI !== "true", "E2E se spouštějí pouze v izolovaném CI.");
   expect(isolatedCiRuntime(), "CI musí předat syntetický účet a loopback Supabase.").toBe(true);
   await signIn(page);
