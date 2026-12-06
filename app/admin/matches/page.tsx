@@ -55,7 +55,7 @@ export default async function AdminMatchesPage({
     let request = supabase
       .from("matches")
       .select(
-        "id, slug, kickoff_at, club_side, status, home_score, away_score, public_note, is_public, is_archived, opponent_name_snapshot, import_batch_id, season_name_snapshot, team_name_snapshot, venue_id",
+        "id, slug, kickoff_at, club_side, status, home_score, away_score, public_note, is_public, is_archived, opponent_name_snapshot, competition_name_snapshot, season_name_snapshot, team_name_snapshot, venue_id, venue:venues!matches_venue_id_fkey(name)",
         { count: "exact" },
       )
       .order("kickoff_at", { ascending: false })
@@ -337,15 +337,32 @@ export default async function AdminMatchesPage({
                 </article>
               ) : (
                 <details className={styles.recordDisclosure} key={match.id}>
-                  <summary className={styles.recordSummary}>
-                    Upravit zápas{" "}
-                    {match.club_side === "home"
-                      ? match.team_name_snapshot
-                      : match.opponent_name_snapshot}{" "}
-                    –{" "}
-                    {match.club_side === "home"
-                      ? match.opponent_name_snapshot
-                      : match.team_name_snapshot}
+                  <summary className={`${styles.recordSummary} ${styles.matchRecordSummary}`}>
+                    <span className={styles.matchSummaryContent}>
+                      <strong>
+                        Upravit zápas{" "}
+                        {match.club_side === "home"
+                          ? match.team_name_snapshot
+                          : match.opponent_name_snapshot}{" "}
+                        –{" "}
+                        {match.club_side === "home"
+                          ? match.opponent_name_snapshot
+                          : match.team_name_snapshot}
+                      </strong>
+                      <span className={styles.matchSummaryMeta}>
+                        {formatMatchKickoff(match.kickoff_at)} · {match.season_name_snapshot} ·{" "}
+                        {match.competition_name_snapshot}
+                      </span>
+                      <span className={styles.matchSummaryMeta}>
+                        Hřiště: {match.venue?.name ?? "Bez místa"} · Skóre:{" "}
+                        {match.home_score ?? "—"} : {match.away_score ?? "—"}
+                      </span>
+                      <span className={styles.matchSummaryMeta}>
+                        Stav:{" "}
+                        {statuses.find(([value]) => value === match.status)?.[1] ?? "Neznámý stav"}{" "}
+                        · Viditelnost: {match.is_public ? "Veřejná" : "Skrytý"}
+                      </span>
+                    </span>
                   </summary>
                   <form action={updateMatch} className={styles.moduleForm}>
                     <input name="id" type="hidden" value={match.id} />
@@ -360,9 +377,6 @@ export default async function AdminMatchesPage({
                           ? match.opponent_name_snapshot
                           : match.team_name_snapshot}
                       </h3>
-                      <p className={styles.moduleMeta}>
-                        {match.slug} · import {match.import_batch_id ?? "bez importní dávky"}
-                      </p>
                     </div>
                     <div className={styles.moduleGrid}>
                       <div className={styles.field}>
@@ -486,6 +500,18 @@ function toLocalInput(value: string) {
   }).formatToParts(new Date(value));
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`;
+}
+
+function formatMatchKickoff(value: string) {
+  return new Intl.DateTimeFormat("cs-CZ", {
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "Europe/Prague",
+  }).format(new Date(value));
 }
 
 function first(value?: string | string[]) {

@@ -120,21 +120,34 @@ describe("admin matches create disclosure", () => {
         is_archived: false,
         opponent_name_snapshot: "TJ Hosté",
         import_batch_id: null,
+        competition_name_snapshot: "Okresní přebor",
         season_name_snapshot: "2026/27",
         team_name_snapshot: "SPARTA Sosnová A",
         venue_id: null,
+        venue: { name: "Hlavní hřiště" },
       },
     ];
 
     render(await AdminMatchesPage({ searchParams: Promise.resolve({}) }));
 
-    const summary = screen.queryByText("Upravit zápas SPARTA Sosnová A – TJ Hosté", {
+    const summaryText = screen.queryByText("Upravit zápas SPARTA Sosnová A – TJ Hosté", {
       exact: true,
     });
+    expect(summaryText).not.toBeNull();
+    const summary = summaryText?.closest("summary");
     expect(summary).not.toBeNull();
     const disclosure = summary?.closest("details");
     expect(disclosure).not.toBeNull();
     expect(disclosure).not.toHaveAttribute("open");
+    expect(summary).toHaveTextContent("1. 12. 2026");
+    expect(summary).toHaveTextContent("11:00");
+    expect(summary).toHaveTextContent("2026/27 · Okresní přebor");
+    expect(summary).toHaveTextContent("Hřiště: Hlavní hřiště");
+    expect(summary).toHaveTextContent("Skóre: — : —");
+    expect(summary).toHaveTextContent("Stav: Naplánovaný");
+    expect(summary).toHaveTextContent("Viditelnost: Skrytý");
+    expect(within(disclosure!).queryByText(/zapas-2026-27-tj-hoste/u)).not.toBeInTheDocument();
+    expect(within(disclosure!).queryByText(/import bez importní dávky/u)).not.toBeInTheDocument();
     expect(within(disclosure!).getByRole("button", { name: "Uložit zápas" })).toBeInTheDocument();
   });
 
