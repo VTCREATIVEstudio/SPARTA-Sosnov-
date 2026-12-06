@@ -427,10 +427,38 @@ test("ADMIN FINAL: super admin invite, role and deactivate/reactivate workflows 
     await expectStatusMessage(page, "Role byla změněna");
 
     const accountBeforeDeactivation = page.locator("article").filter({ hasText: inviteEmail });
-    await accountBeforeDeactivation.locator("summary", { hasText: "Deaktivovat účet" }).click();
-    await accountBeforeDeactivation
-      .getByLabel("Pro potvrzení napište DEAKTIVOVAT")
-      .fill("DEAKTIVOVAT");
+    const deactivateSummary = accountBeforeDeactivation.locator("summary", {
+      hasText: "Deaktivovat účet",
+    });
+    const deactivateDisclosure = deactivateSummary.locator("xpath=ancestor::details[1]");
+    await deactivateSummary.focus();
+    await page.keyboard.press("Enter");
+    await expect(deactivateDisclosure).toHaveAttribute("open", "");
+    await expect(deactivateSummary).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(deactivateDisclosure).not.toHaveAttribute("open", "");
+    await expect(deactivateSummary).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(deactivateDisclosure).toHaveAttribute("open", "");
+    await expect(deactivateSummary).toBeFocused();
+    const deactivateConfirmation = accountBeforeDeactivation.getByLabel(
+      "Pro potvrzení napište DEAKTIVOVAT",
+    );
+    await deactivateConfirmation.fill("DEAKTIVOVAT");
+    await expect(deactivateConfirmation).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    await page.screenshot({
+      fullPage: true,
+      path: "test-results/admin-final-record-list-account-deactivation-confirm-320.png",
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.screenshot({
+      fullPage: true,
+      path: "test-results/admin-final-record-list-account-deactivation-confirm-1440.png",
+    });
+    await page.setViewportSize({ width: 320, height: 844 });
     await accountBeforeDeactivation.getByRole("button", { name: "Deaktivovat účet" }).click();
     await expectStatusMessage(page, "Aplikační profil a Auth stav byly změněny");
 

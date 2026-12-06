@@ -32,6 +32,27 @@ async function expectSaved(page: Page) {
   await expect(page.getByRole("status")).toContainText("Změny byly uloženy");
 }
 
+test("ADMIN FINAL: login screen screenshot at mobile and desktop widths", async ({ page }) => {
+  test.skip(process.env.CI !== "true", "Screenshoty akceptace se ukládají v izolovaném CI.");
+
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/admin/login");
+    await expect(page.getByLabel("E-mail")).toBeVisible();
+    await expect(page.getByLabel("Heslo")).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    await page.screenshot({
+      fullPage: true,
+      path: `test-results/admin-final-record-list-login-${viewport.width}.png`,
+    });
+  }
+});
+
 test("ADMIN FINAL: mobile audit history is filterable and exposes no changed values", async ({
   page,
 }) => {

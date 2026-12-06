@@ -460,6 +460,18 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     const playerForm = formWithHiddenValue(page, "membershipId", membership.id);
     await expect(playerForm).toHaveCount(1);
     await openRecordEditor(playerForm);
+    await expect(playerForm.getByLabel("Schválená fotografie")).toBeVisible();
+    await assertMobileWidth(page);
+    await page.screenshot({
+      fullPage: true,
+      path: "test-results/admin-final-record-list-player-editor-320.png",
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.screenshot({
+      fullPage: true,
+      path: "test-results/admin-final-record-list-player-editor-1440.png",
+    });
+    await page.setViewportSize({ width: 320, height: 844 });
     await playerForm.getByLabel("Schválená fotografie").selectOption(photo.id);
     await fillEvidence(playerForm, id);
     await playerForm.getByRole("button", { name: "Uložit hráče" }).click();
