@@ -24,8 +24,8 @@ function TeamImage({ team }: { team: Pick<PublicTeamListItemDto, "image" | "team
         alt={team.image.altText ?? `Tým ${team.teamSeason.name}`}
         fill
         sizes="(min-width: 48rem) 32rem, 100vw"
-        src={getPublicMediaUrl(team.image.objectPath)}
-        unoptimized={team.image.mimeType === "image/svg+xml"}
+        src={getPublicMediaUrl(team.image.id)}
+        unoptimized
       />
     </div>
   );

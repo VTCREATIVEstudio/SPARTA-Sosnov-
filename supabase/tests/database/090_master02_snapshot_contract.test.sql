@@ -65,8 +65,8 @@ select ok(has_function_privilege('authenticated', 'public.admin_create_roster_pl
 select ok(not has_function_privilege('anon', 'public.admin_create_roster_player(text,text,text,text,uuid,smallint,public.player_position,integer,boolean)', 'EXECUTE'), 'anon nemůže přidávat hráče');
 select ok(has_function_privilege('authenticated', 'public.admin_update_roster_membership(uuid,text,smallint,public.player_position,integer,boolean,boolean)', 'EXECUTE'), 'správce může atomicky upravit hráče a členství');
 select ok(not has_function_privilege('anon', 'public.admin_update_roster_membership(uuid,text,smallint,public.player_position,integer,boolean,boolean)', 'EXECUTE'), 'anon nemůže upravovat hráče');
-select ok(has_function_privilege('authenticated', 'public.admin_create_match(text,uuid,timestamp without time zone,public.club_side,public.match_status,smallint,smallint,text)', 'EXECUTE'), 'správce může vytvořit zápas s lokálním časem klubu');
-select ok(not has_function_privilege('anon', 'public.admin_create_match(text,uuid,timestamp without time zone,public.club_side,public.match_status,smallint,smallint,text)', 'EXECUTE'), 'anon nemůže vytvářet zápasy');
+select ok(has_function_privilege('authenticated', 'public.admin_create_match_for_edition(text,uuid,uuid,uuid,timestamp without time zone,public.club_side,public.match_status,smallint,smallint,text,boolean)', 'EXECUTE'), 'správce může vytvořit zápas svázaný s edicí a lokálním časem klubu');
+select ok(not has_function_privilege('anon', 'public.admin_create_match_for_edition(text,uuid,uuid,uuid,timestamp without time zone,public.club_side,public.match_status,smallint,smallint,text,boolean)', 'EXECUTE'), 'anon nemůže vytvářet zápasy');
 select ok(has_function_privilege('authenticated', 'public.admin_update_match(uuid,timestamp without time zone,public.match_status,smallint,smallint,text,boolean)', 'EXECUTE'), 'správce může upravit zápas');
 select ok(not has_function_privilege('anon', 'public.admin_update_match(uuid,timestamp without time zone,public.match_status,smallint,smallint,text,boolean)', 'EXECUTE'), 'anon nemůže upravovat zápasy');
 select ok(

@@ -7,14 +7,15 @@ import { expect, test } from "@playwright/test";
 const require = createRequire(path.join(process.cwd(), "package.json"));
 const axeScriptPath = require.resolve("axe-core/axe.min.js");
 const screenshotsEnabled = process.env.MASTER04_CAPTURE_SCREENSHOTS === "true";
-const adminEmail = process.env.MASTER02_E2E_ADMIN_EMAIL;
-const adminPassword = process.env.MASTER02_E2E_ADMIN_PASSWORD;
+const adminEmail = process.env.ADMIN_FINAL_E2E_ADMIN_EMAIL;
+const adminPassword = process.env.ADMIN_FINAL_E2E_ADMIN_PASSWORD;
 const requireSyntheticMatchFixture = process.env.MASTER04_REQUIRE_MATCH_QA_FIXTURE === "true";
 
 const viewports = [
   { height: 844, name: "mobile-320", width: 320 },
   { height: 844, name: "mobile-390", width: 390 },
   { height: 1024, name: "tablet-768", width: 768 },
+  { height: 900, name: "desktop-1024", width: 1024 },
   { height: 900, name: "desktop-1440", width: 1440 },
 ] as const;
 
@@ -51,6 +52,19 @@ const optionalDetailRoutes = new Set(["/hraci/pavel-bily", "/zapasy/2026-27-kolo
 
 test("public detail routes return 404 for unknown slugs", async ({ page }) => {
   test.setTimeout(60_000);
+  if (process.env.CI === "true") {
+    const publicUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    expect(
+      Boolean(
+        publicUrl &&
+        (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
+      ),
+    ).toBe(true);
+    expect(["127.0.0.1", "localhost"]).toContain(
+      new URL(publicUrl ?? "http://invalid.local").hostname,
+    );
+  }
   test.skip(
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
       !(
@@ -86,6 +100,10 @@ const adminRoutes = [
   ["/admin/partners", "partners"],
   ["/admin/staff", "staff"],
   ["/admin/settings", "settings"],
+  ["/admin/homepage", "homepage"],
+  ["/admin/media", "media"],
+  ["/admin/history", "history"],
+  ["/admin/users", "users"],
 ] as const;
 const responsiveAxeRoutes = new Set([
   "/kontakt",
@@ -111,6 +129,13 @@ type HomepagePerformanceSample = Readonly<{
 
 test("MASTER 04: responsive public and admin route review", async ({ page }) => {
   test.setTimeout(300_000);
+  if (process.env.CI === "true") {
+    expect(Boolean(adminEmail && adminPassword)).toBe(true);
+    expect(
+      ["127.0.0.1", "localhost"],
+      "CI admin QA musí používat pouze lokální Supabase.",
+    ).toContain(new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://invalid.local").hostname);
+  }
 
   const issues: { route: string; viewport: string; violation: AxeViolation }[] = [];
   const pageErrors: { message: string; route: string; viewport: string }[] = [];
@@ -308,9 +333,7 @@ test("MASTER 04: responsive public and admin route review", async ({ page }) => 
     if (adminEmail && adminPassword) {
       for (const [route, name] of adminRoutes) {
         await auditPage(route, viewport);
-        if (route === "/admin" || route === "/admin/staff" || route === "/admin/settings") {
-          await capture("admin", name, viewport.name);
-        }
+        await capture("admin", name, viewport.name);
       }
     }
   }

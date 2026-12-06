@@ -76,6 +76,7 @@ const publicGalleryDetailSelection = `
 export type PublicGalleryPhotoDto = Readonly<{
   altText: string;
   height: number | null;
+  id: string;
   mimeType: z.infer<typeof publicMediaRecordSchema>["mime_type"];
   objectPath: string;
   width: number | null;
@@ -100,6 +101,7 @@ function toGalleryPhoto(
   return {
     altText: record.alt_text?.trim() || media.alt_text?.trim() || "",
     height: media.height,
+    id: media.id,
     mimeType: media.mime_type,
     objectPath: media.object_path,
     width: media.width,

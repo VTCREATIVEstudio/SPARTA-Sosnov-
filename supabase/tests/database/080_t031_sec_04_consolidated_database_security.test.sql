@@ -32,15 +32,19 @@ with app_tables(name) as (values
   ('standing_entries'), ('club_pages'), ('galleries'), ('gallery_media'),
   ('partners'), ('events'), ('redirects')
 ), insert_allow(name) as (values
-  ('media_assets'), ('seasons'), ('teams'), ('players'), ('staff_members'),
+  ('seasons'), ('teams'), ('players'), ('staff_members'),
   ('competitions'), ('opponents'), ('venues'), ('article_categories'),
   ('partner_tiers'), ('team_seasons'), ('player_team_memberships'),
   ('team_staff_memberships'), ('competition_editions'),
   ('competition_team_entries'), ('matches'), ('standing_entries'),
   ('club_pages'), ('articles'), ('galleries'), ('gallery_media'), ('partners'),
-  ('events'), ('redirects'), ('roles'), ('capabilities'), ('role_capabilities'), ('user_roles')
-), update_allow(name) as (select name from app_tables where name <> 'audit_log'),
-delete_allow(name) as (select name from app_tables where name not in ('site_settings', 'audit_log')),
+  ('events'), ('redirects')
+), update_allow(name) as (
+  select name from app_tables where name not in (
+    'audit_log', 'media_assets', 'profiles', 'roles', 'capabilities',
+    'role_capabilities', 'user_roles'
+  )
+), delete_allow(name) as (select name from app_tables where false),
 expected(role_name, name, privilege, allowed) as (
   select 'anon', t.name, p.privilege, p.privilege = 'SELECT' and r.name is not null
   from app_tables t cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'),
@@ -56,7 +60,12 @@ expected(role_name, name, privilege, allowed) as (
   left join update_allow u on u.name = t.name
   left join delete_allow d on d.name = t.name
   union all
-  select 'service_role', t.name, p.privilege, true
+  select 'service_role', t.name, p.privilege,
+    case
+      when t.name = 'audit_log' and p.privilege in ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE') then false
+      when p.privilege in ('DELETE', 'TRUNCATE') then false
+      else true
+    end
   from app_tables t cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'),
     ('TRUNCATE'), ('REFERENCES'), ('TRIGGER'), ('MAINTAIN')) p(privilege)
 ), actual as (
@@ -68,7 +77,7 @@ expected(role_name, name, privilege, allowed) as (
   from expected e
 )
 select is((select count(*)::integer from actual where allowed is distinct from granted), 0,
-  'anon, authenticated and service_role match the explicit table privilege matrix');
+  'anon, authenticated and service_role match the final ADMIN FINAL table privilege matrix');
 
 select is((select count(*)::integer from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relname = any(array[

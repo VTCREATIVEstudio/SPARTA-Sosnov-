@@ -1,18 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { auditEntryInputSchema, auditMetadataSchema } from "@/data-access/audit";
-import { parseApplicationInput } from "@/lib/application/errors";
+import { auditMetadataSchema } from "@/data-access/audit";
 
-describe("audit contracts", () => {
-  it("přijme pouze databází podporovanou akci a bezpečná metadata", () => {
+describe("metadata automatického databázového auditu", () => {
+  it("přijme jen operaci, názvy změněných polí a UUID vazeb", () => {
     expect(
-      parseApplicationInput(auditEntryInputSchema, {
-        action: "publish",
-        metadata: { previousStatus: "draft", public: true },
-        resourceId: "11111111-1111-4111-8111-111111111111",
-        resourceType: "article",
-      }),
-    ).toMatchObject({ action: "publish", resourceType: "article" });
+      auditMetadataSchema.safeParse({
+        changed_columns: ["publication_status"],
+        operation: "UPDATE",
+        related_ids: { media_id: "11111111-1111-4111-8111-111111111111" },
+      }).success,
+    ).toBe(true);
   });
 
   it("odmítne citlivé klíče a vnořené payloady", () => {
@@ -23,13 +21,7 @@ describe("audit contracts", () => {
     );
   });
 
-  it("neodmítne bezpečný klíč pouze kvůli části jeho názvu", () => {
-    expect(auditMetadataSchema.safeParse({ monkey: "bezpečná hodnota" }).success).toBe(true);
-  });
-
-  it("odmítne akci mimo databázový allowlist", () => {
-    expect(
-      auditEntryInputSchema.safeParse({ action: "login", resourceType: "profile" }).success,
-    ).toBe(false);
+  it("odmítne další pole, která trigger metadata kontrakt neobsahuje", () => {
+    expect(auditMetadataSchema.safeParse({ monkey: "hodnota" }).success).toBe(false);
   });
 });

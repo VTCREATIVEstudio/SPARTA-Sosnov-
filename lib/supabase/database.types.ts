@@ -283,18 +283,21 @@ export type Database = {
           competition_edition_id: string;
           created_at: string;
           id: string;
+          season_id: string;
           team_season_id: string;
         };
         Insert: {
           competition_edition_id: string;
           created_at?: string;
           id?: string;
+          season_id?: string;
           team_season_id: string;
         };
         Update: {
           competition_edition_id?: string;
           created_at?: string;
           id?: string;
+          season_id?: string;
           team_season_id?: string;
         };
         Relationships: [
@@ -306,11 +309,25 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "competition_team_entries_edition_season_fkey";
+            columns: ["competition_edition_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "competition_editions";
+            referencedColumns: ["id", "season_id"];
+          },
+          {
             foreignKeyName: "competition_team_entries_team_season_id_fkey";
             columns: ["team_season_id"];
             isOneToOne: false;
             referencedRelation: "team_seasons";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "competition_team_entries_team_season_fkey";
+            columns: ["team_season_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "team_seasons";
+            referencedColumns: ["id", "season_id"];
           },
         ];
       };
@@ -473,6 +490,47 @@ export type Database = {
           },
         ];
       };
+      admin_external_workflows: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          entity_id: string | null;
+          id: string;
+          operation_type:
+            "auth_invite" | "auth_activate" | "auth_deactivate" | "media_upload" | "media_publish";
+          state: "started" | "completed" | "compensated" | "failed";
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string;
+          entity_id?: string | null;
+          id?: string;
+          operation_type:
+            "auth_invite" | "auth_activate" | "auth_deactivate" | "media_upload" | "media_publish";
+          state?: "started" | "completed" | "compensated" | "failed";
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          entity_id?: string | null;
+          id?: string;
+          operation_type?:
+            "auth_invite" | "auth_activate" | "auth_deactivate" | "media_upload" | "media_publish";
+          state?: "started" | "completed" | "compensated" | "failed";
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "admin_external_workflows_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       galleries: {
         Row: {
           cover_media_id: string | null;
@@ -589,11 +647,13 @@ export type Database = {
           home_score: number | null;
           id: string;
           import_batch_id: string | null;
+          is_archived: boolean;
           is_public: boolean;
           kickoff_at: string;
           opponent_id: string;
           opponent_name_snapshot: string;
           public_note: string | null;
+          season_id: string;
           season_name_snapshot: string;
           slug: string;
           status: Database["public"]["Enums"]["match_status"];
@@ -614,11 +674,13 @@ export type Database = {
           home_score?: number | null;
           id?: string;
           import_batch_id?: string | null;
+          is_archived?: boolean;
           is_public?: boolean;
           kickoff_at: string;
           opponent_id: string;
           opponent_name_snapshot: string;
           public_note?: string | null;
+          season_id?: string;
           season_name_snapshot: string;
           slug: string;
           status?: Database["public"]["Enums"]["match_status"];
@@ -639,11 +701,13 @@ export type Database = {
           home_score?: number | null;
           id?: string;
           import_batch_id?: string | null;
+          is_archived?: boolean;
           is_public?: boolean;
           kickoff_at?: string;
           opponent_id?: string;
           opponent_name_snapshot?: string;
           public_note?: string | null;
+          season_id?: string;
           season_name_snapshot?: string;
           slug?: string;
           status?: Database["public"]["Enums"]["match_status"];
@@ -659,6 +723,20 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "competition_editions";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "matches_competition_season_fkey";
+            columns: ["competition_edition_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "competition_editions";
+            referencedColumns: ["id", "season_id"];
+          },
+          {
+            foreignKeyName: "matches_competition_participant_fkey";
+            columns: ["competition_edition_id", "team_season_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "competition_team_entries";
+            referencedColumns: ["competition_edition_id", "team_season_id", "season_id"];
           },
           {
             foreignKeyName: "matches_import_batch_id_fkey";
@@ -682,6 +760,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "matches_team_season_fkey";
+            columns: ["team_season_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "team_seasons";
+            referencedColumns: ["id", "season_id"];
+          },
+          {
             foreignKeyName: "matches_venue_id_fkey";
             columns: ["venue_id"];
             isOneToOne: false;
@@ -700,11 +785,21 @@ export type Database = {
           mime_type: string;
           object_path: string;
           original_filename: string;
+          original_mime_type: string | null;
+          original_object_path: string | null;
+          rights_holder: string | null;
+          rights_status: "unknown" | "approved" | "rejected";
           size_bytes: number;
           source_note: string | null;
           status: Database["public"]["Enums"]["record_status"];
           updated_at: string;
           uploaded_by: string | null;
+          usage_target:
+            | "homepage_hero_desktop"
+            | "homepage_hero_mobile"
+            | "player_photo"
+            | "partner_logo"
+            | null;
           width: number | null;
         };
         Insert: {
@@ -716,11 +811,21 @@ export type Database = {
           mime_type: string;
           object_path: string;
           original_filename: string;
+          original_mime_type?: string | null;
+          original_object_path?: string | null;
+          rights_holder?: string | null;
+          rights_status?: "unknown" | "approved" | "rejected";
           size_bytes: number;
           source_note?: string | null;
           status?: Database["public"]["Enums"]["record_status"];
           updated_at?: string;
           uploaded_by?: string | null;
+          usage_target?:
+            | "homepage_hero_desktop"
+            | "homepage_hero_mobile"
+            | "player_photo"
+            | "partner_logo"
+            | null;
           width?: number | null;
         };
         Update: {
@@ -732,11 +837,21 @@ export type Database = {
           mime_type?: string;
           object_path?: string;
           original_filename?: string;
+          original_mime_type?: string | null;
+          original_object_path?: string | null;
+          rights_holder?: string | null;
+          rights_status?: "unknown" | "approved" | "rejected";
           size_bytes?: number;
           source_note?: string | null;
           status?: Database["public"]["Enums"]["record_status"];
           updated_at?: string;
           uploaded_by?: string | null;
+          usage_target?:
+            | "homepage_hero_desktop"
+            | "homepage_hero_mobile"
+            | "player_photo"
+            | "partner_logo"
+            | null;
           width?: number | null;
         };
         Relationships: [
@@ -1225,6 +1340,84 @@ export type Database = {
           },
         ];
       };
+      homepage_versions: {
+        Row: {
+          cta_href: "/klub" | "/zapasy" | "/kontakt" | "/tym/a-tym";
+          cta_label: string;
+          created_at: string;
+          created_by: string;
+          desktop_media_id: string | null;
+          eyebrow: string;
+          id: string;
+          lead: string;
+          mobile_media_id: string | null;
+          published_at: string | null;
+          restored_from_id: string | null;
+          title: string;
+          version_number: number;
+          version_status: "draft" | "published" | "archived";
+        };
+        Insert: {
+          cta_href?: "/klub" | "/zapasy" | "/kontakt" | "/tym/a-tym";
+          cta_label?: string;
+          created_at?: string;
+          created_by?: string;
+          desktop_media_id?: string | null;
+          eyebrow?: string;
+          id?: string;
+          lead?: string;
+          mobile_media_id?: string | null;
+          published_at?: string | null;
+          restored_from_id?: string | null;
+          title?: string;
+          version_status?: "draft" | "published" | "archived";
+        };
+        Update: {
+          cta_href?: "/klub" | "/zapasy" | "/kontakt" | "/tym/a-tym";
+          cta_label?: string;
+          created_at?: string;
+          created_by?: string;
+          desktop_media_id?: string | null;
+          eyebrow?: string;
+          id?: string;
+          lead?: string;
+          mobile_media_id?: string | null;
+          published_at?: string | null;
+          restored_from_id?: string | null;
+          title?: string;
+          version_status?: "draft" | "published" | "archived";
+        };
+        Relationships: [
+          {
+            foreignKeyName: "homepage_versions_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "homepage_versions_desktop_media_id_fkey";
+            columns: ["desktop_media_id"];
+            isOneToOne: false;
+            referencedRelation: "media_assets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "homepage_versions_mobile_media_id_fkey";
+            columns: ["mobile_media_id"];
+            isOneToOne: false;
+            referencedRelation: "media_assets";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "homepage_versions_restored_from_id_fkey";
+            columns: ["restored_from_id"];
+            isOneToOne: false;
+            referencedRelation: "homepage_versions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       staff_members: {
         Row: {
           bio: string | null;
@@ -1281,7 +1474,9 @@ export type Database = {
           played: number;
           points: number;
           position: number;
+          season_id: string;
           snapshot_id: string;
+          is_archived: boolean;
           team_season_id: string | null;
           updated_at: string;
           won: number;
@@ -1300,7 +1495,9 @@ export type Database = {
           played?: number;
           points?: number;
           position: number;
+          season_id?: string;
           snapshot_id: string;
+          is_archived?: boolean;
           team_season_id?: string | null;
           updated_at?: string;
           won?: number;
@@ -1319,7 +1516,9 @@ export type Database = {
           played?: number;
           points?: number;
           position?: number;
+          season_id?: string;
           snapshot_id?: string;
+          is_archived?: boolean;
           team_season_id?: string | null;
           updated_at?: string;
           won?: number;
@@ -1331,6 +1530,20 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "competition_editions";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "standing_entries_edition_season_fkey";
+            columns: ["competition_edition_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "competition_editions";
+            referencedColumns: ["id", "season_id"];
+          },
+          {
+            foreignKeyName: "standing_entries_competition_participant_fkey";
+            columns: ["competition_edition_id", "team_season_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "competition_team_entries";
+            referencedColumns: ["competition_edition_id", "team_season_id", "season_id"];
           },
           {
             foreignKeyName: "standing_entries_opponent_id_fkey";
@@ -1353,6 +1566,13 @@ export type Database = {
             referencedRelation: "team_seasons";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "standing_entries_team_season_fkey";
+            columns: ["team_season_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "team_seasons";
+            referencedColumns: ["id", "season_id"];
+          },
         ];
       };
       standing_participant_crosswalk: {
@@ -1364,6 +1584,7 @@ export type Database = {
           match_method: string;
           normalized_source_name: string;
           opponent_id: string | null;
+          season_id: string;
           source_name: string;
           team_season_id: string | null;
           updated_at: string;
@@ -1376,6 +1597,7 @@ export type Database = {
           match_method: string;
           normalized_source_name: string;
           opponent_id?: string | null;
+          season_id?: string;
           source_name: string;
           team_season_id?: string | null;
           updated_at?: string;
@@ -1388,6 +1610,7 @@ export type Database = {
           match_method?: string;
           normalized_source_name?: string;
           opponent_id?: string | null;
+          season_id?: string;
           source_name?: string;
           team_season_id?: string | null;
           updated_at?: string;
@@ -1399,6 +1622,20 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "competition_editions";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "standing_crosswalk_edition_season_fkey";
+            columns: ["competition_edition_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "competition_editions";
+            referencedColumns: ["id", "season_id"];
+          },
+          {
+            foreignKeyName: "standing_crosswalk_competition_participant_fkey";
+            columns: ["competition_edition_id", "team_season_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "competition_team_entries";
+            referencedColumns: ["competition_edition_id", "team_season_id", "season_id"];
           },
           {
             foreignKeyName: "standing_participant_crosswalk_opponent_id_fkey";
@@ -1413,6 +1650,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "team_seasons";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "standing_crosswalk_team_season_fkey";
+            columns: ["team_season_id", "season_id"];
+            isOneToOne: false;
+            referencedRelation: "team_seasons";
+            referencedColumns: ["id", "season_id"];
           },
         ];
       };
@@ -1713,6 +1957,89 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_create_homepage_draft: { Args: Record<PropertyKey, never>; Returns: string };
+      admin_publish_homepage_draft: {
+        Args: { p_confirmation: string; p_version_id: string };
+        Returns: boolean;
+      };
+      admin_restore_homepage_version: { Args: { p_version_id: string }; Returns: string };
+      admin_save_homepage_draft: {
+        Args: {
+          p_cta_href: "/klub" | "/zapasy" | "/kontakt" | "/tym/a-tym";
+          p_cta_label: string;
+          p_desktop_media_id: string | null;
+          p_eyebrow: string;
+          p_lead: string;
+          p_mobile_media_id: string | null;
+          p_title: string;
+          p_version_id: string;
+        };
+        Returns: boolean;
+      };
+      admin_register_media_asset: {
+        Args: {
+          p_alt_text: string | null;
+          p_height: number;
+          p_id: string;
+          p_object_path: string;
+          p_original_filename: string;
+          p_original_mime_type: string;
+          p_original_object_path: string;
+          p_rights_confirmed: boolean;
+          p_rights_holder: string | null;
+          p_rights_status: "unknown" | "approved" | "rejected";
+          p_size_bytes: number;
+          p_source_note: string | null;
+          p_usage_target:
+            "homepage_hero_desktop" | "homepage_hero_mobile" | "player_photo" | "partner_logo";
+          p_width: number;
+        };
+        Returns: string;
+      };
+      admin_update_media_asset: {
+        Args: {
+          p_alt_text: string | null;
+          p_media_id: string;
+          p_rights_confirmed: boolean;
+          p_rights_holder: string | null;
+          p_rights_status: "unknown" | "approved" | "rejected";
+          p_source_note: string | null;
+        };
+        Returns: boolean;
+      };
+      admin_archive_media_asset: { Args: { p_media_id: string }; Returns: boolean };
+      admin_hard_delete_record: {
+        Args: { p_confirmation: string; p_resource_id: string; p_resource_type: string };
+        Returns: boolean;
+      };
+      admin_create_match_for_edition: {
+        Args: {
+          p_away_score: number | null;
+          p_club_side: Database["public"]["Enums"]["club_side"];
+          p_competition_edition_id: string;
+          p_home_score: number | null;
+          p_is_public: boolean;
+          p_kickoff_at_local: string;
+          p_opponent_id: string;
+          p_public_note: string | null;
+          p_slug: string;
+          p_status: Database["public"]["Enums"]["match_status"];
+          p_team_season_id: string;
+        };
+        Returns: string;
+      };
+      admin_set_match_archived: {
+        Args: { p_is_archived: boolean; p_match_id: string };
+        Returns: string;
+      };
+      admin_set_user_role: {
+        Args: { p_assign: boolean; p_role_key: string; p_user_id: string };
+        Returns: boolean;
+      };
+      admin_set_profile_active: {
+        Args: { p_is_active: boolean; p_user_id: string };
+        Returns: boolean;
+      };
       admin_create_match: {
         Args: {
           p_away_score: number | null;
@@ -1760,6 +2087,19 @@ export type Database = {
           p_is_captain: boolean;
           p_jersey_number: number | null;
           p_membership_id: string;
+          p_position: Database["public"]["Enums"]["player_position"];
+        };
+        Returns: string;
+      };
+      admin_update_roster_membership_with_media: {
+        Args: {
+          p_display_name: string;
+          p_display_order: number;
+          p_is_active: boolean;
+          p_is_captain: boolean;
+          p_jersey_number: number | null;
+          p_membership_id: string;
+          p_photo_media_id: string | null;
           p_position: Database["public"]["Enums"]["player_position"];
         };
         Returns: string;

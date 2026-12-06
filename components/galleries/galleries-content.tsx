@@ -51,8 +51,8 @@ function GalleryImage({
         fill
         priority={priority}
         sizes="(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw"
-        src={getPublicMediaUrl(photo.objectPath)}
-        unoptimized={photo.mimeType === "image/svg+xml"}
+        src={getPublicMediaUrl(photo.id)}
+        unoptimized
       />
     </div>
   );

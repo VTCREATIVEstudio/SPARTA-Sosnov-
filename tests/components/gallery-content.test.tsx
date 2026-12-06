@@ -7,6 +7,7 @@ import type { PublicGalleryDetailDto, PublicGalleryListItemDto } from "@/data-ac
 const photo = {
   altText: "",
   height: 800,
+  id: "11111111-1111-4111-8111-111111111111",
   mimeType: "image/webp" as const,
   objectPath: "galleries/finale/photo.webp",
   width: 1200,

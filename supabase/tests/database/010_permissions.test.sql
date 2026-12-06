@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(35);
+select plan(36);
 
 insert into auth.users (id, email, raw_user_meta_data)
 values
@@ -66,15 +66,8 @@ select throws_ok(
   'Přímý zápis do audit logu blokuje RLS'
 );
 select lives_ok(
-  $$
-    insert into public.user_roles (user_id, role_id, assigned_by)
-    select
-      'e0000000-0000-4000-8000-000000000004',
-      id,
-      'e0000000-0000-4000-8000-000000000001'
-    from public.roles where key = 'content_admin'
-  $$,
-  'Super může přiřadit klubovou roli'
+  $$select public.admin_set_user_role('e0000000-0000-4000-8000-000000000004', 'content_admin', true)$$,
+  'Super může přiřadit klubovou roli přes auditované RPC'
 );
 
 reset role;
@@ -207,7 +200,12 @@ select throws_ok(
   'Sports nemůže vytvořit partnera'
 );
 
-update public.profiles set display_name = 'Neoprávněná změna' where id = auth.uid();
+select throws_ok(
+  $$update public.profiles set display_name = 'Neoprávněná změna' where id = auth.uid()$$,
+  '42501',
+  null,
+  'Uživatel nemůže přímo měnit profil'
+);
 reset role;
 select is(
   (select display_name from public.profiles where id = 'e0000000-0000-4000-8000-000000000003'),

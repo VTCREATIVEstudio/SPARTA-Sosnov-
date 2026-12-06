@@ -1,4 +1,5 @@
 import type { PublicPartnerListItemDto } from "@/data-access/partners";
+import { getPublicMediaUrl } from "@/features/media/public-media";
 
 type ApprovedPartnerAsset = Readonly<{
   logoPath: string;
@@ -44,7 +45,10 @@ export function getHomepagePartnerPresentations(
       {
         displayOrder: partner.displayOrder,
         id: partner.id,
-        logoPath: approvedAsset?.logoPath ?? "/partners/partner-placeholder.svg",
+        logoPath:
+          (partner.logo ? getPublicMediaUrl(partner.logo.id) : null) ??
+          approvedAsset?.logoPath ??
+          "/partners/partner-placeholder.svg",
         name: partner.name,
         slug: partner.slug,
         tierName: partner.tier.name,
