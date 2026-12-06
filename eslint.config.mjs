@@ -9,6 +9,7 @@ export default defineConfig([
   eslintConfigPrettier,
   globalIgnores([
     ".next/**",
+    ".vercel/**",
     "coverage/**",
     "node_modules/**",
     "playwright-report/**",

@@ -586,6 +586,36 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     await page.goto(
       `/admin/matches?archive=active&visibility=private&teamSeason=${seed.teamSeasonId}`,
     );
+    const mobileListForm = formWithHiddenValue(page, "slug", slug);
+    const mobileListDisclosure = mobileListForm.locator("xpath=ancestor::details[1]");
+    await expect(mobileListForm).toHaveCount(1);
+    await mobileListDisclosure.locator("summary").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: "test-results/admin-final-record-list-match-mobile-320.png" });
+    await openRecordEditor(mobileListForm);
+    await mobileListDisclosure.locator("summary").scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: "test-results/admin-final-record-list-match-editor-mobile-320.png",
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(
+      `/admin/matches?archive=active&visibility=private&teamSeason=${seed.teamSeasonId}`,
+    );
+    const desktopListForm = formWithHiddenValue(page, "slug", slug);
+    const desktopListDisclosure = desktopListForm.locator("xpath=ancestor::details[1]");
+    await expect(desktopListForm).toHaveCount(1);
+    await desktopListDisclosure.locator("summary").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: "test-results/admin-final-record-list-match-desktop-1440.png" });
+    await openRecordEditor(desktopListForm);
+    await desktopListDisclosure.locator("summary").scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: "test-results/admin-final-record-list-match-editor-desktop-1440.png",
+    });
+
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto(
+      `/admin/matches?archive=active&visibility=private&teamSeason=${seed.teamSeasonId}`,
+    );
     const matchForm = formWithHiddenValue(page, "slug", slug);
     await expect(matchForm).toHaveCount(1);
     await openRecordEditor(matchForm);
