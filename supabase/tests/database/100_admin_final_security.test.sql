@@ -36,6 +36,36 @@ values (
   'forward'
 );
 
+insert into public.players (
+  id, first_name, last_name, display_name, slug, publication_status
+)
+values
+  ('e5100000-0000-4000-8000-000000000011', 'Temporal', 'Current', 'Temporal Current', 'admin-final-temporal-current', 'published'),
+  ('e5100000-0000-4000-8000-000000000012', 'Temporal', 'Future', 'Temporal Future', 'admin-final-temporal-future', 'published'),
+  ('e5100000-0000-4000-8000-000000000013', 'Temporal', 'Expired', 'Temporal Expired', 'admin-final-temporal-expired', 'published');
+
+insert into public.player_team_memberships (
+  id, player_id, team_season_id, position, starts_on, ends_on
+)
+values
+  ('e5110000-0000-4000-8000-000000000011', 'e5100000-0000-4000-8000-000000000011', '33333333-3333-4333-8333-333333333333', 'forward', timezone('Europe/Prague', now())::date, timezone('Europe/Prague', now())::date),
+  ('e5110000-0000-4000-8000-000000000012', 'e5100000-0000-4000-8000-000000000012', '33333333-3333-4333-8333-333333333333', 'forward', timezone('Europe/Prague', now())::date + 1, null),
+  ('e5110000-0000-4000-8000-000000000013', 'e5100000-0000-4000-8000-000000000013', '33333333-3333-4333-8333-333333333333', 'forward', null, timezone('Europe/Prague', now())::date - 1);
+
+insert into public.staff_members (id, display_name, publication_status)
+values
+  ('e5120000-0000-4000-8000-000000000011', 'Temporal Staff Current', 'published'),
+  ('e5120000-0000-4000-8000-000000000012', 'Temporal Staff Future', 'published'),
+  ('e5120000-0000-4000-8000-000000000013', 'Temporal Staff Expired', 'published');
+
+insert into public.team_staff_memberships (
+  id, staff_member_id, team_season_id, role_key, starts_on, ends_on
+)
+values
+  ('e5130000-0000-4000-8000-000000000011', 'e5120000-0000-4000-8000-000000000011', '33333333-3333-4333-8333-333333333333', 'head_coach', timezone('Europe/Prague', now())::date, timezone('Europe/Prague', now())::date),
+  ('e5130000-0000-4000-8000-000000000012', 'e5120000-0000-4000-8000-000000000012', '33333333-3333-4333-8333-333333333333', 'head_coach', timezone('Europe/Prague', now())::date + 1, null),
+  ('e5130000-0000-4000-8000-000000000013', 'e5120000-0000-4000-8000-000000000013', '33333333-3333-4333-8333-333333333333', 'head_coach', null, timezone('Europe/Prague', now())::date - 1);
+
 insert into public.media_assets (
   id, bucket_id, object_path, original_object_path, original_filename,
   usage_target, mime_type, original_mime_type, size_bytes, width, height, alt_text,
@@ -57,6 +87,32 @@ values (
   'e5300000-0000-4000-8000-000000000001', 'media_upload',
   'e5200000-0000-4000-8000-000000000002', 'started',
   'e5000000-0000-4000-8000-000000000001'
+);
+
+-- An unresolved participant mapping may intentionally have no competition-team
+-- entry. The edition must still be retained so this historical decision is not
+-- silently removed by its ON DELETE CASCADE foreign key.
+insert into public.competitions (id, name, slug, organizer, category, status)
+values (
+  'e5400000-0000-4000-8000-000000000001',
+  'Synthetic unresolved competition', 'admin-final-unresolved-competition', 'Synthetic', 'Test', 'active'
+);
+insert into public.competition_editions (
+  id, competition_id, season_id, display_name, status
+)
+values (
+  'e5400000-0000-4000-8000-000000000002',
+  'e5400000-0000-4000-8000-000000000001',
+  '11111111-1111-4111-8111-111111111111',
+  'Synthetic unresolved edition', 'active'
+);
+insert into public.standing_participant_crosswalk (
+  id, competition_edition_id, source_name, normalized_source_name, match_method, decision_note
+)
+values (
+  'e5400000-0000-4000-8000-000000000003',
+  'e5400000-0000-4000-8000-000000000002',
+  'Unknown source participant', 'unknown source participant', 'unresolved', 'Preserve pending source review.'
 );
 
 select ok(
@@ -132,6 +188,23 @@ select ok(
   ),
   'content, homepage versions, and external workflows have transaction-coupled audit triggers'
 );
+select ok(
+  exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'player_team_memberships'
+      and policyname = 'player_memberships_public_read'
+      and roles && array['anon']::name[]
+      and qual like '%Europe/Prague%' and qual like '%starts_on%' and qual like '%ends_on%'
+  )
+  and exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'team_staff_memberships'
+      and policyname = 'staff_memberships_public_read'
+      and roles && array['anon']::name[]
+      and qual like '%Europe/Prague%' and qual like '%starts_on%' and qual like '%ends_on%'
+  ),
+  'anonymous membership RLS uses explicit Europe/Prague start and end date boundaries'
+);
 
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
@@ -140,6 +213,36 @@ select throws_ok(
     values ('club-originals', 'admin-final-synthetic/anon-upload-denied')$$,
   '42501', null,
   'anonymous clients cannot upload Storage objects directly'
+);
+select is(
+  (select count(*)::integer from public.player_team_memberships where id = 'e5110000-0000-4000-8000-000000000011'),
+  1,
+  'anonymous RLS includes memberships whose Prague start and end dates are today'
+);
+select is(
+  (select count(*)::integer from public.player_team_memberships where id = 'e5110000-0000-4000-8000-000000000012'),
+  0,
+  'anonymous RLS hides memberships that start tomorrow in Europe/Prague'
+);
+select is(
+  (select count(*)::integer from public.player_team_memberships where id = 'e5110000-0000-4000-8000-000000000013'),
+  0,
+  'anonymous RLS hides memberships that ended before today in Europe/Prague'
+);
+select is(
+  (select count(*)::integer from public.team_staff_memberships where id = 'e5130000-0000-4000-8000-000000000011'),
+  1,
+  'anonymous staff RLS includes memberships whose Prague start and end dates are today'
+);
+select is(
+  (select count(*)::integer from public.team_staff_memberships where id = 'e5130000-0000-4000-8000-000000000012'),
+  0,
+  'anonymous staff RLS hides memberships that start tomorrow in Europe/Prague'
+);
+select is(
+  (select count(*)::integer from public.team_staff_memberships where id = 'e5130000-0000-4000-8000-000000000013'),
+  0,
+  'anonymous staff RLS hides memberships that ended before today in Europe/Prague'
 );
 reset role;
 
@@ -253,6 +356,26 @@ select throws_ok(
   )$$,
   '23514', 'Hráč s historickým členstvím musí zůstat zachován.',
   'hard delete refuses to remove a player with a season membership'
+);
+select ok(
+  not exists (select 1 from public.competition_team_entries where competition_edition_id = 'e5400000-0000-4000-8000-000000000002')
+  and not exists (select 1 from public.standing_snapshots where competition_edition_id = 'e5400000-0000-4000-8000-000000000002')
+  and not exists (select 1 from public.matches where competition_edition_id = 'e5400000-0000-4000-8000-000000000002')
+  and exists (select 1 from public.standing_participant_crosswalk where competition_edition_id = 'e5400000-0000-4000-8000-000000000002'),
+  'crosswalk hard-delete fixture has no other protected edition references'
+);
+select throws_ok(
+  $$select public.admin_hard_delete_record(
+    'competition_editions', 'e5400000-0000-4000-8000-000000000002', 'SMAZAT NAVŽDY'
+  )$$,
+  '23514', 'Edici se sportovní historií nelze fyzicky odstranit.',
+  'hard delete refuses to cascade-delete an unresolved historical participant mapping'
+);
+select is(
+  (select count(*)::integer from public.standing_participant_crosswalk
+   where id = 'e5400000-0000-4000-8000-000000000003'),
+  1,
+  'unresolved crosswalk decision remains after the rejected edition delete'
 );
 select throws_ok(
   $$select public.admin_update_media_asset(

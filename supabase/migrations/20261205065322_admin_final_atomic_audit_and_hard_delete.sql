@@ -1593,6 +1593,7 @@ begin
   if p_resource_type = 'competition_editions' and (
     exists (select 1 from public.competition_team_entries where competition_edition_id = p_resource_id)
     or exists (select 1 from public.standing_snapshots where competition_edition_id = p_resource_id)
+    or exists (select 1 from public.standing_participant_crosswalk where competition_edition_id = p_resource_id)
     or exists (select 1 from public.matches where competition_edition_id = p_resource_id)
   ) then
     raise exception 'Edici se sportovní historií nelze fyzicky odstranit.' using errcode = '23514';
