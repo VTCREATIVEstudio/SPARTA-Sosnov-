@@ -1,49 +1,49 @@
 # ADMIN FINAL — checkpoint helper audit
 
-**Datum:** 6. 12. 2026
+**Aktualizace:** 7. 12. 2026
+**Rozsah:** kompletní statický audit helper chainu, plný syntetický native capture→restore E2E a offline v2 orchestrace. Žádné skutečné připojení k Supabase ani reálný dump.
 
-**Rozsah:** read-only audit helperu a plný syntetický lokální E2E; žádný skutečný DB dump ani síťové spojení s projektem `hnfzqzcqydrdgcsobbxd`.
+## Výsledek syntetického E2E
 
-## Výsledek
-
-Finální syntetický běh skončil `SYNTHETIC_E2E_PASS`; oddělená offline obnova skončila `SYNTHETIC_PASS`. Vytvořený archive dump, devět manifestovaných artefaktů a restore sidecar odpovídají ověřeným délkám a SHA-256. Test použil jen lokální digest-pinned Supabase Postgres image, náhodný testovací pgsodium klíč a deterministické fixture řádky. Migration #18 nebyla aplikována.
+SYNTHETIC_CAPTURE_E2E_PASS na VeraCrypt P:. Syntetická data, žádné Supabase connection (0). Native capture použil PostgreSQL 17.12 na loopback, TLS verify-full s test CA, pg_dump custom a pg_dumpall role-only bez role passwords. Chybná CA byla odmítnuta před publikací; manifest, velikosti a SHA devíti souborů souhlasí. Ledger je fixture 17/17, datový probe má dva syntetické řádky a RLS fixture jednu policy. Migration #18 se neaplikovala.
 
 | Artefakt | SHA-256 |
 |---|---|
-| [Syntetický E2E report](P:/ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484/synthetic-e2e-9763a56e1e7942319f09d44ce275237b/synthetic-e2e-report.json) | `0f933a105593bd8131d8df32cd24a749b6cca99a924be5f957dd708546e216da` |
-| Databázový dump | `70e8d2cef70a594068f8805f97eb027fd306126db94199be902d8e0f81526b0e` |
-| Manifest | `a6e324f9328ef16e5c43d1f33a09fd2af34b8aa8400e4809a02115f36ada3077` |
-| Restore sidecar | `f622701a43e548c8bbb440876e566bb2c5481bf623349fafa0c6d45fc9eee8d3` |
+| Report P:\ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484\synthetic-e2e-7b81642c71764625a2ccdb826eeaf1a3\synthetic-native-capture-report.json | 92fa076a9ba33c04f49fd7a720ccd5f45bff4a960bb6da8aab04ab9233bb6d89 |
+| Manifest | 8affa54067abb596ab8d17e91ab44287ee4d076b8408c414f0cb9345bf9f3516 |
+| Syntetický database.dump | 35b48a1636441613396937fc0706785f8e81739558b34489da766e7c8fd15b15 |
+| Restore sidecar | 67ca3fa3c4740b83808f83f492663c50acd4257350b5321543f45233a7d0ab90 |
 
-## Co E2E ověřil
+Skutečný docker inspect v restore sidecaru dokládá tři bindy: /checkpoint RW=false + ReadOnly=true; PGDATA a /etc/postgresql-custom RW=true + ReadOnly=false. HostConfig.Binds=[]; tmpfs jsou /tmp (rw,noexec,nosuid,size=64m) a /var/run/postgresql (rw,noexec,nosuid,size=16m,mode=3777); síť none, žádné port bindings, PublishAllPorts=false, read-only rootfs. Použitý image je připnutý na sha256:658d1c9b09ae4f61b8e95087b6859181b4b7d6940d769cf7b605609c8aad43e9. Obnovený schema/RLS/policy stav a ledger odpovídají fixture. Dump zůstal po odděleném restore zachován; zdrojový PGDATA, restore scratch, pgsodium test key, passfile a kontejnery byly po ověření uklizeny.
 
-- VeraCrypt P: / NTFS, omezené DACL a nové cíle bez zásahu do obou dřívějších `checkpoint-staging-*` adresářů.
-- Reálný `docker inspect` pro exportní, mount-probe, source a restore kontejnery: `PublishAllPorts=false`, nula port bindings, síť `none`, read-only root filesystem a vypnutý log driver.
-- Restore mounty: `/checkpoint` read-only; `/var/lib/postgresql/data` a `/etc/postgresql-custom` read-write; přesně tři runtime bindy i tři deklarované bindy, `HostConfig.Binds=[]`, dva omezené tmpfs. Write probe odmítl zápis do checkpointu a potvrdil zápis do dat/config mountu.
-- Dump 17/17 **syntetických** řádků ledgeru, dva kontrolní řádky s hashem, offline restore, schema/RLS-count kontrolu a ověření Vault decrypt canary testovacím klíčem.
-- Kontrolu všech devíti velikostí a hashů manifestu, zachování checkpointu po restore a cleanup zdrojového kontejneru, restore scratch a testovacího klíče; po běhu nezůstal žádný označený kontejner.
-- Restore nyní přijímá samostatnou chráněnou cestu pro pgsodium root key mimo checkpoint; syntetický test ověřil tuto cestu bez čtení ani přepsání dřívějšího root-level testovacího souboru.
-- Durable file flush všech artefaktů i manifestu (`Flush(true)`) a same-volume zveřejnění přes `MoveFileExW` / `MOVEFILE_WRITE_THROUGH`. Power-loss fault injection nebyl proveden.
+### V2 orchestrace
 
-SHA-256 helperů použitých tímto během:
+Po úplném auditu byl v2 helper opraven. Před jakýmkoli owner credential promptem ověřuje přesné SHA native E2E reportu, sidecaru, manifestu a dumpu; aktuální SHA capture/restore/harness/ledger/mount modulu; stavy cleanupu; přímé Mounts, HostConfig.Mounts, Binds, tmpfs, network/ports/rootfs i typy booleanů. Restore subprocess předává jen nutné Windows prostředí a nedědí PGPASSWORD, Supabase/Vercel tokeny ani DOCKER_HOST/CONTEXT.
 
-| Helper | SHA-256 |
+Offline regresní report:
+P:\ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484\synthetic-wrapper-v2-report-3ff5904afed442fc8d50bca105f0b04a\synthetic-wrapper-v2-report.json
+SHA-256 fcc28bfbffa9a1743a9816c7e02610d386d495e2d4f4703887fe26fd4be86718; status SYNTHETIC_WRAPPER_V2_PASS; 5 capture / 3 API / 3 restore simulace; cleanup PASS; síť, DB a Docker volání 0. Ověřil capture failure bez osiřelého klíče, oddělení capture/restore, zachování dumpu při API/restore chybě, offline retry bez nového capture/API, key mapping, redakci tajemství, izolaci potomka a stale report odmítnutí.
+
+| Součást | SHA-256 |
 |---|---|
-| Capture | `6646cc8abf2c5ab350eaa550693ff620f526afb0a9172d7b84307a9d3ae72c74` |
-| Offline restore | `ec710e984a6b61a8140d08d0bfd2871e3400c5d9c11f1cadb4c7ecde514422bd` |
-| Syntetický E2E | `f636846ed6dde8643fb322d9748488203c67c78e5c0b42039eb1d2ba81c7290b` |
-| Docker mount validator | `eb0195eed4ccfb1b9c21477c4ebdd2feefe23d284d5e4648359a2a954fe9bc6e` |
+| Create-AdminFinalCheckpoint.ps1 | 1561447d35b5c084f91c009c656a11642d38d588b9315c04598c0977e92556a1 |
+| Test-AdminFinalCheckpointRestore.ps1 | 602c02943ad6a2c0d4bff50ed792453b19a5d75ba3aa32b390c4abc2f80993e1 |
+| Native capture E2E harness | 1d3b78912ae5c752bb7c281513524337d739a93736ea53e0609ceaf3a576b580 |
+| Migration ledger module | 3b691a81bf96d34d10e2152ea4959ed0085c9326281d4eeac1aad38e21df4000 |
+| Restore mount module | 75035390ce882439ff0724c644414582a19d34d089bf169c8951722040d897e6 |
+| V2 owner wrapper | 0d747e7d92d32c93d76e49ed41d04f3776648bce69fc0b6cc2242409d856baca |
+| V2 offline regression | 607934293eb9290b9052c76a02a82143f4546691f00518c71607dd55e0953886 |
 
 ## Zbývající hranice důkazu
 
-- Skutečný projektový checkpoint stále neexistuje. V P: rootu nejsou finální `database-checkpoint-*`; staré staging adresáře zůstaly nedotčené. Jejich obsah nebyl vydáván za platnou zálohu.
-- Syntetický ledger je fixture; test neaplikoval 17 skutečných SQL migrací. Restore administrátorskou rolí nedokazuje RLS role-deny.
-- Náhodný testovací pgsodium klíč neověřuje původ ani decryptaci skutečného projektu. Hosted Auth/Storage metadata, extension/owner/ACL parity a Storage bajty se tímto během neprokazují.
-- Syntetický dump/restore kontejnery jsou bez sítě; skutečný capture používá pevný Session Pooler cíl a TLS `verify-full`, ale OS-level outbound egress není allowlistovaný. Firewall se neměnil. To zůstává uvedeným omezením a není to důkaz síťového no-egress.
-- Dřívější zůstatkový soubor `project-root-key.secret` nebyl testem použit ani upraven. Skriptovací operace jeho odstranění byla automaticky zamítnuta, proto byl ponechán nedotčený.
+- Skutečný checkpoint projektu hnfzqzcqydrdgcsobbxd nebyl vytvořen: žádný finální database-checkpoint-*, skutečný dump/manifest/SHA ani RESTORE_SMOKE=PASS. Dva starší checkpoint-staging-* zůstaly nedotčené; nebyly vydávány za zálohu.
+- Native E2E byl loopback syntetický. Zpráva výslovně neprohlašuje OS-level egress allowlist; firewall se neměnil. Supabase Management API token, skutečný pgsodium root key/Vault decrypt, hosted role restore ani skutečné Auth/Storage nebyly použity.
+- Náhodný syntetický klíč neprokazuje obnovu reálného ciphertextu; owner/ACL parita a bajty Storage zůstávají samostatnou OPEN PRE-RELEASE GATE před MASTER 05.
+- Přesný docker inspect původního owner-reported bind-mode selhání nebyl zachován. Úspěšný syntetický restore nyní dokládá správné režimy, ale historická příčina zůstává UNKNOWN.
+- Native helper ověřil současnou 17/17 baseline jako syntetická fixture. Hostované migrace, reálné schéma/RLS/grants po migration #18 a hosted CRUD/login nejsou ověřeny.
 
-Oficiální dokumentace popisuje Management API pro pgsodium jako experimentální Beta endpoint; `GET /v1/projects/{ref}/pgsodium` vyžaduje `secrets:read`, a fine-grained token navíc `project_admin_write`. Výstup `root_key` je 32 bajtů hex-encoded. Hodnota musí zůstat pouze v lokálním chráněném souboru.
+## Oficiální backup postup
 
-Pro logický checkpoint je vhodný ověřený native `pg_dump -Fc` a samostatný `pg_dumpall --roles-only --no-role-passwords`. Supabase CLI `db dump` a hosted backup nejsou ekvivalentní tomuto rozsahu managed schémat a lokální obnovy; předchozí 403 požadavky se neopakují. Dokumentace: [pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html), [pg_dumpall](https://www.postgresql.org/docs/17/app-pg-dumpall.html), [Supabase CLI db dump](https://supabase.com/docs/reference/cli/supabase-config#supabase-db-dump), [Supabase backups](https://supabase.com/docs/guides/platform/backups), [pgsodium Management API](https://supabase.com/docs/reference/api/v1-get-pgsodium-config), [FileStream.Flush](https://learn.microsoft.com/en-us/dotnet/api/system.io.filestream.flush?view=net-7.0), [MoveFileExW](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw).
+Pro požadovaný logický DB rozsah je zde jednodušší vhodný postup nativní pg_dump custom plus pg_dumpall role-only bez role passwords, s verify-full, omezeným passfile, šifrovaným úložištěm, integritou a offline restore. Supabase CLI db dump není ekvivalentní: výchozí rozsah vynechává managed Auth/Storage/extension schemas a data/role nejsou ve výchozím dumpu zahrnuté. Platformní backupy závisí na tarifu a neobsahují Storage bytes ani hesla custom rolí. [PostgreSQL pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html), [PostgreSQL pg_dumpall](https://www.postgresql.org/docs/current/app-pgdumpall.html), [Supabase CLI](https://supabase.com/docs/reference/cli/introduction), [Supabase backups](https://supabase.com/docs/guides/platform/backups).
 
-**Stav checkpointu:** `BLOCKED` — syntetický E2E je PASS, skutečný checkpoint a `RESTORE_SMOKE=PASS` pro izolovaný Supabase projekt nejsou doložené. Migrace #18 se bez skutečného obnovitelného checkpointu nespouští.
+**Stav:** syntetický capture/restore i v2 offline gate PASS; skutečný checkpoint BLOCKED. Migration #18 se bez ověřeného skutečného checkpointu neaplikuje. Owner/ACL + Storage-bytes recovery zůstává OPEN PRE-RELEASE GATE. MASTER 05 se nezahajuje.

@@ -1,6 +1,79 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
-## ADMIN FINAL — aktuální kandidát a brány (6. 12. 2026)
+## ADMIN FINAL — aktuální kandidát a brány (7. 12. 2026)
+
+PR #96 (`codex/admin-final`) je OPEN/DRAFT nad `main`
+`4afe573bbbcac0817100da89483ba44294ef1ffb`. Poslední ověřený
+implementační HEAD je `b6b1a0743efea428e5379244c7ed251c5e13a997`; exact-head CI
+[#47713370611](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47713370611)
+a syntetická PostgreSQL/Auth/Storage recovery
+[#47713370586](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47713370586)
+jsou SUCCESS právě pro tento SHA. Supabase Preview check je SKIPPED, nikoli
+PASS. Pozdější dokumentační commity vyžadují vlastní exact-head kontroly;
+stav aktuálního SHA je v [PR checks](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/96/checks).
+
+Chráněný Git-source Vercel Preview
+[`dpl_GCwjP2YwCqLZBghU9TE1ffVMCf1K`](https://sparta-sosnova-8t5ous8z1-vaclav2.vercel.app)
+je READY na přesném SHA `b6b1a0743efea428e5379244c7ed251c5e13a997`,
+`target=null`, branch `codex/admin-final`. Vercel projekt zůstává
+`live=false`, SSO `enabled=true/all`; deployment použil jen per-deployment
+override Ignored Build Step `exit 1`, projektové nastavení ani Production se
+nezměnily. Read-only chráněný smoke: `/` 200, `/hraci` 200 s obsahem adresáře,
+`/admin/login` 200, anonymní `/admin/matches` 307 na login. Od vizuálně
+prohlédnutého kandidáta 2c14f81 se nezměnil žádný aplikační soubor; přesný diff
+obsahuje pouze dokumentaci, migration hard-delete guard a jeho DB testy.
+Proto zůstává platný dříve prohlédnutý screenshot/a11y artefakt 31 PNG a pět
+šířek 320/390/768/1024/1440 px.
+
+Kompletní lokální syntetický native capture→restore E2E na VeraCrypt P:
+prošel 7. 12. (SYNTHETIC_CAPTURE_E2E_PASS). Report
+P:\ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484\synthetic-e2e-7b81642c71764625a2ccdb826eeaf1a3\synthetic-native-capture-report.json
+SHA-256 92fa076a9ba33c04f49fd7a720ccd5f45bff4a960bb6da8aab04ab9233bb6d89;
+manifest 8affa54067abb596ab8d17e91ab44287ee4d076b8408c414f0cb9345bf9f3516,
+dump 35b48a1636441613396937fc0706785f8e81739558b34489da766e7c8fd15b15,
+restore sidecar 67ca3fa3c4740b83808f83f492663c50acd4257350b5321543f45233a7d0ab90.
+Použil pouze lokální PostgreSQL 17.12 se syntetickými řádky, loopback/TLS
+verify-full, nativní pg_dump custom a role-only pg_dumpall. Obnova ověřila
+ledger 17/17, RLS/policy fixture, dump integrity, skutečné Docker mount režimy
+(/checkpoint RO, PGDATA/config RW), Binds=[], dva tmpfs, network none,
+žádné porty a read-only rootfs. Zdroj, restore scratch, testovací klíč i
+kontejner byly uklizeny. Host OS egress nebyl omezen ani takto deklarován;
+produkční root-key/Vault decrypt nebyl testován.
+
+V2 checkpoint wrapper byl po auditu opraven: aktuální capture hash guard,
+povinná kontrola pinned native reportu/sidecaru/dumpu/manifestu a hashů
+capture/restore/harness/ledger/mount modulu před credential promptem, přísná
+kontrola mount boolean typů, image/context pin a allowlist prostředí restore
+potomka. Čerstvá offline orchestrace
+P:\ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484\synthetic-wrapper-v2-report-3ff5904afed442fc8d50bca105f0b04a\synthetic-wrapper-v2-report.json
+je SYNTHETIC_WRAPPER_V2_PASS, SHA-256
+fcc28bfbffa9a1743a9816c7e02610d386d495e2d4f4703887fe26fd4be86718;
+capture/API/restore simulace 5/3/3, tajemství/redakce, retry, cleanup i
+stale-report odmítnutí PASS; síť/DB/Docker volání 0. Aktuální v2 wrapper SHA
+0d747e7d92d32c93d76e49ed41d04f3776648bce69fc0b6cc2242409d856baca;
+offline test 607934293eb9290b9052c76a02a82143f4546691f00518c71607dd55e0953886.
+
+Skutečný checkpoint izolovaného projektu hnfzqzcqydrdgcsobbxd stále
+neexistuje: žádný finální database-checkpoint-*, skutečný dump, manifest,
+hash ani RESTORE_SMOKE=PASS. Dvě starší staging složky zůstávají nedotčeny.
+Příčina vlastníkova předchozího bind-mode selhání zůstává UNKNOWN, protože
+jeho docker inspect nebyl zachován; úspěšný syntetický sidecar ale nyní
+dokládá správné režimy. Migration #18 nebyla aplikována. Reset hesla ani
+firewall se nemění; Vercel SSO zůstává zapnuté.
+Read-only Supabase MCP kontrola dříve zjistila 0 aktivních Super Admin účtů a
+1 aktivní syntetický účet bez této role. Bez bezpečné Auth přípravy nelze
+provést hosted přihlášení/role-deny. Hosted CRUD→DB→web, audit rollback,
+Storage/media, homepage a správa účtů zůstávají OPEN; bez checkpointu se
+neprovádějí hosted mutace. Ruční review, exact-head CI PASS, podmíněný merge,
+post-merge CI a finální Preview na výsledném SHA proto ještě nejsou uzavřeny.
+
+Owner/ACL a Storage-bajtová obnova MASTER 04 zůstává samostatná
+**OPEN PRE-RELEASE GATE** před MASTER 05 a neblokuje merge ADMIN FINAL po PASS
+vlastních bran. GitHub tarifní omezení branch protection je
+**ACCEPTED LIMITATION**, nikoli PASS. Produkce, původní checkout a existující
+zálohy nebyly změněny; MASTER 05 se nezahajuje.
+
+### Historická evidence do 6. 12. 2026
 
 **Nejnovější ověřený implementační kandidát (6. 12. 2026, 18:46 UTC):** PR #96 HEAD `2c14f81443c983be61dd72f57a00f7467fa780af`, draft/open; exact-head CI [47683722149](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47683722149) a synthetic recovery [47683722104](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47683722104) SUCCESS. Chráněný Git-source Preview [dpl_6cXLYCBHXsUiU9iNrxpWECaZKiLw](https://sparta-sosnova-beeotrvlv-vaclav2.vercel.app) je READY na stejném SHA, `target=null`, branch `codex/admin-final`; projekt `live=false`, SSO `enabled=true/all`. Read-only smoke: `/` 200, `/hraci` 200 se 12 profily, `/admin/login` 200, anonymní `/admin/matches` 307 → `/admin/login`. Přesný screenshotový artefakt [16002861492](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47683722149/artifacts/16002861492) obsahuje 31 PNG; responsive/a11y artefakt [16001954315](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47683722149/artifacts/16001954315) hlásí 0 issue a 0 page errors na šířkách 320/390/768/1024/1440 px. Vercel Git requests bez override byly zrušeny kvůli Ignored Build Step; exact Git deployment použil pouze per-deployment `commandForIgnoringBuildStep=exit 1`, projektové nastavení ani SSO se nezměnilo. Vedlejší CLI Preview bez Git SHA metadata se do exact-SHA akceptace nepočítá. Následující poznámky o 7dad495 a 5ed3541 jsou historické.
 
