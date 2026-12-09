@@ -1,29 +1,30 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
-## ADMIN FINAL — aktuální kandidát a brány (7. 12. 2026)
+## ADMIN FINAL — aktuální kandidát a brány (9. 12. 2026)
 
 PR #96 (`codex/admin-final`) je OPEN/DRAFT nad `main`
-`4afe573bbbcac0817100da89483ba44294ef1ffb`. Poslední ověřený
-implementační HEAD je `b6b1a0743efea428e5379244c7ed251c5e13a997`; exact-head CI
-[#47713370611](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47713370611)
+`4afe573bbbcac0817100da89483ba44294ef1ffb`. Ověřený kandidát je
+`bafe1cea53980f800e667838b74d8f71b5aac84e`; exact-head CI
+[#47742240984](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47742240984)
 a syntetická PostgreSQL/Auth/Storage recovery
-[#47713370586](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47713370586)
+[#47742241013](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47742241013)
 jsou SUCCESS právě pro tento SHA. Supabase Preview check je SKIPPED, nikoli
-PASS. Pozdější dokumentační commity vyžadují vlastní exact-head kontroly;
-stav aktuálního SHA je v [PR checks](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/96/checks).
+PASS. Stav aktuální hlavy je v [PR checks](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/96/checks).
 
 Chráněný Git-source Vercel Preview
-[`dpl_GCwjP2YwCqLZBghU9TE1ffVMCf1K`](https://sparta-sosnova-8t5ous8z1-vaclav2.vercel.app)
-je READY na přesném SHA `b6b1a0743efea428e5379244c7ed251c5e13a997`,
-`target=null`, branch `codex/admin-final`. Vercel projekt zůstává
-`live=false`, SSO `enabled=true/all`; deployment použil jen per-deployment
-override Ignored Build Step `exit 1`, projektové nastavení ani Production se
-nezměnily. Read-only chráněný smoke: `/` 200, `/hraci` 200 s obsahem adresáře,
-`/admin/login` 200, anonymní `/admin/matches` 307 na login. Od vizuálně
-prohlédnutého kandidáta 2c14f81 se nezměnil žádný aplikační soubor; přesný diff
-obsahuje pouze dokumentaci, migration hard-delete guard a jeho DB testy.
-Proto zůstává platný dříve prohlédnutý screenshot/a11y artefakt 31 PNG a pět
-šířek 320/390/768/1024/1440 px.
+[`dpl_6eDhPJGPwTjUjQLps26NoEGeU8Ga`](https://sparta-sosnova-46h5i148r-vaclav2.vercel.app)
+je READY na přesném SHA `bafe1cea53980f800e667838b74d8f71b5aac84e`, branch
+`codex/admin-final`; Vercel projekt zůstává `live=false` a SSO je zapnuto pro
+všechny deploymenty. Preview-only `SUPABASE_SECRET_KEY` je nastaven bez čtení
+hodnoty. Read-only chráněný smoke: `/`, `/hraci` a `/admin/login` 200;
+anonymní `/admin/matches` 307 na login. Hosted přihlášení ani napojené CRUD
+workflow tím ověřeny nejsou. Screenshot/a11y artefakty na přesné hlavě jsou
+[#16026828688](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47742240984/artifacts/16026828688)
+a [#16027110875](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47742240984/artifacts/16027110875).
+
+Dva nezávislé interní read-only zdrojové review na přesné hlavě PASS; nenašly
+statický blokující nález v rozsahu ADMIN FINAL. GitHub reviews API však vrací
+prázdný seznam, takže nejde o externí PR approval ani o runtime ověření.
 
 Kompletní lokální syntetický native capture→restore E2E na VeraCrypt P:
 prošel 7. 12. (SYNTHETIC_CAPTURE_E2E_PASS). Report
@@ -64,8 +65,9 @@ Read-only Supabase MCP kontrola dříve zjistila 0 aktivních Super Admin účt�
 1 aktivní syntetický účet bez této role. Bez bezpečné Auth přípravy nelze
 provést hosted přihlášení/role-deny. Hosted CRUD→DB→web, audit rollback,
 Storage/media, homepage a správa účtů zůstávají OPEN; bez checkpointu se
-neprovádějí hosted mutace. Ruční review, exact-head CI PASS, podmíněný merge,
-post-merge CI a finální Preview na výsledném SHA proto ještě nejsou uzavřeny.
+neprovádějí hosted mutace. Exact-head CI a interní zdrojové review jsou PASS;
+hosted akceptace, merge, post-merge CI a finální Preview na výsledném SHA
+zůstávají OPEN. GitHub review nebylo odesláno.
 
 Owner/ACL a Storage-bajtová obnova MASTER 04 zůstává samostatná
 **OPEN PRE-RELEASE GATE** před MASTER 05 a neblokuje merge ADMIN FINAL po PASS

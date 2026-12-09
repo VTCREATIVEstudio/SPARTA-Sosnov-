@@ -1,6 +1,6 @@
 # ADMIN FINAL — checkpoint helper audit
 
-**Aktualizace:** 7. 12. 2026
+**Aktualizace:** 9. 12. 2026
 **Rozsah:** kompletní statický audit helper chainu, plný syntetický native capture→restore E2E a offline v2 orchestrace. Žádné skutečné připojení k Supabase ani reálný dump.
 
 ## Výsledek syntetického E2E
@@ -44,6 +44,6 @@ SHA-256 fcc28bfbffa9a1743a9816c7e02610d386d495e2d4f4703887fe26fd4be86718; status
 
 ## Oficiální backup postup
 
-Pro požadovaný logický DB rozsah je zde jednodušší vhodný postup nativní pg_dump custom plus pg_dumpall role-only bez role passwords, s verify-full, omezeným passfile, šifrovaným úložištěm, integritou a offline restore. Supabase CLI db dump není ekvivalentní: výchozí rozsah vynechává managed Auth/Storage/extension schemas a data/role nejsou ve výchozím dumpu zahrnuté. Platformní backupy závisí na tarifu a neobsahují Storage bytes ani hesla custom rolí. [PostgreSQL pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html), [PostgreSQL pg_dumpall](https://www.postgresql.org/docs/current/app-pgdumpall.html), [Supabase CLI](https://supabase.com/docs/reference/cli/introduction), [Supabase backups](https://supabase.com/docs/guides/platform/backups).
+Oficiální platform-to-self-hosted průvodce doporučuje rozdělené dumpy rolí, schématu a dat přes Supabase CLI; zároveň výslovně varuje, že přímý raw `pg_dump` může zahrnout interní Supabase objekty a selhat při obnově. CLI reference uvádí, že běžný `db dump` vynechává schémata `auth`, `storage` a extension a bez `--data-only`/`--role-only` nezahrnuje řádky/vlastní role; průvodce restore přitom zmiňuje `auth.users` v exportu. Tento dokumentační rozdíl znamená, že CLI postup bez ověření konkrétní verze nelze označit za rovnocenný plnému helper rozsahu. Platformní backupy neobsahují bajty Storage objektů a mohou záviset na tarifu; nejsou zde nahrazovány. Závěr: ověřený syntetický native helper splňuje lokální bezpečnostní kontrakt, ale nepředstavuje důkaz reálné obnovitelnosti Supabase managed projektu. [Supabase CLI `db dump`](https://supabase.com/docs/reference/cli/supabase-db-remote), [Supabase platform-to-self-hosted restore](https://supabase.com/docs/guides/self-hosting/restore-from-platform), [Supabase backups](https://supabase.com/docs/guides/platform/backups), [PostgreSQL pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html), [PostgreSQL pg_dumpall](https://www.postgresql.org/docs/current/app-pgdumpall.html).
 
 **Stav:** syntetický capture/restore i v2 offline gate PASS; skutečný checkpoint BLOCKED. Migration #18 se bez ověřeného skutečného checkpointu neaplikuje. Owner/ACL + Storage-bytes recovery zůstává OPEN PRE-RELEASE GATE. MASTER 05 se nezahajuje.
