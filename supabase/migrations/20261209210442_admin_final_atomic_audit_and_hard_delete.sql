@@ -1715,4 +1715,88 @@ $$;
 -- triggers. The server API key cannot forge entries, alter history, or TRUNCATE.
 revoke insert, update, delete, truncate on public.audit_log from service_role;
 
+-- A manual standings table must be able to start with an empty draft when no
+-- non-archived snapshot exists for the edition. Existing active versions are
+-- edited through their draft or a clone of the published snapshot. The source batch is explicitly marked as an
+-- unverified administrative draft; no rows or public state are created here.
+-- Both inserts use the normal transaction-coupled audit triggers, so a failed
+-- audit leaves neither the batch nor the draft behind.
+create or replace function public.admin_create_initial_standing_snapshot(
+  p_competition_edition_id uuid
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  new_batch_id uuid;
+  new_snapshot_id uuid;
+begin
+  if auth.uid() is null or not private.has_capability('sports.manage') then
+    raise exception 'insufficient privilege' using errcode = '42501';
+  end if;
+  if p_competition_edition_id is null or not exists (
+    select 1
+    from public.competition_editions
+    where id = p_competition_edition_id
+  ) then
+    raise exception 'competition edition not found' using errcode = 'P0002';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('admin-standing-initial:' || p_competition_edition_id::text, 0)
+  );
+  if exists (
+    select 1
+    from public.standing_snapshots s
+    where s.competition_edition_id = p_competition_edition_id
+      and not s.is_archived
+  ) then
+    raise exception 'An active standings snapshot already exists for this competition edition.'
+      using errcode = '23505';
+  end if;
+
+  insert into public.data_import_batches (
+    source_key,
+    source_file_name,
+    source_sha256,
+    provenance,
+    review_status,
+    independently_verified,
+    live_synchronized,
+    imported_by
+  ) values (
+    'admin-standing-draft-' || gen_random_uuid()::text,
+    'Ruční administrativní koncept',
+    null,
+    'Prázdný pracovní koncept historické tabulky pro soutěžní edici '
+      || p_competition_edition_id::text
+      || '. Neobsahuje ověřené řádky; před publikací doplňte pouze ověřené údaje.',
+    'admin_edit',
+    false,
+    false,
+    auth.uid()
+  ) returning id into new_batch_id;
+
+  insert into public.standing_snapshots (
+    competition_edition_id,
+    import_batch_id,
+    contract_version,
+    is_published,
+    is_archived
+  ) values (
+    p_competition_edition_id,
+    new_batch_id,
+    1,
+    false,
+    false
+  ) returning id into new_snapshot_id;
+
+  return new_snapshot_id;
+end;
+$$;
+revoke all on function public.admin_create_initial_standing_snapshot(uuid) from public, anon, authenticated;
+grant execute on function public.admin_create_initial_standing_snapshot(uuid) to authenticated;
+
 commit;
