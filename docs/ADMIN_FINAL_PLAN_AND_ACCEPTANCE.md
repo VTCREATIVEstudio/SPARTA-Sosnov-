@@ -36,7 +36,7 @@
 
 ## Matice nálezů a akceptace
 
-Sloupec „Stav při plánování“ zachycuje výchozí nález před implementací; aktuální stav a pozdější ověřené změny jsou uvedeny v části „Aktuální kandidát a brány“ níže.
+Sloupec „Stav při plánování“ zachycuje výchozí nález před implementací. Aktuální stav a pozdější ověřené změny jsou shrnuty v úvodním closeoutu a v [závěrečné evidenci](ADMIN_FINAL_CLOSEOUT_2026-12-10.md).
 
 | Oblast | Výchozí nález / kontrakt | Akceptace ADMIN FINAL | Stav při plánování (historický) |
 |---|---|---|---|
@@ -55,8 +55,8 @@ Sloupec „Stav při plánování“ zachycuje výchozí nález před implementa
 | RT03 — anon časová RLS | Policies ignorují `starts_on`/`ends_on` | Anon uvidí jen vztahy platné k datu v `Europe/Prague`; ostatní role beze změny | OPEN |
 | RT04–05 — integrita sportu | FK neprokazují soutěžní účast; poločasy mohou být neúplné/nemožné | Přímý zápis odmítne nesoulad sezon/účastí, jednostranné poločasy a HT skóre nad FT | OPEN |
 | RT07–12 — doplňkové nálezy | Rate limit, test target, dependency scope, cookie/host headers a role kardinalita jsou částečně hostitelsky UNKNOWN nebo nejisté | Opravit relevantní lokální/regresní mezery; hostitelské skutečnosti označit UNKNOWN; nevymýšlet kardinalitu vedení | OPEN / ověřit dopad |
-| Hosted ADMIN FINAL Preview | Hosted přihlášení a naplněný tok nebyly ověřeny na přesném kandidátovi | Zachovat SSO; Preview musí běžet na přesném kandidátním SHA s Preview-only serverovým klíčem a ověřit login, role-deny, CRUD→DB→web, audit a workflow | Historicky OPEN — předchozí automatický deployment CANCELED; aktuální status je níže: Git-source Preview READY a veřejná data načtena; admin přihlášení/workflow zůstávají OPEN |
-| Izolovaná Supabase migrace #18 | Projekt hnfzqzcqydrdgcsobbxd má read-only baseline 17/17 a 34/34 public tables s RLS; lokální candidate #18 existuje | Před změnou vytvořit obnovitelný checkpoint, aplikovat pouze migration #18 a ověřit 18/18 ledger, schéma, RLS/grants | Historicky OPEN — helper se statickými kontrolami prošel VerifyOnly, ale předchozí DB pokusy selhaly autentizací před SQL. Aktuální status je níže: reset hlášen hotový, checkpoint stále BLOCKED, bez dumpu/manifestu/SHA/RESTORE_SMOKE; migration #18 neaplikována |
+| Hosted ADMIN FINAL Preview | Hosted přihlášení a naplněný tok nebyly ověřeny na tehdejším kandidátovi | Zachovat SSO; Preview musí běžet na přesném kandidátním SHA s Preview-only serverovým klíčem a ověřit login, role-deny, CRUD→DB→web, audit a workflow | Historický stav při plánování: Git-source Preview READY a veřejná data načtena; hosted admin přihlášení/workflow OPEN |
+| Izolovaná Supabase migrace #18 | Projekt hnfzqzcqydrdgcsobbxd měl tehdy read-only baseline 17/17 a 34/34 public tables s RLS; lokální candidate #18 existoval | Před změnou vytvořit obnovitelný checkpoint, aplikovat pouze migration #18 a ověřit 18/18 ledger, schéma, RLS/grants | Historický stav při plánování (9. 12. 2026): OPEN; skutečný checkpoint ještě nebyl vytvořen a migration #18 nebyla aplikována |
 | Recovery / GitHub | MASTER 04: owner/ACL replay a Storage bajty nejsou PASS; GitHub tarifní limit je přijat | Recovery zůstane samostatnou OPEN PRE-RELEASE GATE před MASTER 05; podle upřesnění vlastníka tato brána neblokuje merge ADMIN FINAL po splnění jeho vlastních bran. GitHub tarifní stav je ACCEPTED LIMITATION, nikdy PASS | OPEN PRE-RELEASE GATE + ACCEPTED LIMITATION |
 
 ## Historické ověření do 6. 12. 2026
