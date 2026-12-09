@@ -1958,8 +1958,8 @@ async function main() {
   cli(restoreProject, ["migration", "up", "--local"], "apply ADMIN FINAL migration");
   const adminFinalSnapshot = snapshotSql(restoreProject);
   assert(
-    adminFinalSnapshot.migrations.some((migration) => migration.version === "20261205065322"),
-    "ADMIN FINAL migration history is missing 20261205065322",
+    adminFinalSnapshot.migrations.some((migration) => migration.version === "20261209210442"),
+    "ADMIN FINAL migration history is missing 20261209210442",
   );
   assertAdminFinalDatabaseState(restoreProject);
   assertPublishedStandingRemainsImmutable(restoreProject);

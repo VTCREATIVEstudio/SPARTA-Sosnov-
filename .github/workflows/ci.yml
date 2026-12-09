@@ -164,7 +164,7 @@ jobs:
             "supabase/migrations/20261202041307_master02_confirmed_leadership.sql"
             "supabase/migrations/20261202123000_master02_historical_standing_snapshots.sql"
             "supabase/migrations/20261202170000_master03_correct_confirmed_leadership.sql"
-            "supabase/migrations/20261205065322_admin_final_atomic_audit_and_hard_delete.sql"
+            "supabase/migrations/20261209210442_admin_final_atomic_audit_and_hard_delete.sql"
           )
           backup_dir="$RUNNER_TEMP/master03-unapplied-migrations"
           output="$RUNNER_TEMP/t029-schema-snapshots"
