@@ -11,6 +11,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   addStandingEntry,
   archiveStandingSnapshot,
+  createInitialStandingDraft,
   createStandingDraft,
   archiveStandingEntry,
   hardDeleteArchivedStandingEntry,
@@ -147,6 +148,57 @@ export default async function AdminStandingsPage({
     <AdminModuleShell
       title="Historické tabulky"
       description="Každá publikovaná tabulka je neměnný snapshot. Úprava se provádí v pracovním klonu a ven se dostane až po výslovném publikování."
+      pageAction={
+        <details
+          aria-labelledby="standing-create-title"
+          className={styles.pageHeaderDisclosure}
+          open={["invalid", "standing-history-exists"].includes(first(params.error) ?? "")}
+        >
+          <summary className={styles.primaryButton}>
+            <span aria-hidden="true">+</span>
+            <span id="standing-create-title">Nový snapshot</span>
+          </summary>
+          <section
+            aria-labelledby="standing-create-form-title"
+            className={`${styles.modulePanel} ${styles.pageHeaderFormPanel}`}
+          >
+            <h2 id="standing-create-form-title">Prázdný pracovní koncept</h2>
+            <p>
+              Založí se pouze neveřejný koncept s ruční proveniencí pro edici bez aktivní historie
+              tabulky. Neobsahuje žádné řádky a nelze jej publikovat, dokud správce nezadá doložené
+              údaje. Existující koncept otevřete nebo vytvořte pracovní klon publikovaného
+              snapshotu.
+            </p>
+            <form action={createInitialStandingDraft} className={styles.moduleForm}>
+              <div className={styles.field}>
+                <label htmlFor="standing-create-edition">Soutěžní edice</label>
+                <select
+                  defaultValue=""
+                  id="standing-create-edition"
+                  name="competitionEditionId"
+                  required
+                >
+                  <option value="">Vyberte soutěžní edici</option>
+                  {Array.from(editions, ([id, displayName]) => (
+                    <option key={id} value={id}>
+                      {displayName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className={styles.moduleActions}>
+                <button
+                  className={styles.primaryButton}
+                  disabled={editions.size === 0 || loadFailed}
+                  type="submit"
+                >
+                  Založit pracovní snapshot
+                </button>
+              </div>
+            </form>
+          </section>
+        </details>
+      }
     >
       <div className={styles.moduleStack}>
         <AdminFeedback error={first(params.error)} notice={first(params.notice)} />

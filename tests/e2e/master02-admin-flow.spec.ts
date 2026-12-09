@@ -209,36 +209,6 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     standingsFixtureInitialized = true;
     const id = suffix();
     standingsSourceName = `ADMIN FINAL synthetic standings ${id}`;
-    const batch = resultData(
-      await service
-        .from("data_import_batches")
-        .insert({
-          source_key: `admin-final-e2e-${id}`,
-          source_file_name: `${standingsSourceName}.csv`,
-          provenance: `Synthetic-only ADMIN FINAL mobile E2E fixture ${id}; no club source data.`,
-          review_status: "admin_edit",
-          independently_verified: false,
-          live_synchronized: false,
-        })
-        .select("id")
-        .single(),
-      "Nepodařilo se založit izolovaný standings import batch",
-    );
-    const source = resultData(
-      await service
-        .from("standing_snapshots")
-        .insert({
-          competition_edition_id: edition.id,
-          import_batch_id: batch.id,
-          contract_version: 1,
-          is_published: false,
-          is_archived: false,
-        })
-        .select("id")
-        .single(),
-      "Nepodařilo se založit izolovaný standings snapshot",
-    );
-    standingsSourceId = source.id;
     resultData(
       await service
         .from("standing_participant_crosswalk")
@@ -254,37 +224,6 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
         .select("id")
         .single(),
       "Nepodařilo se založit izolovaný standings crosswalk",
-    );
-    resultData(
-      await service
-        .from("standing_entries")
-        .insert({
-          snapshot_id: source.id,
-          competition_edition_id: edition.id,
-          team_season_id: teamSeason.id,
-          opponent_id: null,
-          position: 1,
-          played: 0,
-          won: 0,
-          drawn: 0,
-          lost: 0,
-          goals_for: 0,
-          goals_against: 0,
-          points: 0,
-          is_public: true,
-        })
-        .select("id")
-        .single(),
-      "Nepodařilo se založit izolovaný standings řádek",
-    );
-    resultData(
-      await service
-        .from("standing_snapshots")
-        .update({ is_published: true })
-        .eq("id", source.id)
-        .select("id")
-        .single(),
-      "Nepodařilo se připravit publikovaný syntetický zdroj pro klonování",
     );
   });
 
@@ -691,21 +630,87 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     await assertMobileWidth(page);
   });
 
-  test("historická tabulka se klonuje, upraví, publikuje a archivuje", async ({ page }) => {
+  test("první historická tabulka projde prázdným konceptem, úpravou, publikací a archivací", async ({
+    page,
+  }) => {
     test.setTimeout(240_000);
-    expect(
-      standingsSourceId,
-      "beforeAll musí vytvořit syntetický publikovaný source snapshot",
-    ).toBeTruthy();
+    expect(standingsSourceId).toBeNull();
     expect(standingsEditionId).toBe(seed.competitionEditionId);
     await signIn(page);
-    await page.goto("/admin/standings?status=published");
+    await page.goto("/admin/standings?status=all");
 
-    const sourceCard = page.locator("li").filter({
-      has: page.locator(`input[name="sourceSnapshotId"][value="${standingsSourceId}"]`),
+    const createPanel = page.locator('details[aria-labelledby="standing-create-title"]');
+    await createPanel.getByRole("button", { name: "Nový snapshot" }).click();
+    const createForm = createPanel.locator("form");
+    await createForm.getByLabel("Soutěžní edice").selectOption(standingsEditionId!);
+    await createForm.getByRole("button", { name: "Založit pracovní snapshot" }).click();
+    await expectSaved(page);
+
+    const service = serviceClient();
+    const createdSnapshot = resultData(
+      await service
+        .from("standing_snapshots")
+        .select("id, import_batch_id, is_published, is_archived")
+        .eq("competition_edition_id", standingsEditionId!)
+        .single(),
+      "První pracovní snapshot se přes administraci neuložil",
+    );
+    standingsSourceId = createdSnapshot.id;
+    expect(createdSnapshot).toMatchObject({ is_published: false, is_archived: false });
+    const manualBatch = resultData(
+      await service
+        .from("data_import_batches")
+        .select(
+          "review_status, source_sha256, independently_verified, live_synchronized, provenance",
+        )
+        .eq("id", createdSnapshot.import_batch_id)
+        .single(),
+      "Provenience prázdného konceptu se neuložila",
+    );
+    expect(manualBatch).toMatchObject({
+      review_status: "admin_edit",
+      source_sha256: null,
+      independently_verified: false,
+      live_synchronized: false,
     });
-    await expect(sourceCard).toHaveCount(1);
-    await sourceCard.getByRole("button", { name: "Vytvořit pracovní klon" }).click();
+    expect(manualBatch.provenance).toContain(standingsEditionId!);
+    const creationAudit = resultData<Array<{ resource_type: string }>>(
+      await service
+        .from("audit_log")
+        .select("resource_type, resource_id, metadata")
+        .in("resource_id", [createdSnapshot.id, createdSnapshot.import_batch_id]),
+      "Vytvoření snapshotu a provenance nemá auditní události",
+    );
+    expect(creationAudit.map((event) => event.resource_type)).toEqual(
+      expect.arrayContaining(["data_import_batches", "standing_snapshots"]),
+    );
+    expect(JSON.stringify(creationAudit)).not.toContain("Ruční administrativní koncept");
+    expect(
+      resultData(
+        await service.from("standing_entries").select("id").eq("snapshot_id", standingsSourceId),
+        "Prázdný koncept nesmí obsahovat vymyšlené řádky",
+      ),
+    ).toHaveLength(0);
+
+    await page.goto("/admin/standings?status=draft&snapshot=" + standingsSourceId);
+    const addEntryForm = page
+      .locator("form")
+      .filter({ has: page.getByRole("button", { name: "Přidat řádek" }) });
+    await addEntryForm.getByLabel("Účastník z crosswalku").selectOption({ index: 0 });
+    for (const [label, value] of [
+      ["Pozice", "1"],
+      ["Zápasy", "0"],
+      ["Výhry", "0"],
+      ["Remízy", "0"],
+      ["Prohry", "0"],
+      ["Góly +", "0"],
+      ["Góly −", "0"],
+      ["Body", "0"],
+    ]) {
+      await addEntryForm.getByLabel(label).fill(value);
+    }
+    await fillEvidence(addEntryForm, suffix());
+    await addEntryForm.getByRole("button", { name: "Přidat řádek" }).click();
     await expectSaved(page);
 
     const draftEntryForm = page
@@ -714,10 +719,9 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
       .first();
     const firstDraftId = await draftEntryForm.locator('input[name="snapshotId"]').inputValue();
     expect(firstDraftId).toMatch(/^[0-9a-f-]{36}$/iu);
-    expect(firstDraftId).not.toBe(standingsSourceId);
+    expect(firstDraftId).toBe(standingsSourceId);
 
-    // Clear the clone action's prior success notice so this save assertion waits for this update.
-    await page.goto(`/admin/standings?status=draft&snapshot=${firstDraftId}`);
+    await page.goto("/admin/standings?status=draft&snapshot=" + firstDraftId);
     const selectedDraftEntryForm = page
       .locator("form")
       .filter({ has: page.getByRole("button", { name: "Uložit řádek" }) })
@@ -729,7 +733,6 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     await selectedDraftEntryForm.getByRole("button", { name: "Uložit řádek" }).click();
     await expectSaved(page);
 
-    const service = serviceClient();
     expect(
       resultData(
         await service
@@ -747,6 +750,15 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
       lost: 0,
       is_public: true,
     });
+
+    await page.goto("/admin/standings?status=all");
+    const duplicatePanel = page.locator('details[aria-labelledby="standing-create-title"]');
+    await duplicatePanel.getByRole("button", { name: "Nový snapshot" }).click();
+    const duplicateForm = duplicatePanel.locator("form");
+    await duplicateForm.getByLabel("Soutěžní edice").selectOption(standingsEditionId!);
+    await duplicateForm.getByRole("button", { name: "Založit pracovní snapshot" }).click();
+    await expect(page.getByRole("alert")).toContainText("už existuje historie tabulek");
+    await expect(duplicatePanel).toHaveAttribute("open", "");
 
     await page.goto(`/admin/standings?status=draft&snapshot=${firstDraftId}`);
     await page.getByRole("button", { name: "Publikovat snapshot" }).click();

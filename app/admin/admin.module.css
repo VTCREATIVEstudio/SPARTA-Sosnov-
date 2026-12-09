@@ -38,12 +38,12 @@
 
 .loginPage {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   min-height: 100vh;
-  padding: var(--space-6) var(--container-gutter);
-  place-items: center;
+  min-height: 100svh;
+  padding: 0;
 }
 
-.loginCard,
 .panel {
   background: var(--color-surface-primary);
   border: var(--border-width) solid var(--color-border-default);
@@ -51,16 +51,192 @@
   box-shadow: var(--shadow-raised);
 }
 
+.loginBrand {
+  align-items: flex-start;
+  background: var(--color-brand-black);
+  color: var(--color-surface-primary);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(2rem, 5vw, 5rem);
+}
+
+.loginBrandLockup {
+  align-items: center;
+  display: flex;
+  gap: var(--space-4);
+}
+
 .loginCard {
-  width: min(100%, 30rem);
-  padding: clamp(1.5rem, 5vw, 2.5rem);
+  margin-inline: auto;
+  width: min(100%, 27.5rem);
 }
 
 .loginLogo {
-  width: 4rem;
-  height: 4rem;
-  margin-block-end: var(--space-4);
+  flex: 0 0 auto;
+  height: 4.5rem;
   object-fit: contain;
+  width: 4.5rem;
+}
+
+.loginBrandWordmark {
+  display: grid;
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: 0.015em;
+  line-height: 1.05;
+}
+
+.loginBrandWordmark strong {
+  color: var(--color-brand-gold);
+}
+
+.loginBrandDescriptor {
+  color: #c6c6c6;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+  margin-block-start: var(--space-2);
+  text-transform: uppercase;
+}
+
+.loginBrandMessage {
+  margin-block: auto;
+  max-width: 31rem;
+  padding-block: var(--space-16);
+}
+
+.loginAccent {
+  background: var(--color-brand-gold);
+  display: block;
+  height: 0.25rem;
+  margin-block-end: var(--space-8);
+  width: 4.5rem;
+}
+
+.loginBrandMessage .loginBrandHeading {
+  font-size: clamp(2.75rem, 4.8vw, 4rem);
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  margin: 0;
+  max-width: 9ch;
+}
+
+.loginBrandMessage p {
+  color: #c6c6c6;
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
+  line-height: 1.55;
+  margin-block: var(--space-5) 0;
+  max-width: 25rem;
+}
+
+.loginBrandFootnote {
+  color: #c6c6c6;
+  font-size: var(--font-size-small);
+  margin: 0;
+}
+
+.loginPanel {
+  background: var(--color-surface-canvas);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 100vh;
+  min-height: 100svh;
+  min-width: 0;
+  padding: clamp(2rem, 4vw, 4rem);
+}
+
+.loginPanelContent {
+  align-self: center;
+  justify-self: center;
+  width: min(100%, 27.5rem);
+}
+
+.loginPanel .title {
+  font-size: clamp(2.25rem, 3.5vw, 2.75rem);
+  line-height: 1.12;
+  margin-block: var(--space-3) var(--space-2);
+}
+
+.loginPanelFootnote {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  grid-row: 2;
+  justify-self: center;
+  margin: var(--space-6) 0 0;
+  text-align: center;
+}
+
+.loginPage :is(a, button, input):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.loginPage .field input:focus-visible {
+  border-color: var(--color-focus);
+}
+
+@media (max-width: 40rem) {
+  .loginPage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .loginBrand {
+    gap: var(--space-8);
+    min-height: auto;
+    padding-block: var(--space-6);
+    padding-inline-start: max(var(--space-5), env(safe-area-inset-left));
+    padding-inline-end: max(var(--space-5), env(safe-area-inset-right));
+  }
+
+  .loginLogo {
+    height: 3.5rem;
+    width: 3.5rem;
+  }
+
+  .loginBrandMessage {
+    margin: 0;
+    padding-block: 0;
+  }
+
+  .loginBrandMessage .loginBrandHeading {
+    font-size: clamp(2.25rem, 8vw, 2.75rem);
+  }
+
+  .loginBrandMessage p {
+    margin-block-start: var(--space-3);
+  }
+
+  .loginPanel {
+    grid-template-rows: auto;
+    min-height: auto;
+    padding-block: var(--space-8);
+    padding-inline-start: max(var(--space-5), env(safe-area-inset-left));
+    padding-inline-end: max(var(--space-5), env(safe-area-inset-right));
+  }
+
+  .loginPanelContent {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  .loginPanel .title {
+    font-size: clamp(2rem, 7vw, 2.5rem);
+  }
+
+  .loginPanelFootnote {
+    grid-row: auto;
+    margin: 0;
+  }
+
+  .loginCard .identity {
+    border-block-start: var(--border-width) solid var(--color-border-default);
+    margin-block-start: var(--space-5);
+    padding-block-start: var(--space-4);
+  }
 }
 
 .eyebrow {

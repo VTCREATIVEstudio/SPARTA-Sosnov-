@@ -2105,6 +2105,10 @@ export type Database = {
         Returns: string;
       };
       clone_standing_snapshot: { Args: { p_snapshot_id: string }; Returns: string };
+      admin_create_initial_standing_snapshot: {
+        Args: { p_competition_edition_id: string };
+        Returns: string;
+      };
       get_public_matches: {
         Args: {
           p_competition_edition_id?: string | null;

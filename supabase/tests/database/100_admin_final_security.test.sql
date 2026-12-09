@@ -115,6 +115,26 @@ values (
   'Unknown source participant', 'unknown source participant', 'unresolved', 'Preserve pending source review.'
 );
 
+insert into public.competitions (id, name, slug, organizer, category, status)
+values (
+  'e5400000-0000-4000-8000-000000000004',
+  'Synthetic audit rollback competition',
+  'admin-final-audit-rollback-competition',
+  'Synthetic',
+  'Test',
+  'active'
+);
+insert into public.competition_editions (
+  id, competition_id, season_id, display_name, status
+)
+values (
+  'e5400000-0000-4000-8000-000000000005',
+  'e5400000-0000-4000-8000-000000000004',
+  '11111111-1111-4111-8111-111111111111',
+  'Synthetic audit rollback edition',
+  'active'
+);
+
 select ok(
   not has_table_privilege('authenticated', 'public.players', 'DELETE')
   and not has_table_privilege('authenticated', 'public.matches', 'DELETE')
@@ -273,6 +293,11 @@ select throws_ok(
   '42501', null,
   'content administrators cannot assign roles'
 );
+select throws_ok(
+  $$select public.admin_create_initial_standing_snapshot('e5400000-0000-4000-8000-000000000002')$$,
+  '42501', null,
+  'content administrators without sports.manage cannot create standings drafts'
+);
 reset role;
 
 set local role service_role;
@@ -377,6 +402,96 @@ select is(
   1,
   'unresolved crosswalk decision remains after the rejected edition delete'
 );
+
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"e5000000-0000-4000-8000-000000000001","role":"authenticated"}',
+  true
+);
+set local role authenticated;
+select set_config(
+  'admin_final.initial_standing_snapshot_id',
+  public.admin_create_initial_standing_snapshot('e5400000-0000-4000-8000-000000000002')::text,
+  true
+);
+reset role;
+select is(
+  (select count(*)::integer
+   from public.standing_snapshots
+   where id = current_setting('admin_final.initial_standing_snapshot_id')::uuid
+     and not is_published and not is_archived),
+  1,
+  'úzká RPC vytvoří pouze pracovní, nepublikovaný snapshot'
+);
+select is(
+  (select count(*)::integer
+   from public.standing_entries
+   where snapshot_id = current_setting('admin_final.initial_standing_snapshot_id')::uuid),
+  0,
+  'první snapshot je prázdný a nedoplňuje žádné smyšlené řádky'
+);
+select is(
+  (select count(*)::integer
+   from public.data_import_batches b
+   join public.standing_snapshots s on s.import_batch_id = b.id
+   where s.id = current_setting('admin_final.initial_standing_snapshot_id')::uuid
+     and b.review_status = 'admin_edit'
+     and b.source_sha256 is null
+     and not b.independently_verified
+     and not b.live_synchronized
+     and b.imported_by = 'e5000000-0000-4000-8000-000000000001'
+     and b.provenance like '%e5400000-0000-4000-8000-000000000002%'),
+  1,
+  'prázdný snapshot má výslovnou neověřenou ruční provenienci a autora'
+);
+select is(
+  (select count(*)::integer
+   from public.audit_log a
+   join public.standing_snapshots s on a.resource_type = 'standing_snapshots' and a.resource_id = s.id
+   where s.id = current_setting('admin_final.initial_standing_snapshot_id')::uuid)
+  +
+  (select count(*)::integer
+   from public.audit_log a
+   join public.standing_snapshots s on a.resource_type = 'data_import_batches' and a.resource_id = s.import_batch_id
+   where s.id = current_setting('admin_final.initial_standing_snapshot_id')::uuid),
+  2,
+  'vytvoření provenience i snapshotu zanechá transakční audit'
+);
+select throws_ok(
+  $$select public.publish_standing_snapshot(current_setting('admin_final.initial_standing_snapshot_id')::uuid)$$,
+  '23514',
+  'empty standing snapshot cannot be published',
+  'prázdný koncept nelze publikovat'
+);
+select throws_ok(
+  $$select public.admin_create_initial_standing_snapshot('e5400000-0000-4000-8000-000000000002')$$,
+  '23505',
+  'An active standings snapshot already exists for this competition edition.',
+  'pro stejnou edici nelze nechtěně založit druhý prázdný koncept'
+);
+insert into public.opponents (id, name, normalized_name)
+values (
+  'e5400000-0000-4000-8000-000000000006',
+  'Synthetic standings participant',
+  'synthetic standings participant'
+);
+insert into public.standing_entries (
+  competition_edition_id, snapshot_id, season_id, opponent_id, position,
+  played, won, drawn, lost, goals_for, goals_against, points, is_public
+)
+values (
+  'e5400000-0000-4000-8000-000000000002',
+  current_setting('admin_final.initial_standing_snapshot_id')::uuid,
+  '11111111-1111-4111-8111-111111111111',
+  'e5400000-0000-4000-8000-000000000006',
+  1, 1, 1, 0, 0, 1, 0, 3, false
+);
+select throws_ok(
+  $$select public.admin_create_initial_standing_snapshot('e5400000-0000-4000-8000-000000000002')$$,
+  '23505',
+  'An active standings snapshot already exists for this competition edition.',
+  'po zahájení vyplňování historie se nezaloží další prázdný koncept'
+);
 select throws_ok(
   $$select public.admin_update_media_asset(
     'e5200000-0000-4000-8000-000000000001', '', null, null, 'unknown', false
@@ -429,8 +544,10 @@ language plpgsql
 set search_path = public, pg_temp
 as $$
 begin
-  if new.resource_type = 'site_settings'
-    and (new.metadata->'changed_columns' ? 'contact') then
+  if (
+    new.resource_type = 'site_settings'
+    and (new.metadata->'changed_columns' ? 'contact')
+  ) or new.resource_type = 'standing_snapshots' then
     raise exception 'synthetic audit sink failure' using errcode = '23514';
   end if;
   return new;
@@ -460,6 +577,33 @@ select ok(
     where contact ? 'audit_rollback_probe'
   ),
   'audit failure rolls back the content mutation'
+);
+
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"e5000000-0000-4000-8000-000000000001","role":"authenticated"}',
+  true
+);
+set local role authenticated;
+select throws_ok(
+  $$select public.admin_create_initial_standing_snapshot('e5400000-0000-4000-8000-000000000005')$$,
+  '23514',
+  'synthetic audit sink failure',
+  'selhání auditu odmítne založení ručního standings snapshotu'
+);
+reset role;
+select ok(
+  not exists (
+    select 1
+    from public.standing_snapshots s
+    where s.competition_edition_id = 'e5400000-0000-4000-8000-000000000005'
+  )
+  and not exists (
+    select 1
+    from public.data_import_batches b
+    where b.provenance like '%e5400000-0000-4000-8000-000000000005%'
+  ),
+  'selhání snapshot auditu vrátí i vloženou provenienci'
 );
 
 select * from finish();

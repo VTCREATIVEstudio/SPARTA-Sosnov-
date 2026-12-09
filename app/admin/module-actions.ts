@@ -113,7 +113,8 @@ function fail(
     | "player-create-invalid"
     | "player-create-save"
     | "match-create-invalid"
-    | "match-create-save" = "save",
+    | "match-create-save"
+    | "standing-history-exists" = "save",
 ): never {
   const separator = path.includes("?") ? "&" : "?";
   redirect(`${path}${separator}error=${reason}`);
@@ -749,6 +750,28 @@ export async function createStandingDraft(formData: FormData) {
   await finishMutation("/admin/standings", "standing-snapshot", "create", snapshotId, {
     sourceSnapshotId: parsed.data.sourceSnapshotId,
   });
+}
+
+export async function createInitialStandingDraft(formData: FormData) {
+  await requireAdminCapability("sports.manage");
+  const parsed = z
+    .object({ competitionEditionId: uuid })
+    .strict()
+    .safeParse(fields(formData, ["competitionEditionId"]));
+  if (!parsed.success) fail("/admin/standings", "invalid");
+
+  const supabase = await createSupabaseServerClient();
+  const { data: snapshotId, error } = await supabase.rpc("admin_create_initial_standing_snapshot", {
+    p_competition_edition_id: parsed.data.competitionEditionId,
+  });
+  if (
+    error?.code === "23505" &&
+    error.message === "An active standings snapshot already exists for this competition edition."
+  ) {
+    fail("/admin/standings", "standing-history-exists");
+  }
+  if (error || !snapshotId) fail("/admin/standings");
+  await finishMutation("/admin/standings", "standing-snapshot", "create", snapshotId);
 }
 
 export async function publishStandingDraft(formData: FormData) {
