@@ -640,7 +640,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     await page.goto("/admin/standings?status=all");
 
     const createPanel = page.locator('details[aria-labelledby="standing-create-title"]');
-    await createPanel.getByRole("button", { name: "Nový snapshot" }).click();
+    await createPanel.locator("summary").click();
     const createForm = createPanel.locator("form");
     await createForm.getByLabel("Soutěžní edice").selectOption(standingsEditionId!);
     await createForm.getByRole("button", { name: "Založit pracovní snapshot" }).click();
@@ -753,7 +753,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
 
     await page.goto("/admin/standings?status=all");
     const duplicatePanel = page.locator('details[aria-labelledby="standing-create-title"]');
-    await duplicatePanel.getByRole("button", { name: "Nový snapshot" }).click();
+    await duplicatePanel.locator("summary").click();
     const duplicateForm = duplicatePanel.locator("form");
     await duplicateForm.getByLabel("Soutěžní edice").selectOption(standingsEditionId!);
     await duplicateForm.getByRole("button", { name: "Založit pracovní snapshot" }).click();

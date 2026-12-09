@@ -97,7 +97,13 @@ function Partners({ section }: Readonly<{ section: HomepageData["partners"] }>) 
         const content = (
           <>
             <span className={styles.partnerLogoFrame}>
-              <Image alt="" height={120} src={partner.logoPath} width={320} />
+              <Image
+                alt=""
+                height={120}
+                src={partner.logoPath}
+                unoptimized={partner.logoPath.startsWith("/api/media/public/")}
+                width={320}
+              />
             </span>
             <span className={styles.partnerName}>{partner.name}</span>
             <span className={styles.partnerTier}>{partner.tierName}</span>
