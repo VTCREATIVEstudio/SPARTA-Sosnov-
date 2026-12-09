@@ -804,24 +804,30 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     ).toMatchObject({ is_published: true, is_archived: false });
 
     await page.goto("/admin/standings?status=all");
-    for (const snapshotId of [standingsSourceId!, firstDraftId]) {
-      const card = page.locator("li").filter({
-        has: page.locator(`input[name="snapshotId"][value="${snapshotId}"]`),
-      });
-      await expect(card).toHaveCount(1);
-      await card.getByRole("button", { name: "Archivovat" }).click();
-      await expectSaved(page);
-      const state = resultData(
-        await service
-          .from("standing_snapshots")
-          .select("is_published, is_archived")
-          .eq("id", snapshotId)
-          .single(),
-        "Archivace syntetického standings snapshotu se neuložila",
-      );
-      expect(state).toMatchObject({ is_published: false, is_archived: true });
-      await page.goto("/admin/standings?status=all");
-    }
+    const previousSnapshotCard = page.locator("li").filter({
+      has: page.locator(`input[name="snapshotId"][value="${firstDraftId}"]`),
+    });
+    await expect(previousSnapshotCard).toHaveCount(1);
+    await previousSnapshotCard.getByRole("button", { name: "Archivovat" }).click();
+    await expectSaved(page);
+    const archivedState = resultData(
+      await service
+        .from("standing_snapshots")
+        .select("is_published, is_archived")
+        .eq("id", firstDraftId)
+        .single(),
+      "Archivace staršího syntetického standings snapshotu se neuložila",
+    );
+    expect(archivedState).toMatchObject({ is_published: false, is_archived: true });
+    const currentPublishedState = resultData(
+      await service
+        .from("standing_snapshots")
+        .select("is_published, is_archived")
+        .eq("id", secondDraftId)
+        .single(),
+      "Archivace staršího snapshotu nesmí skrýt aktuální publikovanou verzi",
+    );
+    expect(currentPublishedState).toMatchObject({ is_published: true, is_archived: false });
     await assertMobileWidth(page);
   });
 
