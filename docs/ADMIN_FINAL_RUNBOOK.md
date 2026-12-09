@@ -1,6 +1,20 @@
 # ADMIN FINAL — validační a release runbook
 
-## Aktuální stav kandidáta — 9. 12. 2026
+## Aktuální closeout — 10. 12. 2026
+
+PR #96 je OPEN/DRAFT na přesném aplikačním HEAD `86894de1b6e6900a0edec378b19c659e4b9c6390`, base `main` `4afe573bbbcac0817100da89483ba44294ef1ffb`. Exact-head CI [48424929437](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48424929437) a syntetická recovery [48424929394](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48424929394) jsou SUCCESS; SKIPPED diagnostické uploady nejsou PASS.
+
+Skutečný izolovaný checkpoint je zachovaný a ověřený: dump SHA `6064e3d761a9dc63de4e4e5f6eeb4c3656caaded1e648c8b9299cf1b4df01a38`, manifest SHA `2ee0688fef29868316694e49606869ddd27fa75aee103143e2a82e91036f5960`, restore sidecar SHA `f4af65b6fc4c6d310a686220690ec30ce47ce665f4d10b6ec7345139b2979a05`. Zachování a rozsah důkazu jsou v [closeoutu](ADMIN_FINAL_CLOSEOUT_2026-12-10.md) a [checkpoint evidence](ADMIN_FINAL_CHECKPOINT_EVIDENCE.md); helper znovu nespouštěj.
+
+Migration #18 je aplikována v izolovaném projektu. Remote ledger má 18 řádků a verzi `20261209210442`, shodnou s aktuálním lokálním souborem; jeho `name` je `20261205065322_admin_final_atomic_audit_and_hard_delete` (starší prefix, stejný logický suffix). Hodnota nebyla ručně měněna. Post-migration schema, RLS, GRANT a advisors již byly ověřeny; exact ledger údaje a časové zařazení jsou zaznamenány v closeoutu.
+
+Chráněný Preview [dpl_A85e5wxWiLodmy6UESPqvz6PMQfW](https://sparta-sosnova-g5zxxlc0c-vaclav2.vercel.app) je READY na uvedeném SHA, `target=null`, branch `codex/admin-final`; `live=false`, SSO `enabled=true/all`. Preview-only `SUPABASE_SECRET_KEY` byl nastaven vlastníkem a hodnota nebyla načtena. Read-only chráněný smoke: `/`, `/hraci` (12 profilů), `/admin/login` = 200; anonymní `/admin/matches` = 307 → login.
+
+Vizuální důkazy přesného SHA: responsive/a11y artifact [16345173018](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48424929437/artifacts/16345173018), seznamové screenshoty [16345044368](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48424929437/artifacts/16345044368). Report obsahuje 145 route/viewport kontrol na 320/390/768/1024/1440 px, 140 odpovědí 200 a pět očekávaných 404 na chybějící veřejné trase ve všech pěti šířkách; `issues=0`, `pageErrors=0`.
+
+**Zbývá jediná vlastní gate:** lokálně přístupná syntetická `super_admin` a nižší role pro přihlášené hosted role-deny, CRUD→DB→web, audit rollback, média/Storage, homepage a správu účtů. Bez účtu tyto toky nebyly spuštěny; neobcházet capability přímým přiřazením role. Po splnění: ruční review, exact-head CI na finální HEAD, podmíněný squash merge se zachováním větve, post-merge CI a finální chráněný Preview. Obnova owner/ACL a úplných Storage bajtů z MASTER 04 zůstává samostatná **OPEN PRE-RELEASE GATE** před MASTER 05 a neblokuje ADMIN FINAL po PASS jeho vlastních bran. GitHub tarifní omezení ochrany větví je **ACCEPTED LIMITATION**. Žádné produkční změny, firewall, hesla, existující zálohy ani původní checkout se nemění.
+
+## Historický stav kandidáta — 9. 12. 2026 (nahrazen closeoutem výše)
 
 - **PR / CI:** PR #96 je OPEN/DRAFT nad main `4afe573bbbcac0817100da89483ba44294ef1ffb`. Přesný HEAD `bafe1cea53980f800e667838b74d8f71b5aac84e` má CI [47742240984](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47742240984) a synthetic recovery [47742241013](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47742241013) SUCCESS; Supabase Preview je SKIPPED, nikoli PASS. GitHub branch protection není v tarifu dostupná a zůstává ACCEPTED LIMITATION.
 - **Protected Preview:** [dpl_6eDhPJGPwTjUjQLps26NoEGeU8Ga](https://sparta-sosnova-46h5i148r-vaclav2.vercel.app) je READY na přesném SHA `bafe1cea53980f800e667838b74d8f71b5aac84e`, branch `codex/admin-final`; `live=false`, SSO `enabled=true/all`. Preview-only `SUPABASE_SECRET_KEY` je nastaven; hodnota nebyla načtena. Read-only protected smoke: `/`, `/hraci`, `/admin/login` 200; anonymous `/admin/matches` 307 → login. App login a hosted mutace nebyly provedeny.
@@ -20,11 +34,11 @@
 - Vizuální QA porovnalo reference 01–15. Na exact SHA 2c14f81 responsive/a11y artefakt [16001954315](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47683722149/artifacts/16001954315) nehlásí issue/pageErrors na pěti šířkách; exact-head seznamový artefakt [16002861492](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47683722149/artifacts/16002861492) obsahuje 31 PNG. Syntetické mobilní CRUD toky pokrývají hlavní moduly souhrnně na 320/390 px; všechny seznamy/editory jsou testovány také na všech pěti šířkách. Ne každý modul opakuje celý tok v obou mobilních šířkách. Relevantní vizuální nedostatky nebyly nalezeny.
 - Vlastní otevřené brány: obnovitelný checkpoint + migration #18 + post-migration schema/RLS/grants; authenticated Preview login/role-deny a workflowy napojené na skutečnou DB; ruční diff/security review. Exact-head CI a synthetic recovery na 2c PASS, plné screenshoty/mobilní tokové E2E na 2c PASS v souhrnné šířkové matici. Poté podmíněný schválený squash merge se zachováním větve, post-merge CI a finální Preview. Owner/ACL + skutečné Storage bajty z MASTER 04 zůstávají samostatná OPEN PRE-RELEASE GATE před MASTER 05 a neblokují merge po PASS vlastních bran.
 
-## Izolace
+## Historická izolace — před vytvořením checkpointu (nahrazena 10. 12. 2026)
 
 Lokální Supabase runtime se nespouští; ověření hostované instance se týká výhradně určeného projektu `hnfzqzcqydrdgcsobbxd`. CLI dump/backup endpointy vrátily 403 a neopakují se. Lokální syntetický checkpoint E2E plně ověřil dump/restore, Docker mount režimy, syntetický Vault decrypt canary s testovacím klíčem a cleanup; skutečný projektový root key ani jeho decryptaci netestoval. Orchestrace v2 prošla offline failure/retry/hash/redaction gate. Skutečný checkpoint neexistuje. Management API pgsodium GET je Experimental/Beta; použij OAuth scope `secrets:read` nebo fine-grained PAT s `project_admin_write`. Capture host egress není OS-allowlistovaný; firewall se nemění. Hosted Preview smoke je pouze read-only. Produkce, existující zálohy a původní checkout jsou mimo rozsah.
 
-## Kontrolní pořadí
+## Historické kontrolní pořadí před checkpointem (neprovádět; nahrazeno aktuálním closeoutem)
 
 1. Ověřit, že PR #96 zůstává na `main` SHA `4afe573bbbcac0817100da89483ba44294ef1ffb`, head je větev `codex/admin-final` a zdrojová větev zůstane zachovaná.
 2. Na aktuálním PR HEAD ověřit exact-head CI a T031 synthetic recovery přes [PR checks](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/96/checks). Pro SHA `bafe1cea53980f800e667838b74d8f71b5aac84e` oba PASS; Supabase Preview check je SKIPPED, nikoli PASS. Každý pozdější commit musí mít vlastní exact-head PASS.

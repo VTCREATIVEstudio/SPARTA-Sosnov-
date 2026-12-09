@@ -1,6 +1,6 @@
 # SPARTA SOSNOVÁ — REGISTR TICKETŮ
 
-**ADMIN FINAL / PR #96 — nejnovější ověřený aplikační kandidát (9. 12. 2026):** HEAD `bafe1cea53980f800e667838b74d8f71b5aac84e` nad main `4afe573bbbcac0817100da89483ba44294ef1ffb`. Exact-head CI [47742240984](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47742240984) a synthetic recovery [47742241013](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47742241013) SUCCESS; Supabase Preview SKIPPED. Chráněný Vercel Preview na přesné hlavě je READY, SSO enabled=true/all, live=false; ověřeny jen read-only routy. Syntetický native capture→restore E2E PASS: report SHA `92fa076a9ba33c04f49fd7a720ccd5f45bff4a960bb6da8aab04ab9233bb6d89`, dump SHA `35b48a1636441613396937fc0706785f8e81739558b34489da766e7c8fd15b15`. V2 wrapper offline report SHA `fcc28bfbffa9a1743a9816c7e02610d386d495e2d4f4703887fe26fd4be86718`. Skutečný checkpoint BLOCKED, migration #18 neaplikována; příčina posledního owner-reported bind-mode selhání UNKNOWN. Dva nezávislé interní read-only source reviews PASS, ale GitHub review nebylo odesláno. Aktuální PR HEAD a CI jsou v [PR checks](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/96/checks).
+**ADMIN FINAL / PR #96 — aktuální closeout (10. 12. 2026):** BLOCKED pouze na vlastních hosted administrátorských testech bez použitelné izolované syntetické identity `super_admin`. HEAD `86894de1b6e6900a0edec378b19c659e4b9c6390`, base `main` `4afe573bbbcac0817100da89483ba44294ef1ffb`; exact-head CI [48424929437](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48424929437) a T031 synthetic recovery [48424929394](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48424929394) SUCCESS. Chráněný Preview, zachovaný skutečný checkpoint, migration #18 a oddělená předrelease gate jsou doloženy v [ADMIN FINAL closeout](ADMIN_FINAL_CLOSEOUT_2026-12-10.md). Starší stavový detail níže je historický a byl tímto záznamem nahrazen. MASTER 05 se nezahajuje.
 
 ## Stavy
 
@@ -19,7 +19,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 
 ## Registr
 
-### ADMIN-FINAL — BLOCKED
+### ADMIN-FINAL — historický pracovní záznam před closeoutem 10. 12. 2026
 
 - **Cíl:** dokončit pouze vlastníkem výslovně schválený rozsah ADMIN FINAL na základě MASTER 04 SHA `4afe573bbbcac0817100da89483ba44294ef1ffb`.
 - **Rozsah:** admin UI 01–15 dle `SPARTA_ADMIN_FINAL_DESIGN_v1.0` a §8; hledání/filtry/paginace stávajících CRUD; homepage/media workflow; D02/D03; relevantní Auth/RLS/Storage/RED TEAM opravy. Aktuality/galerie, další týmová struktura, FAČR, AI/editor/carousel a restore UI zůstávají mimo rozsah.
