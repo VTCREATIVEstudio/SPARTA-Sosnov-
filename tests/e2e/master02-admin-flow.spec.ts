@@ -757,7 +757,7 @@ test.describe("ADMIN FINAL: mobilní CRUD v izolované CI", () => {
     const duplicateForm = duplicatePanel.locator("form");
     await duplicateForm.getByLabel("Soutěžní edice").selectOption(standingsEditionId!);
     await duplicateForm.getByRole("button", { name: "Založit pracovní snapshot" }).click();
-    await expect(page.getByRole("alert")).toContainText("už existuje historie tabulek");
+    await expect(page.locator('p[role="alert"]')).toContainText("už existuje historie tabulek");
     await expect(duplicatePanel).toHaveAttribute("open", "");
 
     await page.goto(`/admin/standings?status=draft&snapshot=${firstDraftId}`);
