@@ -94,12 +94,25 @@ values (
   'Syntetické logo partnera', 'synthetic fixture', 'approved', 'Synthetic rights holder'
 );
 
+-- Synthetic catalog rows must exist before the partner-reference trigger runs;
+-- they do not represent or assert the presence of Storage object bytes.
+insert into storage.objects (bucket_id, name)
+values
+  ('club-public', 'assets/e5210000-0000-4000-8000-000000000001/public.webp'),
+  ('club-originals', 'originals/e5210000-0000-4000-8000-000000000001/source.png');
+
 insert into public.partner_tiers (id, name, slug, display_order, is_active)
 values (
   'e5500000-0000-4000-8000-000000000001',
   'Synthetic active partner tier',
   'admin-final-synthetic-active-partner-tier',
   1,
+  true
+), (
+  'e5500000-0000-4000-8000-000000000002',
+  'Synthetic shared active partner tier',
+  'admin-final-synthetic-shared-active-partner-tier',
+  2,
   true
 );
 
@@ -113,14 +126,14 @@ values (
   'e5500000-0000-4000-8000-000000000001',
   'e5210000-0000-4000-8000-000000000001',
   true
+), (
+  'e5510000-0000-4000-8000-000000000002',
+  'Synthetic shared active partner',
+  'admin-final-synthetic-shared-active-partner',
+  'e5500000-0000-4000-8000-000000000002',
+  'e5210000-0000-4000-8000-000000000001',
+  true
 );
-
--- Synthetic catalog rows satisfy the media-reference trigger; they do not
--- represent or assert the presence of Storage object bytes.
-insert into storage.objects (bucket_id, name)
-values
-  ('club-public', 'assets/e5210000-0000-4000-8000-000000000001/public.webp'),
-  ('club-originals', 'originals/e5210000-0000-4000-8000-000000000001/source.png');
 
 insert into public.admin_external_workflows (
   id, operation_type, entity_id, state, created_by
@@ -695,8 +708,30 @@ select is(
   (select count(*)::integer
    from public.media_assets
    where id = 'e5210000-0000-4000-8000-000000000001'),
+  1,
+  'a shared logo remains public while another partner has an active tier'
+);
+select is(
+  (select count(*)::integer
+   from storage.objects
+   where bucket_id = 'club-public'
+     and name = 'assets/e5210000-0000-4000-8000-000000000001/public.webp'),
+  1,
+  'a shared logo variant remains readable while another partner has an active tier'
+);
+reset role;
+
+update public.partners
+set is_active = false
+where id = 'e5510000-0000-4000-8000-000000000002';
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+set local role anon;
+select is(
+  (select count(*)::integer
+   from public.media_assets
+   where id = 'e5210000-0000-4000-8000-000000000001'),
   0,
-  'inactive partner tier hides approved logo metadata from anonymous reads'
+  'deactivated partner references do not keep an otherwise unreferenced logo public'
 );
 select is(
   (select count(*)::integer
@@ -704,7 +739,7 @@ select is(
    where bucket_id = 'club-public'
      and name = 'assets/e5210000-0000-4000-8000-000000000001/public.webp'),
   0,
-  'inactive partner tier denies anonymous reads of its public variant object'
+  'deactivated partner references deny anonymous Storage API reads of the variant'
 );
 reset role;
 
