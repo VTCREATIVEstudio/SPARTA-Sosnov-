@@ -1,6 +1,18 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
-## ADMIN FINAL — aktuální closeout (10. 12. 2026)
+## SPARTA Goal 01 — TECHNICAL FINAL (10. 12. 2026)
+
+**Celkový stav: PARTIAL.** Aktuální main je přesně `a0a0025288ad73aa93ba3a2a462699724df8ff38`. PR [#96](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/96) byl sloučen 10. 12. 2026 v 06:00:24 UTC z PR head `50958b1c8e43cb1add11771111477ba37fd6575a`; výsledný main merge SHA je `a0a0025288ad73aa93ba3a2a462699724df8ff38`. CI [48483871122](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48483871122) je SUCCESS na přesném main SHA.
+
+- **PL-04 Recovery — PARTIAL:** produkční Supabase projekt `gugowshjjaooxfpagmje` je `ACTIVE_HEALTHY`, ale produkční migration ledger, schema drift, efektivní grants/RLS a aktuální Storage inventář zůstávají NOT TESTED. Lokální a izolovaný Preview ledger mají 18 migrací; tento počet se nepřenáší na produkci. Zachovaný checkpoint `hnfzqzcqydrdgcsobbxd` má 9/9 manifestovaných souborů s odpovídajícími SHA-256 a samostatný restore sidecar PASS, ale není to produkční checkpoint, neobsahuje Storage bajty a neprokazuje owner/ACL paritu.
+- **PL-05 Security — PARTIAL:** zůstávají dva cílené P2 (veřejná Storage politika nekontroluje aktivní partner tier; některé admin RPC mají efektivní EXECUTE pro `service_role`), produkční Auth/rate-limit nastavení a revokace PAT nebyly aktuálně ověřeny a OQ-13 (přístup/retence auditních záznamů, návrh 24 měsíců) čeká na vlastníka. Repo je veřejné; aktivní ruleset vyžaduje check `verify`, ale nevyžaduje review PR.
+- **PL-06 read-only preflight — PARTIAL:** Vercel projekt `sparta-sosnova` je `live=false`, SSO platí pro všechny deploymenty. Chráněný Preview `dpl_6114JL1DpaDKkw6mTCZK3Ntoa2ae` je READY na merge SHA `a0a0025…`; `/admin/login` vrací `noindex, nofollow`. Alias `sparta-sosnova.vercel.app` však stále ukazuje na produkční deployment `dpl_96RXVcZCXUgZjfnCmK9nRXbWY8bS` se starším SHA `ad11772…`. Produkční schema/ledger i doména pro Goal 03 vyžadují rozhodnutí/ověření vlastníka.
+- **Provozní STOP:** žádný produkční zápis ani release bez čerstvého úplného checkpointu DB/Auth/Storage, ověřeného owner/ACL postupu a úplného byte/hash/metadata/DB-link inventáře. Navržená kadence checkpointů je denně a navíc bezprostředně před každým produkčním zápisem; cíle jsou RPO 24 h, RTO 8 h a čtvrtletní izolovaná restore rehearsal. Odpovědný provozní vlastník je UNKNOWN.
+- `vercel.json` na této pracovní větvi vypíná automatický deploy pouze pro `codex/goal-01-technical-final`; ostatní Vercel konfigurace se nemění. MASTER 05 se nezahajuje.
+
+Při read-only kontrole Storage se URL omylem vložila do Supabase SQL Editoru, který automaticky uložil nepoužitý záznam `Untitled query`. SQL se nespustilo a produkční data/schéma se nezměnily. Smazání uloženého záznamu vyžaduje owner akci, protože tento cíl nepovoluje hosted zápisy.
+
+## ADMIN FINAL — historický pre-merge closeout snapshot (10. 12. 2026)
 
 **Vlastní hosted akceptační brány PASS; release closeout pokračuje.** Aplikační revize `bd1ac60a70720a372be12d2209894825b1b2c2c0` odpovídá kódu na ověřeném kandidátu `3e4b47d2553e91ceb4d70b3f393eb2d6b6214fd2`; jeho rozdíly oproti aplikaci jsou dokumentační. CI [48473619579](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48473619579) a syntetická recovery [48473619598](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48473619598) jsou SUCCESS přesně pro `3e4b47d`. PR #96 je OPEN/DRAFT na `codex/admin-final`, base `main` `4afe573bbbcac0817100da89483ba44294ef1ffb`; před tímto sjednocením dokumentů ověřený branch SHA je `3e4b47d`. Následující dokumentační SHA vyžaduje vlastní exact-head CI a Preview.
 

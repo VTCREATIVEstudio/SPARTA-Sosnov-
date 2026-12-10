@@ -2,7 +2,62 @@
 
 ## Stav
 
-**Vlastní hosted akceptační brány PASS; release closeout pokračuje.** PR #96 je OPEN/DRAFT; merge neproběhl. Branch `codex/admin-final`, base `main` `4afe573bbbcac0817100da89483ba44294ef1ffb`. Aplikační revize `bd1ac60a70720a372be12d2209894825b1b2c2c0` odpovídá kódu na ověřeném kandidátu `3e4b47d2553e91ceb4d70b3f393eb2d6b6214fd2`; jeho rozdíly oproti aplikaci jsou dokumentační. CI [48473619579](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48473619579) a syntetická recovery [48473619598](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48473619598) jsou SUCCESS na kandidátu `3e4b47d`. Tento closeoutní docs-only commit musí projít vlastním exact-head CI a Preview.
+**ADMIN FINAL je dokončen a PR #96 merged.** Merge SHA `a0a0025288ad73aa93ba3a2a462699724df8ff38`, PR head `50958b1c8e43cb1add11771111477ba37fd6575a`, merge čas 10. 12. 2026 06:00:24 UTC. Post-merge CI [48483871122](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48483871122) je SUCCESS na přesném merge SHA.
+
+**SPARTA Goal 01 — TECHNICAL FINAL: PARTIAL.** PL-04 Recovery a PL-05 Security nelze uzavřít bez dalších owner důkazů/rozhodnutí; PL-06 je pouze read-only částečný preflight. Produkce zůstává beze změny, MASTER 05 nezačal a merge/deploy tohoto closeoutu se neprovádí.
+
+## SPARTA Goal 01 — PL-04 Recovery / PL-05 Security / PL-06 preflight
+
+### Výsledek bran
+
+| Brána | Stav | Aktuální důkaz a limit |
+|---|---|---|
+| Main/PR #96/CI | PASS | `main` = `a0a0025288ad73aa93ba3a2a462699724df8ff38`; PR #96 head `50958b1c8e43cb1add11771111477ba37fd6575a` je merged; exact-head CI #48483871122 SUCCESS. |
+| PL-04 — produkční identita | PASS | Supabase produkční kandidát `Web_SPARTA_Sosnova`, ref `gugowshjjaooxfpagmje`, `ACTIVE_HEALTHY`, region eu-west-1. Izolovaný Preview `hnfzqzcqydrdgcsobbxd` je samostatné prostředí a není náhradou produkce. |
+| PL-04 — checkpoint a DB restore | PARTIAL | Zachovaný checkpoint a manifest pro `hnfzqzcqydrdgcsobbxd`: manifestovaných souborů 9/9, velikosti i SHA-256 odpovídají manifestu; dump `6064e3d761a9dc63de4e4e5f6eeb4c3656caaded1e648c8b9299cf1b4df01a38`, manifest `2ee0688fef29868316694e49606869ddd27fa75aee103143e2a82e91036f5960`, restore sidecar `f4af65b6fc4c6d310a686220690ec30ce47ce665f4d10b6ec7345139b2979a05` se statusem PASS. Jde o izolovaný projekt a ledger 17/17; manifest výslovně neobsahuje Storage bajty a neprokazuje owner/ACL paritu. Dřívější M6 restore skutečného produkčního archivu a jeho 22/22 pgTAP důkaz zůstávají platným historickým DB důkazem, ale restore používal `--no-owner --no-acl`; neprokazuje managed role/default ACL ani úplnou obnovu Storage. |
+| PL-04 — owner/ACL a Storage bajty | NOT TESTED / OPEN | Produkční ledger, grants/RLS, managed owner/default ACL a aktuální úplnost Storage inventáře nebyly ověřeny. Dřívější nulový inventář není současný důkaz; aktuální originály i veřejné varianty, bajty/hashy, metadata, DB vazby a přístupy nejsou doložené. Storage stránka nedala spolehlivou inventuru. Syntetický neprázdný fixture restore [run 42705680867](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42705680867) ověřil byte/metadata/hash/owner a anonymní deny; není důkazem reálných produkčních dat. |
+| PL-05 — P2 a owner rozhodnutí | PARTIAL | Otevřené P2 jsou níže. Starší podmíněná akceptace per-IP rate limitu a GitHub tariffní omezení se nepřenášejí jako aktuální approval. OQ-13 a ověření dříve kompromitovaného PAT vyžadují owner potvrzení. |
+| PL-06 — read-only preflight | PARTIAL | Supabase production identita a Vercel identity/protection jsou ověřené, ale produkční migration ledger/schema/grants, Auth limits/recovery a monitoring/spend zůstávají UNKNOWN/NOT TESTED. Není to release approval. |
+
+### Recovery provozní stop a podmínky
+
+- **STOP před prvním produkčním zápisem:** bez aktuálního produkčního checkpointu s ověřeným manifestem, ochranou kopií a izolovaným restore se neprovádí migration, upload ani změna Auth/data. Checkpoint musí zahrnout DB, Auth vazby a kompletní Storage inventář originálů i veřejných variant.
+- Navržená kadence je denně (RPO cíl nejvýše 24 h) a navíc bezprostředně před každým produkčním zápisem. Kopie mají být šifrované, oddělené, s omezeným ACL, odděleně uloženým klíčem a ověřovaným manifestem; existující zálohy se nepřepisují. Bez nového povinného placeného fallbacku.
+- RTO 8 h je cíl, ne prokázaný výsledek. Každé čtvrtletí se provede izolovaná restore rehearsal pro DB/Auth/Storage a zaznamená se stav, SHA a kontrola přístupů. Odpovědný operátor a přesné umístění druhé chráněné kopie jsou UNKNOWN a musí je určit vlastník.
+- Pokud úplná aktuální inventura prokáže 0 Storage objektů, musí být prokázána její stránkovací/úplnostní kontrola a samostatně projít neprázdná syntetická fixture s bytes/hash/metadata/DB vazbou. Syntetická fixture sama o sobě neprokazuje obnovu reálných objektů ani nenahrazuje owner potvrzení nulového produkčního rozsahu.
+- Supabase MCP dotazy na produkční migration ledger a tabulky skončily timeoutem; cesta se neopakovala. Produkční ledger/schema drift/RLS/grants proto zůstávají NOT TESTED. Lokální a izolovaný Preview stav má 18 migrací, ale produkční počet se z něj neodvozuje.
+
+### Security — cílené P2 a otevřené body
+
+| Nález / kontrola | Stav | Riziko, kompenzace a potřebné rozhodnutí |
+|---|---|---|
+| Veřejná politika loga / aktivní partner tier | P2 — OPEN | Lokální politika dovoluje anon SELECT v `club-public` podle bucketu, bez kontroly aktivity partnera/tieru. Veřejný objekt lze stáhnout přímo bez vazby na metadata. Historické inventáře s 0 objekty nesnižují aktuální neznámý rozsah. Do schválení se nesmí předpokládat, že archivace partnera odvolá bytes; vlastník před první produkční publikací potvrdí veřejnost i postup odstranění/ochrany objektu, případně schválí minimální policy/workflow opravu. |
+| Efektivní EXECUTE `service_role` pro admin RPC | P2 — OPEN | Předchozí izolované read-only ACL review potvrdilo grant u části RPC; dosažitelná mutační těla kontrolují `auth.uid()`/capabilities a aplikační admin akce používají user-bound session. Produkční efektivní ACL se nyní ověřit nepodařilo. Kompenzací je server-only secret, user-bound volání a capability kontrola. Vlastník potvrdí, zda lze nepotřebné grants odebrat, nebo schválí odklad s termínem před Goal 03. |
+| Přímý public RPC rate limit (T035 G-03 / RT07–12 související) | P2 — OPEN | Per-IP limiter nebyl ověřen. Existují limity `statement_timeout=2s`, stránka 1–100 a max offset 1 000 000; ty snižují náklady jednoho dotazu, ale nebrání opakované zátěži. Historická podmíněná akceptace vyžaduje nové potvrzení vlastníka nebo cílený limit. |
+| Zbývající souhrn RT07–RT12 | NOT TESTED / OPEN | Historický acceptance dokument je slučuje do oblastí rate limitu, test targetu, dependency scope, cookie/host headers a role kardinality, ale neuvádí per-ID aktuální akceptační scénář. Tyto kategorie proto nejsou deklarovány jako PASS; lokální i hostované dopady se uzavřou až po mapování/owner potvrzení. |
+| Relace, logout, deaktivace | PARTIAL | Staticky ověřeno serverové Supabase SSR cookie klient, refresh přes `proxy.ts`/`getClaims`, logout scope local a serverová kontrola capability. Deaktivace vypíná profil a nastavuje Auth ban; syntetický hosted deactivate/reactivate test byl v ADMIN FINAL doložen. Produkční session/revocation nastavení nebylo čteno. |
+| Auth recovery a produkční limity | NOT TESTED / OPEN | Ve zdrojích není reset/recovery/callback route; produkční Auth email redirecty, rate limits a recovery flow nebyly ověřeny. Vlastník potvrdí recovery postup a hostované limity před Goal 03; nevytvářel se nový auth flow. |
+| Secrets a oddělení prostředí | PASS s rozsahem | Vercel environment metadata: 27 položek, hodnoty nebyly čteny; Production je ve scope production a Preview položky jsou branch-scoped. Serverový Supabase client je `server-only`; `NEXT_PUBLIC_*` zůstává public URL/publishable key. Hodnoty ani obsah secrets nebyly vypisovány. |
+| PAT SPARTA-T031-DB-TEST | NOT TESTED | Historická poznámka tvrdí absenci/revokaci, ale aktuální read-only seznam tokenů není dostupný. Vlastník potvrdí revokaci a nepřítomnost použití bez čtení hodnoty tokenu. |
+| OQ-13 audit access/retence | OPEN | Retence 24 měsíců je návrh, ne schválené rozhodnutí. Vlastník musí určit oprávněné osoby, provozní účel a retenci před Goal 03; Content/Sports přístup k auditním řádkům se nezavádí. |
+| GitHub visibility / enforcement | PARTIAL | Repo `VTCREATIVEstudio/SPARTA-Sosnov-` je PUBLIC. Ruleset `SPARTA SOSNOVÁ` je `active`, chrání defaultní branch, vyžaduje strict status check `verify` a nemá bypass; počet povinných schválení PR je 0, Code Owner review také není vyžadován. Vlastník potvrdí veřejný režim a zda ruční approval zůstává procesní podmínkou. Žádné přístupy, tarif ani ruleset nebyly změněny. |
+
+U všech P2 a odkladů je jmenovitý vlastník UNKNOWN, aktuální schválení odkladu nebylo nalezeno a žádný odklad se nepovažuje za ACCEPTED. Termínem je před první produkční změnou/veřejnou publikací, nejpozději před Goal 03. Vlastník musí každý odklad schválit se zdokumentovaným rizikem a kompenzací.
+
+### PL-06 — identity, deployment a připravený preflight
+
+- Vercel projekt `sparta-sosnova` má `live=false`; SSO protection je zapnuté pro všechny deploymenty. Chráněný Preview `dpl_6114JL1DpaDKkw6mTCZK3Ntoa2ae` je READY na merge SHA `a0a0025288ad73aa93ba3a2a462699724df8ff38`, target Preview. Read-only GET ověřil `/robots.txt` jako `Disallow: /` a `/admin/login` má runtime `<meta name="robots" content="noindex, nofollow"/>`.
+- SSO a fork protection jsou zapnuté; konkrétní Vercel deploy/promote role matrix nebyla read-only dostupná, a proto je oprávnění jednotlivých deployerů UNKNOWN. Potřebuje owner potvrzení před Goal 03.
+- Alias `sparta-sosnova-git-main-vaclav2.vercel.app` ukazuje na aktuální main deployment `dpl_HZkxLRLCmNZTa2tuaTMpAk6HfBFN` na merge SHA. Alias `sparta-sosnova.vercel.app` je připojen a verified, ale stále ukazuje na production deployment `dpl_96RXVcZCXUgZjfnCmK9nRXbWY8bS`, commit `ad11772e84afbdc6dd31c9445feb669757e0c313`. Cílová klubová doména není potvrzena.
+- Před další databázovou změnou se nejprve ověří produkční identity, celý ledger verze/název/tělo migrací proti 18 aktuálním souborům, schema diff, grants/RLS/policies/triggers a advisor výstupy. Pokud nesouhlasí ledger, okamžitý STOP; aplikují se pouze skutečně chybějící migrace v rostoucím pořadí po schválení checkpointu.
+- Migration `20261209210442` obsahuje běžné (ne-CONCURRENTLY) indexové DDL, unikátní index rebuildy a změny sloupců/constraintů. Bez aktuálních produkčních kardinalit nelze odhadnout dobu locků; před Goal 03 je nutný read-only row/size odhad a údržbové okno. DB rollback není ad-hoc DROP: návrat přes ověřený restore nebo dopřednou kompatibilní opravu; app rollback na předem ověřený Vercel deployment.
+- Pre-checks: backup/hash/restore gate, přesný merge/PR SHA a CI PASS, shoda migrací, aktuální alias/doména, Preview/Production environment scope, Auth redirect/rate-limit policy, RLS/grants, monitoring a owner approval. Post-checks: ledger, schema/grants/RLS/advisors, anonymous and authenticated denial/smoke, deploy SHA/alias, noindex/SSO, Auth login/logout/recovery, Storage bytes/hash/metadata/link a audit coverage.
+- Doména/SSL/redirecty, monitoring a alert recipients, Vercel/Supabase usage/spend a limity, backup owner, Auth recovery a production rate limits zůstávají OPEN/UNKNOWN pro Goal 03. Aktuální spend/alert stav nebyl dostupnými read-only prostředky potvrzen.
+- Pro tuto pracovní větev je v repozitáři vypnut automatický deploy jen pro branch `codex/goal-01-technical-final`, aby GitHub Draft PR/CI nevyvolaly Vercel Preview. Tento lokální config se ověří po pushi read-only seznamem deploymentů; Vercel hosted project settings se neměnily.
+
+### Záznam o omezení auditu
+
+Při pokusu otevřít Storage stránku se URL omylem vložila do SQL Editoru. Supabase ji automaticky uložil jako nepoužitý `Untitled query`; dotaz nebyl spuštěn. Nevznikl SQL/DDL zápis ani změna produkčních dat. Smazání záznamu je owner akce, protože hosted Supabase je pro tento cíl read-only.
 
 ## Dokončené brány a důkazy
 
@@ -28,11 +83,11 @@
 
 Všechny vlastní ADMIN FINAL brány jsou PASS: hosted Super Admin login/role/capabilities, role-deny, CRUD→DB→public web, média, homepage publish→restore, správa účtů/audit, rollback fail-closed, izolovaný checkpoint/RESTORE_SMOKE, migration 18/18, efektivní RPC ACL, exact-head CI na ověřeném aplikačním kandidátu a nezávislé review bez P0/P1. Test rollbacku ponechal původní DB i audit beze změny; jediný omezený důkazní nedostatek je nedostupný serverový text výjimky. Není otevřený P0/P1 v rozsahu ADMIN FINAL.
 
-Release closeout vyžaduje exact-head CI a chráněné Preview na finálním docs-only SHA, označit PR Ready, squash merge, post-merge CI a chráněné Preview na výsledném `main` SHA. Vercel runtime API nemá záznam z rollback pokusu; žádný další mutační pokus se neprovádí.
+ADMIN FINAL release closeout je dokončen merge PR #96 a post-merge CI na `a0a0025288ad73aa93ba3a2a462699724df8ff38`. Vercel runtime API nemá záznam z rollback pokusu; žádný další mutační pokus se neprovádí. Tento Goal 01 closeout je oddělený: zůstává PARTIAL a před owner review se připraví pouze Draft PR s exact-head CI; nová Preview/production deployment se nespouští.
 
 ## Oddělené brány a limity
 
 - Obnova owner/ACL a úplných Storage bajtů z MASTER 04 zůstává **OPEN PRE-RELEASE GATE** před MASTER 05. Není PASS ani akceptované produkční riziko a po splnění vlastních bran ADMIN FINAL neblokuje jeho merge.
-- Tarifní limit GitHub branch protection zůstává **ACCEPTED LIMITATION**, nikoli PASS.
-- Neproběhl zápis/deploy do produkce, změna firewallu či hesla, zásah do existující zálohy nebo původního checkoutu, použití placené služby ani práce na MASTER 05.
-- PR #96 a jeho větev zachovat. Po ověření nového docs-only SHA dokončit již schválený squash merge, post-merge CI a finální chráněný Preview na výsledném main SHA. SSO a izolovaná Preview-only konfigurace zůstávají zachované.
+- Aktuální GitHub ruleset je ACTIVE a vyžaduje strict status check `verify`, ale vyžaduje 0 schválení PR; repo je veřejné. Vlastník potvrdí zamýšlenou viditelnost a ruční approval proces. Nic se nemění.
+- Produkční DB data/schéma ani deployment se v tomto Goal 01 nemění a existující zálohy ani původní checkout nebyly upraveny. Vznikl pouze neprovedený Supabase SQL Editor záznam s URL kvůli automatickému uložení; je uveden výše a čeká na owner úklid.
+- PR #96 je uzavřen jako merged. MASTER 05 se nezahajuje. Další krok je owner potvrzení otevřených PL-04/PL-05 bran, potom koordinace Goal 02 podle schválených podkladů.

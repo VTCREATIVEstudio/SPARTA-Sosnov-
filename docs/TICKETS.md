@@ -1,6 +1,16 @@
 # SPARTA SOSNOVÁ — REGISTR TICKETŮ
 
-**ADMIN FINAL / PR #96 — aktuální closeout (10. 12. 2026):** vlastní hosted akceptační brány PASS; PR #96 je OPEN/DRAFT, merge neproběhl. Hosted rollback fail-injection přes admin UI skončil chybou a read-only porovnání potvrdilo nezměněný cílový řádek, audit, ledger 18/18 i fingerprint; dočasný trigger/funkce jsou odstraněné. Runtime log neobsahuje text DB výjimky, další mutační pokus není plánován. Aplikační revize `bd1ac60a70720a372be12d2209894825b1b2c2c0` odpovídá kódu kandidáta `3e4b47d2553e91ceb4d70b3f393eb2d6b6214fd2`; exact-head CI [48473619579](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48473619579) a T031 synthetic recovery [48473619598](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48473619598) SUCCESS. Tento docs-only closeout SHA potřebuje exact-head CI a chráněné Preview, poté PR Ready, schválený squash merge, post-merge CI a finální chráněné Preview. Owner/ACL a úplná obnova Storage bajtů zůstávají samostatnou OPEN PRE-RELEASE GATE před MASTER 05; GitHub tarifní omezení zůstává ACCEPTED LIMITATION.
+**SPARTA Goal 01 / TECHNICAL FINAL — aktuální stav (10. 12. 2026): PARTIAL.** Main `a0a0025288ad73aa93ba3a2a462699724df8ff38`; PR [#96](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/96) merged na tomto SHA, exact-head CI [48483871122](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48483871122) SUCCESS. PL-04 zůstává otevřené pro produkční owner/ACL a úplnou obnovu Storage bajtů; PL-05 má neuzavřené P2 a owner rozhodnutí; PL-06 je částečný, protože produkční ledger/schema, Auth limity a doménový alias nejsou plně ověřené. MASTER 05 se nezahajuje. Podrobnosti a konkrétní owner kroky: [ADMIN FINAL closeout](ADMIN_FINAL_CLOSEOUT_2026-12-10.md).
+
+### SPARTA Goal 01 — TECHNICAL FINAL — IN PROGRESS / PARTIAL
+
+- **Cíl:** uzavřít PL-04 Recovery a PL-05 Security, připravit read-only PL-06 preflight bez zahájení MASTER 05.
+- **Baseline:** ověřený main `a0a0025288ad73aa93ba3a2a462699724df8ff38`; PR #96 merged z head `50958b1c8e43cb1add11771111477ba37fd6575a`; exact-head CI #48483871122 SUCCESS.
+- **PL-04:** PARTIAL. Produkční Supabase identita je ověřena jako ACTIVE_HEALTHY, ale produkční ledger/schema/RLS/grants a aktuální Storage inventář jsou NOT TESTED. Checkpoint pro izolovaný projekt má 9/9 ověřených manifestovaných hashů a samostatný restore sidecar PASS; neprokazuje produkční owner/ACL ani Storage bajty.
+- **PL-05:** PARTIAL. Otevřené P2: public Storage policy neověřuje aktivní partner tier a část admin RPC má EXECUTE pro service_role. Produkční Auth recovery/rate-limits a čerstvá revokace PAT nejsou ověřené. OQ-13, tedy kdo má auditní přístup a jak dlouhá bude retence (24 měsíců je pouze návrh), čeká na rozhodnutí vlastníka.
+- **PL-06:** PARTIAL. Produkční Supabase project ref je ověřen; Vercel projekt je SSO-protected a přesný Preview merge SHA je READY. Produkční alias ukazuje na starší SHA, doména Goal 03 není potvrzena a produkční ledger/schema drift zůstává UNKNOWN.
+- **Owner akce:** potvrdit úplný produkční inventář a obnovu Storage, podporovaný owner/ACL postup, zodpovědného backup operátora a kadenci; rozhodnout o P2 kompenzacích, Auth recovery/rate-limits, revokaci PAT, OQ-13, veřejnosti repozitáře a vyžadovaném PR review; potvrdit doménu, monitoring/alerting a usage/spend limity před Goal 03.
+- **STOP:** žádná hosted Supabase změna, produkční zápis, deployment ani merge. Detailní plán a evidence jsou v closeoutu Goal 01.
 
 ## Stavy
 
@@ -35,7 +45,7 @@ Každý ticket musí mít unikátní ID, fázi, název, cíl, rozsah, acceptance
 - **Oddělená předrelease brána:** owner/ACL + Storage-bajtová recovery z MASTER 04 je OPEN PRE-RELEASE GATE před MASTER 05. Dle vlastníka sama neblokuje merge ADMIN FINAL po PASS jeho vlastních bran. Tarifní GitHub omezení branch protection je ACCEPTED LIMITATION, nikoli PASS.
 - **Jeden bezpečný další krok pro Preview:** po checkpointu, migraci #18 a bezpečné přípravě test identity ověřit login/role-deny a teprve poté mutující hosted toky. Bez checkpointu/migrace neprovádět hosted CRUD, Auth changes, uploady ani publikaci homepage.
 - **Stav:** BLOCKED do obnovitelného checkpointu, migration #18 a ostatních vlastních acceptance bran. MASTER 05 se nezahajuje.
-### MASTER 04 — IN PROGRESS
+### MASTER 04 — historický stav po PR #94 (5. 12. 2026; supersedováno Goal 01)
 
 - **Cíl:** dokončit černozlatý veřejný design, opravy responzivity a předprodukční release/rollback podklady.
 - **Rozsah:** veřejné stránky, responzivní/accessibility/performance důkazy, izolované Preview, migrační ledger/recovery a bezpečný PR/CI/merge proces.
