@@ -154,7 +154,7 @@ jobs:
             printf '%s=%s\n' 'SUPABASE_SECRET_KEY' "$secret_key"
           } >> "$GITHUB_ENV"
 
-      - name: Replay 12 to 14 to 18 migrations and capture schema snapshots
+      - name: Replay 12 to 14 to 19 migrations and capture schema snapshots
         shell: bash
         run: |
           set -euo pipefail
@@ -165,6 +165,7 @@ jobs:
             "supabase/migrations/20261202123000_master02_historical_standing_snapshots.sql"
             "supabase/migrations/20261202170000_master03_correct_confirmed_leadership.sql"
             "supabase/migrations/20261209210442_admin_final_atomic_audit_and_hard_delete.sql"
+            "supabase/migrations/20261210100000_goal01_restrict_service_role_admin_rpc.sql"
           )
           backup_dir="$RUNNER_TEMP/master03-unapplied-migrations"
           output="$RUNNER_TEMP/t029-schema-snapshots"
@@ -194,14 +195,14 @@ jobs:
           supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/baseline-14.raw.json"
           node scripts/t029-extract-schema-snapshot.mjs "$output/baseline-14.raw.json" "$output/baseline-14.json"
 
-          for migration in "${migrations[@]:2:4}"; do mv "$backup_dir/${migration##*/}" "$migration"; done
+          for migration in "${migrations[@]:2:5}"; do mv "$backup_dir/${migration##*/}" "$migration"; done
           candidate_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
-          test "$candidate_count" = "18"
+          test "$candidate_count" = "19"
           supabase migration up --local
-          supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/candidate-18.raw.json"
-          node scripts/t029-extract-schema-snapshot.mjs "$output/candidate-18.raw.json" "$output/candidate-18.json"
-          supabase db query --local --file supabase/audit/master04_migration_scope_snapshot.sql --output-format json > "$output/candidate-18-master04.raw.json"
-          node scripts/t029-extract-schema-snapshot.mjs "$output/candidate-18-master04.raw.json" "$output/candidate-18-master04.json"
+          supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/candidate-19.raw.json"
+          node scripts/t029-extract-schema-snapshot.mjs "$output/candidate-19.raw.json" "$output/candidate-19.json"
+          supabase db query --local --file supabase/audit/master04_migration_scope_snapshot.sql --output-format json > "$output/candidate-19-master04.raw.json"
+          node scripts/t029-extract-schema-snapshot.mjs "$output/candidate-19-master04.raw.json" "$output/candidate-19-master04.json"
 
           restore_migrations
           trap - EXIT
@@ -240,8 +241,8 @@ jobs:
           path: |
             ${{ runner.temp }}/t029-schema-snapshots/baseline-12.json
             ${{ runner.temp }}/t029-schema-snapshots/baseline-14.json
-            ${{ runner.temp }}/t029-schema-snapshots/candidate-18.json
-            ${{ runner.temp }}/t029-schema-snapshots/candidate-18-master04.json
+            ${{ runner.temp }}/t029-schema-snapshots/candidate-19.json
+            ${{ runner.temp }}/t029-schema-snapshots/candidate-19-master04.json
           retention-days: 1
 
       - name: Storage private access smoke
