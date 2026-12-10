@@ -1,13 +1,15 @@
 import Link from "next/link";
 import Image from "next/image";
 
-import { ActionLink } from "@/components/ui/action";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Container, Section, Stack } from "@/components/ui/layout-primitives";
 import type { PublicEventListItemDto } from "@/data-access/events";
 import type { PublicMatchDto } from "@/data-access/matches";
+import type { PublicHomepageVersionDto } from "@/data-access/homepage";
+import { getPublicMediaUrl } from "@/features/media/public-media";
 import type { HomepageData } from "@/features/homepage/homepage-data";
 import { getHomepagePartnerPresentations } from "@/features/homepage/partner-presentation";
+import { HomepageHero } from "@/components/homepage/homepage-hero";
 
 import styles from "./homepage-content.module.css";
 
@@ -95,7 +97,13 @@ function Partners({ section }: Readonly<{ section: HomepageData["partners"] }>) 
         const content = (
           <>
             <span className={styles.partnerLogoFrame}>
-              <Image alt="" height={120} src={partner.logoPath} width={320} />
+              <Image
+                alt=""
+                height={120}
+                src={partner.logoPath}
+                unoptimized={partner.logoPath.startsWith("/api/media/public/")}
+                width={320}
+              />
             </span>
             <span className={styles.partnerName}>{partner.name}</span>
             <span className={styles.partnerTier}>{partner.tierName}</span>
@@ -124,63 +132,35 @@ function Partners({ section }: Readonly<{ section: HomepageData["partners"] }>) 
   );
 }
 
-export function HomepageContent({ data }: Readonly<{ data: HomepageData }>) {
+export function HomepageContent({
+  data,
+  heroVersion,
+}: Readonly<{ data: HomepageData; heroVersion?: PublicHomepageVersionDto | null }>) {
   const nextMatch = data.nextMatch.status === "ready" ? data.nextMatch.data : null;
   const latestResult = data.latestResult.status === "ready" ? data.latestResult.data : null;
   const events = data.events.status === "ready" ? data.events.data : [];
+  const heroCopy = heroVersion?.copy ?? {
+    ctaHref: "/klub",
+    ctaLabel: "Poznat klub",
+    eyebrow: "Oficiální klubový web",
+    lead: "Aktuální a ověřené informace fotbalového klubu TJ Sparta Sosnová.",
+    title: "SPARTA Sosnová",
+  };
 
   return (
     <>
-      <section aria-labelledby="homepage-title" className={styles.hero}>
-        <Image
-          alt=""
-          className={styles.heroImage}
-          fill
-          preload
-          sizes="100vw"
-          src="/images/hero/homepage-hero.webp"
-        />
-        <div aria-hidden="true" className={styles.heroOverlay} />
-        <Container className={styles.heroContent}>
-          <div className={styles.heroGrid}>
-            <div className={styles.heroCopy} data-homepage-hero-copy="">
-              <div className={styles.heroIdentity}>
-                <Image
-                  alt=""
-                  className={styles.heroMark}
-                  height={160}
-                  loading="eager"
-                  src="/brand/logo-sparta-sosnova-reversed.svg"
-                  width={160}
-                />
-                <div className={styles.heroTitleGroup}>
-                  <p className={styles.eyebrow}>Oficiální klubový web</p>
-                  <h1 id="homepage-title">SPARTA Sosnová</h1>
-                </div>
-              </div>
-              <p className={styles.heroLead}>
-                Aktuální a ověřené informace fotbalového klubu TJ Sparta Sosnová.
-              </p>
-              <ActionLink href="/klub">Poznat klub</ActionLink>
-            </div>
-            <div className={styles.heroPortraitGroup} data-homepage-hero-portraits="">
-              <ul aria-hidden="true" className={styles.heroPortraits}>
-                {[0, 1, 2].map((slot) => (
-                  <li className={styles.heroPortrait} data-player-photo-placeholder="" key={slot}>
-                    <svg focusable="false" viewBox="0 0 80 80">
-                      <circle cx="40" cy="26" r="15" />
-                      <path d="M12 68c0-15 12-25 28-25s28 10 28 25v4H12Z" />
-                    </svg>
-                  </li>
-                ))}
-              </ul>
-              <p className={styles.heroPortraitNote}>
-                Fotografie hráčů doplníme po schválení podkladů a práv.
-              </p>
-            </div>
-          </div>
-        </Container>
-      </section>
+      <HomepageHero
+        copy={heroCopy}
+        desktopImageSrc={
+          heroVersion
+            ? getPublicMediaUrl(heroVersion.desktopMedia.id)
+            : "/images/hero/homepage-hero.webp"
+        }
+        mobileImageSrc={
+          heroVersion?.mobileMedia ? getPublicMediaUrl(heroVersion.mobileMedia.id) : undefined
+        }
+        unoptimized={Boolean(heroVersion)}
+      />
 
       {nextMatch || latestResult ? (
         <Section className={styles.section} id="aktualne" tabIndex={-1}>

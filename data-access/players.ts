@@ -55,7 +55,7 @@ export type PublicPlayerMembershipDto = Readonly<{
 export type PublicPlayerDto = Readonly<{
   displayName: string;
   memberships: readonly PublicPlayerMembershipDto[];
-  photo: Omit<PublicMediaDto, "id"> | null;
+  photo: PublicMediaDto | null;
   slug: string;
 }>;
 
@@ -168,6 +168,7 @@ function toPublicPlayers(teamSeasons: TeamSeason[], memberships: Membership[]): 
           ? {
               altText: player.photo.alt_text,
               height: player.photo.height,
+              id: player.photo.id,
               mimeType: player.photo.mime_type,
               objectPath: player.photo.object_path,
               width: player.photo.width,

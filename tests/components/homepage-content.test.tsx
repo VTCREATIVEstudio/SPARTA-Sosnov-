@@ -26,6 +26,7 @@ vi.mock("next/image", async () => {
         loading: props.loading,
         sizes: props.sizes,
         src,
+        "data-unoptimized": props.unoptimized ? "true" : undefined,
         width: props.width,
       });
     },
@@ -142,7 +143,14 @@ describe("veřejná homepage", () => {
             description: null,
             displayOrder: 3,
             id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-            logo: null,
+            logo: {
+              altText: "Syntetické partnerské logo",
+              height: 320,
+              id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+              mimeType: "image/webp",
+              objectPath: "assets/ffffffff-ffff-4fff-8fff-ffffffffffff/public.webp",
+              width: 640,
+            },
             name: "VT CREATIVE studio",
             slug: "vt-creative-studio",
             tier: partnerTier,
@@ -160,6 +168,10 @@ describe("veřejná homepage", () => {
       .closest("section");
 
     expect(partnerSection).not.toBeNull();
+    const revocablePartnerLogo = (partnerSection as HTMLElement).querySelector(
+      'img[src="/api/media/public/ffffffff-ffff-4fff-8fff-ffffffffffff"]',
+    );
+    expect(revocablePartnerLogo).toHaveAttribute("data-unoptimized", "true");
     expect(
       within(partnerSection as HTMLElement)
         .getAllByRole("listitem")

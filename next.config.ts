@@ -78,6 +78,15 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/admin/homepage/preview",
+        headers: [
+          {
+            key: "X-Frame-Options",
+            value: "SAMEORIGIN",
+          },
+        ],
+      },
     ];
   },
 };

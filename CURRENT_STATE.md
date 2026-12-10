@@ -1,5 +1,138 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
+## ADMIN FINAL — aktuální closeout (10. 12. 2026)
+
+**Vlastní hosted akceptační brány PASS; release closeout pokračuje.** Aplikační revize `bd1ac60a70720a372be12d2209894825b1b2c2c0` odpovídá kódu na ověřeném kandidátu `3e4b47d2553e91ceb4d70b3f393eb2d6b6214fd2`; jeho rozdíly oproti aplikaci jsou dokumentační. CI [48473619579](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48473619579) a syntetická recovery [48473619598](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48473619598) jsou SUCCESS přesně pro `3e4b47d`. PR #96 je OPEN/DRAFT na `codex/admin-final`, base `main` `4afe573bbbcac0817100da89483ba44294ef1ffb`; před tímto sjednocením dokumentů ověřený branch SHA je `3e4b47d`. Následující dokumentační SHA vyžaduje vlastní exact-head CI a Preview.
+
+Izolovaný checkpoint, RESTORE_SMOKE a migrace 18/18 zůstávají doložené;
+nebyly opakovány. Chráněný Preview
+[`dpl_5kP7LG6qXion3dat6Ft43CgqDCSZ`](https://sparta-sosnova-15c08hr2o-vaclav2.vercel.app)
+je READY na přesném kandidátu `3e4b47d2553e91ceb4d70b3f393eb2d6b6214fd2`,
+`target=null`, `live=false`, SSO `enabled=true/all`. Nový docs-only closeout
+SHA vyžaduje vlastní protected Preview.
+Syntetický účet `admin-final-bootstrap@example.invalid` má jedinou roli
+`super_admin`, profil je aktivní, účet bez banu, má 14 capabilities; databáze
+potvrzuje právě jednoho aktivního Super Admina.
+
+Hosted role-deny je PASS: přihlášený syntetický `sports_admin` dostal při
+přímém přístupu na `/admin/users` a `/admin/homepage` `forbidden`; bez zápisu.
+Dříve doložený partner CRUD→DB→public web, část správy účtů a desktop/mobile
+média zůstávají platné. Nové homepage E2E přes UI zveřejnilo syntetickou verzi,
+ověřilo ji na veřejném webu, obnovilo schválený obsah jako novou verzi a znovu
+jej zveřejnilo. Veřejný testovací marker zmizel; DB má jednu publikovanou
+schválenou verzi a dvě archivované předchozí verze. Read-only SQL ověřilo
+navazující auditní události pod skutečným Super Admin aktérem.
+
+Hosted atomický rollback je PASS. V izolovaném projektu `hnfzqzcqydrdgcsobbxd`
+dočasný trigger na `public.audit_log` (volající funkci ve schématu `private`)
+při jediném UI pokusu o změnu `public_note` na syntetickém zápase vynucoval
+chybu při odpovídajícím auditním INSERTu.
+Aplikace ohlásila neúspěšné uložení; read-only následné porovnání potvrdilo
+beze změny původní zápas i jeho auditní řádky, ledger 18/18 a fingerprint.
+Dočasný trigger/funkce byly odstraněny; auditní a zápasový trigger zůstaly
+povolené, aktivních Super Adminů zůstal jeden. Vercel runtime logy neobsahují
+záznam testu, takže přesný text serverové výjimky není samostatně doložen;
+další mutační pokus se neprováděl. Podrobnosti jsou v
+[closeout důkazech](docs/ADMIN_FINAL_CLOSEOUT_2026-12-10.md).
+
+Zbývá ověřit nový dokumentační SHA v exact-head CI a chráněném Preview,
+označit PR #96 Ready, provést schválený squash merge, post-merge CI a finální
+chráněné Preview. MASTER 05 se nezahajuje.
+
+Nezávislá read-only aplikační/RPC review nenašla P0/P1 v rozsahu ADMIN FINAL;
+P2 jsou uvedené v closeoutu. Owner/ACL a úplná obnova Storage bajtů MASTER 04
+zůstávají **OPEN PRE-RELEASE GATE** před MASTER 05; GitHub tarifní limit
+ochrany větví je **ACCEPTED LIMITATION**, nikoli PASS. Produkce, firewall,
+hesla, existující zálohy, původní checkout a MASTER 05 zůstaly nedotčené.
+
+## Historický stav do 9. 12. 2026 (nahrazen aktuálním closeoutem výše)
+
+PR #96 (`codex/admin-final`) je OPEN/DRAFT nad `main`
+`4afe573bbbcac0817100da89483ba44294ef1ffb`. Ověřený kandidát je
+`bafe1cea53980f800e667838b74d8f71b5aac84e`; exact-head CI
+[#47742240984](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47742240984)
+a syntetická PostgreSQL/Auth/Storage recovery
+[#47742241013](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47742241013)
+jsou SUCCESS právě pro tento SHA. Supabase Preview check je SKIPPED, nikoli
+PASS. Stav aktuální hlavy je v [PR checks](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/96/checks).
+
+Chráněný Git-source Vercel Preview
+[`dpl_6eDhPJGPwTjUjQLps26NoEGeU8Ga`](https://sparta-sosnova-46h5i148r-vaclav2.vercel.app)
+je READY na přesném SHA `bafe1cea53980f800e667838b74d8f71b5aac84e`, branch
+`codex/admin-final`; Vercel projekt zůstává `live=false` a SSO je zapnuto pro
+všechny deploymenty. Preview-only `SUPABASE_SECRET_KEY` je nastaven bez čtení
+hodnoty. Read-only chráněný smoke: `/`, `/hraci` a `/admin/login` 200;
+anonymní `/admin/matches` 307 na login. Hosted přihlášení ani napojené CRUD
+workflow tím ověřeny nejsou. Screenshot/a11y artefakty na přesné hlavě jsou
+[#16026828688](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47742240984/artifacts/16026828688)
+a [#16027110875](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47742240984/artifacts/16027110875).
+
+Dva nezávislé interní read-only zdrojové review na přesné hlavě PASS; nenašly
+statický blokující nález v rozsahu ADMIN FINAL. GitHub reviews API však vrací
+prázdný seznam, takže nejde o externí PR approval ani o runtime ověření.
+
+Kompletní lokální syntetický native capture→restore E2E na VeraCrypt P:
+prošel 7. 12. (SYNTHETIC_CAPTURE_E2E_PASS). Report
+P:\ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484\synthetic-e2e-7b81642c71764625a2ccdb826eeaf1a3\synthetic-native-capture-report.json
+SHA-256 92fa076a9ba33c04f49fd7a720ccd5f45bff4a960bb6da8aab04ab9233bb6d89;
+manifest 8affa54067abb596ab8d17e91ab44287ee4d076b8408c414f0cb9345bf9f3516,
+dump 35b48a1636441613396937fc0706785f8e81739558b34489da766e7c8fd15b15,
+restore sidecar 67ca3fa3c4740b83808f83f492663c50acd4257350b5321543f45233a7d0ab90.
+Použil pouze lokální PostgreSQL 17.12 se syntetickými řádky, loopback/TLS
+verify-full, nativní pg_dump custom a role-only pg_dumpall. Obnova ověřila
+ledger 17/17, RLS/policy fixture, dump integrity, skutečné Docker mount režimy
+(/checkpoint RO, PGDATA/config RW), Binds=[], dva tmpfs, network none,
+žádné porty a read-only rootfs. Zdroj, restore scratch, testovací klíč i
+kontejner byly uklizeny. Host OS egress nebyl omezen ani takto deklarován;
+produkční root-key/Vault decrypt nebyl testován.
+
+V2 checkpoint wrapper byl po auditu opraven: aktuální capture hash guard,
+povinná kontrola pinned native reportu/sidecaru/dumpu/manifestu a hashů
+capture/restore/harness/ledger/mount modulu před credential promptem, přísná
+kontrola mount boolean typů, image/context pin a allowlist prostředí restore
+potomka. Čerstvá offline orchestrace
+P:\ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484\synthetic-wrapper-v2-report-3ff5904afed442fc8d50bca105f0b04a\synthetic-wrapper-v2-report.json
+je SYNTHETIC_WRAPPER_V2_PASS, SHA-256
+fcc28bfbffa9a1743a9816c7e02610d386d495e2d4f4703887fe26fd4be86718;
+capture/API/restore simulace 5/3/3, tajemství/redakce, retry, cleanup i
+stale-report odmítnutí PASS; síť/DB/Docker volání 0. Aktuální v2 wrapper SHA
+0d747e7d92d32c93d76e49ed41d04f3776648bce69fc0b6cc2242409d856baca;
+offline test 607934293eb9290b9052c76a02a82143f4546691f00518c71607dd55e0953886.
+
+Skutečný checkpoint izolovaného projektu hnfzqzcqydrdgcsobbxd stále
+neexistuje: žádný finální database-checkpoint-*, skutečný dump, manifest,
+hash ani RESTORE_SMOKE=PASS. Dvě starší staging složky zůstávají nedotčeny.
+Příčina vlastníkova předchozího bind-mode selhání zůstává UNKNOWN, protože
+jeho docker inspect nebyl zachován; úspěšný syntetický sidecar ale nyní
+dokládá správné režimy. Migration #18 nebyla aplikována. Reset hesla ani
+firewall se nemění; Vercel SSO zůstává zapnuté.
+Read-only Supabase MCP kontrola dříve zjistila 0 aktivních Super Admin účtů a
+1 aktivní syntetický účet bez této role. Bez bezpečné Auth přípravy nelze
+provést hosted přihlášení/role-deny. Hosted CRUD→DB→web, audit rollback,
+Storage/media, homepage a správa účtů zůstávají OPEN; bez checkpointu se
+neprovádějí hosted mutace. Exact-head CI a interní zdrojové review jsou PASS;
+hosted akceptace, merge, post-merge CI a finální Preview na výsledném SHA
+zůstávají OPEN. GitHub review nebylo odesláno.
+
+Owner/ACL a Storage-bajtová obnova MASTER 04 zůstává samostatná
+**OPEN PRE-RELEASE GATE** před MASTER 05 a neblokuje merge ADMIN FINAL po PASS
+vlastních bran. GitHub tarifní omezení branch protection je
+**ACCEPTED LIMITATION**, nikoli PASS. Produkce, původní checkout a existující
+zálohy nebyly změněny; MASTER 05 se nezahajuje.
+
+### Historická evidence do 6. 12. 2026
+
+**Nejnovější ověřený implementační kandidát (6. 12. 2026, 18:46 UTC):** PR #96 HEAD `2c14f81443c983be61dd72f57a00f7467fa780af`, draft/open; exact-head CI [47683722149](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47683722149) a synthetic recovery [47683722104](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47683722104) SUCCESS. Chráněný Git-source Preview [dpl_6cXLYCBHXsUiU9iNrxpWECaZKiLw](https://sparta-sosnova-beeotrvlv-vaclav2.vercel.app) je READY na stejném SHA, `target=null`, branch `codex/admin-final`; projekt `live=false`, SSO `enabled=true/all`. Read-only smoke: `/` 200, `/hraci` 200 se 12 profily, `/admin/login` 200, anonymní `/admin/matches` 307 → `/admin/login`. Přesný screenshotový artefakt [16002861492](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47683722149/artifacts/16002861492) obsahuje 31 PNG; responsive/a11y artefakt [16001954315](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/47683722149/artifacts/16001954315) hlásí 0 issue a 0 page errors na šířkách 320/390/768/1024/1440 px. Vercel Git requests bez override byly zrušeny kvůli Ignored Build Step; exact Git deployment použil pouze per-deployment `commandForIgnoringBuildStep=exit 1`, projektové nastavení ani SSO se nezměnilo. Vedlejší CLI Preview bez Git SHA metadata se do exact-SHA akceptace nepočítá. Následující poznámky o 7dad495 a 5ed3541 jsou historické.
+
+PR #96 vychází z main SHA `4afe573bbbcac0817100da89483ba44294ef1ffb`. Předchozí řádky o implementačním SHA `7dad495` a timeoutu screenshotu na `5ed3541` jsou historické; timeout je opraven zvýšením limitu seznamového testu na 120 s. Jeho nový exact-head CI a synthetic recovery na kandidátu 2c14f81 jsou PASS. GitHub private/free branch protection zůstává ACCEPTED LIMITATION, ne PASS.
+
+Historický chráněný Preview na SHA `5ed3541` je nahrazen ověřeným exact-HEAD Preview `dpl_6cXLYCBHXsUiU9iNrxpWECaZKiLw` pro SHA `2c14f81443c983be61dd72f57a00f7467fa780af`. Projekt zůstává `live=false`, SSO `enabled=true/all`; vlastník potvrdil Preview-only `SUPABASE_SECRET_KEY` pro `codex/admin-final`, hodnotu jsme nenačetli. Read-only smoke na aktuálním Preview: `/` 200, `/hraci` 200 s 12 profily načtenými přes izolovaný Supabase projekt, `/admin/login` 200 a anonymní `/admin/matches` 307 na login.
+
+Vizuální QA porovnalo 15 schválených předloh s UI kandidáta; v CI 2c14f81 je responsive/a11y audit bez issues/pageErrors na 320/390/768/1024/1440 px a nový seznamový artefakt obsahuje 31 PNG pro seznamy, editory a mobilní/desktopové stavy. Prohlédnuté snímky odpovídají černozlaté navigaci, světlé ploše, českému UI a označeným syntetickým stavům. Kompletní syntetické CRUD/mobile toky jsou rozdělené mezi šířky 320 a 390 px; testy navíc kontrolují seznamy/editory na 5 šířkách. Ne každý jednotlivý modul opakuje celý tok v obou mobilních šířkách. Žádný relevantní vizuální nedostatek nebyl identifikován; reference data se neimportují.
+
+Checkpoint izolovaného projektu `hnfzqzcqydrdgcsobbxd` zůstává **BLOCKED**: v `P:\ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484` jsou dva `checkpoint-staging-*` bez `database.dump` a `manifest.json`; finální `database-checkpoint-*`, SHA-256 ani `RESTORE_SMOKE=PASS` nejsou doložené. Po resetu hesla vlastníkem se autorizovaný helper připojil a zastavil na porovnání názvů migrací; žádný dump nebyl publikován. Read-only SQL SELECT potvrdil 17 řádků, kde `name` má přesný tvar `<version>_<suffix>` a shoduje se s lokálním názvem souboru bez `.sql`. Opravený offline comparer má regression PASS pro tento zachycený ledger, LF/CRLF a odmítání chybných řádků. Po opravě nový helper pokus ještě neproběhl; heslo jsme neobdrželi. Baseline 17/17 a RLS 34/34 jsou historicky doloženy; migration #18, ledger 18/18, schema/grants po ní ani hosted mutace nejsou ověřeny. Migration #18 nebyla aplikována.
+
+Po kandidátu 2c14f81 zůstávají OPEN vlastní brány pro checkpoint → migration #18 → schema/RLS/grants/advisors; hosted Preview login/role-deny a workflowy napojené na skutečnou DB; a ruční diff/security review. Exact-head CI a synthetic recovery jsou na 2c PASS; mobilní CRUD E2E pokrývá všechny hlavní moduly souhrnně na 320/390 px, bez opakování každého modulu na obou šířkách. Přesný populated Preview dosud ověřil pouze read-only routy; autentizovaný hosted průtok administrace → DB → web/audit/media/homepage nebyl proveden. Jediný bezpečný další krok pro Preview bez DB mutace: vlastník zadá údaje již potvrzeného syntetického účtu lokálně do chráněného Preview a provede read-only dashboard/role-deny kontrolu se screenshotem; při nepotvrzené identitě se login nepokouší. Úplná owner/ACL a Storage-bajtová obnova MASTER 04 zůstává samostatná **OPEN PRE-RELEASE GATE** před MASTER 05 a neblokuje merge ADMIN FINAL po PASS jeho vlastních bran. Produkce, původní checkout a existující zálohy nebyly změněny; MASTER 05 se nezahajuje.
 ## MASTER 04 — vizuální QA a předprodukční připravenost (5. 12. 2026)
 
 ### Ověřený closeout checkpoint po PR #94 (5. 12. 2026)

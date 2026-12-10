@@ -44,7 +44,7 @@ const competitionEditionSelection = `
   external_url,
   competition:competitions!inner (id, name, slug),
   season:seasons!inner (id, name, slug, starts_on),
-  entries:competition_team_entries!inner (team_season_id)
+  entries:competition_team_entries!competition_team_entries_edition_season_fkey!inner (team_season_id)
 `;
 
 export async function getPublicCompetitionEditions(input: unknown = {}) {

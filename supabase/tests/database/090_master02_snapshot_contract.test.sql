@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(38);
+select plan(41);
 
 select has_table('public', 'data_import_batches', 'importní evidence existuje');
 select has_table('public', 'standing_snapshots', 'historické snapshoty existují');
@@ -51,6 +51,18 @@ select ok(not has_function_privilege('anon', 'public.publish_standing_snapshot(u
 select ok(has_function_privilege('authenticated', 'public.clone_standing_snapshot(uuid)', 'EXECUTE'), 'správce může vytvořit verzovaný pracovní klon');
 select ok(not has_function_privilege('anon', 'public.clone_standing_snapshot(uuid)', 'EXECUTE'), 'anon nemůže klonovat snapshot');
 select ok(
+  to_regprocedure('public.admin_create_initial_standing_snapshot(uuid)') is not null,
+  'administrace má úzkou databázovou cestu pro první prázdný koncept tabulky'
+);
+select ok(
+  has_function_privilege('authenticated', 'public.admin_create_initial_standing_snapshot(uuid)', 'EXECUTE'),
+  'ověřený správce může vytvořit první koncept přes autorizovanou RPC'
+);
+select ok(
+  not has_function_privilege('anon', 'public.admin_create_initial_standing_snapshot(uuid)', 'EXECUTE'),
+  'veřejnost nemůže zakládat koncepty historických tabulek'
+);
+select ok(
   not has_function_privilege('anon', 'public.guard_published_standing_entry_mutation()', 'EXECUTE')
   and not has_function_privilege('authenticated', 'public.guard_published_standing_entry_mutation()', 'EXECUTE')
   and not has_function_privilege('service_role', 'public.guard_published_standing_entry_mutation()', 'EXECUTE'),
@@ -65,8 +77,8 @@ select ok(has_function_privilege('authenticated', 'public.admin_create_roster_pl
 select ok(not has_function_privilege('anon', 'public.admin_create_roster_player(text,text,text,text,uuid,smallint,public.player_position,integer,boolean)', 'EXECUTE'), 'anon nemůže přidávat hráče');
 select ok(has_function_privilege('authenticated', 'public.admin_update_roster_membership(uuid,text,smallint,public.player_position,integer,boolean,boolean)', 'EXECUTE'), 'správce může atomicky upravit hráče a členství');
 select ok(not has_function_privilege('anon', 'public.admin_update_roster_membership(uuid,text,smallint,public.player_position,integer,boolean,boolean)', 'EXECUTE'), 'anon nemůže upravovat hráče');
-select ok(has_function_privilege('authenticated', 'public.admin_create_match(text,uuid,timestamp without time zone,public.club_side,public.match_status,smallint,smallint,text)', 'EXECUTE'), 'správce může vytvořit zápas s lokálním časem klubu');
-select ok(not has_function_privilege('anon', 'public.admin_create_match(text,uuid,timestamp without time zone,public.club_side,public.match_status,smallint,smallint,text)', 'EXECUTE'), 'anon nemůže vytvářet zápasy');
+select ok(has_function_privilege('authenticated', 'public.admin_create_match_for_edition(text,uuid,uuid,uuid,timestamp without time zone,public.club_side,public.match_status,smallint,smallint,text,boolean)', 'EXECUTE'), 'správce může vytvořit zápas svázaný s edicí a lokálním časem klubu');
+select ok(not has_function_privilege('anon', 'public.admin_create_match_for_edition(text,uuid,uuid,uuid,timestamp without time zone,public.club_side,public.match_status,smallint,smallint,text,boolean)', 'EXECUTE'), 'anon nemůže vytvářet zápasy');
 select ok(has_function_privilege('authenticated', 'public.admin_update_match(uuid,timestamp without time zone,public.match_status,smallint,smallint,text,boolean)', 'EXECUTE'), 'správce může upravit zápas');
 select ok(not has_function_privilege('anon', 'public.admin_update_match(uuid,timestamp without time zone,public.match_status,smallint,smallint,text,boolean)', 'EXECUTE'), 'anon nemůže upravovat zápasy');
 select ok(

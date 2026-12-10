@@ -452,6 +452,58 @@ export function formatLocalServiceSummary(services) {
     .join(", ");
 }
 
+export function classifyRecoveryCommandFailure(output, errorCode = "") {
+  const text = String(output || "").toLowerCase();
+  const patterns = [
+    [
+      "docker-daemon-unavailable",
+      /cannot connect to (the )?docker daemon|docker daemon is not running/u,
+    ],
+    ["port-conflict", /address already in use|port is already allocated|bind:.*in use/u],
+    ["disk-capacity", /no space left on device|enospc/u],
+    ["memory-pressure", /out of memory|oomkill|exit code 137/u],
+    ["image-pull", /pull access denied|failed to pull|manifest unknown|toomanyrequests/u],
+    ["network-setup", /failed to create network|network .* not found|error creating network/u],
+    ["invalid-config", /failed to parse.*(toml|config)|invalid.*config|unknown config field/u],
+    ["service-health", /health check|unhealthy|service .* failed to start/u],
+    [
+      "service-connectivity",
+      /connection refused|temporary failure in name resolution|no such host/u,
+    ],
+    ["permission-denied", /permission denied|access is denied/u],
+    ["command-timeout", /timed out|timeout/u],
+  ];
+  for (const [category, pattern] of patterns) {
+    if (pattern.test(text)) return category;
+  }
+  if (["EACCES", "ENOENT", "ENOSPC", "ETIMEDOUT"].includes(String(errorCode))) {
+    return "spawn-" + String(errorCode).toLowerCase();
+  }
+  return text.trim() ? "unclassified-command-output" : "no-command-output";
+}
+
+export function summarizeRecoveryFailureOutput(output) {
+  const secretField =
+    /((?:password|passwd|secret|token|api[_-]?key|service[_-]?role[_-]?key|anon[_-]?(?:key|token)|jwt[_-]?secret|private[_-]?key|client[_-]?secret|database[_-]?url|db[_-]?url|supabase[_-]?url|authorization)\s*["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/giu;
+  const safeLines = String(output || "")
+    .split(/\r?\n/u)
+    .filter((line) =>
+      /\b(error|failed|fatal|unable|cannot|denied|timed|panic|exception|unhealthy)\b/iu.test(line),
+    )
+    .map((line) =>
+      line
+        .replace(secretField, "$1[REDACTED]")
+        .replace(/\bBearer\s+[^\s,;]+/giu, "Bearer [REDACTED]")
+        .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/gu, "[JWT]")
+        .replace(/(?:postgres(?:ql)?|https?):\/\/[^\s"'<>]+/giu, "[URL]")
+        .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/gu, "[EMAIL]")
+        .replace(/[A-Za-z0-9+/=_-]{48,}/gu, "[OPAQUE_VALUE]"),
+    )
+    .map((line) => line.trim().slice(0, 240))
+    .filter(Boolean);
+  return safeLines.slice(-3).join(" | ");
+}
+
 export function captureFetchError(fetchImplementation, onFailure) {
   return async (...args) => {
     try {

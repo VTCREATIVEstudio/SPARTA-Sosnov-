@@ -2,110 +2,113 @@ import "server-only";
 
 import { z } from "zod";
 
-import { uuidSchema } from "@/lib/application/contracts";
 import {
-  createDataMutationError,
-  createUnauthorizedError,
+  createPaginatedResult,
+  getPaginationRange,
+  paginationInputSchema,
+} from "@/lib/application/contracts";
+import {
+  createDataAccessError,
   parseApplicationInput,
   parseDatabaseResponse,
 } from "@/lib/application/errors";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { requireAdminCapability } from "@/features/admin/require-capability";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-const sensitiveMetadataKeyPattern = /(^|_)(authorization|cookie|key|password|secret|token)($|_)/;
-const auditMetadataValueSchema = z.union([
-  z.string().max(200),
-  z.number().finite(),
-  z.boolean(),
-  z.null(),
+const actionSchema = z.enum([
+  "create",
+  "update",
+  "archive",
+  "publish",
+  "unpublish",
+  "assign-role",
+  "revoke-role",
+  "delete",
 ]);
 
 export const auditMetadataSchema = z
-  .record(
-    z
-      .string()
-      .min(1)
-      .max(60)
-      .regex(/^[a-z][a-zA-Z0-9]*$/),
-    auditMetadataValueSchema,
-  )
-  .superRefine((metadata, context) => {
-    const keys = Object.keys(metadata);
-
-    if (keys.length > 20) {
-      context.addIssue({ code: "custom", message: "Auditní metadata obsahují příliš mnoho polí." });
-    }
-
-    for (const key of keys) {
-      const normalizedKey = key.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
-
-      if (sensitiveMetadataKeyPattern.test(normalizedKey)) {
-        context.addIssue({
-          code: "custom",
-          message: "Auditní metadata obsahují zakázané citlivé pole.",
-          path: [key],
-        });
-      }
-    }
-  });
-
-export const auditEntryInputSchema = z
   .object({
-    action: z.enum([
-      "create",
-      "update",
-      "archive",
-      "publish",
-      "unpublish",
-      "assign-role",
-      "revoke-role",
-      "delete",
-    ]),
-    metadata: auditMetadataSchema.default({}),
-    resourceId: uuidSchema.nullable().default(null),
-    resourceType: z
-      .string()
-      .min(2)
-      .max(80)
-      .regex(/^[a-z][a-z0-9-]*$/),
+    operation: z.enum(["INSERT", "UPDATE", "DELETE"]),
+    changed_columns: z.array(z.string().min(1).max(80)).max(80),
+    related_ids: z.record(z.string().min(1).max(40), z.uuid()).optional(),
   })
   .strict();
 
-const auditResultSchema = z
-  .object({ created_at: z.iso.datetime({ offset: true }), id: z.number().int().positive() })
+const auditFilterSchema = paginationInputSchema
+  .extend({
+    action: actionSchema.optional(),
+    actorProfileId: z.uuid().optional(),
+    resourceType: z
+      .string()
+      .trim()
+      .min(2)
+      .max(80)
+      .regex(/^[a-z][a-z0-9_]*$/u)
+      .optional(),
+  })
   .strict();
 
-export async function writeAuditEntry(input: unknown) {
-  const entry = parseApplicationInput(auditEntryInputSchema, input);
-  const userClient = await createSupabaseServerClient();
-  const { data: claimsData, error: claimsError } = await userClient.auth.getClaims();
-  const actorResult = uuidSchema.safeParse(claimsData?.claims?.sub);
+const auditRowSchema = z
+  .object({
+    action: actionSchema,
+    actor_profile_id: z.uuid().nullable(),
+    created_at: z.iso.datetime({ offset: true }),
+    id: z.number().int().positive(),
+    metadata: z.record(z.string(), z.unknown()),
+    resource_id: z.uuid().nullable(),
+    resource_type: z.string().min(2).max(80),
+  })
+  .strict();
 
-  if (claimsError || !actorResult.success) {
-    throw createUnauthorizedError();
-  }
+export type AdminAuditEntry = Readonly<{
+  action: z.infer<typeof actionSchema>;
+  actorProfileId: string | null;
+  changedColumns: readonly string[];
+  createdAt: string;
+  id: number;
+  resourceId: string | null;
+  resourceType: string;
+}>;
 
-  const adminClient = createSupabaseAdminClient();
-  const { data, error } = await adminClient
+export async function getAdminAuditEntries(input: unknown = {}) {
+  await requireAdminCapability("audit.read");
+  const filters = parseApplicationInput(auditFilterSchema, input);
+  const range = getPaginationRange(filters);
+  const supabase = await createSupabaseServerClient();
+  let query = supabase
     .from("audit_log")
-    .insert({
-      action: entry.action,
-      actor_profile_id: actorResult.data,
-      metadata: entry.metadata,
-      resource_id: entry.resourceId,
-      resource_type: entry.resourceType,
+    .select("id, actor_profile_id, resource_type, resource_id, action, metadata, created_at", {
+      count: "exact",
     })
-    .select("id, created_at")
-    .single();
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(range.from, range.to);
 
-  if (error) {
-    throw createDataMutationError("audit.insert", error);
-  }
+  if (filters.action) query = query.eq("action", filters.action);
+  if (filters.actorProfileId) query = query.eq("actor_profile_id", filters.actorProfileId);
+  if (filters.resourceType) query = query.eq("resource_type", filters.resourceType);
 
-  const result = parseDatabaseResponse(auditResultSchema, data, "audit.insert");
+  const { data, error, count } = await query;
+  if (error) throw createDataAccessError("admin.audit.list", error);
 
-  return {
-    createdAt: result.created_at,
-    id: result.id,
-  } as const;
+  const rows = parseDatabaseResponse(auditRowSchema.array(), data, "admin.audit.list");
+  const total = parseDatabaseResponse(z.number().int().nonnegative(), count, "admin.audit.count");
+  return createPaginatedResult(
+    rows.map((row): AdminAuditEntry => ({
+      action: row.action,
+      actorProfileId: row.actor_profile_id,
+      changedColumns: safeChangedColumns(row.metadata.changed_columns),
+      createdAt: row.created_at,
+      id: row.id,
+      resourceId: row.resource_id,
+      resourceType: row.resource_type,
+    })),
+    total,
+    filters,
+  );
+}
+
+function safeChangedColumns(value: unknown): readonly string[] {
+  const result = z.array(z.string().min(1).max(80)).max(80).safeParse(value);
+  return result.success ? result.data : [];
 }

@@ -65,7 +65,7 @@ const standingFields = `
   points,
 `;
 const teamStandingSelection = `${standingFields}
-  team_season:team_seasons!inner (
+  team_season:team_seasons!standing_entries_team_season_fkey!inner (
     id,
     name_override,
     team:teams!inner (id, name, slug)
@@ -73,7 +73,7 @@ const teamStandingSelection = `${standingFields}
   opponent:opponents (id, name)
 `;
 const opponentStandingSelection = `${standingFields}
-  team_season:team_seasons (
+  team_season:team_seasons!standing_entries_team_season_fkey (
     id,
     name_override,
     team:teams!inner (id, name, slug)
@@ -202,7 +202,7 @@ export async function getFirstVisiblePublicStandingEditionId(input: unknown) {
       const { data, error } = await supabase
         .from("standing_entries")
         .select(
-          "competition_edition_id, team_season:team_seasons!team_season_id(id, team:teams!inner(id)), opponent:opponents!opponent_id(id)",
+          "competition_edition_id, team_season:team_seasons!standing_entries_team_season_fkey(id, team:teams!inner(id)), opponent:opponents!opponent_id(id)",
         )
         .eq("competition_edition_id", editionId)
         .eq("is_public", true)

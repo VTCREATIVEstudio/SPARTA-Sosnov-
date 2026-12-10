@@ -53,8 +53,8 @@ function Cover({
         fill
         priority={priority}
         sizes="(min-width: 64rem) 48rem, (min-width: 40rem) 50vw, 100vw"
-        src={getPublicMediaUrl(article.cover.objectPath)}
-        unoptimized={article.cover.mimeType === "image/svg+xml"}
+        src={getPublicMediaUrl(article.cover.id)}
+        unoptimized
       />
     </div>
   );

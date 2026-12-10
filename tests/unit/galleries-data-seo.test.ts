@@ -18,6 +18,7 @@ const siteUrl = new URL("https://sparta.example/");
 const photo = {
   altText: "Oslava gólu",
   height: 800,
+  id: "11111111-1111-4111-8111-111111111111",
   mimeType: "image/webp" as const,
   objectPath: "galleries/finale/goal.webp",
   width: 1200,
@@ -67,6 +68,7 @@ describe("T027 public gallery data and SEO", () => {
   });
 
   it("uses canonical metadata and ImageGallery JSON-LD only for visible photographs", () => {
+    vi.stubEnv("SITE_URL", "https://sparta.example");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test_fixture");
     const state = { status: "ready", data: detail } as const;
@@ -77,9 +79,7 @@ describe("T027 public gallery data and SEO", () => {
     });
     expect(createGalleryJsonLd(state, siteUrl)).toMatchObject({
       "@type": "ImageGallery",
-      image: [
-        "https://project.supabase.co/storage/v1/object/public/club-public/galleries/finale/goal.webp",
-      ],
+      image: ["https://sparta.example/api/media/public/11111111-1111-4111-8111-111111111111"],
     });
     expect(
       createGalleriesMetadata(

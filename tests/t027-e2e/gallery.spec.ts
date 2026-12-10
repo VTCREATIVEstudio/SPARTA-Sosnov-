@@ -48,7 +48,7 @@ test("gallery detail renders only public photos with canonical and ImageGallery 
   await expect(images.nth(1)).toHaveAttribute("alt", "Fotografie z utkání");
   expect(
     await images.evaluateAll((items) =>
-      items.every((item) => item.getAttribute("src")?.includes("club-public")),
+      items.every((item) => item.getAttribute("src")?.startsWith("/api/media/public/")),
     ),
   ).toBe(true);
   await expect(page.locator("link[rel='canonical']")).toHaveAttribute(

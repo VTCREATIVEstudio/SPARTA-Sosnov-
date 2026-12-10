@@ -146,12 +146,15 @@ jobs:
           status_json="$(supabase status -o json)"
           api_url="$(jq -er '.API_URL' <<<"$status_json")"
           publishable_key="$(jq -er '.PUBLISHABLE_KEY // .ANON_KEY' <<<"$status_json")"
+          secret_key="$(jq -er '.SERVICE_ROLE_KEY' <<<"$status_json")"
+          echo "::add-mask::$secret_key"
           {
             printf 'NEXT_PUBLIC_SUPABASE_URL=%s\n' "$api_url"
             printf 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=%s\n' "$publishable_key"
+            printf '%s=%s\n' 'SUPABASE_SECRET_KEY' "$secret_key"
           } >> "$GITHUB_ENV"
 
-      - name: Replay 12 to 14 to 17 migrations and capture schema snapshots
+      - name: Replay 12 to 14 to 18 migrations and capture schema snapshots
         shell: bash
         run: |
           set -euo pipefail
@@ -161,6 +164,7 @@ jobs:
             "supabase/migrations/20261202041307_master02_confirmed_leadership.sql"
             "supabase/migrations/20261202123000_master02_historical_standing_snapshots.sql"
             "supabase/migrations/20261202170000_master03_correct_confirmed_leadership.sql"
+            "supabase/migrations/20261209210442_admin_final_atomic_audit_and_hard_delete.sql"
           )
           backup_dir="$RUNNER_TEMP/master03-unapplied-migrations"
           output="$RUNNER_TEMP/t029-schema-snapshots"
@@ -190,14 +194,14 @@ jobs:
           supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/baseline-14.raw.json"
           node scripts/t029-extract-schema-snapshot.mjs "$output/baseline-14.raw.json" "$output/baseline-14.json"
 
-          for migration in "${migrations[@]:2:3}"; do mv "$backup_dir/${migration##*/}" "$migration"; done
+          for migration in "${migrations[@]:2:4}"; do mv "$backup_dir/${migration##*/}" "$migration"; done
           candidate_count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')"
-          test "$candidate_count" = "17"
+          test "$candidate_count" = "18"
           supabase migration up --local
-          supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/candidate-17.raw.json"
-          node scripts/t029-extract-schema-snapshot.mjs "$output/candidate-17.raw.json" "$output/candidate-17.json"
-          supabase db query --local --file supabase/audit/master04_migration_scope_snapshot.sql --output-format json > "$output/candidate-17-master04.raw.json"
-          node scripts/t029-extract-schema-snapshot.mjs "$output/candidate-17-master04.raw.json" "$output/candidate-17-master04.json"
+          supabase db query --local --file supabase/audit/t029_schema_snapshot.sql --output-format json > "$output/candidate-18.raw.json"
+          node scripts/t029-extract-schema-snapshot.mjs "$output/candidate-18.raw.json" "$output/candidate-18.json"
+          supabase db query --local --file supabase/audit/master04_migration_scope_snapshot.sql --output-format json > "$output/candidate-18-master04.raw.json"
+          node scripts/t029-extract-schema-snapshot.mjs "$output/candidate-18-master04.raw.json" "$output/candidate-18-master04.json"
 
           restore_migrations
           trap - EXIT
@@ -236,11 +240,11 @@ jobs:
           path: |
             ${{ runner.temp }}/t029-schema-snapshots/baseline-12.json
             ${{ runner.temp }}/t029-schema-snapshots/baseline-14.json
-            ${{ runner.temp }}/t029-schema-snapshots/candidate-17.json
-            ${{ runner.temp }}/t029-schema-snapshots/candidate-17-master04.json
+            ${{ runner.temp }}/t029-schema-snapshots/candidate-18.json
+            ${{ runner.temp }}/t029-schema-snapshots/candidate-18-master04.json
           retention-days: 1
 
-      - name: Storage public and private access smoke
+      - name: Storage private access smoke
         shell: bash
         run: |
           set -euo pipefail
@@ -267,10 +271,14 @@ jobs:
           upload_with_service_role "club-public" "$public_object"
           upload_with_service_role "club-originals" "$private_object"
 
-          curl --fail --silent --show-error \
-            --output /tmp/t018-public-storage.png \
-            "${api_url}/storage/v1/object/public/club-public/${public_object}"
-          cmp --silent "$fixture" /tmp/t018-public-storage.png
+          public_variant_status="$(curl --silent --show-error \
+            --output /tmp/t018-public-storage-response \
+            --write-out '%{http_code}' \
+            "${api_url}/storage/v1/object/public/club-public/${public_object}" || true)"
+          if [[ "$public_variant_status" == 2* ]]; then
+            echo "::error::Anonymous direct Storage access unexpectedly exposed club-public."
+            exit 1
+          fi
 
           private_status="$(curl --silent --show-error \
             --output /tmp/t018-private-storage-response \
@@ -319,8 +327,32 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
+      - name: Prepare isolated synthetic Super Admin for E2E
+        run: node scripts/prepare-admin-final-e2e.mjs
+
+      - name: Responsive screenshots and accessibility review
+        id: responsive_visual
+        env:
+          MASTER04_CAPTURE_PERFORMANCE: "true"
+          MASTER04_CAPTURE_SCREENSHOTS: "true"
+          PLAYWRIGHT_SERVER_MODE: production
+        run: >-
+          npx playwright test --workers=1 tests/e2e/master04-visual-review.spec.ts
+          --grep "MASTER 04: responsive public and admin route review"
+
+      - name: Upload responsive screenshots and accessibility results
+        if: ${{ always() && steps.responsive_visual.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: admin-final-responsive-visual-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/master04/
+          retention-days: 7
+
       - name: E2E smoke test
-        run: npm run test:e2e
+        id: public_e2e
+        run: >-
+          npm run test:e2e -- --workers=1
+          --grep-invert "MASTER 04: responsive public and admin route review|ADMIN FINAL:"
 
       - name: T024 public match E2E
         id: t024_public_e2e
@@ -368,6 +400,29 @@ jobs:
           name: t029-preview-visual-${{ github.sha }}-${{ github.run_attempt }}
           path: test-results/
           retention-days: 1
+
+      - name: ADMIN FINAL isolated synthetic E2E
+        id: admin_final_e2e
+        run: >-
+          npm run test:e2e -- --workers=1
+          --grep "ADMIN FINAL:"
+
+      - name: Upload ADMIN FINAL E2E diagnostics
+        if: ${{ failure() && steps.admin_final_e2e.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: admin-final-e2e-failure-${{ github.sha }}-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 1
+
+      - name: Upload ADMIN FINAL record-list visual screenshots
+        if: ${{ always() && steps.admin_final_e2e.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: admin-final-record-lists-${{ github.sha }}-${{ github.run_attempt }}
+          path: test-results/admin-final-record-list-*.png
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Load T035 synthetic public contract dataset
         run: |
