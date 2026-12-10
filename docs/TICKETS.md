@@ -1,11 +1,11 @@
 # SPARTA SOSNOVÁ — REGISTR TICKETŮ
 
-**SPARTA Goal 01 / TECHNICAL FINAL — aktuální stav (10. 12. 2026): PARTIAL.** Main `a0a0025288ad73aa93ba3a2a462699724df8ff38` je skutečný merge SHA PR #96; head PR #96 byl `50958b1c8e43cb1add11771111477ba37fd6575a` a post-merge CI #48483871122 SUCCESS. PR #97 je OPEN/DRAFT; poslední kódový SHA před závěrečným dokumentačním commitem je `c86cdb412db16befe895bd8a24c689d5d5b7470d`, jeho exact-head CI #48577938292 a synthetic recovery #48577938263 PASS, Supabase Preview SKIPPING (nikoli PASS). Dokumentační commit potřebuje nový exact-head CI; [aktuální HEAD/checks](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/97/checks) jsou autoritativní. PR není READY FOR OWNER MERGE REVIEW. PL-04 je OPEN pro čerstvý produkční checkpoint a skutečnou izolovanou úplnou DB/Auth/Storage obnovu. Historická sekundární kopie M3 na Q: leží na fyzickém D:, nesplňuje RPO 24 h a zatím ji nenahrazuje nová kopie; D: zůstává připojen. PL-05 je PARTIAL; přímá Storage URL/cache, produkční Auth/session/rate-limit a role cardinality zůstávají otevřené. PL-06 je read-only PARTIAL. MASTER 05 ani Goal 02 se nezahajují. Podrobnosti a konsolidovaná matice: [ADMIN FINAL closeout](ADMIN_FINAL_CLOSEOUT_2026-12-10.md).
+**SPARTA Goal 01 / TECHNICAL FINAL — aktuální stav (10. 12. 2026): PARTIAL.** Main `a0a0025288ad73aa93ba3a2a462699724df8ff38` je skutečný merge SHA PR #96; head PR #96 byl `50958b1c8e43cb1add11771111477ba37fd6575a` a post-merge CI #48483871122 SUCCESS. PR #97 je OPEN/DRAFT; kódový SHA `c86cdb412db16befe895bd8a24c689d5d5b7470d` má exact-head CI #48577938292 a synthetic recovery #48577938263 PASS, Supabase Preview SKIPPING. Každý pozdější dokumentační head vyžaduje exact-head kontrolu; živý stav: [PR #97 checks](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/97/checks). PR není READY FOR OWNER MERGE REVIEW. PL-04 zůstává OPEN pro čerstvý checkpoint a současnou Storage úplnost/obnovu; historické T035 aplikační owner/ACL kontroly jsou VERIFIED v přesném rozsahu a platformní parita ACCEPTED LIMITATION. Historická kopie Q: nesplňuje RPO 24 h; D: zůstává připojený. PL-05 je PARTIAL; přímá Storage URL/cache, produkční Auth/session/rate-limit a role cardinality zůstávají otevřené. PL-06 je read-only PARTIAL. MASTER 05 ani Goal 02 se nezahajují. Podrobnosti: [ADMIN FINAL closeout](ADMIN_FINAL_CLOSEOUT_2026-12-10.md).
 
 ### SPARTA Goal 01 — TECHNICAL FINAL — PARTIAL / PR REVIEW GATE OPEN
 
 - **Cíl:** uzavřít PL-04 Recovery a PL-05 Security a připravit read-only PL-06 bez zahájení MASTER 05.
-- **Owner akce:** (1) zajistit čerstvý úplný produkční DB/Auth/Storage checkpoint s bezpečným přístupem a úplným inventářem objektů; (2) zajistit oddělené zabezpečené recovery prostředí/no-egress, ověřit aplikační a managed owner/ACL/default ACL, grants/RLS, Auth vazby, Storage bajty/hash/metadat/DB reference/přístupy a skutečné RPO/RTO; (3) teprve poté vytvořit novou šifrovanou kopii na Q: bez přepsání starých souborů, ověřit obě aktuální kopie a pak bezpečně odpojit/vypnout D:; (4) dodat per-ID RT07–12 akceptaci a rozhodnout kardinalitu rolí; (5) dodat bezpečné izolované Auth/session/recovery/rate-limit a přímé URL/cache důkazy; (6) předložit dopad analýzu GitHub Private a schválit/odmítnout změnu; (7) před Goal 03 potvrdit doménu, deploy role, monitoring/alerty a spend limity.
+- **Owner akce:** (1) zajistit čerstvý úplný produkční DB/Auth/Storage checkpoint a aktuální úplný Storage inventář; (2) dodat oddělené zabezpečené recovery prostředí/no-egress a na novém checkpointu ověřit pouze změněný rozsah, potřebná aplikační owner/ACL/default ACL, grants/RLS, Auth vazby, Storage bajty/hash/metadat/DB reference/přístupy a skutečné RPO/RTO; T035 M6 aplikační ACL rozsah neopakovat, úplná Supabase platform-role/membership/default-ACL parita je ACCEPTED LIMITATION; (3) teprve poté vytvořit novou šifrovanou kopii na Q: bez přepsání starých souborů a po ověření obou aktuálních kopií předat fyzické odpojení D: vlastníkovi; (4) dodat per-ID RT07–12 akceptaci a rozhodnout kardinalitu rolí; (5) dodat bezpečné izolované Auth/session/recovery/rate-limit a přímé URL/cache důkazy; (6) předložit dopad analýzu GitHub Private a schválit/odmítnout změnu; (7) před Goal 03 potvrdit doménu, deploy role, monitoring/alerty a spend limity.
 - **Retence OQ-13:** schválená politika zůstává 24 měsíců a append-only. Navržený provozní mechanismus: zachovat integritně chráněný append-only aktivní audit; po 24 měsících řízený archiv s hashem/manifestem a ověřením přístupů; incident/legal hold prodlouží zachování; žádné automatické mazání, purge jen po výslovném owner/Super Admin schválení, druhém ověření, důvodu a auditním záznamu.
 - **STOP:** žádná hosted Supabase změna, produkční zápis, Vercel deployment, GitHub visibility/ruleset změna ani merge. D: zůstává připojený. PR zůstává Draft do splnění vlastních bran. Goal 02 ani MASTER 05 se nezahajuje.
 
@@ -13,7 +13,7 @@
 
 - Přidává migrační soubor #19 pro efektivní revoke EXECUTE role service_role z public admin_* RPC při zachování intended authenticated grants; migrace #20 upravuje pouze media_public_read partner větev.
 - CI upravuje pořadí syntetického replaye na 12 → 14 → 20. Produkční ledger zůstává 12, main/Preview 18; tyto počty se nepřenášejí mezi prostředími.
-- **Exact-head evidence:** poslední code SHA před docs commitem `c86cdb412db16befe895bd8a24c689d5d5b7470d`: CI `verify` #48577938292 PASS a T031 synthetic PostgreSQL/Auth/Storage #48577938263 PASS; Supabase Preview je SKIPPING, nikoli PASS. Předchozí pokus na `335d70072cd5fa487d1d11012986620bee015e0d` selhal při `npm ci` kvůli dvěma chybějícím volitelným peer uzlům; byly obnoveny v `c86cdb4`, jehož čistý npm 11.17.0 install lokálně PASS. Na source SHA 335d700 prošly lokální format/lint/typecheck, 465 testů (6 SKIPPED), dependency audit 0, secret scan, buildy a Playwright list 68 testů. Dokumentační commit vytvoří nový exact-head CI/recovery; aktuální rollup je v [živých PR checks](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/97/checks). Podmíněné diagnostické kroky, je-li jejich precondition false, jsou SKIPPED, nikoli PASS. Produkční recovery ani candidate Preview tímto důkazem pokryté nejsou.
+- **Exact-head evidence:** kódový SHA `c86cdb412db16befe895bd8a24c689d5d5b7470d`: `verify` #48577938292 PASS a T031 synthetic PostgreSQL/Auth/Storage #48577938263 PASS; Supabase Preview SKIPPING. Dokumentační SHA `8e0ab2ad2fce0f2647236f0fc6b91861a3463ce5`: verify #48582299626 SUCCESS a synthetic recovery #48582299504 PASS. Tyto výsledky platí pouze pro uvedené SHA; každý další dokumentační commit vyžaduje exact-head `verify` před owner review. Živý stav: [PR #97 checks](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/97/checks). Podmíněné diagnostické kroky, je-li jejich precondition false, jsou SKIPPED, nikoli PASS. Produkční recovery ani candidate Preview tímto důkazem pokryté nejsou.
 
 ## Stavy
 
@@ -311,25 +311,16 @@ Auth/Storage data a soubory zůstávají **NOT VERIFIED**; G-01/G-02 jsou
 **BLOCKED**, G-03 čeká na nezávislé review a přijetí vlastníkem. Přesné důkazy,
 omezení a bezpečné uzavírací brány: `docs/T031_RB_RV_02_PREFLIGHT.md`.
 
-> **Aktualizace T035 (2. 12. 2026):** nezávislé G-03 review a exact-head
-> kontroly PR #72 jsou vztažené k HEAD `ba629c454dc5c90489dd44eae61f0fa6661a472a`.
-> SHA-256 row fingerprinty obnoveného archivu a M6 se shodují ve všech 73
-> trvalých tabulkách; `get_public_matches()` jako `anon` v read-only transakci
-> vrátilo `total=0/items=0` (snapshot nemá zápasy). Potvrzený únik dat ani ACL
-> regresní problém nebyl nalezen. Lokální anon smoke proti izolované M6 kopii
-> ověřil šest veřejných seznamových rout HTTP 200; hráčské/týmové detailní routy
-> také vrátily HTTP 200 bez fallbacku a chyby datové vrstvy. Data-backed
-> Preview/GoTrue ověřeny nejsou. Zbývá vlastníkovo rozhodnutí o globálním
-> default-ACL efektu role `postgres` před produkční migrací. Podmíněné P2/P3 a
-> integrační brány jsou v aktuálním
-> [`T035 runbooku`](T035_FINAL_INTEGRATION_RUNBOOK.md).
+> **T035 evidence reconciliation (2. 12. 2026; PR #72 HEAD `ba629c454dc5c90489dd44eae61f0fa6661a472a`; archive `database-full.dump` SHA-256 `D7B0DC3D26E1FAAB45B7CF80AD167272E55365EAC3246BB676FC44DF4D309612`):** obnovený historický archiv odpovídá M6 SHA-256 fingerprinty 73/73 tabulek; scoped aplikační owner/ACL zahrnula 31 tabulek, 31 sloupcových ACL, sekvenci, 9 funkcí a 6 `postgres` default ACL řádků. Migrace prošla 22/22 pgTAP; snapshotový rollback shodu obnovil (baseline `2E1FEB4B38D21ED09ABFBF8D7BC373E5CD7910F4F81F3761357FBB6FCC1255A4`, rollback `285C3776F9FBDA88698535D6B96E5C138275DFAD39A1146A8C84488B0B85F1D6`). Izolovaný syntetický Auth login/`/user`, vlastní profil/RLS a `network=none` jsou VERIFIED pouze v M6. T035 výslovně nepožaduje úplnou managed platform-role/membership/default-ACL paritu; owner přijal G-03 P2 při stanovených limitech i scoped default-ACL dopad. Starší text o neprovedeném owner/ACL replay a čekajícím default-ACL rozhodnutí je historický popis jiného pokusu, ne aktuální výsledek M6.
+> Storage byte restore je N/A jen pro T035 archiv s nulovým inventářem; syntetický Storage byte round-trip zůstává VERIFIED. ADMIN FINAL 10. 12. doložil pozdější aktivní homepage asset a zachované bajty archivovaných medií, proto aktuální produkční Storage nulu ani úplnost inventáře nemá doloženou. Fresh DB/Auth/Storage checkpoint, aktuální restore a RPO/RTO zůstávají OPEN; M6 se pro stejný archiv neopakuje.
+> Podrobné rozsahy, hash rollbacku a limity: [`T035 runbook`](T035_FINAL_INTEGRATION_RUNBOOK.md).
 
 **T031 syntetická recovery zkouška — M4 VERIFIED PASS.** Plný
 [syntetický DB/Auth/Storage restore 42705680867](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/42705680867)
 prošel na `d783bf7b0e98a504b0b18d81b07f460864c4654d`. PR #64 je **MERGED**
 jako `e1886d4`. Rozsah a historické diagnostické běhy uvádí
 [evidence syntetické obnovy](T031_RECOVERY_GITHUB_ACTIONS.md).
-Produkční obnova zůstává **BLOCKED / NOT VERIFIED**.
+Historický T031 status (před T035): produkční obnova tehdy nebyla ověřena; aktuální Goal 01 stav je OPEN pro nový checkpoint a současnou Storage úplnost (viz reconciliace výše).
 
 **T031-DOC-01 — DONE.** PR #65 je sloučený na SHA `4cab8eb`, post-merge CI / verify prošlo. Cílem je sjednotit projektový stav a evidenci vlastníka
 pro T031-03. Rozsah tvoří výhradně dokumentace. Akceptace vyžaduje přesný stav
