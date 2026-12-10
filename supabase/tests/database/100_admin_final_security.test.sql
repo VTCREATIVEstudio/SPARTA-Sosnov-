@@ -115,11 +115,12 @@ values (
   true
 );
 
+-- Synthetic catalog rows satisfy the media-reference trigger; they do not
+-- represent or assert the presence of Storage object bytes.
 insert into storage.objects (bucket_id, name)
-values (
-  'club-public',
-  'assets/e5210000-0000-4000-8000-000000000001/public.webp'
-);
+values
+  ('club-public', 'assets/e5210000-0000-4000-8000-000000000001/public.webp'),
+  ('club-originals', 'originals/e5210000-0000-4000-8000-000000000001/source.png');
 
 insert into public.admin_external_workflows (
   id, operation_type, entity_id, state, created_by
