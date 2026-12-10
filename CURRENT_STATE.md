@@ -2,12 +2,14 @@
 
 ## ADMIN FINAL — aktuální closeout (10. 12. 2026)
 
-**BLOCKED — chybí pouze samostatná hosted injekce selhání auditu s ověřeným rollbackem.** PR #96 je OPEN/DRAFT na `codex/admin-final`, base `main` `4afe573bbbcac0817100da89483ba44294ef1ffb`; výchozí HEAD před touto dokumentační synchronizací je `59e6dbdcb39cc2535de13c1cd73ab49d2016fbbb`, aplikační revize `bd1ac60a70720a372be12d2209894825b1b2c2c0`. Na tomto výchozím HEAD jsou CI [48462805428](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48462805428) a syntetická recovery [48462805434](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48462805434) SUCCESS; nový docs-only SHA vyžaduje vlastní exact-head CI a Preview.
+**Vlastní hosted akceptační brány PASS; release closeout pokračuje.** Aplikační revize `bd1ac60a70720a372be12d2209894825b1b2c2c0` odpovídá kódu na ověřeném kandidátu `3e4b47d2553e91ceb4d70b3f393eb2d6b6214fd2`; jeho rozdíly oproti aplikaci jsou dokumentační. CI [48473619579](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48473619579) a syntetická recovery [48473619598](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48473619598) jsou SUCCESS přesně pro `3e4b47d`. PR #96 je OPEN/DRAFT na `codex/admin-final`, base `main` `4afe573bbbcac0817100da89483ba44294ef1ffb`; před tímto sjednocením dokumentů ověřený branch SHA je `3e4b47d`. Následující dokumentační SHA vyžaduje vlastní exact-head CI a Preview.
 
 Izolovaný checkpoint, RESTORE_SMOKE a migrace 18/18 zůstávají doložené;
 nebyly opakovány. Chráněný Preview
-[`dpl_HVviD7Q5cnwRWWKWTEjXb4eKyw2X`](https://sparta-sosnova-oagdxg9t2-vaclav2.vercel.app)
-je READY na přesném HEAD, `target=null`, `live=false`, SSO `enabled=true/all`.
+[`dpl_5kP7LG6qXion3dat6Ft43CgqDCSZ`](https://sparta-sosnova-15c08hr2o-vaclav2.vercel.app)
+je READY na přesném kandidátu `3e4b47d2553e91ceb4d70b3f393eb2d6b6214fd2`,
+`target=null`, `live=false`, SSO `enabled=true/all`. Nový docs-only closeout
+SHA vyžaduje vlastní protected Preview.
 Syntetický účet `admin-final-bootstrap@example.invalid` má jedinou roli
 `super_admin`, profil je aktivní, účet bez banu, má 14 capabilities; databáze
 potvrzuje právě jednoho aktivního Super Admina.
@@ -21,14 +23,21 @@ jej zveřejnilo. Veřejný testovací marker zmizel; DB má jednu publikovanou
 schválenou verzi a dvě archivované předchozí verze. Read-only SQL ověřilo
 navazující auditní události pod skutečným Super Admin aktérem.
 
-Zbývá pouze hosted audit-failure rollback po DML. Supabase MCP SQL běží jako
-`postgres`, ale pro DDL výslovně vyžaduje `apply_migration`; přechodná testovací
-migrace by zanechala nežádoucí rozdíl ve vzdáleném ledgeru. Existující Dashboard
-Edge okno s projektem `hnfzqzcqydrdgcsobbxd` je minimalizované a nástroj je
-neumí převzít. Jediný potřebný krok vlastníka: obnovit toto okno a otevřít SQL
-Editor pro `hnfzqzcqydrdgcsobbxd`, pak vrátit ovládání; SQL nespouštět.
-Podrobnosti i bezpečnostní omezení jsou v
-[closeout důkazech](docs/ADMIN_FINAL_CLOSEOUT_2026-12-10.md). Merge neproběhl.
+Hosted atomický rollback je PASS. V izolovaném projektu `hnfzqzcqydrdgcsobbxd`
+dočasný trigger na `public.audit_log` (volající funkci ve schématu `private`)
+při jediném UI pokusu o změnu `public_note` na syntetickém zápase vynucoval
+chybu při odpovídajícím auditním INSERTu.
+Aplikace ohlásila neúspěšné uložení; read-only následné porovnání potvrdilo
+beze změny původní zápas i jeho auditní řádky, ledger 18/18 a fingerprint.
+Dočasný trigger/funkce byly odstraněny; auditní a zápasový trigger zůstaly
+povolené, aktivních Super Adminů zůstal jeden. Vercel runtime logy neobsahují
+záznam testu, takže přesný text serverové výjimky není samostatně doložen;
+další mutační pokus se neprováděl. Podrobnosti jsou v
+[closeout důkazech](docs/ADMIN_FINAL_CLOSEOUT_2026-12-10.md).
+
+Zbývá ověřit nový dokumentační SHA v exact-head CI a chráněném Preview,
+označit PR #96 Ready, provést schválený squash merge, post-merge CI a finální
+chráněné Preview. MASTER 05 se nezahajuje.
 
 Nezávislá read-only aplikační/RPC review nenašla P0/P1 v rozsahu ADMIN FINAL;
 P2 jsou uvedené v closeoutu. Owner/ACL a úplná obnova Storage bajtů MASTER 04
