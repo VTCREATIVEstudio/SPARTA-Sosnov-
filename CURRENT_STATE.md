@@ -2,32 +2,39 @@
 
 ## ADMIN FINAL — aktuální closeout (10. 12. 2026)
 
-**BLOCKED — hosted administrátorská akceptace není úplná.** PR #96 je
-OPEN/DRAFT na `codex/admin-final`, base `main`
-`4afe573bbbcac0817100da89483ba44294ef1ffb`; ověřená aplikační revize
-`bd1ac60a70720a372be12d2209894825b1b2c2c0`. Exact-head CI
-[#48434856507](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48434856507)
-a syntetická recovery
-[#48434856412](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48434856412)
-jsou SUCCESS.
+**BLOCKED — chybí pouze samostatná hosted injekce selhání auditu s ověřeným rollbackem.** PR #96 je OPEN/DRAFT na `codex/admin-final`, base `main` `4afe573bbbcac0817100da89483ba44294ef1ffb`; výchozí HEAD před touto dokumentační synchronizací je `59e6dbdcb39cc2535de13c1cd73ab49d2016fbbb`, aplikační revize `bd1ac60a70720a372be12d2209894825b1b2c2c0`. Na tomto výchozím HEAD jsou CI [48462805428](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48462805428) a syntetická recovery [48462805434](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48462805434) SUCCESS; nový docs-only SHA vyžaduje vlastní exact-head CI a Preview.
 
 Izolovaný checkpoint, RESTORE_SMOKE a migrace 18/18 zůstávají doložené;
 nebyly opakovány. Chráněný Preview
-[`dpl_48hjTEivzf1hNSa19crj5macquEY`](https://sparta-sosnova-nqwl223wi-vaclav2.vercel.app)
-je READY na přesném HEAD. Vlastníkem vytvořený syntetický Auth účet je aktivní,
-potvrzený a má jedinou roli `super_admin` a 14 capabilities. Přihlášené hosted
-testy prokázaly partner workflow, desktopové i mobilní nahrání a archivaci
-syntetických médií s auditními záznamy, část account lifecycle a audit. Role-deny,
-hosted audit-failure rollback a bezpečně obnovitelná homepage publikace zůstávají
-OPEN; veřejná homepage zůstala původní.
+[`dpl_HVviD7Q5cnwRWWKWTEjXb4eKyw2X`](https://sparta-sosnova-oagdxg9t2-vaclav2.vercel.app)
+je READY na přesném HEAD, `target=null`, `live=false`, SSO `enabled=true/all`.
+Syntetický účet `admin-final-bootstrap@example.invalid` má jedinou roli
+`super_admin`, profil je aktivní, účet bez banu, má 14 capabilities; databáze
+potvrzuje právě jednoho aktivního Super Admina.
+
+Hosted role-deny je PASS: přihlášený syntetický `sports_admin` dostal při
+přímém přístupu na `/admin/users` a `/admin/homepage` `forbidden`; bez zápisu.
+Dříve doložený partner CRUD→DB→public web, část správy účtů a desktop/mobile
+média zůstávají platné. Nové homepage E2E přes UI zveřejnilo syntetickou verzi,
+ověřilo ji na veřejném webu, obnovilo schválený obsah jako novou verzi a znovu
+jej zveřejnilo. Veřejný testovací marker zmizel; DB má jednu publikovanou
+schválenou verzi a dvě archivované předchozí verze. Read-only SQL ověřilo
+navazující auditní události pod skutečným Super Admin aktérem.
+
+Zbývá pouze hosted audit-failure rollback po DML. Supabase MCP SQL běží jako
+`postgres`, ale pro DDL výslovně vyžaduje `apply_migration`; přechodná testovací
+migrace by zanechala nežádoucí rozdíl ve vzdáleném ledgeru. Existující Dashboard
+Edge okno s projektem `hnfzqzcqydrdgcsobbxd` je minimalizované a nástroj je
+neumí převzít. Jediný potřebný krok vlastníka: obnovit toto okno a otevřít SQL
+Editor pro `hnfzqzcqydrdgcsobbxd`, pak vrátit ovládání; SQL nespouštět.
 Podrobnosti i bezpečnostní omezení jsou v
 [closeout důkazech](docs/ADMIN_FINAL_CLOSEOUT_2026-12-10.md). Merge neproběhl.
 
-MASTER 04 owner/ACL a úplná obnova Storage bajtů zůstává **OPEN PRE-RELEASE
-GATE** před MASTER 05, nikoli PASS ani akceptované produkční riziko; po splnění
-vlastních bran ADMIN FINAL neblokuje merge. GitHub tarifní limit ochrany větví
-je **ACCEPTED LIMITATION**. Produkce, firewall, hesla, existující zálohy,
-původní checkout a MASTER 05 zůstaly nedotčené.
+Nezávislá read-only aplikační/RPC review nenašla P0/P1 v rozsahu ADMIN FINAL;
+P2 jsou uvedené v closeoutu. Owner/ACL a úplná obnova Storage bajtů MASTER 04
+zůstávají **OPEN PRE-RELEASE GATE** před MASTER 05; GitHub tarifní limit
+ochrany větví je **ACCEPTED LIMITATION**, nikoli PASS. Produkce, firewall,
+hesla, existující zálohy, původní checkout a MASTER 05 zůstaly nedotčené.
 
 ## Historický stav do 9. 12. 2026 (nahrazen aktuálním closeoutem výše)
 
