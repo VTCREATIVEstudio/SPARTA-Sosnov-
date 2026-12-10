@@ -2,30 +2,26 @@
 
 ## ADMIN FINAL — aktuální closeout (10. 12. 2026)
 
-**BLOCKED — hosted administrátorská akceptace.** PR #96 je OPEN/DRAFT na
-`codex/admin-final`, base `main` `4afe573bbbcac0817100da89483ba44294ef1ffb`,
-HEAD `86894de1b6e6900a0edec378b19c659e4b9c6390`. Exact-head CI
-[#48424929437](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48424929437)
+**BLOCKED — hosted administrátorská akceptace není úplná.** PR #96 je
+OPEN/DRAFT na `codex/admin-final`, base `main`
+`4afe573bbbcac0817100da89483ba44294ef1ffb`; ověřená aplikační revize
+`bd1ac60a70720a372be12d2209894825b1b2c2c0`. Exact-head CI
+[#48434856507](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48434856507)
 a syntetická recovery
-[#48424929394](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48424929394)
-jsou SUCCESS; diagnostické uploady SKIPPED nejsou vydávány za PASS.
+[#48434856412](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48434856412)
+jsou SUCCESS.
 
-Skutečný checkpoint izolovaného `hnfzqzcqydrdgcsobbxd` je zachovaný a ověřený:
-dump `6064e3d761a9dc63de4e4e5f6eeb4c3656caaded1e648c8b9299cf1b4df01a38`,
-manifest `2ee0688fef29868316694e49606869ddd27fa75aee103143e2a82e91036f5960`,
-restore sidecar `f4af65b6fc4c6d310a686220690ec30ce47ce665f4d10b6ec7345139b2979a05`.
-Plný záznam a přesné cesty jsou v [closeout důkazech](docs/ADMIN_FINAL_CLOSEOUT_2026-12-10.md).
-Migration #18 je aplikována; ledger vrací 18 řádků. Verze `20261209210442`
-odpovídá lokálnímu souboru, uložené `name` nese starší timestamp prefix se
-stejným logickým názvem; tato odchylka je zaznamenána bez úpravy ledgeru.
-Post-migration schema/RLS/GRANT/advisors byly ověřeny v předchozí kontrole.
-
-Chráněný Preview [dpl_A85e5wxWiLodmy6UESPqvz6PMQfW](https://sparta-sosnova-g5zxxlc0c-vaclav2.vercel.app)
-je READY na témže SHA, `live=false`, SSO `enabled=true/all`; tajný Preview
-klíč nebyl načten. Zbývá autentizovaný hosted login/role-deny a vlastní DB,
-audit, média, homepage a účtové toky. Důvodem je chybějící použitelné
-syntetické identity `super_admin`; stav a jediný požadavek na vlastníka jsou
-v closeout důkazech. Merge neproběhl.
+Izolovaný checkpoint, RESTORE_SMOKE a migrace 18/18 zůstávají doložené;
+nebyly opakovány. Chráněný Preview
+[`dpl_48hjTEivzf1hNSa19crj5macquEY`](https://sparta-sosnova-nqwl223wi-vaclav2.vercel.app)
+je READY na přesném HEAD. Vlastníkem vytvořený syntetický Auth účet je aktivní,
+potvrzený a má jedinou roli `super_admin` a 14 capabilities. Přihlášené hosted
+testy prokázaly partner workflow, desktopové i mobilní nahrání a archivaci
+syntetických médií s auditními záznamy, část account lifecycle a audit. Role-deny,
+hosted audit-failure rollback a bezpečně obnovitelná homepage publikace zůstávají
+OPEN; veřejná homepage zůstala původní.
+Podrobnosti i bezpečnostní omezení jsou v
+[closeout důkazech](docs/ADMIN_FINAL_CLOSEOUT_2026-12-10.md). Merge neproběhl.
 
 MASTER 04 owner/ACL a úplná obnova Storage bajtů zůstává **OPEN PRE-RELEASE
 GATE** před MASTER 05, nikoli PASS ani akceptované produkční riziko; po splnění
