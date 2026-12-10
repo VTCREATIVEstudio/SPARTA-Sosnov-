@@ -188,6 +188,25 @@ select ok(
   'hard delete is exposed only through the authenticated guarded RPC'
 );
 select ok(
+  not exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname like 'admin\_%' escape '\'
+      and has_function_privilege('service_role', p.oid, 'EXECUTE')
+  ),
+  'service role cannot execute public admin RPCs'
+);
+select ok(
+  has_function_privilege(
+    'authenticated',
+    'public.admin_update_media_asset(uuid,text,text,text,text,boolean)',
+    'EXECUTE'
+  ),
+  'authenticated retains the media metadata update RPC'
+);
+select ok(
   exists (
     select 1 from pg_trigger
     where tgrelid = 'public.players'::regclass
