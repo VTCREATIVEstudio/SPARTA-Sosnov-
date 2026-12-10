@@ -80,6 +80,61 @@ values (
   'Syntetická fotografie hráče', 'synthetic fixture', 'unknown', null
 );
 
+insert into public.media_assets (
+  id, bucket_id, object_path, original_object_path, original_filename,
+  usage_target, mime_type, original_mime_type, size_bytes, width, height, alt_text,
+  source_note, rights_status, rights_holder
+)
+values (
+  'e5210000-0000-4000-8000-000000000001',
+  'club-public',
+  'assets/e5210000-0000-4000-8000-000000000001/public.webp',
+  'originals/e5210000-0000-4000-8000-000000000001/source.png',
+  'synthetic-partner-logo.png', 'partner_logo', 'image/webp', 'image/png', 1024, 640, 480,
+  'Syntetické logo partnera', 'synthetic fixture', 'approved', 'Synthetic rights holder'
+);
+
+-- Synthetic catalog rows must exist before the partner-reference trigger runs;
+-- they do not represent or assert the presence of Storage object bytes.
+insert into storage.objects (bucket_id, name)
+values
+  ('club-public', 'assets/e5210000-0000-4000-8000-000000000001/public.webp'),
+  ('club-originals', 'originals/e5210000-0000-4000-8000-000000000001/source.png');
+
+insert into public.partner_tiers (id, name, slug, display_order, is_active)
+values (
+  'e5500000-0000-4000-8000-000000000001',
+  'Synthetic active partner tier',
+  'admin-final-synthetic-active-partner-tier',
+  1,
+  true
+), (
+  'e5500000-0000-4000-8000-000000000002',
+  'Synthetic shared active partner tier',
+  'admin-final-synthetic-shared-active-partner-tier',
+  2,
+  true
+);
+
+insert into public.partners (
+  id, name, slug, partner_tier_id, logo_media_id, is_active
+)
+values (
+  'e5510000-0000-4000-8000-000000000001',
+  'Synthetic active partner',
+  'admin-final-synthetic-active-partner',
+  'e5500000-0000-4000-8000-000000000001',
+  'e5210000-0000-4000-8000-000000000001',
+  true
+), (
+  'e5510000-0000-4000-8000-000000000002',
+  'Synthetic shared active partner',
+  'admin-final-synthetic-shared-active-partner',
+  'e5500000-0000-4000-8000-000000000002',
+  'e5210000-0000-4000-8000-000000000001',
+  true
+);
+
 insert into public.admin_external_workflows (
   id, operation_type, entity_id, state, created_by
 )
@@ -186,6 +241,25 @@ select ok(
   has_function_privilege('authenticated', 'public.admin_hard_delete_record(text,uuid,text)', 'EXECUTE')
   and not has_function_privilege('anon', 'public.admin_hard_delete_record(text,uuid,text)', 'EXECUTE'),
   'hard delete is exposed only through the authenticated guarded RPC'
+);
+select ok(
+  not exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname like 'admin\_%' escape '\'
+      and has_function_privilege('service_role', p.oid, 'EXECUTE')
+  ),
+  'service role cannot execute public admin RPCs'
+);
+select ok(
+  has_function_privilege(
+    'authenticated',
+    'public.admin_update_media_asset(uuid,text,text,text,text,boolean)',
+    'EXECUTE'
+  ),
+  'authenticated retains the media metadata update RPC'
 );
 select ok(
   exists (
@@ -605,6 +679,69 @@ select ok(
   ),
   'selhání snapshot auditu vrátí i vloženou provenienci'
 );
+
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+set local role anon;
+select is(
+  (select count(*)::integer
+   from public.media_assets
+   where id = 'e5210000-0000-4000-8000-000000000001'),
+  1,
+  'approved logo metadata is public while its partner and tier are active'
+);
+select is(
+  (select count(*)::integer
+   from storage.objects
+   where bucket_id = 'club-public'
+     and name = 'assets/e5210000-0000-4000-8000-000000000001/public.webp'),
+  1,
+  'approved logo variant is readable while its partner and tier are active'
+);
+reset role;
+
+update public.partner_tiers
+set is_active = false
+where id = 'e5500000-0000-4000-8000-000000000001';
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+set local role anon;
+select is(
+  (select count(*)::integer
+   from public.media_assets
+   where id = 'e5210000-0000-4000-8000-000000000001'),
+  1,
+  'a shared logo remains public while another partner has an active tier'
+);
+select is(
+  (select count(*)::integer
+   from storage.objects
+   where bucket_id = 'club-public'
+     and name = 'assets/e5210000-0000-4000-8000-000000000001/public.webp'),
+  1,
+  'a shared logo variant remains readable while another partner has an active tier'
+);
+reset role;
+
+update public.partners
+set is_active = false
+where id = 'e5510000-0000-4000-8000-000000000002';
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+set local role anon;
+select is(
+  (select count(*)::integer
+   from public.media_assets
+   where id = 'e5210000-0000-4000-8000-000000000001'),
+  0,
+  'deactivated partner references do not keep an otherwise unreferenced logo public'
+);
+select is(
+  (select count(*)::integer
+   from storage.objects
+   where bucket_id = 'club-public'
+     and name = 'assets/e5210000-0000-4000-8000-000000000001/public.webp'),
+  0,
+  'deactivated partner references deny anonymous Storage API reads of the variant'
+);
+reset role;
 
 select * from finish();
 rollback;

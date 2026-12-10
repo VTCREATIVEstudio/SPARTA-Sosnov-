@@ -60,6 +60,9 @@ const nextConfig: NextConfig = {
           ...(process.env.VERCEL_ENV === "preview"
             ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]
             : []),
+          ...(process.env.VERCEL_ENV === "production"
+            ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]
+            : []),
           {
             key: "X-Content-Type-Options",
             value: "nosniff",

@@ -64,7 +64,11 @@ const CANDIDATE_MIGRATIONS = [
   "20261202123000_master02_historical_standing_snapshots.sql",
   "20261202170000_master03_correct_confirmed_leadership.sql",
 ];
-const POST_CANDIDATE_MIGRATIONS = ["20261209210442_admin_final_atomic_audit_and_hard_delete.sql"];
+const POST_CANDIDATE_MIGRATIONS = [
+  "20261209210442_admin_final_atomic_audit_and_hard_delete.sql",
+  "20261210084820_goal01_restrict_service_role_admin_rpc.sql",
+  "20261210120000_goal01_active_partner_tier_media.sql",
+];
 const SYNTHETIC_DATA_TABLES = [
   "audit_log",
   "redirects",
@@ -1961,6 +1965,13 @@ async function main() {
     adminFinalSnapshot.migrations.some((migration) => migration.version === "20261209210442"),
     "ADMIN FINAL migration history is missing 20261209210442",
   );
+  for (const migrationName of POST_CANDIDATE_MIGRATIONS) {
+    const version = migrationName.slice(0, 14);
+    assert(
+      adminFinalSnapshot.migrations.some((migration) => migration.version === version),
+      "post-candidate migration history is missing " + version,
+    );
+  }
   assertAdminFinalDatabaseState(restoreProject);
   assertPublishedStandingRemainsImmutable(restoreProject);
   assertEffectivePermissions(restoreProject);

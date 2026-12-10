@@ -30,7 +30,7 @@
     "db:stop": "supabase stop",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "security:dependencies": "npm audit --omit=dev --audit-level=high",
+    "security:dependencies": "npm audit --audit-level=high",
     "security:secrets": "node scripts/check-secrets.mjs"
   },
   "dependencies": {
