@@ -5,8 +5,8 @@
 
 ## Skutečný izolovaný DB checkpoint
 
-- Projekt: `hnfzqzcqydrdgcsobbxd`; checkpoint adresář `P:\ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484\database-checkpoint-2ede76deff13465193aa01cb084286b9`.
-- Owner výstup: `CHECKPOINT_CAPTURE=PASS`, `RESTORE_SMOKE=PASS`, `KEY_MAPPING=PASS`, `CHECKPOINT=RETAINED`. Ověřená SHA-256: `database.dump` `6064e3d761a9dc63de4e4e5f6eeb4c3656caaded1e648c8b9299cf1b4df01a38`; `manifest.json` `2ee0688fef29868316694e49606869ddd27fa75aee103143e2a82e91036f5960`; restore sidecar vedle checkpoint adresáře `P:\ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484\restore-result-database-checkpoint-2ede76deff13465193aa01cb084286b9-23501187da5f4461a4e9f4a69ec058d7.json` má SHA-256 `f4af65b6fc4c6d310a686220690ec30ce47ce665f4d10b6ec7345139b2979a05`.
+- Projekt: `hnfzqzcqydrdgcsobbxd`; checkpoint adresář `[local path withheld: database-checkpoint-2ede76deff13465193aa01cb084286b9]`.
+- Owner výstup: `CHECKPOINT_CAPTURE=PASS`, `RESTORE_SMOKE=PASS`, `KEY_MAPPING=PASS`, `CHECKPOINT=RETAINED`. Ověřená SHA-256: `database.dump` `6064e3d761a9dc63de4e4e5f6eeb4c3656caaded1e648c8b9299cf1b4df01a38`; `manifest.json` `2ee0688fef29868316694e49606869ddd27fa75aee103143e2a82e91036f5960`; restore sidecar vedle checkpoint adresáře `[local path withheld: restore-result-database-checkpoint-2ede76deff13465193aa01cb084286b9-23501187da5f4461a4e9f4a69ec058d7.json]` má SHA-256 `f4af65b6fc4c6d310a686220690ec30ce47ce665f4d10b6ec7345139b2979a05`.
 - Sidecar potvrzuje projekt ref, `status=PASS`, `network=none`, checkpoint bind `read-only`, dočasné PGDATA/config bindy `read-write`, žádné host binds/porty, read-only rootfs a cleanup PASS. Obnovené schema/RLS/policy counts odpovídají zdroji; checkpoint obsahuje migrační ledger 17/17, protože byl pořízen před migration #18. Manifestový `restoreSmoke=NOT_RUN` je capture-time značka; samostatný restore sidecar pro tentýž dump dokládá pozdější `PASS`.
 - Dump, manifest a sidecar zůstávají zachovány na šifrovaném disku P:. Capture ani restore se neopakuje.
 
@@ -16,7 +16,7 @@ SYNTHETIC_CAPTURE_E2E_PASS na VeraCrypt P:. Syntetická data, žádné Supabase 
 
 | Artefakt | SHA-256 |
 |---|---|
-| Report P:\ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484\synthetic-e2e-7b81642c71764625a2ccdb826eeaf1a3\synthetic-native-capture-report.json | 92fa076a9ba33c04f49fd7a720ccd5f45bff4a960bb6da8aab04ab9233bb6d89 |
+| Report [local path withheld: synthetic-native-capture-report.json] | 92fa076a9ba33c04f49fd7a720ccd5f45bff4a960bb6da8aab04ab9233bb6d89 |
 | Manifest | 8affa54067abb596ab8d17e91ab44287ee4d076b8408c414f0cb9345bf9f3516 |
 | Syntetický database.dump | 35b48a1636441613396937fc0706785f8e81739558b34489da766e7c8fd15b15 |
 | Restore sidecar | 67ca3fa3c4740b83808f83f492663c50acd4257350b5321543f45233a7d0ab90 |
@@ -28,7 +28,7 @@ Skutečný docker inspect v restore sidecaru dokládá tři bindy: /checkpoint R
 Po úplném auditu byl v2 helper opraven. Před jakýmkoli owner credential promptem ověřuje přesné SHA native E2E reportu, sidecaru, manifestu a dumpu; aktuální SHA capture/restore/harness/ledger/mount modulu; stavy cleanupu; přímé Mounts, HostConfig.Mounts, Binds, tmpfs, network/ports/rootfs i typy booleanů. Restore subprocess předává jen nutné Windows prostředí a nedědí PGPASSWORD, Supabase/Vercel tokeny ani DOCKER_HOST/CONTEXT.
 
 Offline regresní report:
-P:\ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484\synthetic-wrapper-v2-report-3ff5904afed442fc8d50bca105f0b04a\synthetic-wrapper-v2-report.json
+[local path withheld: synthetic-wrapper-v2-report.json]
 SHA-256 fcc28bfbffa9a1743a9816c7e02610d386d495e2d4f4703887fe26fd4be86718; status SYNTHETIC_WRAPPER_V2_PASS; 5 capture / 3 API / 3 restore simulace; cleanup PASS; síť, DB a Docker volání 0. Ověřil capture failure bez osiřelého klíče, oddělení capture/restore, zachování dumpu při API/restore chybě, offline retry bez nového capture/API, key mapping, redakci tajemství, izolaci potomka a stale report odmítnutí.
 
 | Součást | SHA-256 |

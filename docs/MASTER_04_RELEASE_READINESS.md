@@ -133,7 +133,7 @@ RLS chybu. Remote schema diff a srovnání ledgeru proto nejsou doloženy.
 Nespouštěl se `migration repair`, `db push` ani přímý zápis do ledgeru.
 
 Recovery artefakt
-`P:\MASTER04-RECOVERY-20261204-9134a00bc9\recovery-verification.json` má stav
+`[local path withheld: recovery-verification.json]` má stav
 PASS_WITH_SCOPE_LIMITS, restore exit 0 a SHA-256
 `0C7A91574F6DF00E792823F17BF5F51CCA8657FB0C7C07EF596E7ADC670EF49A`.
 Potvrzuje `pg_restore --exit-on-error --no-owner` s návratovým kódem 0,
@@ -761,7 +761,7 @@ Tento postup připravuje kontrolní body; neautorizuje produkční spuštění.
 ### 3. Záloha, izolovaný restore a replay
 
 **Stav aktuální recovery evidence: PASS_WITH_SCOPE_LIMITS.** Artefakt
-P:\MASTER04-RECOVERY-20261204-9134a00bc9\recovery-verification.json má SHA-256
+[local path withheld: recovery-verification.json] má SHA-256
 0C7A91574F6DF00E792823F17BF5F51CCA8657FB0C7C07EF596E7ADC670EF49A. Ověřená
 záloha o velikosti 638894 B odpovídá M3 manifestu; restore do nového izolovaného
 cíle skončil exit 0. Obnovený DB obsahuje 73 tabulek, 57 s RLS a 26 s FORCE RLS,

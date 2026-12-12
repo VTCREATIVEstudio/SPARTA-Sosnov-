@@ -5,7 +5,7 @@
 Audit byl proveden v čistém worktree z aktuálního `origin/main`
 `09cff92f6ba8ad8fb16de5d5fc562f2a4433af05`, na větvi
 `codex/security-dependencies-audit`. Čtyři necommitnuté QA změny v
-`C:\Users\vacla\.codex\worktrees\t029-local-qa\webovky_sosnova` zůstaly beze
+`[local path withheld: webovky_sosnova]` zůstaly beze
 změny.
 
 Výchozí `npm audit --json`: **5 balíčků, 3 HIGH, 2 MODERATE**; produkční

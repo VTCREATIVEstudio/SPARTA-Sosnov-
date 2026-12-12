@@ -1109,7 +1109,22 @@ Bez rozhodnutí se neimplementuje varianta, která by měnila schválenou archit
 
 ---
 
-## 24. Final Recommended Execution Order
+## 24. Final Recommended Execution Order — continuity-checked 12. 12. 2026
+
+Základnou projektu je GitHub main `a0a0025288ad73aa93ba3a2a462699724df8ff38`; PR #96 je merged. Branch audit z 11. 12. se použije znovu, protože main zůstává na stejné SHA. Jediným živým registrem je `docs/TICKETS.md` a tato část jediným živým realizačním plánem. `MASTER_FINAL_ROADMAP.md` v archivu SPARTA_MASTER_RECONCILIATION_FINAL.zip zůstává datovaným auditním důkazem.
+
+1. **Nereimplementovat uzavřené části.** FD-01 candidate review, PR #96/ADMIN FINAL/GOAL 01, F4 routy T017–T028, T035 accepted scope/G-03, LC-01/LC-02 closeout a RB10 M3–M6 zůstávají doložené podle [živého registru](docs/TICKETS.md). Zachovat všechny původní větve/worktrees. Neopakovat jejich implementaci, CI, Restic kontrolu ani obnovu bez konkrétní změny scope/zdroje.
+2. **Paralelně získat pouze chybějící vlastnické vstupy:** (a) G-04/G-05 doména, DNS/TLS a cílové mapování; (b) G-06/G-08/G-09 zdrojové identity, práva a pravdivé empty states pro skutečně zahrnuté sekce; (c) T034 přesný originální hero asset, práva a crop. Creative Lab už navrhuje Photo 8 split statický hero / Photo 9 zálohu; nové koncepty ani carousel se nedělají bez změny rozhodnutí. Žádné importy, publikace nebo produkční změny.
+3. **PR #97 je jediný identifikovaný nepřevzatý bezpečnostní kódový kandidát.** Head `a7cc2d88063ae1c5a055c6954ec4a2d60f4d2b89` má exact-head CI #48599017412 a synthetic recovery #48599017510 PASS; Preview je SKIPPED. Nejdříve vlastník rozhodne kontrakt cookie `HttpOnly=false` vůči architektuře a sémantiku přímých partner URL po deaktivaci. Poté lze na samostatně schváleném izolovaném cíli ověřit pouze dotčený effective ACL/RLS a partner-media URL/cache rozdíl. Nový exact-head CI spustit jen při změně SHA; bez změny kandidáta CI neopakovat. Migrace #19/#20 nejsou hostované. Lidské review, Preview a hosted aplikace vyžadují své samostatné brány.
+4. **FD-04 / G-01 je jediná samostatná plná recovery brána.** Pro návrh použít existující T031-RB10 M3–M6 (run `T031-RB10-M3-20261130T200215-39ecb1df`), T035 `ba629c4`/synthetic restore #46679417219 a LC důkazy přesně v jejich scope; nic z toho neopakovat bez změny cíle. Produkční V3 katalogový inventory 10. 12. doložil nula Storage objektů/path references, proto byte restore skutečných objektů je N/A pro tento checkpoint; neprázdný syntetický Storage restore už PASS v rozsahu T035. Zbývá jeden fresh DB/Auth checkpoint a izolovaná obnova jen po samostatném owner schválení. RPO 24 h, RTO 8 h, backup freshness a stáří praktického restore testu se zaznamenají odděleně podle [docs/TICKETS.md](docs/TICKETS.md). V tomto plánu se nic neobnovuje.
+5. **F4 / T029 Final Quality Gate až na schváleném RC.** Po vstupu PR #97 (pokud přijat) a chybějících owner podkladech vytvořit jeden přesný release candidate. Převzít existující route/data/security/UI důkazy jen pokud odpovídají jeho SHA a scope. Spustit pouze chybějící desktop/mobile, keyboard/a11y, SEO, content/data, security, rollback a monitoring kontroly; Preview SKIPPED není PASS. Změnu hero ověřit jen pokud skutečně vznikne.
+6. **MASTER 04 closeout a poté explicitní release GO.** Uzavřít pouze relevantní G-01/02/04–11/18 položky v registru; zajistit named operating owner, aktuální cílovou identitu, smoke/rollback a exact-SHA evidence. MASTER 05 ani produkční deploy nezačínají automaticky. Vlastník schvaluje release a deployment samostatně.
+7. **FD-03 zůstává UNKNOWN / DEFERRED.** Zastavit jakékoli mapování či implementaci, dokud nebude nalezen autoritativní původní význam a akceptace.
+8. **FD-07 je poslední.** Teprve po integračních/release závislostech vytvořit nový přesný refs/worktrees/dependency cleanup seznam. Žádná větev, worktree, záloha ani soubor se nemaže bez samostatného souhlasu vlastníka.
+
+Stop na každé materiální akceptační hranici. Ke každé nové změně připnout SHA a rozsah důkazů. Opakování kontroly musí uvést konkrétní změnu cíle, rozsahu, prostředí či neplatnost důkazu; stejný přesný a stále platný důkaz se znovu nespouští.
+
+### Historical execution sequence — superseded 12. 12. 2026
 
 1. F1: dokončit Quality Gate pro implementovanou foundation, CI, environment schema, test baseline a dokumentaci.
 2. Projít Foundation Gate.
