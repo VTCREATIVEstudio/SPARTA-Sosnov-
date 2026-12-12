@@ -4,6 +4,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
 
+import { requireLocalSupabaseTestTarget } from "@/tests/helpers/supabase-test-target";
+
 const adminEmail = process.env.ADMIN_FINAL_E2E_ADMIN_EMAIL;
 const adminPassword = process.env.ADMIN_FINAL_E2E_ADMIN_PASSWORD;
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -31,6 +33,11 @@ async function signIn(page: Page) {
   await page.getByLabel("Heslo").fill(adminPassword ?? "");
   await page.getByRole("button", { name: "Přihlásit se" }).click();
   await expect(page).toHaveURL(/\/admin$/u);
+  const sessionCookies = (await page.context().cookies()).filter((cookie) =>
+    /^sb-.+-auth-token(?:\.\d+)?$/u.test(cookie.name),
+  );
+  expect(sessionCookies.length).toBeGreaterThan(0);
+  expect(sessionCookies.every((cookie) => cookie.httpOnly && cookie.sameSite === "Lax")).toBe(true);
 }
 
 async function syntheticPng(width: number, height: number) {
@@ -47,12 +54,8 @@ async function syntheticPng(width: number, height: number) {
 }
 
 function runtimeAvailable() {
-  if (!adminEmail || !adminPassword || !supabaseUrl || !secretKey || !publicKey) return false;
-  try {
-    return ["127.0.0.1", "localhost"].includes(new URL(supabaseUrl).hostname);
-  } catch {
-    return false;
-  }
+  if (!adminEmail || !adminPassword || !secretKey || !publicKey) return false;
+  return requireLocalSupabaseTestTarget(supabaseUrl, publicKey);
 }
 
 function resultData<T>(
@@ -215,6 +218,20 @@ test("ADMIN FINAL: mobile homepage media draft, publish, archive and restore rea
   );
   expect(publishedMediaResponse.status()).toBe(200);
   expect(publishedMediaResponse.headers()["cache-control"]).toContain("no-store");
+  expect(publishedMediaResponse.headers()["cdn-cache-control"]).toBe("no-store");
+  expect(publishedMediaResponse.headers()["vercel-cdn-cache-control"]).toBe("no-store");
+  expect(
+    (await anonymous.storage.from("club-public").download(desktopAssetData.object_path)).error,
+  ).not.toBeNull();
+  const previousPublicUrl = new URL(
+    `/storage/v1/object/public/club-public/${desktopAssetData.object_path
+      .split("/")
+      .map(encodeURIComponent)
+      .join("/")}`,
+    supabaseUrl!,
+  );
+  const directPublicResponse = await page.request.get(previousPublicUrl.toString());
+  expect(directPublicResponse.ok()).toBe(false);
   const firstVersion = await service
     .from("homepage_versions")
     .select("id, version_status")
@@ -277,6 +294,18 @@ test("ADMIN FINAL: mobile homepage media draft, publish, archive and restore rea
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
+});
+
+test("ADMIN FINAL: session cookie is HttpOnly and local logout clears it", async ({ page }) => {
+  test.skip(process.env.CI !== "true", "E2E Auth běží jen proti izolovanému CI Supabase.");
+  expect(runtimeAvailable(), "CI musí předat loopback Supabase/Auth fixture.").toBe(true);
+  await signIn(page);
+  await page.getByRole("button", { name: "Odhlásit se" }).click();
+  await expect(page).toHaveURL(/\/admin\/login$/u);
+  const sessionCookies = (await page.context().cookies()).filter((cookie) =>
+    /^sb-.+-auth-token(?:\.\d+)?$/u.test(cookie.name),
+  );
+  expect(sessionCookies).toHaveLength(0);
 });
 
 test("ADMIN FINAL: unverified media stays private and can be archived on mobile", async ({

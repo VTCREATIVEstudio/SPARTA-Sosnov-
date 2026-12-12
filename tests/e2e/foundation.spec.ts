@@ -8,6 +8,7 @@ test("renders the public design foundation with semantic shell", async ({ page }
   ).toBeVisible();
   await expect(page.getByText("Foundation ready", { exact: true })).toBeVisible();
   await expect(page.getByRole("banner")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-scroll-behavior", "smooth");
   await expect(page.getByRole("main")).toBeVisible();
   await expect(page.getByRole("contentinfo")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Hlavní navigace" })).toBeVisible();

@@ -2,6 +2,7 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
+      "codex/goal-01-technical-final": false,
       "codex/t031-recovery-github-actions": false,
       "codex/t031-03-season-contract": false
     }

@@ -28,13 +28,15 @@ import { getPublicStandings } from "@/data-access/standings";
 import { getPublicTeamBySlug, getPublicTeams } from "@/data-access/teams";
 import { getPublicPlayerBySlug, getPublicPlayers } from "@/data-access/players";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
+import { requireLocalSupabaseTestTarget } from "@/tests/helpers/supabase-test-target";
 
-const hasRemoteEnvironment = Boolean(
-  process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+const hasLocalEnvironment = requireLocalSupabaseTestTarget(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
 );
 const publicPlayerSlug = process.env.T035_PUBLIC_PLAYER_SLUG ?? "michal-podrouzek";
 
-describe.skipIf(!hasRemoteEnvironment)("Supabase public data contracts", () => {
+describe.skipIf(!hasLocalEnvironment)("Supabase public data contracts", () => {
   it("načte pouze aktuální publikované hráče bez interních údajů", async () => {
     const players = await getPublicPlayers();
     const player = await getPublicPlayerBySlug(publicPlayerSlug);

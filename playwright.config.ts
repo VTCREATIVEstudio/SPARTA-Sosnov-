@@ -1,5 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { requireLocalSupabaseTestTarget } from "./tests/helpers/supabase-test-target";
+
+requireLocalSupabaseTestTarget(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+);
+
 const productionServer = process.env.PLAYWRIGHT_SERVER_MODE === "production";
 
 export default defineConfig({
@@ -23,6 +30,6 @@ export default defineConfig({
     url: productionServer
       ? "http://127.0.0.1:3000/admin/login"
       : "http://127.0.0.1:3000/foundation",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
   },
 });

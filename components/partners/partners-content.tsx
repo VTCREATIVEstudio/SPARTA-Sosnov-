@@ -46,6 +46,7 @@ export function PartnersContent({ state }: { state: PublicPartnersState }) {
                               height={120}
                               loading="eager"
                               src={partner.logoPath}
+                              unoptimized={partner.logoPath.startsWith("/api/media/public/")}
                               width={320}
                             />
                           </span>

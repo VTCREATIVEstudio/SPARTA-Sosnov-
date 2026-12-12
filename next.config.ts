@@ -17,40 +17,9 @@ if (
   throw new Error("Neplatný Supabase API origin. Zkontrolujte konfiguraci prostředí.");
 }
 
-function getPublicStorageRemotePatterns() {
-  const value = process.env.NEXT_PUBLIC_SUPABASE_URL;
-
-  if (!value) {
-    return [];
-  }
-
-  try {
-    const publicStoragePattern = new URL("/storage/v1/object/public/club-public/**", value);
-
-    if (!["http:", "https:"].includes(publicStoragePattern.protocol)) {
-      return [];
-    }
-
-    return [publicStoragePattern];
-  } catch {
-    return [];
-  }
-}
-
-const publicStorageRemotePatterns = getPublicStorageRemotePatterns();
-const allowLoopbackImagesInDevelopment =
-  process.env.NODE_ENV === "development" &&
-  publicStorageRemotePatterns.some((pattern) =>
-    ["127.0.0.1", "localhost", "::1"].includes(pattern.hostname),
-  );
-
 const nextConfig: NextConfig = {
   redirects() {
     return [{ source: "/klub/kontakt", destination: "/kontakt", permanent: true }];
-  },
-  images: {
-    dangerouslyAllowLocalIP: allowLoopbackImagesInDevelopment,
-    remotePatterns: publicStorageRemotePatterns,
   },
   async headers() {
     return [
@@ -59,6 +28,9 @@ const nextConfig: NextConfig = {
         headers: [
           ...(process.env.VERCEL_ENV === "preview"
             ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]
+            : []),
+          ...(process.env.VERCEL_ENV === "production"
+            ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]
             : []),
           {
             key: "X-Content-Type-Options",
