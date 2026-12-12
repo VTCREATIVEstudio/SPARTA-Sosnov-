@@ -57,7 +57,7 @@ důkazem úplné Supabase platformní role/default-ACL parity. M6 snapshotový r
 samostatně doložil shodu výše uvedeného aplikačního scope.
 
 Po dokončení porovnání jsou M5/M6 i čerstvý archivní restore zastavené,
-`NetworkMode=none` a bez host portů; zdrojový archiv ani existující zálohy [local path withheld: E]:
+`NetworkMode=none` a bez host portů; zdrojový archiv ani existující záložní kopie
 nebyly změněny. Vlastníkem dodaný screenshot VeraCrypt zobrazuje připojené P: a
 Q: jako 32 GiB kontejnery s AES; jde o owner-provided důkaz z aplikace
 VeraCrypt, nikoli nezávislé ověření fyzického média.
@@ -461,7 +461,7 @@ ACL M6 stagingu na P: byla následně opravena jen v přesném scratch adresář
 `[local path withheld: T035-RB11-M6-20261201]`: zděděné `Everyone: Full Control` bylo odstraněno.
 Přístup mají aktuální účet Windows, `SYSTEM` a `BUILTIN\Administrators`;
 ACL kontrola prošla na všech 1 809 objektech (1 781 souborů a 28 adresářů),
-bez `Everyone` a bez chyb čtení ACL. P: root, M5, archiv a zálohy na [local path withheld: E]: se
+bez `Everyone` a bez chyb čtení ACL. P: root, M5, archiv a záložní kopie se
 neměnily. `manage-bde -status P:` vyžadoval elevaci, která nebyla provedena;
 šifrování P: tedy zůstává **UNKNOWN**.
 
@@ -765,7 +765,7 @@ Bez tajných údajů a screenshotů s credentials:
     rate limiting až podle doložené potřeby. P3 index buildy plánovat mimo dobu
     editace. Zbývá výslovné rozhodnutí ke globálním default ACL roli `postgres`.
     vlastník screenshotem doložil VeraCrypt AES pro P: a Q:; BitLocker se na ně
-    nevztahuje. Původní zálohy [local path withheld: E]: nebyly měněny.
+    nevztahuje. Původní záložní kopie nebyly měněny.
     PR #70/#71 zůstávají otevřené do integrace #72 a samostatného schválení
     jejich uzavření. Merge PR #72, produkční migrace a deployment vyžadují
     samostatná výslovná rozhodnutí vlastníka. MASTER 02 zůstává pozastaven.
@@ -811,8 +811,8 @@ a GoTrue login po migraci/rollbacku nejsou ověřené.
 Row counts a SHA-256 fingerprinty archivní obnovy se shodují s M6 ve všech 73
 trvalých tabulkách. Read-only `get_public_matches()` jako `anon` nad čerstvým
 archivním restore vrátilo `total=0/items=0`, což odpovídá snapshotu bez zápasů.
-Vlastníkem dodaný VeraCrypt screenshot zobrazuje [local path withheld: Q]: jako 32 GiB AES
-kontejnery; existující zálohy [local path withheld: E]: nebyly měněny. MASTER 01 zůstává
+Vlastníkem dodaný VeraCrypt screenshot dokládá 32 GiB AES
+kontejnery; existující záložní kopie nebyly měněny. MASTER 01 zůstává
 **PARTIAL / OWNER DECISION REQUIRED** kvůli neověřenému data-backed Vercel
 Preview, GoTrue loginu po migraci/rollbacku a rozhodnutí o globálních default
 ACL pro roli `postgres`.
