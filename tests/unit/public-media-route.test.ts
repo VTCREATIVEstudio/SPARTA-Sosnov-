@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 
 const mocks = vi.hoisted(() => ({
   adminClient: vi.fn(),
@@ -26,12 +27,9 @@ const publishedMedia = {
   object_path: `assets/${mediaId}/public.webp`,
   mime_type: "image/webp",
   status: "active",
-  rights_status: "approved",
 };
 
-function setPublicMedia(
-  data: (Omit<typeof publishedMedia, "rights_status"> & { rights_status: string }) | null,
-) {
+function setPublicMedia(data: typeof publishedMedia | null) {
   const query = {
     eq: vi.fn(),
     maybeSingle: vi.fn().mockResolvedValue({ data, error: null }),
@@ -52,6 +50,28 @@ beforeEach(() => {
 });
 
 describe("public media proxy route", () => {
+  it("selects only anon-granted metadata and relies on RLS for approved rights", () => {
+    const route = readFileSync("app/api/media/public/[mediaId]/route.ts", "utf8");
+    const selectedColumns = route.match(/\.select\("([^"]+)"\)/)?.[1].split(", ") ?? [];
+    const grants = readFileSync(
+      "supabase/migrations/20261128085859_t031_sec_04_consolidated_database_security.sql",
+      "utf8",
+    );
+    const anonMediaGrant = grants.match(
+      /grant select \(([^)]+)\)\s+on table public\.media_assets to anon;/i,
+    )?.[1];
+    const grantedColumns = anonMediaGrant?.split(",").map((column) => column.trim()) ?? [];
+    const publicMediaPolicy = readFileSync(
+      "supabase/migrations/20261210120000_goal01_active_partner_tier_media.sql",
+      "utf8",
+    );
+
+    expect(selectedColumns.length).toBeGreaterThan(0);
+    expect(anonMediaGrant).toBeDefined();
+    expect(selectedColumns.every((column) => grantedColumns.includes(column))).toBe(true);
+    expect(publicMediaPolicy).toMatch(/rights_status\s*=\s*'approved'/i);
+  });
+
   it("serves only currently public metadata through the server-only Storage client", async () => {
     const query = setPublicMedia(publishedMedia);
     const response = await GET(new Request(`http://localhost/api/media/public/${mediaId}`), {
@@ -80,8 +100,8 @@ describe("public media proxy route", () => {
     expect(mocks.download).not.toHaveBeenCalled();
   });
 
-  it("rejects revoked rights even if a stale or misconfigured query returns the row", async () => {
-    setPublicMedia({ ...publishedMedia, rights_status: "rejected" });
+  it("rejects inactive media even if a stale or misconfigured query returns the row", async () => {
+    setPublicMedia({ ...publishedMedia, status: "inactive" });
     const response = await GET(new Request(`http://localhost/api/media/public/${mediaId}`), {
       params: Promise.resolve({ mediaId }),
     });

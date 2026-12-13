@@ -9,7 +9,7 @@
 
 - PR #60 je sloučené do `main` jako `21074b21947d939ea74553d6afe9aac40b9fbc34`; jeho zdrojový commit byl `5a540f1749d741c29c2f6c800d9ee7577db05257`.
 - `origin/main` odpovídal tomuto merge SHA při založení této větve. CI `CI / verify` run `42513522118` skončil **SUCCESS** na přesném merge SHA.
-- Původní původní checkout obsahuje necommitované změny a nebyl použit k implementaci. Tato evidence vznikla v odděleném čistém worktree.
+- Původní checkout obsahuje necommitované změny a nebyl použit k implementaci. Tato evidence vznikla v odděleném čistém worktree.
 - Historické auditní soubory zachovávají svůj původní baseline `ad11772…`; nejsou přepsány na nový provozní stav.
 
 ## 2. Aktuálně ověřený stav Supabase

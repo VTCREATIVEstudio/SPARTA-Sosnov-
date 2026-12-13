@@ -18,7 +18,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
   const supabase = createSupabasePublicClient();
   const { data: media, error: mediaError } = await supabase
     .from("media_assets")
-    .select("id, bucket_id, object_path, mime_type, status, rights_status")
+    .select("id, bucket_id, object_path, mime_type, status")
     .eq("id", mediaId)
     .maybeSingle();
 
@@ -27,7 +27,6 @@ export async function GET(_request: Request, { params }: RouteContext) {
     !media ||
     media.bucket_id !== "club-public" ||
     media.status !== "active" ||
-    media.rights_status !== "approved" ||
     !publicRasterMimeTypes.has(media.mime_type) ||
     !isSafeObjectPath(media.object_path)
   ) {
