@@ -137,13 +137,34 @@ jobs:
           version: 2.116.0
 
       - name: Start local Supabase
-        run: npm run db:start
+        shell: bash
+        run: |
+          set +e
+          log_file="$RUNNER_TEMP/supabase-start.log"
+          npm run db:start >"$log_file" 2>&1
+          start_status=$?
+          set -e
+
+          node scripts/sanitize-supabase-cli-output.mjs "$log_file"
+          if [[ "$start_status" -ne 0 ]]; then
+            echo "::error::Local Supabase startup failed (exit $start_status); raw output was withheld."
+            exit "$start_status"
+          fi
 
       - name: Configure public app environment
         shell: bash
         run: |
           set -euo pipefail
-          status_json="$(supabase status -o json)"
+          status_log="$RUNNER_TEMP/supabase-status.log"
+          set +e
+          status_json="$(supabase status -o json 2>"$status_log")"
+          status_code=$?
+          set -e
+          node scripts/sanitize-supabase-cli-output.mjs "$status_log"
+          if [[ "$status_code" -ne 0 ]]; then
+            echo "::error::Local Supabase status failed (exit $status_code); raw output was withheld."
+            exit "$status_code"
+          fi
           api_url="$(jq -er '.API_URL' <<<"$status_json")"
           publishable_key="$(jq -er '.PUBLISHABLE_KEY // .ANON_KEY' <<<"$status_json")"
           secret_key="$(jq -er '.SERVICE_ROLE_KEY' <<<"$status_json")"
