@@ -395,11 +395,13 @@ Tento model neznamená novou databázovou entitu ani API. Je to závazný domén
 
 | Bucket / oblast | Viditelnost | Obsah | Pravidlo |
 |---|---|---|---|
-| `club-public` | veřejný jen pro publikované varianty | webové varianty fotografií, log, coverů | čtení přes CDN; žádný upload pro anonymní návštěvu |
+| `club-public` | privátní | optimalizované webové varianty fotografií, log a coverů | public a admin UI používají autorizované aplikační endpointy; žádné přímé anon/authenticated Storage URL |
 | `club-originals` | privátní | původní uploady pro archiv a reprocesing | pouze oprávněný administrátor; nikdy přímo nevkládat do public HTML |
 | `club-private` | privátní, pouze pokud vznikne nutná potřeba | neveřejné exporty či pracovní podklady | nevytvářet, dokud nebude konkrétní účel |
 
-Originální soubor se po serverově autorizovaném uploadu ověří a dostane evidenci `media_asset`. Z něj vzniknou pojmenované varianty pro potřebné použití (např. thumbnail, karta, široký cover). Přesné rozměry, limit souboru a transformační mechanismus jsou úkol F2, protože musí vycházet z vybraného řešení a skutečných klubových fotoaparátů.
+Originální soubor se po serverově autorizovaném uploadu ověří a dostane evidenci `media_asset`. Z něj vzniknou pojmenované varianty pro potřebné použití (např. thumbnail, karta, široký cover). Veřejné varianty se poskytují přes `/api/media/public/{id}`: endpoint nejprve ověří aktuální publikaci a práva přes veřejný RLS klient, potom čte bajty serverovým klientem a odpovídá `no-store`. Admin náhled zůstává za capability kontrolou a používá serverový endpoint. Z rolí `anon` ani `authenticated` se objekt přímo nestahuje; `service_role` se nikdy neposílá klientovi. Přesné rozměry, limit souboru a transformační mechanismus jsou úkol F2, protože musí vycházet z vybraného řešení a skutečných klubových fotoaparátů.
+
+> Před přechodem historického bucketu z public na private je nutné vyprázdnit Supabase Storage CDN cache. Propagace cache purge může trvat až 60 sekund a nevyčistí prohlížečové ani již stažené kopie; uploady proto používají nulové `cacheControl` a aplikační endpointy vracejí `no-store`. Cache purge a kontrola starých přímých URL jsou hosted release gates, ne lokální ověření.
 
 ### 8.2 Povinná pravidla uploadu
 
@@ -423,7 +425,7 @@ Media Library musí evidovat zdroj/poznámku o oprávnění k použití, není-l
 
 - Supabase Auth je jediný systém pro přihlášení administrátorů.
 - V MVP se použije e-mail + heslo a bezpečný reset hesla; žádné vlastní ukládání hesel.
-- Session je v bezpečných HTTP-only cookies podle podporovaného serverového adapteru Supabase; token se nevystavuje do URL, local storage ani logu.
+- Aktuální přihlášení probíhá přes Next.js server action a Supabase SSR proxy; session cookies jsou `HttpOnly`, `Secure` v produkci, `SameSite=Lax` a `Path=/`. Token se nevystavuje do URL, local storage ani logu. `HttpOnly=false` je přípustné pouze pro explicitní browser client, který sám spravuje relaci; nyní nemá aplikační call site.
 - Middleware/layout smí přesměrovat nepřihlášeného návštěvníka z `/admin`, ale definitivní ověření role probíhá v serverové operaci a RLS.
 - Pozvánku uživatele, deaktivaci a změnu role může provést pouze Super Administrator přes serverový endpoint; service-role klíč se pro tento úzký účel nikdy neposílá do prohlížeče.
 - Volitelné MFA se posoudí před produkcí podle počtu a citlivosti účtů. Pro Super Administrátora je doporučené, pokud jej zvolený poskytovatel a provozní schopnost klubu podporují.
@@ -810,7 +812,7 @@ Supabase Auth, HTTP-only sessions, RLS na každé tabulce/bucketu, serverová va
 
 ### 21.6 Performance Recommendation
 
-ISR/server rendering pro public obsah, cílená invalidace po CMS změně, paginované dotazy, minimalizovaný client JS a optimalizované media varianty. Originály jsou privátní v `club-originals`; veřejný web používá pouze optimalizované varianty z `club-public`.
+ISR/server rendering pro public obsah, cílená invalidace po CMS změně, paginované dotazy, minimalizovaný client JS a optimalizované media varianty. Originály jsou privátní v `club-originals`; `club-public` je také privátní a public web používá pouze optimalizované varianty zprostředkované aplikačním endpointem s kontrolou aktuálních práv. Veřejné media response se neukládají do Next/Vercel cache ani do browser cache.
 
 ### 21.7 Cost Recommendation
 
@@ -842,7 +844,7 @@ Architektura je připravena pro další fázi. Čekat na výslovné zadání k v
 8. **Tabulky/statistiky:** tabulky jsou ručně spravované a DB validované; neexistuje externí API ani automatická synchronizace. Odvoditelné hodnoty se neukládají duplicitně.
 9. **Role:** Super Administrator, Content Administrator a Sports Administrator; capability-based authorization se vynucuje na serveru a RLS.
 10. **Soukromí:** datová minimalizace pro hráče/staff, citlivé údaje mimo MVP, publikační proces pro fotografie a mládež před reálným obsahem.
-11. **Média:** `club-originals` je privátní; `club-public` obsahuje optimalizované veřejné varianty. Při běžném zobrazení se originály nepřenášejí ani netransformují.
+11. **Média:** `club-originals` i `club-public` jsou privátní. Public/admin náhledy procházejí serverovým endpointem s čerstvou RLS/capability kontrolou; přímé Storage URL se nevydávají. Při běžném zobrazení se originály nepřenášejí ani netransformují. Odvolání přístupu nezruší kopii, kterou si někdo již stáhl nebo má v browser cache.
 12. **Brand:** finální SVG logo, varianty, ochranná zóna a licence jsou povinný vstup před F3; nepoužívají se náhradní/fake assety.
 13. **Provoz:** orientační základ je od 45 USD/měsíc bez DPH, domény a usage/seat nákladů; PITR a enterprise služby nejsou MVP.
 14. **Obnova:** Supabase backup, externí export DB, záloha médií, Git historie, dokumentovaný restore postup a pravidelný restore test; orientačně RPO 24 hodin a RTO 8 hodin bez nákupu PITR.

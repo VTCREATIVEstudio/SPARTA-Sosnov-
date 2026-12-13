@@ -17,7 +17,7 @@ Oficiální web a budoucí digitální klubová platforma SPARTA Sosnová.
 - T031-01/02 — offline kontrakty a read-only exporter: **DONE v omezeném rozsahu**;
   úplná záloha a obnova zůstává blokována.
 - T033 — veřejný klíč guard a detailní navigace: **DONE**.
-- T034 — hero carousel: draft PR #59, **čeká na samostatnou vizuální akceptaci**.
+- T034 — homepage používá **statický hero bez carouselu** dle rozhodnutí vlastníka 12. 12.; přesný originální asset, práva a crop jsou stále vstupy před publikací. PR #59 carousel se nepřenáší.
 
 Web obsahuje veřejné homepage, klubové, kontaktní, týmové, hráčské, zápasové,
 tabulkové, novinkové, galerijní a partnerské routy. Implementované routy samy
@@ -140,7 +140,7 @@ procesu dostupné obě veřejné Supabase proměnné. Bez nich se bezpečně př
 
 - Veřejné homepage dotazy používají anonymní server-only klient s publishable key
   a respektují RLS; cookie/session klient zůstává oddělený pro autentizované cesty.
-- `club-originals` je privátní; veřejný bucket je `club-public`.
+- `club-originals` i `club-public` jsou privátní. Veřejné optimalizované varianty se načítají přes kontrolovaný `/api/media/public/{id}` endpoint; jeho odpovědi jsou `no-store` a přímé Storage URL se nevydávají.
 - Admin klient a `SUPABASE_SECRET_KEY` se nesmějí importovat do browser kódu.
 - Budoucí CMS mutace musí mít serverovou validaci, capability check, RLS a audit.
 - Skrytí tlačítka nebo routy v UI není autorizace.

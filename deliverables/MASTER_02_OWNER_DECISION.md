@@ -87,7 +87,7 @@ checksum and member checksums above.
 Soubor `prior_club_data_package_readme.md` nepatřil do schváleného ZIPu ani do
 schválených podkladů MASTER 02. Z kandidáta PR #73 byl odstraněn. Originál je
 uchován mimo sledovaný Git prostor v lokálním soukromém úložišti důkazů;
-konkrétně `C:\Users\vacla\AppData\Local\SPARTA-Sosnova\private-evidence\20261202-pr73\prior_club_data_package_readme.md`.
+konkrétně `[local path withheld: prior_club_data_package_readme.md]`.
 Přístup dědí pouze SYSTEM, Administrators a účet vlastníka. SHA-256:
 `F91509DCB197F0F1E362EBF7E935F6EC438A682D4F420C2D1299F3698FB313B4`.
 

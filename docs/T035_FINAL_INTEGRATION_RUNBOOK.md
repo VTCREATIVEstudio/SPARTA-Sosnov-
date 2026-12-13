@@ -1,5 +1,7 @@
 # MASTER 01 / T035 — staging, recovery a integrační runbook
 
+> **Pozdější stavová korekce — 12. 12. 2026:** PR #72 je MERGED jako `83fcf48f32674a1d1666bf84c328164cd132515e`; PR #70 a #71 jsou CLOSED bez samostatného merge. Jejich relevantní obsah byl porovnán s PR #72 a byl v něm zachován nebo nahrazen novějšími změnami podle cest/blobů. Následující pasáže, které k 1.–2. 12. popisují PR #72 jako OPEN/DRAFT nebo čekající na merge, jsou historické snapshoty, nikoli aktuální stav či otevřený krok. Produkční migrace a deployment zůstávají oddělené a neschválené.
+
 **Aktualizováno:** 2. 12. 2026 — PR #72 owner-approved squash-merged jako `83fcf48f32674a1d1666bf84c328164cd132515e`. Exact-head a post-merge CI, syntetická recovery, obnova skutečného DB archivu, lokální data-backed smoke a testovací GoTrue login po migraci/rollbacku PASS. Vlastník přijal G-03 P2 při současných limitech a creator-wide default ACL rozsah; běžné indexy se mají vytvořit mimo dobu editace. MASTER 01 je dokončen; produkční migrace a deployment zůstávají oddělené a neschválené.
 **Repo:** `VTCREATIVEstudio/SPARTA-Sosnov-`
 **PR:** [#72](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/pull/72), merged
@@ -8,10 +10,8 @@
 
 ## Finální integrační ověření — 2. 12. 2026
 
-Tato sekce je nejnovější ověřený stav; následné očíslované části zachovávají
-historickou diagnostiku a plán. Posuzovaný PR #72 HEAD je
-`ba629c454dc5c90489dd44eae61f0fa6661a472a`, base je
-`46948211e3798db187108168afe75ca4256703b3`; PR je OPEN/DRAFT.
+Tato sekce zachycuje ověřený snapshot z 2. 12. 2026; následující očíslované části zachovávají historickou diagnostiku a plán.
+Při pořízení měl PR #72 HEAD `ba629c454dc5c90489dd44eae61f0fa6661a472a`, base `46948211e3798db187108168afe75ca4256703b3` a stav OPEN/DRAFT; později téhož dne byl sloučen podle stavové korekce na začátku dokumentu.
 
 | Kontrola | Přesný důkaz | Výsledek a omezení |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ historickou diagnostiku a plán. Posuzovaný PR #72 HEAD je
 | Vercel Git settings | Přihlášené `Project Settings → Git` | Repo `VTCREATIVEstudio/SPARTA-Sosnov-` je připojené; projekt výslovně uvádí, že nemá deploy hooks. Commit Status je zapnutý. GitHub required-check enforcement tím není potvrzen. |
 | Supabase Preview a produkční deploy přepínač | Read-only branch list a přihlášená `Project Settings → Integrations` UI projektu `gugowshjjaooxfpagmje` | Existuje pouze branch `main`; PR check `Supabase Preview` je SKIPPED. `Deploy to production` má zobrazenou hodnotu switch `0` (OFF); přepínač ani integrace nebyly změněny. Preview backend nebyl vytvořen. |
 | GitHub enforcement | Přihlášené read-only UI `Settings → Branches` a `Settings → Rulesets` | Rule pro `main` i ruleset `SPARTA SOSNOVÁ` (6 branch rules, 1 target branch) jsou `Not enforced`; UI výslovně uvádí, že private repo vyžaduje GitHub Team/Enterprise. Read API zároveň vrací 403. Placený upgrade nebyl proveden; vlastník schválil zachovat ruční gate: exact-head `CI / verify` PASS, lidská kontrola diffu a explicitní owner approval. |
-| Překryv PR | Aktuální PR metadata a GitHub tree/blob porovnání headů #70 `ea37737…`, #71 `9584913…` a #72 `ba629c4…` | Všech 16 cest změněných v #70/#71 je v #72; 9 blobů je byte-identických a 7 má integrační změny. U #71 je `package-lock.json` po kanonickém JSON porovnání shodný, dependency/devDependency verze v `package.json` jsou shodné (`next`/`eslint-config-next` 16.4.6) a T035 pouze přidává skripty; dependency dokument má shodný textový obsah. SEC-04 test v #72 přidává T035 global-default-ACL probe; změny `ci.yml` a `CURRENT_STATE.md` zahrnují novější integraci. PR #70/#71 i #72 zůstávají OPEN/DRAFT; jejich uzavření doporučit až po owner schválení a integraci #72. |
+| Překryv PR | GitHub tree/blob porovnání headů #70 `ea37737…`, #71 `9584913…` a #72 `ba629c4…`, zachycené 2. 12. 2026 | Všech 16 cest změněných v #70/#71 je v #72; 9 blobů je byte-identických a 7 má integrační změny. U #71 je `package-lock.json` po kanonickém JSON porovnání shodný, dependency/devDependency verze v `package.json` jsou shodné (`next`/`eslint-config-next` 16.4.6) a T035 pouze přidává skripty; dependency dokument má shodný textový obsah. SEC-04 test v #72 přidává T035 global-default-ACL probe; změny `ci.yml` a `CURRENT_STATE.md` zahrnují novější integraci. Při tomto snapshotu byly #70/#71/#72 OPEN/DRAFT; později #72 MERGED a #70/#71 CLOSED bez samostatného merge. Obsahová náhrada je doložená cestami/blobů, nikoli odvozena z ancestry. |
 
 ### Co skutečný DB recovery potvrzuje
 
@@ -57,7 +57,7 @@ důkazem úplné Supabase platformní role/default-ACL parity. M6 snapshotový r
 samostatně doložil shodu výše uvedeného aplikačního scope.
 
 Po dokončení porovnání jsou M5/M6 i čerstvý archivní restore zastavené,
-`NetworkMode=none` a bez host portů; zdrojový archiv ani existující zálohy D:/E:
+`NetworkMode=none` a bez host portů; zdrojový archiv ani existující záložní kopie
 nebyly změněny. Vlastníkem dodaný screenshot VeraCrypt zobrazuje připojené P: a
 Q: jako 32 GiB kontejnery s AES; jde o owner-provided důkaz z aplikace
 VeraCrypt, nikoli nezávislé ověření fyzického média.
@@ -138,7 +138,7 @@ neprovedené a vyžadují vlastní explicitní schválení. MASTER 02 se nezahá
 ## Stav a bezpečnostní hranice
 
 Tento dokument zachycuje ověřený neprodukční postup a otevřené release brány.
-PR #72 zůstává návrhem. Neautorizuje merge, produkční migraci, deployment,
+V tehdejším snapshotu PR #72 zůstával návrhem. Pozdější merge neautorizuje produkční migraci ani deployment,
 produkční zápis, vytvoření cloudového projektu, placený tarif ani odstranění
 záloh či scratch dat. Produkční SQL kontrola používá pouze `SELECT`; hodnoty
 proměnných, klíče, hesla, sessions a aplikační řádky se neexportují.
@@ -322,7 +322,7 @@ Předchozí dokumentační revizi `1e5a4afb9fe4034570ca4cfb129565943ffe6324`
 ověřil exact-head CI run `46540830259`: **PASS** pro celý workflow, včetně
 databázových/RLS testů, Storage a PostgREST smoke, buildů a E2E. Schema snapshoty
 a osm vizuálních screenshotů byly staženy mimo repo do
-`C:\Users\vacla\.codex\worktrees\t035-technical-integration\artifacts\ci-run-46540830259`.
+`[local path withheld: ci-run-46540830259]`.
 Preview pro tento SHA dosáhlo READY přes jednorázový per-deployment build override;
 nepřihlášený HEAD se přesměroval HTTP 302 na `vercel.com/sso-api`. SSO bypass ani
 trvalá změna nastavení nebyly použity. Každý novější PR head musí mít svůj
@@ -398,7 +398,7 @@ pro přesných 31 aplikačních tabulek, jejich sloupcové ACL, vlastněnou sekv
 devět dotčených funkcí a všechny default ACL. Nečte uživatelské řádky, soubory,
 hesla ani Auth sessions. Byl čerstvě spuštěn read-only proti produkci i M6.
 
-Po zjištění příčiny vznikl samostatný M6 clone na `P:\T035-RB11-M6-20261201`
+Po zjištění příčiny vznikl samostatný M6 clone na `[local path withheld: T035-RB11-M6-20261201]`
 z M5 PGDATA (1 777 souborů, 71 759 287 bajtů). Kontejner
 `t035-rb11-m6-20261201` používá stejnou image Supabase PostgreSQL 17.6.1.166,
 `network=none`, žádné publikované porty a read-only mount archivu. Databáze
@@ -432,7 +432,7 @@ odstranila.
 
 Po úspěšné migraci se aplikoval samostatný rollback odvozený z raw snapshotu,
 uložený na P: jako
-`P:\T035-RB11-M6-20261201\rollback_from_source_snapshot.sql`. Také baseline
+`[local path withheld: rollback_from_source_snapshot.sql]`. Také baseline
 skript zůstává na témže P: v `restore_baseline.sql`. SHA-256 baseline je
 `2E1FEB4B38D21ED09ABFBF8D7BC373E5CD7910F4F81F3761357FBB6FCC1255A4` a rollbacku
 `285C3776F9FBDA88698535D6B96E5C138275DFAD39A1146A8C84488B0B85F1D6`.
@@ -458,10 +458,10 @@ round-trip má stav **N/A**. Předchozí syntetický CI restore
 42705680867 pokrýval pouze vlastní syntetická data.
 
 ACL M6 stagingu na P: byla následně opravena jen v přesném scratch adresáři
-`P:\T035-RB11-M6-20261201`: zděděné `Everyone: Full Control` bylo odstraněno.
+`[local path withheld: T035-RB11-M6-20261201]`: zděděné `Everyone: Full Control` bylo odstraněno.
 Přístup mají aktuální účet Windows, `SYSTEM` a `BUILTIN\Administrators`;
 ACL kontrola prošla na všech 1 809 objektech (1 781 souborů a 28 adresářů),
-bez `Everyone` a bez chyb čtení ACL. P: root, M5, archiv a zálohy na D:/E: se
+bez `Everyone` a bez chyb čtení ACL. P: root, M5, archiv a záložní kopie se
 neměnily. `manage-bde -status P:` vyžadoval elevaci, která nebyla provedena;
 šifrování P: tedy zůstává **UNKNOWN**.
 
@@ -685,9 +685,8 @@ zůstaly beze změny.
   čtyři blob obsahem přesně odpovídají ověřenému PR #72 kódovému SHA výše.
 - PR #72 doplňuje samostatné T035 integrační/recovery práce. Grafy commitů PRů
   jsou rozvětvené, takže jde o prokázanou náhradu obsahu/cest, nikoli o
-  ancestry-based supersede. K 1. 12. jsou #70, #71 i #72 OPEN/DRAFT.
-  #70/#71 zůstávají otevřené; uzavřít je může až vlastník po nezávislém G-03
-  review a ověření, že #72 zachovává požadovaný obsah. Žádný PR nebyl uzavřen.
+  ancestry-based supersede. K 1. 12. byly #70, #71 i #72 OPEN/DRAFT; později byl #72 MERGED a #70/#71 CLOSED bez samostatného merge.
+  Obsah byl posouzen cestami/blobů, nikoli odvozen z ancestry.
 - Oprava Next.js z #71 zůstává v #72: `next` i `eslint-config-next` jsou
   `16.4.6` v `package.json`/lockfile; přesný CI dependency audit prošel.
   Next.js vendor označil [`16.4.5` jako první opravené vydání listopadových
@@ -766,7 +765,7 @@ Bez tajných údajů a screenshotů s credentials:
     rate limiting až podle doložené potřeby. P3 index buildy plánovat mimo dobu
     editace. Zbývá výslovné rozhodnutí ke globálním default ACL roli `postgres`.
     vlastník screenshotem doložil VeraCrypt AES pro P: a Q:; BitLocker se na ně
-    nevztahuje. Původní zálohy D:/E: nebyly měněny.
+    nevztahuje. Původní záložní kopie nebyly měněny.
     PR #70/#71 zůstávají otevřené do integrace #72 a samostatného schválení
     jejich uzavření. Merge PR #72, produkční migrace a deployment vyžadují
     samostatná výslovná rozhodnutí vlastníka. MASTER 02 zůstává pozastaven.
@@ -812,16 +811,14 @@ a GoTrue login po migraci/rollbacku nejsou ověřené.
 Row counts a SHA-256 fingerprinty archivní obnovy se shodují s M6 ve všech 73
 trvalých tabulkách. Read-only `get_public_matches()` jako `anon` nad čerstvým
 archivním restore vrátilo `total=0/items=0`, což odpovídá snapshotu bez zápasů.
-Vlastníkem dodaný VeraCrypt screenshot zobrazuje P:/Q: jako 32 GiB AES
-kontejnery; existující zálohy D:/E: nebyly měněny. MASTER 01 zůstává
+Vlastníkem dodaný VeraCrypt screenshot dokládá 32 GiB AES
+kontejnery; existující záložní kopie nebyly měněny. MASTER 01 zůstává
 **PARTIAL / OWNER DECISION REQUIRED** kvůli neověřenému data-backed Vercel
 Preview, GoTrue loginu po migraci/rollbacku a rozhodnutí o globálních default
 ACL pro roli `postgres`.
 
 Vlastník přijal současné P2 G-03 limity, off-hours plánování indexů P3 a ruční
-GitHub gate. PR #72 zůstává OPEN/DRAFT; #70/#71 zůstanou otevřené do integrace
-#72 a samostatného schválení jejich uzavření. Merge, produkční změny ani
-MASTER 02 nejsou schváleny.
+GitHub gate (historický snapshot k 1. 12.). Tehdy PR #72 zůstával OPEN/DRAFT a #70/#71 čekaly na vyhodnocení. Pozdější stavová korekce výše potvrzuje merge #72 a uzavření #70/#71 bez samostatného merge. Produkční změny ani MASTER 02 tím nejsou schváleny.
 
 ## T035 — remediation recovery parity failure #67 (1. 12. 2026)
 

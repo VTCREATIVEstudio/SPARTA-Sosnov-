@@ -34,7 +34,7 @@ Správce připraví vstupy v neveřejné složce **mimo repozitář**. Cesty nes
 ukazovat do repozitáře ani přes symlink/junction. Každý vstup má limit 10 MiB.
 
 ```powershell
-npm run content:plan -- --batch "C:\private-intake\batch.json" --snapshot "C:\private-intake\snapshot.json" --report "C:\private-intake\review-01.json"
+npm run content:plan -- --batch "<batch.json>" --snapshot "<snapshot.json>" --report "<review-01.json>"
 ```
 
 Adresář reportu musí existovat, soubor ještě nesmí existovat. Příkaz starý

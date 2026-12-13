@@ -43,7 +43,7 @@ Lokální Supabase runtime se nespouští; ověření hostované instance se tý
 5. Následující owner-only krok, po čerstvém ověření souborů uvedených v evidenci, spustit jednou v lokálním PowerShellu. Zachytí a ověří dump bez API tokenu a bez restore; očekávaný výstup je `RESTORE_SMOKE=NOT_RUN`, checkpoint zůstane uložen pro samostatnou obnovovací fázi:
 
    ```powershell
-   pwsh -NoLogo -NoProfile -File 'P:\ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484\Run-AdminFinalRealCheckpoint-v2.ps1' -Mode Capture -SyntheticReportPath 'P:\ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484\synthetic-wrapper-v2-report-3ff5904afed442fc8d50bca105f0b04a\synthetic-wrapper-v2-report.json'
+   pwsh -NoLogo -NoProfile -File 'path/to/Run-AdminFinalRealCheckpoint-v2.ps1' -Mode Capture -SyntheticReportPath 'path/to/synthetic-wrapper-v2-report.json'
    ```
 
    Zadej pouze heslo PostgreSQL k izolovanému `hnfzqzcqydrdgcsobbxd` do skrytého promptu; tato fáze nežádá Management API token. Po dokončení se vrátí pouze cesta, SHA-256 a stav restore. Dump se zachová odděleně od budoucí restore fáze. Reset hesla, firewall ani produkce se nemění. `RESTORE_SMOKE=NOT_RUN` zde není PASS; pozdější samostatná offline obnova použije již zachycený dump. Migration #18 se do té doby neaplikuje.

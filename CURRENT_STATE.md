@@ -1,6 +1,38 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
-## ADMIN FINAL — aktuální closeout (10. 12. 2026)
+**Stav projektu k 13. 12. 2026: PRE-PRODUCTION / RELEASE BLOCKED.**
+**Poslední aktualizace:** FD-01 — Draft PR #98 CI/recovery a lokální CI log hardening, 13. 12. 2026. Autoritativní projektový stav je v tomto dokumentu, zbývající práce a rozhodnutí v [docs/TICKETS.md](docs/TICKETS.md) a pořadí realizace v §24 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+
+## Aktuální pokračování FD-01 — PR #98 a CI log hardening (13. 12. 2026)
+
+- PR #98 je OPEN / DRAFT na publikovaném source HEAD `ac3a0937c3f4914acc583e37ee7be3f73b4b7af8`, base `main` `a0a0025288ad73aa93ba3a2a462699724df8ff38`; PR #97 zůstal OPEN / DRAFT a nezměněn. Produkce zůstává PRE-PRODUCTION / RELEASE BLOCKED.
+- Předchozí validační důkazy PR #98 jsou přijaty pro přesný původní SHA: CI run [#500](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/49047250948) **PASS**; source `head_sha` `ac3a0937…`, skutečně checkoutovaný PR merge ref `e1751380f730f08ff2a3cfa2e4a65cc7ae556d4d`. T031 synthetic recovery run [#173](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/49047250986) **PASS** a oba recovery joby ověřily source HEAD `ac3a0937…`. Jde o CI/syntetickou recovery, nikoli hosted Preview nebo produkční recovery.
+- Ve veřejném CI logu #500 se jednou objevil lokální privilegovaný formát `sb_secret_*` z `npm run db:start` před maskováním. Nebyl použit žádný production credential; šlo o lokální Supabase stack na loopbacku v dokončeném GitHub runneru. Historický veřejný log zůstává beze změny. Nová lokální úprava zachytí stdout/stderr příkazů `supabase start` a `supabase status` do runner-temp souborů a před zveřejněním je rediguje; při chybě zveřejní jen redigovaný výstup a zachová exit code. Surový log se nepřikládá do artefaktů. Cílené unit testy redakce 4/4, Prettier a `git diff --check` **PASS**; nové změny zatím nemají hosted CI běh.
+- Read-only kapacitní snapshot GitHub Actions: 61 neexpirujících artefaktů v tomto repozitáři, celkem `401083740` B. GitHub Free uvádí 500 MB zahrnutého Actions úložiště ([billing docs](https://docs.github.com/en/billing/concepts/product-billing/github-actions)), ale tarif účtu a souhrnná spotřeba napříč repozitáři/packages jsou **UNKNOWN**; dostupnou kapacitu účtu nelze potvrdit, protože billing API vrátilo 404. Nebyl spuštěn další workflow běh ani smazán artefakt. Před novým pushem, který automaticky spustí PR workflow, musí vlastník ověřit účetní headroom nebo výslovně schválit nákladově bezpečné omezení artefaktů.
+- CI změna a tato aktualizace dokumentace zůstávají pouze na existující lokální větvi `codex/final-source-consolidation-20261212`. Nový SHA je předložen v předávacím reportu k samostatnému schválení; veřejný push, PR update, další Actions běh, merge ani hosted změna neproběhly.
+
+## FD-01 final source consolidation — historický před-PR snapshot (13. 12. 2026)
+
+- Lokální candidate base byl při zahájení přepisu 13. 12. ověřen na origin/main SHA a0a0025288ad73aa93ba3a2a462699724df8ff38; před veřejným pushem se live main znovu ověří. Dne 12. 12. proběhl kompletní read-only lokální inventář 104 branch refs, 64 worktrees (59 připojených k větvi a 5 detached), 9 dirty worktrees / 80 status položek a 55 čistých worktrees. Jde o časový snímek; zachování všech původních refs/worktrees a změn pokračuje. Obsahové rozhodnutí se neopírá pouze o commit ancestry, protože PR se squash-mergeují.
+- PR #96 je sloučen do main na SHA a0a0025288ad73aa93ba3a2a462699724df8ff38. Živý GitHub API stav je CLOSED / MERGED. Exact-main run verify #48483871122 je PASS; Supabase Preview je SKIPPED a není PASS. Merge sám neznamená produkční release.
+- MASTER 02 a MASTER 03 jsou DONE; MASTER 04 zůstává IN PROGRESS. F4 veřejné implementace T017–T028 jsou v main; T029 Final Quality Gate zůstává BLOCKED do uzavření zbývajících release bran.
+- PR #97: last-known source head `a7cc2d88063ae1c5a055c6954ec4a2d60f4d2b89`; exact-head verify #48599017412 a syntetická PostgreSQL/Auth/Storage recovery #48599017510 jsou historické PASS pro tento SHA, nikoli pro nynějšího kandidáta. Vlastník schválil aplikační rozdíl a kontrakt SSR cookies i odvolání partnerských médií. Kód PR #97 je integrován do lokální větve `codex/final-source-consolidation-20261212`; zastaralé PR dokumenty převzaty nejsou.
+- Aplikační kandidát zachovává dokumentační checkpoint `c5bedb87654f148c10ed24cb11419eb2c716c8ed`, přidává PR #97 migrace #19/#20 a lokální migraci #21 pro privátní bucket/proxy-only Storage. Veřejný media endpoint čte jen sloupce povolené anon grantem; RLS filtruje aktuální aktivní a schválená média před serverovým stažením. Cílené review odhalilo a opravilo projekci `rights_status`, kterou anon grant nepovoluje; práva dál vynucuje RLS. Odpovědi používají `no-store` a image komponenty obcházejí Next image optimizer. Migrace, CDN purge, Preview ani hosted smoke nebyly provedeny. SQL replay je NOT TESTED: samostatný cíl v `%TEMP%` s novým project ID, porty 59120–59129, vypnutým seedem a interní Docker sítí se nepodařilo spustit. CLI v2.118.0 při chybném pořadí `--workdir` nejprve rozpoznalo původní projekt; ověření Docker uptime potvrdilo, že žádná běžící původní služba nebyla zastavena. Při následném správně cíleném pokusu selhalo spuštění DB a CLI automaticky odstranilo pouze nově vytvořený unikátní dočasný volume `supabase_db_sparta-sosnova-fd01-verify-20261212`; jde o zaznamenanou provozní odchylku od pravidla bez mazání. Žádný původní volume nebyl zasažen. Další Supabase CLI pokus se neprovádí. Playwright runtime zůstává NOT TESTED.
+- Auth zachovává Supabase SSR, server action přihlášení/odhlášení a proxy refresh. Serverové cookie nastavení předepisuje HttpOnly, SameSite=Lax a Secure v produkci; `HttpOnly=false` je pouze explicitní volba browser helperu bez aktuálního aplikačního call site. Runtime cookie/logout aserce je v E2E, které zde nebylo spuštěno. React escapuje běžný obsah a JSON-LD serializer escapuje `<`; plošná CSP není zavedena a zůstává defense-in-depth rizikem.
+- Lokální ověření kandidáta: po změně test-target guardu `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test` a `npm run security:secrets` PASS (66 test files passed, 1 skipped; 474 tests passed, 6 skipped); nový cílený test guardu prošel 12/12. `git diff --check` PASS. `npm run build` PASS na aplikačním checkpointu `1be860cd1e5d0c46a53860cb0e7a16ee2b850073` po použití syntetické localhost konfigurace; při statickém prerenderu byly očekávané data-access chyby, protože izolovaný Supabase cíl nebyl k dispozici. `npm run security:dependencies` našel 0 zranitelností v předchozí validaci stejného aplikačního checkpointu; závislosti se nezměnily. Playwright, SQL replay a hosted exact-SHA CI/Preview NOT TESTED. Hosted migrace vyžadují pozdější schválenou bránu.
+- PR #59 carousel se nepřenáší; homepage zůstává u jediného statického hero. Rozhodovací matice, lokální důkazy a zbývající release brány jsou v jediném živém registru docs/TICKETS.md. Žádný merge/push/deployment/hosted zápis nebyl proveden.
+- FD-01: candidate intake/review je dokončen v doloženém rozsahu. FD-03 zůstává UNKNOWN / DEFERRED. FD-04 je samostatná produkční recovery brána. T031-RB10 M3–M6 z 30. 11. prokazuje archiv DB, omezenou izolovanou obnovu a druhou šifrovanou kopii; `--no-owner --no-acl` a nulové Storage objekty omezují jeho platnost. T035 `ba629c4` a G-01/PL-04 jsou scoped podklady, nikoli aktuální plná recovery ani alias FD-04. FD-07 zůstává poslední fází. FD a F4 jsou oddělené řady.
+- Continuity Guard: PR #96/ADMIN FINAL a Goal 01 jsou DONE v jejich přijatém rozsahu. Aplikační část PR #97 je přijata a lokálně integrována; nový kandidát má vlastní unit/static/build důkazy, ale nemá nový hosted exact-SHA CI, Preview ani DB replay. G-02/G-09 a produkční/release brány zůstávají částečné do hosted validace a schváleného rollout.
+- F4/T029: pro MVP B není potřeba znovu implementovat veřejné routy ani celý FAČR archiv. Vlastník potvrdil statický hero bez carouselu; přesný originální asset, práva, crop a alt text stále čekají na obsahový vstup. Unikátní scroll aserce přenesena do kandidáta, Playwright běh čeká na přesný RC.
+- Korekce T035: PR #72 je MERGED jako `83fcf48f32674a1d1666bf84c328164cd132515e`; #70/#71 jsou CLOSED bez samostatného merge. Datované historické pasáže mohou zachovat tehdejší stav OPEN/DRAFT, ale nejde o aktuální backlog. Překryv obsahu se klasifikuje porovnáním cest/blobů, nikoli samotnou Git ancestry.
+- LC-01/LC-02: uzavřené pouze v rozsahu backup/Drive evidence a reprezentativního `.git/HEAD` restore; neprovádět znovu platný Restic check nebo cloud restore. LC-02 zůstává VERIFIED / OWNER ACCEPTED. Přijatá výjimka se týká odmítnutého nastavení timestampu archivovaného adresáře s uživatelskými profily; obsah 34 B `.git/HEAD` se SHA `CA8A6460EF34EF1EAD9A391EE22C15E763CA9C28846299E5F14B15602E5534B4` odpovídá zdroji, úplný restore tím prokázán není. Hlavní LC-01/02 reporty, inventory, manifest, sanitizovaná diagnostika a kopie restore test logu se shodují; `LC02_PROGRESS.log` je výjimka (D: 3 497 B, E: 3 401 B, samostatné hashe v manifestu). Známý plaintext vzorek na nešifrovaném C: zůstává zachován pod omezeným ACL; pouze návrh následného postupu je v [docs/LC02_CLEANUP_PROPOSAL.md](docs/LC02_CLEANUP_PROPOSAL.md), bez souhlasu se nic nemaže.
+- SPARTA_MASTER_RECONCILIATION_FINAL.zip je zachován v původním stavu; jeho SHA-256 FF0BEAEDAC7F8E26EE979F2FA7EB5B5327849ED78BDF9AB4ECBCCE270A7C863D a ZIP struktura jsou ověřené. D/E Restic a Drive evidence je vymezena v registru; tento projektový dokument ani ZIP nepředstavují produkční DB/Auth/Storage recovery.
+- MASTER_ISSUE_REGISTER.md a MASTER_FINAL_ROADMAP.md jsou členové neměnného auditního ZIP, nikoli další živé repo dokumenty. Aby nevznikly paralelní registry, aktuální registr je docs/TICKETS.md a živý plán je IMPLEMENTATION_PLAN.md §24. ZIP zůstává auditním zdrojem.
+- **FD-01 — sanitizovaný integrační kandidát:** na existující větvi byly lokálně přepsány čtyři původní nepublikované commity a poté přidány čtyři navazující commity; poslední zaznamenává výsledky závěrečné publikační kontroly. Noreply identita autora a committera odpovídá ověřenému účtu GitHub. Ze čtyř původních historických stromů bylo odstraněno 45 absolutních místních cest ve 12 dokumentech a dva owner-only odkazy na Drive; post-commit publikační scan všech nových commitů a změněných blobů potvrdil 0 skutečných absolutních místních cest, 0 Drive URL/ID, 0 secret-pattern shod, 0 binárních/log artefaktů, 0 neshod identity a pouze syntetické e-mailové placeholdery; jediná historická regex shoda byla ručně triážována jako nepathová zkratka disků a následná dokumentace ji opravila. Proti původnímu rollback checkpointu se kód změnil pouze v endpointu veřejných médií a jeho regresním kontraktu: endpoint již nevyžaduje sloupec, který anon role nemá povolený; schválení práv dále vynucuje RLS. Cílený test veřejného média, typecheck, lint, formát a diff-check jsou PASS. Rollback ref i snapshot pracovního diffu zůstávají lokální a nejsou součástí push refspecu. Kandidát čeká na schválení vlastníkem pro přesný nový SHA; nebyl pushnut ani vytvořen Draft PR a exact-SHA CI/recovery dosud neběželo.
+- Publikační příprava: GitHub repo je PUBLIC. Bezpečnostní scan publikovatelného rozsahu od `origin/main` a aktuální pracovní kopie nenašel prověřované klíče/tokeny; `npm run security:secrets` prošel. Při předchozím lokálním `supabase status` byly neúmyslně zobrazeny hodnoty lokálního vývojového stacku s loopback API/DB adresami; incident je klasifikován jako lokální vývojové credentials zobrazené v tool outputu, nikoli jako hosted credential. V candidate souborech a CI workflow nebyla zjištěna jejich kopie ani použití mimo lokální stack. Rotace hosted credentials není indikována; pokud by vlastník zjistil nezávislé zkopírování těchto hodnot do jiného prostředí, rotovat pouze tam.
+- V `vercel.json` je pro stávající integrační branch explicitně vypnut automatický deployment. Vercel projekt má SSO ochranu všech deploymentů; tato ochrana nebrání nákladům za build, proto se candidate Preview nevytváří. Supabase GitHub integration setting není dostupný v read-only konektoru; aktuální organizace je Free a nemá preview branches. GitHub Actions používá syntetické fixture a hosted runner; recovery kontejnery jsou oddělené projekty/sítě a porty omezené na loopback, avšak runner/Docker egress není úplně zakázán. Žádné produkční credentials nejsou nakonfigurovány v testovacích workflow. Exact-SHA CI/recovery a hosted Preview čekají na push/PR a následné ověření; produkce zůstává PRE-PRODUCTION / RELEASE BLOCKED.
+
+## Historický ADMIN FINAL closeout — snapshot před merge PR #96 (10. 12. 2026)
 
 **Vlastní hosted akceptační brány PASS; release closeout pokračuje.** Aplikační revize `bd1ac60a70720a372be12d2209894825b1b2c2c0` odpovídá kódu na ověřeném kandidátu `3e4b47d2553e91ceb4d70b3f393eb2d6b6214fd2`; jeho rozdíly oproti aplikaci jsou dokumentační. CI [48473619579](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48473619579) a syntetická recovery [48473619598](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48473619598) jsou SUCCESS přesně pro `3e4b47d`. PR #96 je OPEN/DRAFT na `codex/admin-final`, base `main` `4afe573bbbcac0817100da89483ba44294ef1ffb`; před tímto sjednocením dokumentů ověřený branch SHA je `3e4b47d`. Následující dokumentační SHA vyžaduje vlastní exact-head CI a Preview.
 
@@ -73,7 +105,7 @@ prázdný seznam, takže nejde o externí PR approval ani o runtime ověření.
 
 Kompletní lokální syntetický native capture→restore E2E na VeraCrypt P:
 prošel 7. 12. (SYNTHETIC_CAPTURE_E2E_PASS). Report
-P:\ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484\synthetic-e2e-7b81642c71764625a2ccdb826eeaf1a3\synthetic-native-capture-report.json
+[local path withheld: synthetic-native-capture-report.json]
 SHA-256 92fa076a9ba33c04f49fd7a720ccd5f45bff4a960bb6da8aab04ab9233bb6d89;
 manifest 8affa54067abb596ab8d17e91ab44287ee4d076b8408c414f0cb9345bf9f3516,
 dump 35b48a1636441613396937fc0706785f8e81739558b34489da766e7c8fd15b15,
@@ -91,7 +123,7 @@ povinná kontrola pinned native reportu/sidecaru/dumpu/manifestu a hashů
 capture/restore/harness/ledger/mount modulu před credential promptem, přísná
 kontrola mount boolean typů, image/context pin a allowlist prostředí restore
 potomka. Čerstvá offline orchestrace
-P:\ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484\synthetic-wrapper-v2-report-3ff5904afed442fc8d50bca105f0b04a\synthetic-wrapper-v2-report.json
+[local path withheld: synthetic-wrapper-v2-report.json]
 je SYNTHETIC_WRAPPER_V2_PASS, SHA-256
 fcc28bfbffa9a1743a9816c7e02610d386d495e2d4f4703887fe26fd4be86718;
 capture/API/restore simulace 5/3/3, tajemství/redakce, retry, cleanup i
@@ -130,7 +162,7 @@ Historický chráněný Preview na SHA `5ed3541` je nahrazen ověřeným exact-H
 
 Vizuální QA porovnalo 15 schválených předloh s UI kandidáta; v CI 2c14f81 je responsive/a11y audit bez issues/pageErrors na 320/390/768/1024/1440 px a nový seznamový artefakt obsahuje 31 PNG pro seznamy, editory a mobilní/desktopové stavy. Prohlédnuté snímky odpovídají černozlaté navigaci, světlé ploše, českému UI a označeným syntetickým stavům. Kompletní syntetické CRUD/mobile toky jsou rozdělené mezi šířky 320 a 390 px; testy navíc kontrolují seznamy/editory na 5 šířkách. Ne každý jednotlivý modul opakuje celý tok v obou mobilních šířkách. Žádný relevantní vizuální nedostatek nebyl identifikován; reference data se neimportují.
 
-Checkpoint izolovaného projektu `hnfzqzcqydrdgcsobbxd` zůstává **BLOCKED**: v `P:\ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484` jsou dva `checkpoint-staging-*` bez `database.dump` a `manifest.json`; finální `database-checkpoint-*`, SHA-256 ani `RESTORE_SMOKE=PASS` nejsou doložené. Po resetu hesla vlastníkem se autorizovaný helper připojil a zastavil na porovnání názvů migrací; žádný dump nebyl publikován. Read-only SQL SELECT potvrdil 17 řádků, kde `name` má přesný tvar `<version>_<suffix>` a shoduje se s lokálním názvem souboru bez `.sql`. Opravený offline comparer má regression PASS pro tento zachycený ledger, LF/CRLF a odmítání chybných řádků. Po opravě nový helper pokus ještě neproběhl; heslo jsme neobdrželi. Baseline 17/17 a RLS 34/34 jsou historicky doloženy; migration #18, ledger 18/18, schema/grants po ní ani hosted mutace nejsou ověřeny. Migration #18 nebyla aplikována.
+Checkpoint izolovaného projektu `hnfzqzcqydrdgcsobbxd` zůstává **BLOCKED**: v `[local path withheld: ADMIN-FINAL-DB-CHECKPOINT-20261205-204417-3a131484]` jsou dva `checkpoint-staging-*` bez `database.dump` a `manifest.json`; finální `database-checkpoint-*`, SHA-256 ani `RESTORE_SMOKE=PASS` nejsou doložené. Po resetu hesla vlastníkem se autorizovaný helper připojil a zastavil na porovnání názvů migrací; žádný dump nebyl publikován. Read-only SQL SELECT potvrdil 17 řádků, kde `name` má přesný tvar `<version>_<suffix>` a shoduje se s lokálním názvem souboru bez `.sql`. Opravený offline comparer má regression PASS pro tento zachycený ledger, LF/CRLF a odmítání chybných řádků. Po opravě nový helper pokus ještě neproběhl; heslo jsme neobdrželi. Baseline 17/17 a RLS 34/34 jsou historicky doloženy; migration #18, ledger 18/18, schema/grants po ní ani hosted mutace nejsou ověřeny. Migration #18 nebyla aplikována.
 
 Po kandidátu 2c14f81 zůstávají OPEN vlastní brány pro checkpoint → migration #18 → schema/RLS/grants/advisors; hosted Preview login/role-deny a workflowy napojené na skutečnou DB; a ruční diff/security review. Exact-head CI a synthetic recovery jsou na 2c PASS; mobilní CRUD E2E pokrývá všechny hlavní moduly souhrnně na 320/390 px, bez opakování každého modulu na obou šířkách. Přesný populated Preview dosud ověřil pouze read-only routy; autentizovaný hosted průtok administrace → DB → web/audit/media/homepage nebyl proveden. Jediný bezpečný další krok pro Preview bez DB mutace: vlastník zadá údaje již potvrzeného syntetického účtu lokálně do chráněného Preview a provede read-only dashboard/role-deny kontrolu se screenshotem; při nepotvrzené identitě se login nepokouší. Úplná owner/ACL a Storage-bajtová obnova MASTER 04 zůstává samostatná **OPEN PRE-RELEASE GATE** před MASTER 05 a neblokuje merge ADMIN FINAL po PASS jeho vlastních bran. Produkce, původní checkout a existující zálohy nebyly změněny; MASTER 05 se nezahajuje.
 ## MASTER 04 — vizuální QA a předprodukční připravenost (5. 12. 2026)
@@ -176,7 +208,7 @@ artifactu CI #47446128116; jediný rozdíl v ACL se týká Supabase-managed
 oprávnění role, PK/RLS/triggery/FK ledgeru, kolize verzí, přesná bijekce názvů a
 SHA-256 těla všech 17 záznamů. Ověřená záloha původní ledger evidence zůstala
 beze změny na šifrovaném P:; preimage
-`P:\MASTER04-RECOVERY-20261204-9134a00bc9\ledger-rekey-preimage-20261205T034159895Z.json`
+`[local path withheld: ledger-rekey-preimage-20261205T034159895Z.json]`
 má SHA-256 `FDCF1D8B574822DF522C14AF2DB00C883AF536791D73F6590167362891C0B5D4`.
 
 Kvůli nedostupnému CLI endpointu 403 a po uvedených kontrolách proběhl jednorázový
@@ -189,7 +221,7 @@ schéma nebo data. Jde o výslovně omezenou jednorázovou výjimku pro izolovan
 Preview; budoucí opravy mají používat podporovaný `supabase migration repair`.
 
 Recovery zůstává `PASS_WITH_SCOPE_LIMITS`; manifest
-`P:\MASTER04-RECOVERY-20261204-9134a00bc9\recovery-verification.json` má SHA-256
+`[local path withheld: recovery-verification.json]` má SHA-256
 `0C7A91574F6DF00E792823F17BF5F51CCA8657FB0C7C07EF596E7ADC670EF49A`. Izolovaný
 DB restore/replay, syntetický Auth, RLS a Storage API smoke prošly. Chráněný
 Supabase event trigger nedovolil úplný owner/ACL replay a záloha obsahuje 0
@@ -724,7 +756,7 @@ Merge zůstává vyhrazen výslovnému schválení vlastníka.
   neobsahuje zápasy, takže to neprokazuje data-backed UI.
 - Šifrování P: a Q: vlastník doložil screenshotem VeraCrypt s připojenými
   kontejnery 32 GiB, algoritmus AES; BitLocker se na tyto svazky nevztahuje.
-  Scratch kopie byly na P: a existující archiv ani zálohy D:/E: se neměnily.
+  Scratch kopie byly na P: a existující archiv ani záložní kopie se neměnily.
   Úplná Supabase platformní role/default-ACL parita není požadována.
 - Nezávislé G-03 review na aktuálním kandidátu nenašlo potvrzenou ACL chybu ani
   únik neveřejných dat. Starší referenční SHA `85e99739...` materializoval
@@ -756,7 +788,7 @@ Merge zůstává vyhrazen výslovnému schválení vlastníka.
   `CANCELED`; to není publikovaný produkční build. Supabase produkční migraci
   automaticky nespustí. Toto potvrzuje současné nastavení, nikoli budoucí změnu
   cloudové konfigurace.
-- PR #70 a #71 jsou stále OPEN/DRAFT. Čerstvé porovnání GitHub tree potvrdilo,
+- Při pořízení tohoto snapshotu dne 2. 12. byly PR #70 a #71 OPEN/DRAFT. Čerstvé porovnání GitHub tree potvrdilo,
   že všech 16 jejich změněných cest existuje v #72: 9 blobů je totožných a 7
   obsahuje integrační doplnění. Obsah závislostí #71 zůstal shodný. Doporučené je
   uzavřít je až po owner schválení a integraci #72. Žádný PR nebyl uzavřen, žádný
@@ -785,7 +817,7 @@ PR #72 je MERGED přes squash commit `83fcf48...`; post-merge `CI` run
 `46798269237` je PASS. Ověřený merge neaplikoval produkční migraci a nevytvořil
 publikovaný produkční build: Supabase `Deploy to production` je OFF, workflow
 neobsahuje produkční `db push` a nový Vercel production-target záznam skončil
-`CANCELED` kvůli `exit 0`. PR #70/#71 zůstávají OPEN/DRAFT do potvrzené
+`CANCELED` kvůli `exit 0`. V tehdejším snapshotu PR #70/#71 zůstávaly OPEN/DRAFT do potvrzené
 integrace #72 a samostatného schválení uzavření. **MASTER 02 se nezahájil**.
 
 > Následující T035 záznamy zachovávají historické důkazy a stav při uvedeném
@@ -913,7 +945,7 @@ integrace #72 a samostatného schválení uzavření. **MASTER 02 se nezahájil*
   zůstal SKIPPED bez owner-only label, proto kombinovaný restore/migrace/rollback
   Auth+RLS+Storage stále není ověřen. Lokální Windows pokus zůstal bezpečně
   zastaven před testovacími daty, protože Kong bind kontrola našla `0.0.0.0`/`::`.
-  M5/M6, produkční archive ani D:/E: zálohy se neměnily; M6 šifrování P: zůstává
+  M5/M6, produkční archiv ani záložní kopie se neměnily; M6 šifrování P: zůstává
   **UNKNOWN**.
 - Produkční inventář Storage má historicky 0 objektů; syntetický Storage
   round-trip je oddělený důkaz, nikoli skutečná obnova archivu. PAT byl odvolán,
@@ -951,7 +983,7 @@ integrace #72 a samostatného schválení uzavření. **MASTER 02 se nezahájil*
   formátování, lint, typecheck, unit/component, dependency a secret kontroly,
   databázové/RLS testy, Storage/PostgREST smoke, buildy a všechna E2E včetně
   T029 Preview smoke. Screenshoty a schema snapshoty jsou uloženy mimo repo v
-  `C:\Users\vacla\.codex\worktrees\t035-technical-integration\artifacts\ci-run-46540830259`.
+  `[local path withheld: ci-run-46540830259]`.
   Každý další posun PR head vyžaduje nové ověření přesného SHA.
 - Na implementačním HEAD `5928479f911fabcfa095ff38e8b27cc61bc7df8d` skončilo
   [CI / verify `46569333847`](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/46569333847)

@@ -1,4 +1,13 @@
-# SPARTA SOSNOVÁ — PŘEDÁNÍ PROJEKTU
+# Current status authority — 12. 12. 2026
+
+> Tento soubor zachovává historické předávací záznamy. Jeho níže uvedená F1 fáze a krok F1 → F2 již nejsou aktuální. Používej [CURRENT_STATE.md](CURRENT_STATE.md) pro skutečný stav, [docs/TICKETS.md](docs/TICKETS.md) pro jediný živý registr a [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) §24 pro aktuální pořadí. Schválené produktové a technické specifikace zůstávají zdrojem požadavků.
+
+**Projekt:** WEB Sparta Sosnová
+**Dokument:** PROJECT_HANDOVER.md
+**Účel:** Předání projektu při pokračování v nové relaci nebo pod jiným účtem Codex
+**Stav:** HISTORICKÝ HANDOVER — aktuální stav je v CURRENT_STATE.md
+**Fáze při vzniku tohoto handoveru:** F1 — Project Foundation
+**Další krok zaznamenaný v historickém snapshotu:** dokončení F1 → F2; neplatí jako aktuální plán
 
 > **Rozhodnutí vlastníka 10. 11. 2026:** první veřejná vlna je [MVP B](docs/T029_SCOPE_REVIEW_VARIANT_B.md), nikoliv povinná kompletní tabulka a všech 26 detailů FAČR. Samostatná bezpečnostní/recovery/Preview/release schválení zůstávají potřebná. Níže uvedený handover odráží historickou plnou variantu; při rozporu o rozsahu první vlny platí novější schválený B scope. T029 zůstává BLOCKED.
 

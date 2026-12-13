@@ -74,6 +74,10 @@ U komplexních nebo průřezových úkolů:
 
 Malé a jednoznačné úkoly lze implementovat přímo.
 
+### Kontinuita implementace a důkazů
+
+Před každým novým úkolem ověř existující implementaci, relevantní technické důkazy a předchozí rozhodnutí vlastníka. Pokud je požadavek již splněn v doloženém rozsahu, neopakuj jeho implementaci ani kontrolu. Pokud je splněn částečně, pracuj pouze na přesně chybějícím rozdílu. Opakování kontroly musí mít konkrétní technické odůvodnění, například změnu SHA/checkpointu, prostředí, cíle či požadavku, nebo neplatnost původního důkazu. U každého použitého důkazu zaznamenej jeho rozsah a omezení; `UNKNOWN`, `SKIPPED` ani historický či syntetický výsledek nevydávej za současný produkční `PASS`.
+
 ## 6. Nejasnosti
 Nikdy nehádej v otázkách:
 - požadavků,

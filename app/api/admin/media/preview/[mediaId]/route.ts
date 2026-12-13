@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getAdminCapabilityAccess } from "@/features/admin/admin-access";
 import { uuidSchema } from "@/lib/application/contracts";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -41,7 +42,15 @@ export async function GET(_request: Request, { params }: RouteContext) {
     if (attachmentError || !attachedVersion) return unavailableMedia();
   }
 
-  const { data: media, error: mediaError } = await supabase
+  let adminClient: ReturnType<typeof createSupabaseAdminClient>;
+  try {
+    // Storage reads stay behind this route's capability and homepage attachment checks.
+    adminClient = createSupabaseAdminClient();
+  } catch {
+    return unavailableMedia(503, "Soukromé úložiště není nyní dostupné.");
+  }
+
+  const { data: media, error: mediaError } = await adminClient
     .from("media_assets")
     .select("bucket_id, object_path, mime_type")
     .eq("id", mediaId)
@@ -56,7 +65,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
     return unavailableMedia();
   }
 
-  const { data: image, error: imageError } = await supabase.storage
+  const { data: image, error: imageError } = await adminClient.storage
     .from("club-public")
     .download(media.object_path);
   if (imageError || !image) return unavailableMedia();
@@ -81,8 +90,11 @@ function unavailableMedia(status = 404, message = "Médium není dostupné pro n
 function privateHeaders() {
   return {
     "Cache-Control": "private, no-store, no-cache, max-age=0, must-revalidate",
+    "CDN-Cache-Control": "no-store",
     Pragma: "no-cache",
+    "Surrogate-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
     "X-Robots-Tag": "noindex, nofollow",
+    "Vercel-CDN-Cache-Control": "no-store",
   };
 }
