@@ -1,5 +1,9 @@
 # SPARTA SOSNOVÁ — REGISTR TICKETŮ
 
+## G-02 / G-09 — hosted Preview, 14. 12. 2026
+
+**P1 / PARTIAL / BLOCKED.** FD-01 je uzavřen PR #99. Cíl a read-only katalog jsou ověřeny, syntetický WebP je připraven lokálně. Chybí bezpečné nastavení serverového klíče pro Preview větev; deployment, migrace #19–#21 a hosted revokace nejsou ověřeny. Ruční CDN purge je BLOCKED / PLAN LIMITATION; upgrade není schválen. Další kroky a akceptační důkazy uvádí [G02_G09_HOSTED_VALIDATION.md](G02_G09_HOSTED_VALIDATION.md). Rozsah obsahu a práv partnerů zůstává samostatně otevřený.
+
 **Historický ADMIN FINAL closeout před merge (10. 12. 2026):** vlastní hosted akceptační brány PASS; V tomto snapshotu bylo PR #96 OPEN/DRAFT; následně bylo sloučeno do main na SHA a0a0025288ad73aa93ba3a2a462699724df8ff38. Hosted rollback fail-injection přes admin UI skončil chybou a read-only porovnání potvrdilo nezměněný cílový řádek, audit, ledger 18/18 i fingerprint; dočasný trigger/funkce jsou odstraněné. Runtime log neobsahuje text DB výjimky, další mutační pokus není plánován. Aplikační revize `bd1ac60a70720a372be12d2209894825b1b2c2c0` odpovídá kódu kandidáta `3e4b47d2553e91ceb4d70b3f393eb2d6b6214fd2`; exact-head CI [48473619579](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48473619579) a T031 synthetic recovery [48473619598](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/48473619598) SUCCESS. Následné exact-head CI a squash merge proběhly; aktuální stav PR #96 je merged na uvedeném SHA. Tyto předmerge kroky jsou historické a nejsou otevřeným backlogem. Owner/ACL a úplná obnova Storage bajtů zůstávají samostatnou OPEN PRE-RELEASE GATE před MASTER 05; GitHub tarifní omezení zůstává ACCEPTED LIMITATION.
 
 ## Aktuální konsolidovaný registr a FD-01 rozhodnutí — 13. 12. 2026

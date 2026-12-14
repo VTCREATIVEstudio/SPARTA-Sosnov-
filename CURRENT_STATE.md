@@ -1,5 +1,9 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
+**G-02 / G-09, 14. 12. 2026: PARTIAL / BLOCKED.** Izolovaný worktree vychází z `c5352d816c6524b445ebb2bd147ac6454ffd2af7`; FD-01 je uzavřen PR #99. Read-only preflight potvrdil oddělený Supabase projekt a konfiguraci Vercel SSO. Připraveno je syntetické médium a lokální preimage katalogu. Bezpečné předání serverového klíče pro cílovou Preview větev není doložené, proto deployment, migrace a hosted testy neproběhly. Ruční CDN purge: BLOCKED / PLAN LIMITATION. Podrobnosti a podmínky pokračování: [hosted validace](docs/G02_G09_HOSTED_VALIDATION.md). Produkční release zůstává blokovaný.
+
+## Předchozí stav FD-01 — historický záznam
+
 **Stav projektu k 13. 12. 2026: PRE-PRODUCTION / RELEASE BLOCKED.**
 **Poslední aktualizace:** FD-01 — squash integrace, post-merge CI a konsolidace PR, 13. 12. 2026. Autoritativní projektový stav je v tomto dokumentu, zbývající práce a rozhodnutí v [docs/TICKETS.md](docs/TICKETS.md) a pořadí realizace v §24 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
