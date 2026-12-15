@@ -2,6 +2,7 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
+      "codex/package-a-readiness-20261215": false,
       "codex/final-source-consolidation-20261212": false,
       "codex/goal-01-technical-final": false,
       "codex/t031-recovery-github-actions": false,
