@@ -1,0 +1,185 @@
+{
+  "task": "FD-04/G-01",
+  "status": "LOGICAL RESTORE OWNER ACCEPTED / FULL SERVICE NOT VERIFIED",
+  "baseSha": "3c3b81159e68951ebf266ca726f308cec7ae0438",
+  "run": "20261215T033533Z",
+  "source": "Owner-approved production Supabase project; exact project identity is in the encrypted manifest.",
+  "capture": {
+    "mode": "read-only repeatable-read exported PostgreSQL snapshot",
+    "snapshotUtc": "2026-12-15T04:06:14.3618870Z",
+    "dumpCompletedUtc": "2026-12-15T04:07:15.7139795Z",
+    "postgresVersion": "17.12",
+    "resticVersion": "0.20.0",
+    "manifestSha256": "2472a3b18c5a5077619be7a4d9e9f6ff989591281856c4bfa1c0fff0a98d741b",
+    "dumpSha256": "3c6d9154f13b7a596492a3a1f6ba6a5e5974ec4e5a99784dd9c2e874947a3e52",
+    "dumpBytes": 638863,
+    "inventorySha256": "32208022fa88345a50b554e86a359a7e7d0888f72e940b28a1bd766392004242"
+  },
+  "backups": {
+    "D": {
+      "snapshot": "36e58827c6e1147cb46564c6e681b167c5ef911dd6a73917b0b22b5d4d098595",
+      "repositoryBytes": 162108,
+      "checkReadData": "PASS"
+    },
+    "E": {
+      "snapshot": "a2ccbca11ec87080e1c25a7de340b756c617e2d032b0dac7d8a72c0707a5e0f5",
+      "repositoryBytes": 162111,
+      "checkReadData": "PASS"
+    },
+    "encryption": "Restic encrypted repositories; passphrase entered locally",
+    "retention": "Preserved; no deletion or automatic retention configured",
+    "physicalMediaIndependence": "UNKNOWN"
+  },
+  "restore": {
+    "source": "D verified Restic snapshot",
+    "fileHashVerification": "PASS",
+    "isolation": "VeraCrypt P volume, restricted ACL, network none, read-only container root, no published ports, log driver none",
+    "sourceInventoryRecords": 2156,
+    "targetInventoryRecords": 2157,
+    "tableCountsAndAggregateHashes": "73/73 MATCH before synthetic smoke",
+    "originalAuthTables": "27/27 MATCH before synthetic smoke",
+    "tablePrivileges": "204/204 MATCH",
+    "functionPrivileges": "30/30 MATCH",
+    "applicationAuthStorageMetadata": "MATCH after canonical search path and ACL ordering; Auth ACL grantors differ",
+    "platformDifferences": {
+      "extensionFunctionOwnersOrAcl": 49,
+      "vaultFunctionDefinitionHashes": 2,
+      "platformRelationOwnersOrAcl": 3,
+      "graphqlSchemaAcl": 2,
+      "disabledTemporaryOperatorRole": 1
+    },
+    "sequenceCheckAfterSmoke": "2/3 exact; auth refresh-token sequence advanced by 1, consistent with synthetic login",
+    "smoke": {
+      "applicationPublicRead": "PASS",
+      "anonymousProfileRestricted": "PASS",
+      "syntheticLoginAndLogout": "PASS",
+      "ownProfileRead": "PASS",
+      "authenticatedPrivilegedRpcDenied": "PASS"
+    },
+    "storage": {
+      "buckets": 2,
+      "objects": 0,
+      "sqlAndApiInventory": "MATCH",
+      "productionObjectBytes": "N/A for this checkpoint only"
+    }
+  },
+  "migrationLedger": {
+    "production": 12,
+    "repository": 21,
+    "matchingPrefix": 12,
+    "pendingRepositoryVersions": [
+      "20261128085859",
+      "20261201042152",
+      "20261202041307",
+      "20261202123000",
+      "20261202170000",
+      "20261209210442",
+      "20261210084820",
+      "20261210120000",
+      "20261212163000"
+    ],
+    "productionMigrationsExecuted": false
+  },
+  "timing": {
+    "simulatedIncidentUtc": "2026-12-15T04:07:24.0544736Z",
+    "smokeCompletedUtc": "2026-12-15T04:20:39.0259088Z",
+    "observedRpoWindowSeconds": 69.6925866,
+    "rpoTargetHours": 24,
+    "observedRtoSeconds": 794.9714352,
+    "rtoTargetHours": 8,
+    "backupFreshnessAtIncidentSeconds": 69.6925866,
+    "restoreTestAge": "Measured from smokeCompletedUtc at time of review",
+    "sustainedCapability": "UNKNOWN"
+  },
+  "review": {
+    "reviewer": "Gemini AI",
+    "scope": "Sanitized summary and supplemental migration finding only",
+    "verdict": "Conditional scoped logical recovery supported; full platform parity and release readiness not established",
+    "rawEvidenceIndependentlyVerified": false,
+    "supplementalVerdict": "Dashboard flags narrow policy uncertainty. Exact URL values, signing keys, external secret recovery and atomic config capture remain unverified."
+  },
+  "exceptionAssessment": {
+    "logicalRestoreOwnerDecision": "ACCEPTED within demonstrated checkpoint scope",
+    "fullOwnerAcceptance": false,
+    "platformAssessment": {
+      "extensionFunctions": "49 owner/ACL differences: postgres to supabase_admin; direct ordinary-role grants preserved, target owner has EXECUTE",
+      "extensionRelations": "2 pg_stat_statements relations: owner changes, PUBLIC SELECT present in both",
+      "realtime": "schema_migrations explicit owner ACL vs default owner ACL; other recorded direct grants unchanged",
+      "graphql": "source explicit USAGE for anon/authenticated/service_role; target default owner ACL. graphql function EXECUTE ACL unchanged including PUBLIC. Effective API access requires separate role/schema/RLS verification.",
+      "vault": "create_secret and update_secret definition hashes differ, direct ACL matches; vault.secrets 0 in both. Root key portability and decryption unverified.",
+      "temporaryRole": "one disabled local operator; not a production role"
+    },
+    "authRecovery": "Original Auth rows and links matched. Re-login acceptable subject to preserved identities, password hashes, profile/role bindings and authorization. Config, signing/API/SMTP/provider keys require separate secure recovery or rotation; full recovery not proven.",
+    "releaseGate": "Production ledger 12/21; migrations 13-21 not executed",
+    "integration": "Local checkpoint for owner integration approval; no production mutation or automation"
+  },
+  "finalClosureReview": {
+    "reviewedCheckpoint": "de29cff9d3666c1f667d77b86cec15a8a0a9a962",
+    "verifiedRemoteMain": "3c3b81159e68951ebf266ca726f308cec7ae0438",
+    "ownerDecision": "Logical restore and functional/security equivalence accepted within demonstrated scope; re-login acceptable with account and authorization integrity",
+    "status": "Integration review ready; full service recovery NOT VERIFIED",
+    "liveCatalogReadOnly": {
+      "extensions": ["pgcrypto 1.3", "supabase_vault 0.3.1"],
+      "pgsodiumInstalled": false,
+      "pgGraphqlInstalled": false,
+      "appVaultReferencesFound": 0,
+      "appCandidateEncryptedColumns": 0,
+      "appPgsodiumLabels": 0,
+      "appExpressionMatches": {
+        "policy": 0,
+        "default": 0,
+        "trigger": 0,
+        "constraint": 0
+      },
+      "edgeFunctions": 0,
+      "productionMigrations": 12
+    },
+    "limitations": [
+      "Static references cannot exclude opaque external encryption or dynamic SQL",
+      "External secret escrow and full Auth configuration restoration not verified",
+      "No live decryption or external mail delivery test"
+    ],
+    "externalMetadata": {
+      "vercelProject": "sparta-sosnova",
+      "envNamesOnly": true,
+      "repositoryActionsSecrets": 0,
+      "repositoryActionsVariables": 0,
+      "githubEnvironments": 0,
+      "organizationSecrets": "NOT VERIFIED",
+      "vercelConnectorConnections": 0
+    },
+    "integration": {
+      "pr98": "MERGED",
+      "pr99": "MERGED",
+      "pr100": "MERGED",
+      "pr100SourceTreeMatchesMain": true,
+      "sourceCheckpointDirectChildOfMain": true
+    },
+    "release": "Production 12/21, migrations 13-21 separate release gate; not executed",
+    "fullOwnerAcceptance": false
+  },
+  "limits": [
+    "Project-level Auth configuration and provider secrets are outside the database dump.",
+    "Platform extension, vault and ACL differences require disposition.",
+    "Production has 12 of 21 repository migrations; Preview evidence does not establish production migration safety.",
+    "No full Next.js deployment or production restore was performed.",
+    "No sustained backup schedule or recovery cadence was demonstrated.",
+    "Host pagefile, crash dumps and Docker daemon internals were not independently attested."
+  ],
+  "authDashboardObservation": {
+    "method": "Read-only Supabase dashboard observation after DB checkpoint",
+    "recordedAtUtc": "2026-12-15T04:47:03.1329337+00:00",
+    "siteUrlHttps": true,
+    "redirectCount": 4,
+    "signupEnabled": true,
+    "emailConfirmation": true,
+    "anonymousSignIn": false,
+    "manualLinking": false,
+    "refreshTokenReuseDetection": true,
+    "builtInProviderCards": 25,
+    "enabledBuiltInProviders": ["Email"],
+    "atomicWithDatabaseSnapshot": false,
+    "fullRestorableConfiguration": false,
+    "secretsOrUrlValuesExported": false
+  }
+}
