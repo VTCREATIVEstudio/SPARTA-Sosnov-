@@ -1,5 +1,11 @@
 # SPARTA SOSNOVÁ — AKTUÁLNÍ STAV
 
+**G-02 / G-09, 15. 12. 2026: VERIFIED / OWNER ACCEPTED pro hosted Preview.** Chráněný Preview na source `f7ca88a298abd60cf04a5655ba7f198a257f8a64` má ledger 21/21, privátní `club-public`, 0 Storage policies a 0/18 admin RPC s EXECUTE pro `service_role`. Skutečné syntetické relace ověřily přihlášení, refresh, logout, zamítnutí přímého Storage s platným JWT a autorizační hranice. Stejné URL loga vrátilo 200 a po deaktivaci partnera, tieru či odmítnutí práv 404 s no-store. Oba schválené testovací objekty byly odstraněny, archivovaná metadata zůstávají. Vlastník potvrdil runtime atributy Auth cookie HttpOnly=true, Secure=true a SameSite=Lax v Edge DevTools. Ruční CDN purge zůstává BLOCKED / PLAN LIMITATION. Bezpečnostní rizika a samostatné release podmínky jsou v [hosted validaci](docs/G02_G09_HOSTED_VALIDATION.md). Produkce zůstává PRE-PRODUCTION / RELEASE BLOCKED.
+
+Schválený source `f7ca88a298abd60cf04a5655ba7f198a257f8a64` na `codex/hosted-security-media` běží v [chráněném Preview](https://sparta-sosnova-ohts1mxy4-vaclav2.vercel.app), deployment `dpl_AuBtZpp3M2thtpZrpEW4YvSWLqBL`, SSO all / target=null / live=false. Hodnota serverového klíče nebyla načtena. FD-01 zůstává VERIFIED / OWNER ACCEPTED.
+
+## Předchozí stav FD-01 — historický záznam
+
 **Stav projektu k 13. 12. 2026: PRE-PRODUCTION / RELEASE BLOCKED.**
 **Poslední aktualizace:** FD-01 — squash integrace, post-merge CI a konsolidace PR, 13. 12. 2026. Autoritativní projektový stav je v tomto dokumentu, zbývající práce a rozhodnutí v [docs/TICKETS.md](docs/TICKETS.md) a pořadí realizace v §24 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
