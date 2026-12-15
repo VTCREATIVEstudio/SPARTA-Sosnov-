@@ -1111,11 +1111,11 @@ Bez rozhodnutí se neimplementuje varianta, která by měnila schválenou archit
 
 ## 24. Web completion — aktualizace 15. 12. 2026
 
-**FD-04 / G-01 — LOGICAL RESTORE OWNER ACCEPTED / FULL ACCEPTANCE PENDING.** Jediný aktuální produkční checkpoint byl obnoven z ověřeného Restic snapshotu a cílený izolovaný smoke prošel. RPO okno 69,69 s a RTO 794,97 s platí pro tento běh. Produkční ledger má 12/21 migrací main. Dopady platformních rozdílů jsou vyhodnoceny v reportu. Obnovitelnost externí Auth konfigurace zůstává neprokázaná a úplná akceptace čeká na vlastníka. Viz [report FD-04](docs/FD04_G01_RECOVERY_20261215.md). Další pořadí tvoří rozhodnutí vlastníka o recovery výjimkách, samostatně schválený release postup pro migrace 13–21 a zbývající doménové, obsahové, QA a provozní brány. FD-03 zůstává UNKNOWN / DEFERRED, FD-07 poslední a F5 po MVP.
+**FD-04 / G-01 — LOGICAL RESTORE OWNER ACCEPTED / FULL SERVICE NOT VERIFIED.** Vlastník přijal doloženou logickou obnovu a funkční bezpečnostní ekvivalenci platformy včetně nového přihlášení při zachování integrity účtů a práv. [Konsolidovaný report](docs/FD04_G01_RECOVERY_20261215.md) obsahuje akceptační matici, inventář konfigurací a runbook. Integrace čeká na schválení přesného SHA. Obnovitelnost externích tajemství a úplná konfigurace Auth zůstávají NOT VERIFIED. Produkční ledger 12/21 je samostatná release brána. FD-03 zůstává UNKNOWN / DEFERRED, FD-07 poslední a F5 po MVP.
 
 G-02/G-09 jsou VERIFIED / OWNER ACCEPTED v rozsahu hosted Preview na `f7ca88a298abd60cf04a5655ba7f198a257f8a64`. Migrace #19–#21, Auth refresh/logout, Storage deny s JWT, capability a syntetická revokace jsou doložené. Vlastník potvrdil runtime HttpOnly, Secure a SameSite=Lax. Ruční CDN purge zůstává BLOCKED / PLAN LIMITATION, klientské kopie nelze odvolat. Produkce zůstává PRE-PRODUCTION / RELEASE BLOCKED.
 
-Základnou tohoto pokračování je integrovaný main `c5352d816c6524b445ebb2bd147ac6454ffd2af7` po PR #99; FD-01 je VERIFIED / OWNER ACCEPTED. Aktivní G-02/G-09 větev je `codex/hosted-security-media`, schválený a nasazený source `f7ca88a298abd60cf04a5655ba7f198a257f8a64`. Původní integrační větev a checkpoint `d6f372a0a44e8bab152138269597734b278d3251` zůstávají zachovány. Jediným živým registrem zůstává `docs/TICKETS.md`; registry/roadmapa auditního ZIP jsou historické zdroje. Žádná nová inventarizace se neprovádí.
+Základ pokračování je main `3c3b81159e68951ebf266ca726f308cec7ae0438` po PR #100. FD-01 je VERIFIED / OWNER ACCEPTED a G-02/G-09 jsou uzavřené v rozsahu hosted Preview. Jediným živým registrem zůstává docs/TICKETS.md. Související větve a worktrees zůstávají zachovány.
 
 1. **DONE — FD-01 neotevírat znovu.** PR #98 MERGED z source `c230431e852b8961e5b54287b2214099a082ea1f`; aplikační post-merge CI [#502](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/49062780191) PASS na `ad6ea2916709349403e52e1e364d651f542b5154`. PR #99 završil dokumentační closeout na main `c5352d816c6524b445ebb2bd147ac6454ffd2af7`; post-merge CI [#504](https://github.com/VTCREATIVEstudio/SPARTA-Sosnov-/actions/runs/49392635038) PASS na tomto přesném SHA. Recovery #174 na source `c230431…` a ostatní přijaté důkazy zůstávají platné ve svém scope a neopakují se. PR #51/#52/#59/#63/#97 jsou closed se zachovanými větvemi; #52 PARTIAL/DEFER není DONE. Nevytvářet další FD-01 dokumentační cyklus. Produkce zůstává **PRE-PRODUCTION / RELEASE BLOCKED**.
 
@@ -1128,6 +1128,14 @@ Základnou tohoto pokračování je integrovaný main `c5352d816c6524b445ebb2bd1
 7. **MASTER 04 closeout a poté explicitní release GO.** Uzavřít pouze relevantní G-01/02/04–11/18 položky v registru; zajistit named operating owner, aktuální cílovou identitu, smoke/rollback a exact-SHA evidence. MASTER 05 ani produkční deploy nezačínají automaticky. Vlastník schvaluje release a deployment samostatně.
 8. **FD-03 zůstává UNKNOWN / DEFERRED.** Neodhadovat původní význam ani nezačínat mapování/implementaci bez autoritativního zdroje a akceptace.
 9. **FD-07 je poslední.** Cleanup refs/worktrees/dependencies odložit do závěrečné fáze a bez výslovného souhlasu nic nemazat.
+
+### Priorita pokračování po FD-04
+
+1. **P0 — vlastnické rozhodnutí.** Schválit přesný integrační SHA a potvrdit správce, dostupnost oddělené šifrované úschovy a způsob obnovy Auth/SMTP/API klíčů. Bez potvrzení zůstává úplná službová obnova NOT VERIFIED.
+2. **P0 — samostatná produkční brána 12/21.** Připravit a samostatně schválit postup migrací 13–21 včetně dopadů na data, oprávnění, zámky a rollback. Žádné migrace v tomto úkolu neběží.
+3. **P1 — paralelně vstupy G-04/G-05/G-18 a G-06/G-08.** Potvrdit doménu, DNS/TLS a alias na přesný SHA, práva k médiím a statickému hero, podklady partnerů, vybrané zápasy a pravdivé prázdné stavy.
+4. **P1 — F4/T029 a provoz G-10/G-11.** Na schváleném release candidate doplnit chybějící desktop/mobile, přístupnost, SEO, výkon a bezpečnostní QA. Jmenovat respondera, eskalaci a rollback vlastníka. Opakovat jen důkazy dotčené změnou.
+5. **P2 — MASTER 04 a release rozhodnutí.** Po splnění relevantních bran potvrdit přesný release SHA, provider snapshot a postup smoke/rollback. Produkční deployment a GO vyžadují samostatné schválení. FD-03 zůstává UNKNOWN / DEFERRED, FD-07 poslední a F5 po MVP.
 
 Stop na každé materiální akceptační hranici. Ke každé nové změně připnout SHA a rozsah důkazů. Opakování kontroly musí uvést konkrétní změnu cíle, rozsahu, prostředí či neplatnost důkazu; stejný přesný a stále platný důkaz se znovu nespouští.
 

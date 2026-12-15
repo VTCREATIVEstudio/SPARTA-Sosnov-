@@ -1,6 +1,6 @@
 {
   "task": "FD-04/G-01",
-  "status": "LOGICAL RESTORE OWNER ACCEPTED / FULL ACCEPTANCE PENDING",
+  "status": "LOGICAL RESTORE OWNER ACCEPTED / FULL SERVICE NOT VERIFIED",
   "baseSha": "3c3b81159e68951ebf266ca726f308cec7ae0438",
   "run": "20261215T033533Z",
   "source": "Owner-approved production Supabase project; exact project identity is in the encrypted manifest.",
@@ -112,6 +112,54 @@
     "authRecovery": "Original Auth rows and links matched. Re-login acceptable subject to preserved identities, password hashes, profile/role bindings and authorization. Config, signing/API/SMTP/provider keys require separate secure recovery or rotation; full recovery not proven.",
     "releaseGate": "Production ledger 12/21; migrations 13-21 not executed",
     "integration": "Local checkpoint for owner integration approval; no production mutation or automation"
+  },
+  "finalClosureReview": {
+    "reviewedCheckpoint": "de29cff9d3666c1f667d77b86cec15a8a0a9a962",
+    "verifiedRemoteMain": "3c3b81159e68951ebf266ca726f308cec7ae0438",
+    "ownerDecision": "Logical restore and functional/security equivalence accepted within demonstrated scope; re-login acceptable with account and authorization integrity",
+    "status": "Integration review ready; full service recovery NOT VERIFIED",
+    "liveCatalogReadOnly": {
+      "extensions": [
+        "pgcrypto 1.3",
+        "supabase_vault 0.3.1"
+      ],
+      "pgsodiumInstalled": false,
+      "pgGraphqlInstalled": false,
+      "appVaultReferencesFound": 0,
+      "appCandidateEncryptedColumns": 0,
+      "appPgsodiumLabels": 0,
+      "appExpressionMatches": {
+        "policy": 0,
+        "default": 0,
+        "trigger": 0,
+        "constraint": 0
+      },
+      "edgeFunctions": 0,
+      "productionMigrations": 12
+    },
+    "limitations": [
+      "Static references cannot exclude opaque external encryption or dynamic SQL",
+      "External secret escrow and full Auth configuration restoration not verified",
+      "No live decryption or external mail delivery test"
+    ],
+    "externalMetadata": {
+      "vercelProject": "sparta-sosnova",
+      "envNamesOnly": true,
+      "repositoryActionsSecrets": 0,
+      "repositoryActionsVariables": 0,
+      "githubEnvironments": 0,
+      "organizationSecrets": "NOT VERIFIED",
+      "vercelConnectorConnections": 0
+    },
+    "integration": {
+      "pr98": "MERGED",
+      "pr99": "MERGED",
+      "pr100": "MERGED",
+      "pr100SourceTreeMatchesMain": true,
+      "sourceCheckpointDirectChildOfMain": true
+    },
+    "release": "Production 12/21, migrations 13-21 separate release gate; not executed",
+    "fullOwnerAcceptance": false
   },
   "limits": [
     "Project-level Auth configuration and provider secrets are outside the database dump.",
