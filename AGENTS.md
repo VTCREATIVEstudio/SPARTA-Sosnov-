@@ -171,3 +171,43 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Code Review Rules
+
+### Autorizace a administrace
+
+- Ověřuj oprávnění na serveru u každé chráněné operace.
+- Skrytí prvku v UI nepovažuj za autorizaci.
+- Změny rolí a capabilities nesmí umožnit eskalaci oprávnění.
+
+### Supabase a databáze
+
+- Kontroluj RLS, grants, RPC a Storage policies.
+- Ověřuj oddělení veřejných a interních dat.
+- Migrace nesmí neúmyslně rozšířit přístup k datům.
+- Rozlišuj lokální, syntetické, hosted a produkční důkazy.
+
+### Média a soukromí
+
+- Veřejně zpřístupňuj pouze schválená média.
+- Kontroluj revokaci médií, cache a přístup ke Storage.
+- Nezveřejňuj interní metadata ani citlivé údaje.
+
+### Tajemství a konfigurace
+
+- Serverové klíče nesmí být dostupné klientovi.
+- Kontroluj logy, CI a chybové výstupy na únik tajemství.
+- Nepovažuj veřejný publishable klíč za privilegovaný klíč.
+
+### Nasazení a obnova
+
+- Kontroluj nežádoucí deploymenty a databázové zápisy.
+- Respektuj schválené release gates a hranice prostředí.
+- Historický nebo syntetický PASS nevydávej za produkční PASS.
+
+### Kvalita nálezů
+
+- Hláš konkrétní, doložitelné chyby způsobené změnou.
+- Uveď dotčený soubor, scénář a dopad.
+- Nevytvářej kosmetické připomínky bez významného dopadu.
+- Rozlišuj potvrzené chyby a neověřená rizika.
